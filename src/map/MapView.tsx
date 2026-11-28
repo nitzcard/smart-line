@@ -1,0 +1,638 @@
+import type { FeatureCollection } from 'geojson'
+import maplibregl, { type GeoJSONSource, type Map as MlMap, type MapLayerMouseEvent } from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { lineName } from '../lib/labels'
+import { lineColorValue } from '../lib/lineColor'
+import { useI18n } from '../i18n/useI18n'
+import { api } from '../lib/api'
+import { useRunPlan } from '../lib/nav'
+import { EMPTY, resolvedEnds, useStore, type Point } from '../store'
+import type { Lang, Stop } from '../types'
+import { DIRECTIONS, directionOf } from '../lib/bearing'
+import { mapApi } from './mapApi'
+import styles from './MapView.module.css'
+
+// Hebrew needs bidi shaping for map labels. Registered once per page load.
+maplibregl
+  .setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true)
+  .catch(() => {})
+
+type GeoName = 'stops' | 'route' | 'routeStops' | 'jams'
+
+/** Set `localStorage.hideme = '1'` (e.g. for screenshots) to keep the "my location" dot off the map. */
+const hideMe = () => {
+  try {
+    return !!localStorage.getItem('hideme')
+  } catch {
+    return false
+  }
+}
+
+const darkMq = window.matchMedia('(prefers-color-scheme: dark)')
+const styleUrl = () => `https://tiles.openfreemap.org/styles/${darkMq.matches ? 'dark' : 'positron'}`
+const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+
+function debounce<A extends unknown[]>(fn: (...a: A) => void, wait: number) {
+  let h: ReturnType<typeof setTimeout> | undefined
+  return (...a: A) => {
+    clearTimeout(h)
+    h = setTimeout(() => fn(...a), wait)
+  }
+}
+
+/** Popup whose content is rendered by React, so it can use the same copy as the rest of the UI. */
+function reactPopup(map: MlMap, at: maplibregl.LngLatLike, content: ReactNode, offset = 6) {
+  const el = document.createElement('div')
+  const root = createRoot(el)
+  root.render(content)
+  const pop = new maplibregl.Popup({ closeButton: false, offset }).setLngLat(at).setDOMContent(el).addTo(map)
+  pop.on('close', () => setTimeout(() => root.unmount()))
+  return pop
+}
+
+// Many Israeli streets have no English name in OSM; fall back to the transliteration, then the local name.
+const LABEL: Record<Lang, maplibregl.ExpressionSpecification> = {
+  he: ['coalesce', ['get', 'name:he'], ['get', 'name']],
+  en: ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']],
+}
+
+function applyLabelLanguage(map: MlMap, lang: Lang) {
+  for (const l of map.getStyle().layers) {
+    if (l.type === 'symbol' && map.getLayoutProperty(l.id, 'text-field'))
+      map.setLayoutProperty(l.id, 'text-field', LABEL[lang])
+  }
+}
+
+// Ride line width by zoom, thin like Google Maps' or Waze's route line (~5px across town, ~9px at street level).
+// Live traffic is a core down its middle, so the line's own colour stays visible as an edge on both sides.
+const zoomW = (lo: number, hi: number) =>
+  ['interpolate', ['linear'], ['zoom'], 11, lo, 16, hi] as maplibregl.ExpressionSpecification
+const RIDE_W = zoomW(5, 9)
+const CASING_W = zoomW(7, 11.5)
+const CORE_W = zoomW(2.2, 4)
+// Two compared routes keep to their own side (-1 / 1) of a road they share, each moved half a line width.
+const side = (w: number): maplibregl.ExpressionSpecification => ['*', ['to-number', ['get', 'side'], 0], w]
+const SIDE_OFFSET: maplibregl.ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11,
+  side(2.7),
+  16,
+  side(4.8),
+]
+
+/** Only the stretches whose traffic is known (a null level is a property that exists but is empty). */
+const KNOWN: maplibregl.ExpressionSpecification = ['in', ['get', 'level'], ['literal', ['heavy', 'mod', 'ok']]]
+
+const STATION = 'bus-stop'
+const STATION_SOLID = 'bus-stop-solid'
+/** The solid sign with a thicker stroke: drawn dark behind the white one, it is the sign's outline. */
+const STATION_EDGE = 'bus-stop-edge'
+/** Stops are drawn from this zoom on; below it the map asks the user to zoom in (MapControls). */
+export const STOPS_MIN_ZOOM = 14
+/**
+ * A bus-stop sign: a plate with an arrow along the road (a dash when the direction is unknown) on a pole, drawn as an
+ * SDF so each layer tints it with `icon-color`. The arrow is what tells the two stops of a street apart.
+ * `solid` draws just the filled plate and pole, no arrow, the stroke `grow` units thicker each side: the backing under
+ * a route's stops (see 'route-stops-edge'). (A halo can't do this: the sprite is flat alpha, not a true distance field.)
+ */
+function stationImage(bearing?: number, solid = false, grow = 0): ImageData {
+  const px = 64
+  const pad = 8 // empty margin all round, so a halo is not clipped at the sprite's edge; the sign keeps its size
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = px + 2 * pad
+  const g = canvas.getContext('2d')!
+  g.translate(pad, pad)
+  g.scale(px / 20, px / 20)
+  g.translate(-2, -1.3) // the sign spans 4.3..19.7 × 2.2..20.4; crop the box so it fills the image
+  g.strokeStyle = '#000'
+  g.lineCap = 'round'
+  g.lineJoin = 'round'
+  g.lineWidth = 1.7 + 2 * grow
+  g.beginPath()
+  g.roundRect(4.3, 2.2, 15.4, 12, 3.4)
+  g.moveTo(12, 14.2)
+  g.lineTo(12, 20.4)
+  g.moveTo(9, 20.4)
+  g.lineTo(15, 20.4)
+  if (solid) g.fill()
+  g.stroke()
+  if (solid) return g.getImageData(0, 0, canvas.width, canvas.height)
+  g.translate(12, 8.2) // the plate's centre
+  g.beginPath()
+  if (bearing == null) {
+    g.moveTo(-3.5, 0)
+    g.lineTo(3.5, 0)
+  } else {
+    g.rotate(((bearing - 90) * Math.PI) / 180) // drawn pointing east; a bearing is clockwise from north
+    g.lineWidth = 1.5
+    g.moveTo(-4.1, 0)
+    g.lineTo(4.1, 0)
+    g.moveTo(1.8, -2.3)
+    g.lineTo(4.1, 0)
+    g.lineTo(1.8, 2.3)
+  }
+  g.stroke()
+  return g.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+/** Each stop's own sign: the one with its arrow (`dir` is the direction index), or the plain one without. */
+const FACING = [
+  'case',
+  ['has', 'dir'],
+  ['concat', `${STATION}-`, ['to-string', ['get', 'dir']]],
+  STATION,
+] as maplibregl.ExpressionSpecification
+
+function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, selectedStopId: number) {
+  for (const [name, data] of Object.entries(geo))
+    if (!map.getSource(name)) map.addSource(name, { type: 'geojson', data })
+  const jam = [
+    'match',
+    ['get', 'level'],
+    'heavy',
+    cssVar('--jam-heavy'),
+    'mod',
+    cssVar('--jam-mod'),
+    'ok',
+    cssVar('--jam-ok'),
+    cssVar('--jam-unk'),
+  ] as maplibregl.ExpressionSpecification
+  map.addLayer({
+    id: 'walk',
+    type: 'line',
+    source: 'route',
+    filter: ['==', ['get', 'kind'], 'walk'],
+    layout: { 'line-cap': 'round' },
+    paint: {
+      'line-color': cssVar('--m-walk'),
+      'line-width': 4,
+      'line-dasharray': [0.2, 2],
+    },
+  })
+  map.addLayer({
+    id: 'ride-casing',
+    type: 'line',
+    source: 'route',
+    filter: ['==', ['get', 'kind'], 'ride'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': '#ffffff',
+      'line-width': CASING_W,
+      'line-offset': SIDE_OFFSET,
+    },
+  })
+  map.addLayer({
+    id: 'ride',
+    type: 'line',
+    source: 'route',
+    filter: ['==', ['get', 'kind'], 'ride'],
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': ['get', 'color'],
+      'line-width': RIDE_W,
+      'line-offset': SIDE_OFFSET,
+    },
+  })
+  // Live traffic along the ride: a core down the middle of the line in the traffic colour (green free-flowing, orange
+  // slow, red jammed). Stretches with no data get no core, so the line's own colour shows rather than a grey stripe.
+  map.addLayer({
+    id: 'ride-jam',
+    type: 'line',
+    source: 'jams',
+    filter: KNOWN,
+    layout: { 'line-cap': 'butt', 'line-join': 'round' },
+    paint: {
+      'line-color': jam,
+      'line-width': CORE_W,
+      'line-offset': SIDE_OFFSET,
+    },
+  })
+  // The core is too thin to tap: this invisible band is what a click on the line lands on.
+  map.addLayer({
+    id: 'ride-jam-hit',
+    type: 'line',
+    source: 'jams',
+    filter: KNOWN,
+    paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 18, 'line-offset': SIDE_OFFSET },
+  })
+  if (!map.hasImage(STATION)) {
+    map.addImage(STATION, stationImage(), { sdf: true, pixelRatio: 2 })
+    map.addImage(STATION_SOLID, stationImage(undefined, true), { sdf: true, pixelRatio: 2 })
+    map.addImage(STATION_EDGE, stationImage(undefined, true, 1.1), { sdf: true, pixelRatio: 2 })
+    for (let i = 0; i < DIRECTIONS; i++)
+      map.addImage(`${STATION}-${i}`, stationImage((i * 360) / DIRECTIONS), {
+        sdf: true,
+        pixelRatio: 2,
+      })
+  }
+  map.addLayer({
+    id: 'stops',
+    type: 'symbol',
+    source: 'stops',
+    minzoom: STOPS_MIN_ZOOM,
+    // The selected stop is drawn by 'stops-sel' instead; two signs stacked on one spot look like a double outline.
+    filter: ['!=', ['get', 'id'], selectedStopId],
+    layout: {
+      'icon-image': FACING,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.05],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: {
+      'icon-color': cssVar('--ink'),
+      'icon-halo-color': '#ffffff',
+      'icon-halo-width': ['interpolate', ['linear'], ['zoom'], 14, 1.5, 17, 2.5],
+      'icon-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 15.5, 1],
+    },
+  })
+  // The selected stop is the same sign, larger and in the signal colour.
+  map.addLayer({
+    id: 'stops-sel',
+    type: 'symbol',
+    source: 'stops',
+    filter: ['==', ['get', 'id'], selectedStopId],
+    layout: {
+      'icon-image': FACING,
+      // About a fifth larger than the other stops at every zoom, so it stands out without swamping them.
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.85, 17, 1.25],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: {
+      'icon-color': cssVar('--signal'),
+      'icon-halo-color': '#13233a',
+      'icon-halo-width': 3,
+    },
+  })
+  // Stops along a route sit on a line of their own colour, so an outline in that colour disappears into it. Each is a
+  // white plate edged in dark ink (readable on the line, its white casing and the dark map), with the line's colour
+  // kept for the sign's frame and dash on top. Interchanges are larger.
+  const routeStopSize = [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    12,
+    ['case', ['get', 'major'], 0.95, 0.75],
+    16,
+    ['case', ['get', 'major'], 1.4, 1.1],
+  ] as maplibregl.ExpressionSpecification
+  const backing: [id: string, image: string, color: string][] = [
+    ['route-stops-edge', STATION_EDGE, '#13233a'],
+    ['route-stops-bg', STATION_SOLID, '#ffffff'],
+  ]
+  for (const [id, image, color] of backing)
+    map.addLayer({
+      id,
+      type: 'symbol',
+      source: 'routeStops',
+      layout: {
+        'icon-image': image,
+        'icon-size': routeStopSize,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-color': color },
+    })
+  map.addLayer({
+    id: 'route-stops',
+    type: 'symbol',
+    source: 'routeStops',
+    layout: {
+      'icon-image': FACING,
+      'icon-size': routeStopSize,
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: { 'icon-color': ['get', 'color'] },
+  })
+}
+
+const pinToSvg =
+  '<svg viewBox="0 0 24 24"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>'
+
+export function MapView() {
+  const { m, lang } = useI18n()
+  const container = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MlMap | null>(null)
+  const geo = useRef<Record<GeoName, FeatureCollection>>({
+    stops: EMPTY,
+    route: EMPTY,
+    routeStops: EMPTY,
+    jams: EMPTY,
+  })
+  const stopsById = useRef(new Map<number, Stop>())
+
+  const overlay = useStore((s) => s.overlay)
+  const selectedStopId = useStore((s) => s.selectedStopId)
+  const from = useStore((s) => s.from)
+  const to = useStore((s) => s.to)
+  const me = useStore((s) => s.me)
+  const navigate = useNavigate()
+  const runPlan = useRunPlan()
+
+  const setGeo = useEffectEvent((name: GeoName, data: FeatureCollection) => {
+    geo.current[name] = data
+    mapRef.current?.getSource<GeoJSONSource>(name)?.setData(data)
+  })
+
+  // ---- event handlers read the latest store/messages without re-registering map listeners
+  const onStyleLoad = useEffectEvent((map: MlMap) => {
+    applyLabelLanguage(map, lang)
+    installLayers(map, geo.current, useStore.getState().selectedStopId)
+  })
+
+  const openPointMenu = useEffectEvent((map: MlMap, at: maplibregl.LngLat) => {
+    const choose = (end: 'from' | 'to') => {
+      const s = useStore.getState()
+      s.setPoint(end, { lat: at.lat, lon: at.lng, label: null })
+      pop.remove()
+      if (resolvedEnds(useStore.getState())) runPlan()
+    }
+    const pop = reactPopup(
+      map,
+      at,
+      <div className={styles.pointMenu}>
+        <button type="button" onClick={() => choose('from')}>
+          {m.startHere}
+        </button>
+        <button type="button" onClick={() => choose('to')}>
+          {m.goHere}
+        </button>
+      </div>,
+      8,
+    )
+  })
+
+  // A start or destination pin replaces the sign of the stop it stands on; both on one spot is a jumble.
+  const drawStops = useEffectEvent(() => {
+    const ends = [from, to].filter((p): p is Extract<Point, { me?: false }> => !!p && !p.me)
+    const underPin = (s: Stop) => ends.some((p) => Math.abs(p.lat - s.lat) < 1e-4 && Math.abs(p.lon - s.lon) < 1e-4)
+    setGeo('stops', {
+      type: 'FeatureCollection',
+      features: [...stopsById.current.values()]
+        .filter((s) => !underPin(s))
+        .map((s) => ({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+          properties: s.bearing == null ? { id: s.id } : { id: s.id, dir: directionOf(s.bearing) },
+        })),
+    })
+  })
+
+  const loadStops = useEffectEvent(
+    async (map: MlMap, box: { current: { s: number; n: number; w: number; e: number } | null }) => {
+      if (map.getZoom() < 13.8) return
+      const b = map.getBounds()
+      const cur = box.current
+      if (cur && b.getSouth() > cur.s && b.getNorth() < cur.n && b.getWest() > cur.w && b.getEast() < cur.e) return
+      const padLat = (b.getNorth() - b.getSouth()) * 0.6
+      const padLon = (b.getEast() - b.getWest()) * 0.6
+      const next = {
+        s: b.getSouth() - padLat,
+        n: b.getNorth() + padLat,
+        w: b.getWest() - padLon,
+        e: b.getEast() + padLon,
+      }
+      try {
+        const stops = await api<Stop[]>(`/api/stops?s=${next.s}&w=${next.w}&n=${next.n}&e=${next.e}`)
+        box.current = stops.length >= 800 ? null : next // truncated: refetch next time
+        stopsById.current = new Map(stops.map((s) => [s.id, s]))
+        drawStops()
+      } catch {
+        // keep the previous stops; the next pan retries
+      }
+    },
+  )
+
+  const onStopClick = useEffectEvent((stop: Stop) => {
+    useStore.getState().focusStop(stop)
+    void navigate({ to: '/stop/$code', params: { code: stop.code } })
+  })
+
+  // A plain tap only matters while picking a trip end on the map.
+  const onMapClick = useEffectEvent((at: maplibregl.LngLat) => {
+    if (useStore.getState().pickAt({ lat: at.lat, lon: at.lng })) runPlan()
+  })
+
+  const onTrafficClick = useEffectEvent((map: MlMap, e: MapLayerMouseEvent) => {
+    // MapLibre hands feature properties back with nulls as the string 'null'.
+    const p = e.features?.[0]?.properties as
+      | {
+          level: string
+          kmh: number | 'null'
+          usual: number | 'null'
+          source: string
+        }
+      | undefined
+    if (!p || p.level === 'null' || p.level == null) return // unknown stretch: nothing to tell
+    const roads = p.source === 'roads'
+    const kmh = p.kmh === 'null' ? null : p.kmh
+    const usual = p.usual === 'null' ? null : p.usual
+    reactPopup(
+      map,
+      e.lngLat,
+      <>
+        {kmh != null ? (roads ? m.trafficRoads(kmh) : m.trafficHere(kmh)) : null}
+        <br />
+        {usual != null ? (roads ? m.trafficFree(usual) : m.trafficUsual(usual)) : m.trafficNoUsual}
+        <br />
+        <small>{roads ? m.trafficSourceRoads : m.trafficSource}</small>
+      </>,
+    )
+  })
+
+  // ---- create the map once
+  useEffect(() => {
+    const map = new maplibregl.Map({
+      container: container.current!,
+      style: styleUrl(),
+      center: [34.7818, 32.0853],
+      zoom: 14,
+      attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      maxPitch: 0,
+      fadeDuration: 100,
+    })
+    mapRef.current = map
+    mapApi.attach(map)
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
+
+    const onScheme = () => map.setStyle(styleUrl())
+    darkMq.addEventListener('change', onScheme)
+    map.on('style.load', () => onStyleLoad(map))
+
+    // OpenFreeMap can be slow or briefly unreachable. MapLibre never re-requests a style or tile that
+    // failed, which left a blank map for good. Reload the style with backoff until everything is in.
+    let attempt = 0
+    let retry: ReturnType<typeof setTimeout> | undefined
+    const healthy = () => map.isStyleLoaded() && map.areTilesLoaded()
+    const scheduleRetry = () => {
+      if (retry) return
+      retry = setTimeout(
+        () => {
+          retry = undefined
+          if (healthy()) return
+          attempt++
+          if (attempt === 2) useStore.getState().showToast((mm) => mm.mapRetrying)
+          map.setStyle(styleUrl(), { diff: false })
+        },
+        Math.min(60_000, 3000 * 2 ** attempt),
+      )
+    }
+    map.on('error', scheduleRetry)
+    map.on('idle', () => {
+      if (healthy()) attempt = 0
+    })
+    const onOnline = () => {
+      clearTimeout(retry)
+      retry = undefined
+      if (!healthy()) map.setStyle(styleUrl(), { diff: false })
+    }
+    window.addEventListener('online', onOnline)
+
+    const box = {
+      current: null as { s: number; n: number; w: number; e: number } | null,
+    }
+    map.on('load', () => loadStops(map, box))
+    map.on('zoom', () => {
+      const zoomedOut = map.getZoom() < STOPS_MIN_ZOOM
+      if (useStore.getState().zoomedOut !== zoomedOut) useStore.setState({ zoomedOut })
+    })
+    map.on(
+      'moveend',
+      debounce(() => void loadStops(map, box), 200),
+    )
+    // The selected stop is drawn by its own layer; it stays tappable like the rest.
+    const stopLayers = ['stops-sel', 'stops']
+    map.on('click', stopLayers, (e) => {
+      const id = e.features?.[0]?.properties.id as number | undefined
+      const stop = id != null ? stopsById.current.get(id) : undefined
+      if (stop) onStopClick(stop)
+    })
+    map.on('mouseenter', stopLayers, () => (map.getCanvas().style.cursor = 'pointer'))
+    map.on('mouseleave', stopLayers, () => (map.getCanvas().style.cursor = ''))
+    map.on('click', 'ride-jam-hit', (e) => onTrafficClick(map, e))
+    map.on('click', (e) => onMapClick(e.lngLat))
+
+    // long-press (touch) / right-click (mouse) → set start or destination
+    map.on('contextmenu', (e) => openPointMenu(map, e.lngLat))
+    let press: ReturnType<typeof setTimeout> | undefined
+    const cancel = () => clearTimeout(press)
+    map.on('touchstart', (e) => {
+      cancel()
+      if (e.originalEvent.touches.length !== 1) return
+      press = setTimeout(() => openPointMenu(map, e.lngLat), 550)
+    })
+    for (const ev of ['touchend', 'touchcancel', 'touchmove', 'movestart', 'zoomstart'] as const) map.on(ev, cancel)
+
+    return () => {
+      cancel()
+      clearTimeout(retry)
+      window.removeEventListener('online', onOnline)
+      darkMq.removeEventListener('change', onScheme)
+      mapApi.detach()
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  // ---- language: label names. Attribution is not a map control: it lives behind the info button (MapControls).
+  useEffect(() => {
+    const map = mapRef.current!
+    // Before the first style load, the 'style.load' handler applies the language instead.
+    if (map.isStyleLoaded()) applyLabelLanguage(map, lang)
+    else map.once('idle', () => applyLabelLanguage(map, lang))
+  }, [lang])
+
+  // ---- overlays pushed by views
+  useEffect(() => setGeo('route', overlay.route), [overlay.route])
+  useEffect(() => setGeo('routeStops', overlay.routeStops), [overlay.routeStops])
+  useEffect(() => setGeo('jams', overlay.jams), [overlay.jams])
+  useEffect(() => {
+    const map = mapRef.current!
+    if (map.getLayer('stops-sel')) {
+      map.setFilter('stops-sel', ['==', ['get', 'id'], selectedStopId])
+      map.setFilter('stops', ['!=', ['get', 'id'], selectedStopId])
+    }
+  }, [selectedStopId])
+
+  useEffect(() => {
+    const map = mapRef.current!
+    const markers = overlay.vehicles.flatMap(({ route, vehicles }) =>
+      vehicles.map((v) => {
+        const el = document.createElement('div')
+        el.className = styles.vehicle!
+        el.style.setProperty('--mode-color', lineColorValue(route))
+        const heading = document.createElement('div')
+        heading.className = styles.heading!
+        // No reported bearing (common when the bus is stopped): show no triangle rather than one pointing north.
+        if (v.bearing == null) heading.style.display = 'none'
+        else heading.style.transform = `rotate(${v.bearing}deg)`
+        const body = document.createElement('div')
+        body.className = styles.vehicleBadge!
+        body.textContent = route.mode === 'train' ? '' : route.short_name
+        el.append(heading, body)
+        const marker = new maplibregl.Marker({ element: el }).setLngLat([v.lon, v.lat]).addTo(map)
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation()
+          const age = Math.max(0, Math.round((Date.now() - +new Date(v.recorded_at)) / 1000))
+          reactPopup(
+            map,
+            [v.lon, v.lat],
+            <>
+              <b>{lineName(m, route.mode, route.short_name)}</b>
+              <br />
+              {m.kmh(v.velocity)}
+              <br />
+              <small>
+                {m.vehicleId(v.vehicle_ref)} · {m.updatedAgo(age)}
+              </small>
+            </>,
+            16,
+          )
+        })
+        return marker
+      }),
+    )
+    return () => markers.forEach((mk) => mk.remove())
+  }, [overlay.vehicles, m])
+
+  // ---- start / destination pins and my location
+  useEffect(() => {
+    const map = mapRef.current!
+    const pins: maplibregl.Marker[] = []
+    if (from && !from.me) {
+      const el = document.createElement('div')
+      el.className = styles.pinFrom!
+      pins.push(new maplibregl.Marker({ element: el }).setLngLat([from.lon, from.lat]).addTo(map))
+    }
+    if (to && !to.me) {
+      const el = document.createElement('div')
+      el.className = styles.pinTo!
+      el.innerHTML = pinToSvg
+      pins.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([to.lon, to.lat]).addTo(map))
+    }
+    drawStops()
+    return () => pins.forEach((p) => p.remove())
+  }, [from, to])
+
+  useEffect(() => {
+    if (!me || hideMe()) return
+    const el = document.createElement('div')
+    el.className = styles.me!
+    const marker = new maplibregl.Marker({ element: el }).setLngLat([me.lon, me.lat]).addTo(mapRef.current!)
+    return () => {
+      marker.remove()
+    }
+  }, [me])
+
+  return <div className={styles.map} ref={container} aria-label={m.map} />
+}

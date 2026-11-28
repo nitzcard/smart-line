@@ -1,0 +1,62 @@
+/* Tappable list rows: a leading badge, a title with a meta line, and a trailing value. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  border-bottom: 1px solid var(--rule);
+}
+.row {
+  /* Hover and focus paint --hit beyond the text; the text itself stays where it is. */
+  width: calc(100% + 2 * var(--hit));
+  margin-inline: calc(-1 * var(--hit));
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px var(--hit);
+  border: 0;
+  background: none;
+  text-align: start;
+}
+@media (hover: hover) {
+  .row:hover {
+    background: var(--hover);
+  }
+}
+.row:focus-visible {
+  outline-offset: 0;
+}
+.main {
+  min-width: 0;
+}
+.title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Leading icon + short text (walking distance, trip count). */
+.lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.lead svg {
+  width: 15px;
+  height: 15px;
+}

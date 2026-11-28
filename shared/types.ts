@@ -1,0 +1,291 @@
+// Shapes the API returns. The server's functions are typed against these and the UI imports them,
+// so a change on either side fails `tsc` instead of silently drifting apart.
+// Keep this file free of Node and DOM imports: both the server and the browser build include it.
+
+export type Mode = 'bus' | 'brt' | 'train' | 'lrt' | 'cable' | 'ondemand'
+export type LngLat = [lon: number, lat: number]
+export interface LatLon {
+  lat: number
+  lon: number
+}
+
+export interface Route {
+  mode: Mode
+  line_ref: number
+  operator_ref: number
+  short_name: string
+  long_name: string
+  /** Destination, parsed from long_name. */
+  headsign: string
+  agency: string
+  route_type: number
+  gtfs_route_id?: number
+}
+
+export interface Stop extends LatLon {
+  id: number
+  code: number
+  name: string
+  city: string
+  /** Which way traffic faces at the stop, in degrees clockwise from north. Absent when unknown. */
+  bearing?: number
+}
+
+/** A stop from /api/stops/near, with its distance in metres. */
+export interface NearStop extends Stop {
+  dist: number
+}
+
+// ---- /api/stop
+export interface LiveEta extends LatLon {
+  eta: string | null
+  vehicle_ref: string
+}
+
+export interface StopLine extends Route {
+  scheduled: { time: string; gtfs_ride_id: number; seq: number }[]
+  live: LiveEta[]
+  next: string | null
+  sample_ride_id: number | null
+}
+
+export interface StopLinesResponse {
+  stop: Stop
+  lines: StopLine[]
+  live_available: boolean
+}
+
+// ---- /api/line, /api/ride
+export interface Vehicle extends LatLon {
+  ride_id: number
+  vehicle_ref: string
+  bearing: number | null
+  velocity: number
+  recorded_at: string
+  scheduled_start: string
+}
+
+export interface RideStop extends LatLon {
+  seq: number
+  stop_id: number
+  code: number
+  name: string
+  city: string
+  arrival: string
+  departure: string
+  /** Metres along the route (GTFS shape_dist_traveled). */
+  dist: number | null
+}
+
+export interface Shape {
+  coords: LngLat[]
+  /** Index into `coords` of each stop of the ride. */
+  stopIdx: number[]
+}
+
+export interface LineResponse {
+  stops: RideStop[]
+  vehicles: Vehicle[]
+  shape: Shape | null
+}
+
+/** /api/line/timetable: one line's departures from one stop over the service day. */
+export interface TimetableResponse {
+  /** Scheduled departures, ISO, ascending. */
+  times: string[]
+  /** Live arrival estimates at this stop, ISO, ascending (empty when there is no live data). */
+  live: string[]
+}
+
+export interface RideResponse {
+  stops: RideStop[]
+  shape: Shape
+}
+
+// ---- /api/plan
+export interface LegStop extends LatLon {
+  stop_id: number
+  code: number
+  name: string
+  seq: number
+  dist: number | null
+  time: string
+}
+
+export interface Leg {
+  route: Route
+  gtfs_ride_id: number
+  /** Null when the source hasn't published it yet (today's rides). */
+  ride_start: string | null
+  board: LegStop
+  alight: LegStop
+  /** Offsets from the ride's scheduled start, to compare historical rides of the same line. */
+  board_offset_sec: number | null
+  alight_offset_sec: number | null
+  scheduled_min: number
+  /** Second legs only: when the next ride of this line leaves the transfer stop. */
+  next_departure?: string | null
+}
+
+export interface Itinerary {
+  id: string
+  legs: Leg[]
+  /** Walking seconds: [to first stop, (transfer), from last stop]. */
+  walks: number[]
+  walkMeters: number[]
+  leave: string
+  arrive: string
+  durationMin: number
+  transfers: number
+}
+
+export interface Plan {
+  t0: string
+  itineraries: Itinerary[]
+  errorCode?: 'no-origin-stops' | 'no-destination-stops' | ViaError
+  /** Set when the requested day's timetable isn't published yet: the service date whose timetable was used, shifted to the requested day. */
+  timetableDate?: string
+}
+
+/** Why the user's own route (`via` lines) couldn't be planned. */
+export type ViaError = 'via-not-near-origin' | 'via-not-near-destination' | 'via-no-route'
+
+// ---- /api/plan/lines: which lines can come next in the user's own route
+export interface LineOption {
+  name: string
+  mode: Mode
+  /** Stable id of the line in one direction: picks that direction (see shared/via.ts). */
+  line_ref: number
+  operator_ref: number
+  headsign: string
+  agency: string
+  /** First departure you can catch, at `stop`. */
+  depart: string
+  stop: string
+  /** This line alone takes you on to the destination. */
+  reaches: boolean
+}
+
+export interface LineOptions {
+  options: LineOption[]
+  /** The lines chosen so far don't work (then there are no options). */
+  errorCode?: ViaError
+}
+
+// ---- /api/insights
+export type Basis = 'weekday' | 'daily'
+export type Congestion = 'heavy' | 'moderate' | 'normal' | 'light' | 'unknown'
+
+export interface LegHistory {
+  days: number
+  samples: number
+  duration: { p10: number; p50: number; p90: number; min: number; max: number } | null
+  delay: { p50: number; p90: number; onTimeRate: number; earlyRate: number } | null
+  lineSpeed: number | null
+  scheduledSec: number
+}
+
+export interface LegLive {
+  etas: (LatLon & { eta: string; vehicle_ref: string })[]
+  activeVehicles: number
+  liveSpeed: number | null
+  usualSpeed: number | null
+  speedRatio: number | null
+  congestion: Congestion
+}
+
+export interface InsightLeg {
+  line: string
+  mode: Mode
+  /** Whether any GPS history was found for this line. */
+  gps: boolean
+  history: LegHistory
+  live: LegLive | null
+}
+
+export interface ReplayLeg {
+  wait: number
+  ride: number
+  estimated: boolean
+  timetable?: boolean
+}
+
+export interface ReplayDay {
+  shift: number
+  day: string
+  ok: boolean
+  reason?: 'no-data' | 'no-later-ride'
+  estimated?: boolean
+  legs: ReplayLeg[]
+  arrive?: string
+  totalMin?: number
+}
+
+export interface Insights {
+  id: string
+  basis: Basis
+  /** Risk-adjusted expected arrival (epoch ms). Lower is better. */
+  score: number
+  legs: InsightLeg[]
+  replay: ReplayDay[]
+  summary: {
+    typicalMin: number | null
+    badDayMin: number | null
+    bestMin: number | null
+    daysWithData: number
+    reliability: number | null
+    transfer: { successRate: number; pairs: number } | null
+    /** Average minutes waited at the transfer stop on replayed past days (null: no transfer or no data). */
+    transferWaitMin: number | null
+  }
+  liveEstimate: {
+    arrive: string
+    parts: { board: string; source: 'live' | 'schedule'; rideMin: number; factor: number }[]
+    totalMin: number
+  } | null
+}
+
+// ---- /api/search
+export interface Place extends LatLon {
+  name: string
+}
+
+/** /api/reverse: the address at a point ("רימון 1, קרית אונו"), null when unknown. */
+export interface ReverseResponse {
+  name: string | null
+}
+
+export interface SearchResponse {
+  lines: Route[]
+  stops: Stop[]
+  places: Place[]
+}
+
+// ---- /api/traffic/path: live traffic along given paths (the rides drawn on the map)
+export type TrafficLevel = 'heavy' | 'mod' | 'ok'
+
+export interface PathTrafficPiece {
+  coords: LngLat[]
+  /** null: no source has a live reading here now. */
+  level: TrafficLevel | null
+  /** Speed now, km/h. */
+  kmh: number | null
+  /** Speed to compare with, km/h: buses here a week ago (`bus`), or free-flowing traffic (`roads`). */
+  usual: number | null
+  /** How many measured segments matched this stretch. */
+  samples: number
+  /** `bus`: live bus GPS. `roads`: a road-traffic feed (none wired in yet). */
+  source: 'bus' | 'roads' | null
+}
+
+export interface PathTrafficResponse {
+  generated: string
+  /** Per requested path, in order: the path cut into consecutive pieces. */
+  paths: PathTrafficPiece[][]
+}
+
+/** Error body of every failed /api call. `code` is machine-readable (e.g. `zoom-in`) and translated by the UI. */
+export interface ApiErrorBody {
+  error: string
+  code: string | null
+}

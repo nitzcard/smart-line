@@ -1,0 +1,74 @@
+/* iOS-style segmented control. Also styles the compare screen's tab list (react-aria Tabs). */
+.group {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+}
+.option,
+.tab {
+  flex: 1;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.option[aria-pressed='true'],
+.tab[data-selected] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(19, 35, 58, 0.14);
+}
+.tab {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  outline: none;
+}
+.tab[data-focus-visible] {
+  box-shadow: 0 0 0 2px var(--signal);
+}
+
+/* Inline with other controls: only as wide as its labels. */
+.compact {
+  flex: 0 1 auto;
+}
+.compact .option {
+  flex: 1 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/* Longer labels that may wrap onto two lines. */
+.multiline .option {
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+/* A secondary choice: separate pills with no grey track, the chosen one filled. */
+.chips {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+.chips .option {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.chips .option[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+  box-shadow: none;
+}

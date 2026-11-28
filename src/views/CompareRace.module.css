@@ -1,0 +1,53 @@
+/* Both routes, each like its search-result card: the parts on a time line, the arrival at the end. */
+.race {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.lane {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+}
+.lane::before {
+  content: '';
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  margin-inline-end: -6px;
+  border-radius: 2px;
+  background: var(--cmp);
+}
+
+.end {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+/* Arrival time; the recommended one on a yellow plate, like a stop sign */
+.arrive {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--rule);
+  font-family: var(--font-num);
+  font-stretch: var(--num-stretch);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.best .arrive {
+  background: var(--signal);
+  color: var(--signal-ink);
+  box-shadow: none;
+}
+.busy {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}

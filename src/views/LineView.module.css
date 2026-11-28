@@ -1,0 +1,86 @@
+/* The line's stops as a vertical timeline in the line's colour (--line-color, set inline). */
+.timeline {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.timeline > li {
+  display: flow-root; /* an open timetable's margin stays inside the row, so the rail doesn't break */
+  position: relative;
+  font-size: 14px;
+}
+.timeline > li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 9.5px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--line-color);
+}
+.timeline > li:first-child::before {
+  top: 50%;
+}
+.timeline > li:last-child::before {
+  bottom: 50%;
+}
+.stop {
+  width: calc(100% + 2 * var(--hit));
+  margin-inline: calc(-1 * var(--hit));
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px var(--hit);
+  border: 0;
+  background: none;
+  text-align: start;
+  font: inherit;
+}
+@media (hover: hover) {
+  .stop:hover {
+    background: var(--hover);
+  }
+}
+.stop:focus-visible {
+  outline-offset: 0;
+}
+.node {
+  position: relative;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  margin-inline-start: 4.5px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2.5px solid var(--line-color);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.time {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+/* The stop you came from */
+.here {
+  font-weight: 700;
+}
+.here .node {
+  background: var(--line-color);
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 5px var(--signal);
+}
+/* A vehicle is near this stop now */
+.vehicleNear .node {
+  background: var(--signal);
+}
+/* The stop whose timetable is open */
+.stop[aria-expanded='true'] {
+  background: var(--hover);
+}

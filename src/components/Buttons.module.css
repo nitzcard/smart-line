@@ -1,0 +1,81 @@
+/* Underlined text action, used in sheet headers ("Back", "Start here"). */
+.text {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  /* Padding and the opposite margin: the label stays put, hover and focus get room around it. */
+  padding: 0 var(--hit);
+  margin-inline: calc(-1 * (var(--hit) - 2px));
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+}
+@media (hover: hover) {
+  .text:hover {
+    background: var(--hover);
+  }
+}
+/* Full-width main action at the bottom of the sheet. */
+.primary {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 88%, var(--panel));
+  }
+  .secondary:hover {
+    background: var(--wash);
+  }
+}
+.primary:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Outlined action beside the main one in the sheet's footer ("My own route", "Cancel"). */
+.secondary {
+  flex: none;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Square icon-only button. */
+.icon {
+  width: 44px;
+  min-height: 40px;
+  border-radius: var(--r-ctl);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+}
+@media (hover: hover) {
+  .icon:hover {
+    background: var(--hover);
+  }
+}
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+/* The "Back" arrow of a title row: pinned to the row's top, so a taller title never moves it. */
+.back {
+  align-self: flex-start;
+}

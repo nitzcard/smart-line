@@ -1,0 +1,264 @@
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect, useState, type ReactNode } from 'react'
+import {
+  Autocomplete,
+  Button,
+  Dialog,
+  Header,
+  Input,
+  ListBox,
+  ListBoxItem,
+  ListBoxSection,
+  Modal,
+  ModalOverlay,
+  SearchField,
+} from 'react-aria-components'
+import { useI18n } from '../i18n/useI18n'
+import { AriaLocale } from './AriaLocale'
+import buttons from './Buttons.module.css'
+import styles from './SearchOverlay.module.css'
+import status from './Status.module.css'
+import { useFrequentDestinations } from '../lib/history'
+import { lineSearch, useRunPlan } from '../lib/nav'
+import { queries } from '../lib/queries'
+import { mapApi } from '../map/mapApi'
+import { resolvedEnds, useStore, type SearchFor } from '../store'
+import type { Route, SearchResponse, Stop } from '../types'
+import { Chip } from './Chip'
+import { BackIcon, HistoryIcon, HoldIcon, LocateIcon } from './Icons'
+
+type Choice =
+  | { kind: 'line'; line: Route }
+  | { kind: 'point'; lat: number; lon: number; label: string }
+  | { kind: 'stop'; stop: Stop }
+
+/** Top-anchored search for a start point, destination or line. Loaded on first open (see App). */
+export function SearchOverlay({ end }: { end: SearchFor }) {
+  const { m } = useI18n()
+  const closeSearch = useStore((s) => s.closeSearch)
+  const label = end === 'from' ? m.searchFrom : end === 'to' ? m.searchTo : m.searchLinePlaceholder
+  return (
+    <AriaLocale>
+      <ModalOverlay className={styles.backdrop} isOpen onOpenChange={(open) => !open && closeSearch()} isDismissable>
+        <Modal className={styles.card}>
+          <Dialog className={styles.dialog} aria-label={label}>
+            <SearchPanel end={end} label={label} />
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </AriaLocale>
+  )
+}
+
+function useDebounced<T>(value: T, ms: number) {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const h = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(h)
+  }, [value, ms])
+  return v
+}
+
+/** Where the person is looking (map centre, else their location), rounded to ~2 km so the cache key stays put. */
+function searchNear() {
+  const c = mapApi.get()?.getCenter()
+  const p = c ? { lat: c.lat, lon: c.lng } : useStore.getState().me
+  if (!p) return undefined
+  const r = (v: number) => Math.round(v * 50) / 50
+  return { lat: r(p.lat), lon: r(p.lon) }
+}
+
+function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
+  const { m, lang } = useI18n()
+  const navigate = useNavigate()
+  const runPlan = useRunPlan()
+  const [q, setQ] = useState('')
+  const query = useDebounced(q.trim(), 280)
+  const [near] = useState(searchNear)
+  const { data } = useQuery({ ...queries.search(query, lang, near), enabled: !!query })
+  const closeSearch = useStore((s) => s.closeSearch)
+  const setPoint = useStore((s) => s.setPoint)
+  const pickOnMap = useStore((s) => s.pickOnMap)
+  const locate = useStore((s) => s.locate)
+  const frequent = useFrequentDestinations(5)
+
+  const choose = (c: Choice) => {
+    closeSearch()
+    if (c.kind === 'line') return void navigate({ to: '/line', search: lineSearch(c.line) })
+    if (c.kind === 'stop') {
+      useStore.getState().focusStop(c.stop)
+      return void navigate({ to: '/stop/$code', params: { code: c.stop.code } })
+    }
+    if (end === 'line') return
+    setPoint(end, { lat: c.lat, lon: c.lon, label: c.label })
+    if (resolvedEnds(useStore.getState())) runPlan()
+    else mapApi.ease([c.lon, c.lat], 15.5)
+  }
+
+  // Results for what's typed now; nothing while the debounced request catches up.
+  const fetched = q.trim() && query === q.trim() ? data : undefined
+  // Looking up a line: lines and stops only (an address isn't a line).
+  const current = fetched && end === 'line' ? { ...fetched, places: [] } : fetched
+  const empty = current && !current.lines.length && !current.places.length && !current.stops.length
+
+  // Each result with the action it triggers; ListBox reports the chosen key.
+  const choices = new Map<string, Choice>()
+  const item = (key: string, choice: Choice, text: string, children: ReactNode) => {
+    choices.set(key, choice)
+    return (
+      <ListBoxItem key={key} id={key} textValue={text} className={styles.result}>
+        {children}
+      </ListBoxItem>
+    )
+  }
+  const section = (title: string, items: ReactNode[]) =>
+    items.length ? (
+      <ListBoxSection>
+        <Header>{title}</Header>
+        {items}
+      </ListBoxSection>
+    ) : null
+
+  // Searching for a line: lines lead. Searching for a start or destination: the places and stops it can be
+  // set to lead, and lines (which open the line, not plan to it) follow, only a few.
+  const linesSection = (r: SearchResponse) =>
+    section(
+      m.resultLines,
+      (end === 'line' ? r.lines : r.lines.slice(0, 3)).map((l) =>
+        item(
+          `l${l.gtfs_route_id ?? l.line_ref}`,
+          { kind: 'line', line: l },
+          `${l.short_name} ${l.headsign}`,
+          <>
+            <Chip route={l} />
+            <span className={styles.main}>
+              <span>{m.toward(l.headsign)}</span>
+              <small>{l.agency}</small>
+            </span>
+          </>,
+        ),
+      ),
+    )
+  const placesSection = (r: SearchResponse) =>
+    section(
+      m.resultPlaces,
+      r.places.map((p, i) =>
+        item(
+          // Nominatim can return the same name and point twice.
+          `p${i}`,
+          { kind: 'point', lat: p.lat, lon: p.lon, label: p.name.split(',')[0] ?? p.name },
+          p.name,
+          <span className={styles.main}>
+            <span>{p.name}</span>
+          </span>,
+        ),
+      ),
+    )
+  const stopsSection = (r: SearchResponse) =>
+    section(
+      m.resultStops,
+      r.stops.map((s) =>
+        item(
+          `s${s.id}`,
+          end === 'line' ? { kind: 'stop', stop: s } : { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
+          s.name,
+          <span className={styles.main}>
+            <span>{s.name}</span>
+            <small>{m.stopMeta(s.city, s.code)}</small>
+          </span>,
+        ),
+      ),
+    )
+
+  return (
+    <Autocomplete inputValue={q} onInputChange={setQ}>
+      <div className={styles.head}>
+        <Button className={buttons.icon} slot="close" aria-label={m.back}>
+          <BackIcon />
+        </Button>
+        <SearchField className={styles.field} aria-label={label} autoFocus>
+          <Input placeholder={label} autoComplete="off" enterKeyHint="search" />
+        </SearchField>
+      </div>
+      {end === 'line' ? null : (
+        <div className={styles.shortcuts}>
+          <Button
+            onPress={() => {
+              setPoint(end, { me: true })
+              if (!useStore.getState().me) locate(true)
+              closeSearch()
+            }}
+          >
+            <LocateIcon />
+            {m.myLocation}
+          </Button>
+          <Button onPress={pickOnMap}>
+            <HoldIcon />
+            {m.pickOnMap}
+          </Button>
+        </div>
+      )}
+      <div className={styles.results}>
+        {!current ? (
+          <>
+            {frequent.length && !q.trim() && end !== 'line' ? (
+              <ListBox
+                aria-label={m.frequentDestinations}
+                onAction={(key) => {
+                  const c = choices.get(String(key))
+                  if (c) choose(c)
+                }}
+              >
+                {section(
+                  m.frequentDestinations,
+                  frequent.map((d) =>
+                    item(
+                      `f${d.lat},${d.lon}`,
+                      { kind: 'point', lat: d.lat, lon: d.lon, label: d.label },
+                      d.label,
+                      <>
+                        <HistoryIcon />
+                        <span className={styles.main}>
+                          <span>{d.label}</span>
+                          <small>{m.tripsN(d.count)}</small>
+                        </span>
+                      </>,
+                    ),
+                  ),
+                )}
+              </ListBox>
+            ) : null}
+            <div className={status.empty}>{end === 'line' ? m.searchLineEmpty : m.searchHint}</div>
+          </>
+        ) : empty ? (
+          <div className={status.empty}>
+            <b>{m.noResults}</b>
+            {m.noResultsHint}
+          </div>
+        ) : (
+          <ListBox
+            aria-label={label}
+            onAction={(key) => {
+              const c = choices.get(String(key))
+              if (c) choose(c)
+            }}
+          >
+            {end === 'line' ? (
+              <>
+                {linesSection(current)}
+                {stopsSection(current)}
+              </>
+            ) : (
+              <>
+                {placesSection(current)}
+                {stopsSection(current)}
+                {linesSection(current)}
+              </>
+            )}
+          </ListBox>
+        )}
+      </div>
+    </Autocomplete>
+  )
+}

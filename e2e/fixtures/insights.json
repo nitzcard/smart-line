@@ -1,0 +1,889 @@
+{
+  "0-7705>2566": {
+    "id": "0-7705>2566",
+    "basis": "weekday",
+    "score": 1795674735896,
+    "legs": [
+      {
+        "line": "90",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 15,
+          "duration": {
+            "p10": 128,
+            "p50": 200,
+            "p90": 258,
+            "min": 80,
+            "max": 324
+          },
+          "delay": {
+            "p50": 535,
+            "p90": 824.6,
+            "onTimeRate": 0,
+            "earlyRate": 0
+          },
+          "lineSpeed": 10.10330678252474,
+          "scheduledSec": 126
+        },
+        "live": null
+      },
+      {
+        "line": "82",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 25,
+          "duration": {
+            "p10": 606.2,
+            "p50": 698,
+            "p90": 833.6,
+            "min": 593,
+            "max": 932
+          },
+          "delay": {
+            "p50": 1465,
+            "p90": 2249.6,
+            "onTimeRate": 0,
+            "earlyRate": 0
+          },
+          "lineSpeed": 7.161437431594309,
+          "scheduledSec": 515
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 642,
+            "ride": 161,
+            "estimated": false
+          },
+          {
+            "wait": 232,
+            "ride": 667,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:30:23.147Z",
+        "totalMin": 30
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 370,
+            "ride": 324,
+            "estimated": false
+          },
+          {
+            "wait": 71,
+            "ride": 698,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:26:24.350Z",
+        "totalMin": 26
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 731,
+            "ride": 167,
+            "estimated": false
+          },
+          {
+            "wait": 594,
+            "ride": 668,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:38:02.437Z",
+        "totalMin": 37
+      }
+    ],
+    "summary": {
+      "typicalMin": 30,
+      "badDayMin": 35.6,
+      "bestMin": 26,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": {
+        "successRate": 0.987012987012987,
+        "pairs": 231
+      },
+      "transferWaitMin": 5
+    },
+    "liveEstimate": null
+  },
+  "1-2532>2566": {
+    "id": "1-2532>2566",
+    "basis": "weekday",
+    "score": 1795674549429,
+    "legs": [
+      {
+        "line": "66",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 32,
+          "duration": {
+            "p10": 118.2,
+            "p50": 205,
+            "p90": 272.3,
+            "min": 100,
+            "max": 365
+          },
+          "delay": {
+            "p50": 1224.5,
+            "p90": 1729.6000000000001,
+            "onTimeRate": 0.03125,
+            "earlyRate": 0
+          },
+          "lineSpeed": 8.061565746136306,
+          "scheduledSec": 120
+        },
+        "live": null
+      },
+      {
+        "line": "82",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 25,
+          "duration": {
+            "p10": 606.2,
+            "p50": 698,
+            "p90": 833.6,
+            "min": 593,
+            "max": 932
+          },
+          "delay": {
+            "p50": 1465,
+            "p90": 2249.6,
+            "onTimeRate": 0,
+            "earlyRate": 0
+          },
+          "lineSpeed": 7.161437431594309,
+          "scheduledSec": 515
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 736,
+            "ride": 172,
+            "estimated": false
+          },
+          {
+            "wait": 120,
+            "ride": 667,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:30:23.147Z",
+        "totalMin": 29
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 228,
+            "ride": 209,
+            "estimated": false
+          },
+          {
+            "wait": 322,
+            "ride": 698,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:26:24.350Z",
+        "totalMin": 26
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 40,
+            "ride": 179,
+            "estimated": false
+          },
+          {
+            "wait": 420,
+            "ride": 708,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:24:34.978Z",
+        "totalMin": 24
+      }
+    ],
+    "summary": {
+      "typicalMin": 26,
+      "badDayMin": 28.4,
+      "bestMin": 24,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": {
+        "successRate": 0.6685714285714286,
+        "pairs": 525
+      },
+      "transferWaitMin": 5
+    },
+    "liveEstimate": null
+  },
+  "2-22826": {
+    "id": "2-22826",
+    "basis": "weekday",
+    "score": 1795674355000,
+    "legs": [
+      {
+        "line": "24",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 10,
+          "duration": {
+            "p10": 784.7,
+            "p50": 899.5,
+            "p90": 987.9,
+            "min": 692,
+            "max": 1005
+          },
+          "delay": {
+            "p50": 817,
+            "p90": 1086,
+            "onTimeRate": 0.2727272727272727,
+            "earlyRate": 0
+          },
+          "lineSpeed": 11.846587351283658,
+          "scheduledSec": 563
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 817,
+            "ride": 692,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:31:54.428Z",
+        "totalMin": 26
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": -8,
+            "ride": 986,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:23:03.051Z",
+        "totalMin": 18
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 186,
+            "ride": 858,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:24:08.726Z",
+        "totalMin": 19
+      }
+    ],
+    "summary": {
+      "typicalMin": 19,
+      "badDayMin": 24.6,
+      "bestMin": 18,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": null,
+      "transferWaitMin": null
+    },
+    "liveEstimate": null
+  },
+  "3-2961": {
+    "id": "3-2961",
+    "basis": "weekday",
+    "score": 1795674746000,
+    "legs": [
+      {
+        "line": "125",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 22,
+          "duration": {
+            "p10": 921.5,
+            "p50": 1024,
+            "p90": 1223.0000000000002,
+            "min": 885,
+            "max": 1256
+          },
+          "delay": {
+            "p50": 94.5,
+            "p90": 298.80000000000007,
+            "onTimeRate": 0.7727272727272727,
+            "earlyRate": 0.09090909090909091
+          },
+          "lineSpeed": 10.671981776765376,
+          "scheduledSec": 642
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 340,
+            "ride": 1094,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:32:01.966Z",
+        "totalMin": 28
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 119,
+            "ride": 885,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:24:52.036Z",
+        "totalMin": 21
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 479,
+            "ride": 1169,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:35:36.380Z",
+        "totalMin": 32
+      }
+    ],
+    "summary": {
+      "typicalMin": 28,
+      "badDayMin": 31.2,
+      "bestMin": 21,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": null,
+      "transferWaitMin": null
+    },
+    "liveEstimate": null
+  },
+  "4-9843>2566": {
+    "id": "4-9843>2566",
+    "basis": "weekday",
+    "score": 1795674406000,
+    "legs": [
+      {
+        "line": "26",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 10,
+          "duration": {
+            "p10": 155.9,
+            "p50": 194.5,
+            "p90": 255.7,
+            "min": 119,
+            "max": 280
+          },
+          "delay": {
+            "p50": 269.5,
+            "p90": 423.59999999999997,
+            "onTimeRate": 0.5,
+            "earlyRate": 0
+          },
+          "lineSpeed": 9.973305084745762,
+          "scheduledSec": 158
+        },
+        "live": null
+      },
+      {
+        "line": "82",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 23,
+          "duration": {
+            "p10": 603.6,
+            "p50": 698,
+            "p90": 801,
+            "min": 593,
+            "max": 891
+          },
+          "delay": {
+            "p50": 1538,
+            "p90": 2263.2,
+            "onTimeRate": 0,
+            "earlyRate": 0
+          },
+          "lineSpeed": 7.191985428051002,
+          "scheduledSec": 515
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 346,
+            "ride": 240,
+            "estimated": false
+          },
+          {
+            "wait": 268,
+            "ride": 667,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:30:23.147Z",
+        "totalMin": 28
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 199,
+            "ride": 187,
+            "estimated": false
+          },
+          {
+            "wait": 198,
+            "ride": 698,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:26:24.350Z",
+        "totalMin": 24
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 215,
+            "ride": 248,
+            "estimated": false
+          },
+          {
+            "wait": 2,
+            "ride": 708,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:24:34.978Z",
+        "totalMin": 23
+      }
+    ],
+    "summary": {
+      "typicalMin": 24,
+      "badDayMin": 27.2,
+      "bestMin": 23,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": {
+        "successRate": 1,
+        "pairs": 162
+      },
+      "transferWaitMin": 3
+    },
+    "liveEstimate": null
+  },
+  "5-9867>2566": {
+    "id": "5-9867>2566",
+    "basis": "weekday",
+    "score": 1795674471667,
+    "legs": [
+      {
+        "line": "126",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 15,
+          "duration": {
+            "p10": 171.8,
+            "p50": 198,
+            "p90": 290.2,
+            "min": 156,
+            "max": 305
+          },
+          "delay": {
+            "p50": 694,
+            "p90": 1082.2,
+            "onTimeRate": 0.2,
+            "earlyRate": 0
+          },
+          "lineSpeed": 12.21123872026251,
+          "scheduledSec": 141
+        },
+        "live": null
+      },
+      {
+        "line": "82",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 23,
+          "duration": {
+            "p10": 603.6,
+            "p50": 698,
+            "p90": 801,
+            "min": 593,
+            "max": 891
+          },
+          "delay": {
+            "p50": 1538,
+            "p90": 2263.2,
+            "onTimeRate": 0,
+            "earlyRate": 0
+          },
+          "lineSpeed": 7.191985428051002,
+          "scheduledSec": 515
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 113,
+            "ride": 171,
+            "estimated": false
+          },
+          {
+            "wait": 455,
+            "ride": 667,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:30:23.147Z",
+        "totalMin": 26
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 90,
+            "ride": 268,
+            "estimated": false
+          },
+          {
+            "wait": 110,
+            "ride": 698,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:26:24.350Z",
+        "totalMin": 23
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 94,
+            "ride": 182,
+            "estimated": false
+          },
+          {
+            "wait": 73,
+            "ride": 708,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:24:34.978Z",
+        "totalMin": 21
+      }
+    ],
+    "summary": {
+      "typicalMin": 23,
+      "badDayMin": 25.4,
+      "bestMin": 21,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": {
+        "successRate": 0.9398148148148148,
+        "pairs": 216
+      },
+      "transferWaitMin": 4
+    },
+    "liveEstimate": null
+  },
+  "6-9843>34447": {
+    "id": "6-9843>34447",
+    "basis": "weekday",
+    "score": 1795675354485,
+    "legs": [
+      {
+        "line": "26",
+        "mode": "bus",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 10,
+          "duration": {
+            "p10": 708.3,
+            "p50": 900,
+            "p90": 1053.7,
+            "min": 684,
+            "max": 1069
+          },
+          "delay": {
+            "p50": 269.5,
+            "p90": 423.59999999999997,
+            "onTimeRate": 0.5,
+            "earlyRate": 0
+          },
+          "lineSpeed": 9.973305084745762,
+          "scheduledSec": 571
+        },
+        "live": null
+      },
+      {
+        "line": "1",
+        "mode": "lrt",
+        "gps": true,
+        "history": {
+          "days": 3,
+          "samples": 33,
+          "duration": {
+            "p10": 98.4,
+            "p50": 135,
+            "p90": 293.40000000000003,
+            "min": 72,
+            "max": 363
+          },
+          "delay": {
+            "p50": 406,
+            "p90": 512,
+            "onTimeRate": 0.12195121951219512,
+            "earlyRate": 0
+          },
+          "lineSpeed": 16.551456645405963,
+          "scheduledSec": 120
+        },
+        "live": null
+      }
+    ],
+    "replay": [
+      {
+        "shift": 604800000,
+        "day": "2026-11-19",
+        "ok": false,
+        "reason": "no-data",
+        "legs": []
+      },
+      {
+        "shift": 1209600000,
+        "day": "2026-11-12",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 346,
+            "ride": 916,
+            "estimated": false
+          },
+          {
+            "wait": 63,
+            "ride": 113,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:32:12.686Z",
+        "totalMin": 30
+      },
+      {
+        "shift": 1814400000,
+        "day": "2026-11-05",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 199,
+            "ride": 1050,
+            "estimated": false
+          },
+          {
+            "wait": 98,
+            "ride": 352,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:36:33.903Z",
+        "totalMin": 35
+      },
+      {
+        "shift": 2419200000,
+        "day": "2026-10-29",
+        "ok": true,
+        "estimated": false,
+        "legs": [
+          {
+            "wait": 215,
+            "ride": 1052,
+            "estimated": false
+          },
+          {
+            "wait": 126,
+            "ride": 72,
+            "estimated": false
+          }
+        ],
+        "arrive": "2026-11-26T06:32:40.048Z",
+        "totalMin": 31
+      }
+    ],
+    "summary": {
+      "typicalMin": 31,
+      "badDayMin": 34.2,
+      "bestMin": 30,
+      "daysWithData": 3,
+      "reliability": 1,
+      "transfer": {
+        "successRate": 0.265993265993266,
+        "pairs": 297
+      },
+      "transferWaitMin": 2
+    },
+    "liveEstimate": null
+  }
+}

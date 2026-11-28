@@ -1,0 +1,141 @@
+/* Round map buttons: one row at the inline start on phones (above the sheet). */
+.fabs {
+  position: fixed;
+  z-index: 15;
+  inset-inline-start: 12px;
+  bottom: calc(var(--sheet-h) + 12px);
+  display: flex;
+  gap: 10px;
+  transition:
+    bottom 0.22s ease,
+    opacity 0.2s;
+}
+.fab {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+.fab svg {
+  width: 22px;
+  height: 22px;
+}
+.lang {
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* A full-height sheet covers the map: hide its buttons (phones only). */
+:global(body.sheet-full) .fabs {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Shown while the map is zoomed too far out for stops: a pill just above the button row, centred. */
+.zoomHint {
+  position: fixed;
+  z-index: 15;
+  inset-inline: 0;
+  margin-inline: auto;
+  bottom: calc(var(--sheet-h) + 68px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+  box-shadow: var(--lift);
+  pointer-events: none;
+  transition:
+    bottom 0.22s ease,
+    opacity 0.2s;
+}
+:global(body.sheet-full) .zoomHint {
+  opacity: 0;
+}
+
+/* Map credits: a small modal with the attribution text, padded like the other dialogs. */
+.sources {
+  margin-top: 4px;
+}
+.sources p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sources a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.toast {
+  position: fixed;
+  z-index: 60;
+  top: calc(env(safe-area-inset-top) + 14px);
+  inset-inline: 16px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: var(--panel);
+  text-align: center;
+  box-shadow: var(--lift);
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .toast {
+    background: var(--wash);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+  }
+}
+:global(:root[data-theme='dark']) .toast {
+  background: var(--wash);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+.toastEmpty {
+  opacity: 0;
+  pointer-events: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+@media (min-width: 900px) {
+  /* Desktop: each button sits in its own corner, all on one baseline (20px from the bottom).
+     The side panel is 400px wide and flush to the inline start, so "my location" sits just beside it. */
+  .fabs {
+    display: contents;
+  }
+  .fab {
+    position: fixed;
+    bottom: 20px;
+    z-index: 15;
+  }
+  .lang {
+    inset-inline-end: 16px;
+  }
+  .credits {
+    inset-inline-end: 72px;
+  }
+  .locate {
+    inset-inline-start: 412px;
+  }
+  /* Centred over the map area, which starts past the side panel (flush to the inline start). */
+  .zoomHint {
+    inset-inline: 400px 0;
+    bottom: 20px;
+  }
+}

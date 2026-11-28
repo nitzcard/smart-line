@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+data/
+*.log
+*.local
+.DS_Store
+.vitest/
+test-results/
+playwright-report/
+.env
+data/tomtom-usage.json

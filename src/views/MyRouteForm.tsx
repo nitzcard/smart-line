@@ -1,0 +1,218 @@
+import { useQuery } from '@tanstack/react-query'
+import { useId, useState } from 'react'
+import { Autocomplete, Input, Label, ListBox, ListBoxItem, SearchField } from 'react-aria-components'
+import { formatViaLine, parseViaLine } from '../../shared/via'
+import { AriaLocale } from '../components/AriaLocale'
+import { cx } from '../lib/cx'
+import buttons from '../components/Buttons.module.css'
+import { Chip } from '../components/Chip'
+import { ArrowIcon, BackIcon, CloseIcon } from '../components/Icons'
+import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../components/Sheet'
+import { useI18n } from '../i18n/useI18n'
+import { parseVia, useSetVia, type PlanSearch } from '../lib/nav'
+import { queries } from '../lib/queries'
+import type { LineOption } from '../types'
+import styles from './MyRouteForm.module.css'
+
+// Loaded on demand (see PlanView): react-aria's autocomplete stays out of the plan screen's first load.
+
+const MAX_LINES = 5
+
+/** A chosen line: its URL token (name + direction), and the option it was picked from (none when it came from a link). */
+type Picked = { token: string; name: string; option?: LineOption }
+
+/**
+ * Build your own route one line at a time, on its own screen in the sheet. Each step suggests only lines that
+ * work from where the previous line leaves you (first: lines leaving near the start), each direction on its
+ * own row, earliest first, with the ones that reach the destination on top. Fully keyboard-driven: type to
+ * filter, arrows move through the list from the input, Enter picks.
+ */
+export function MyRouteForm({ args, onClose }: { args: PlanSearch; onClose: () => void }) {
+  const { m } = useI18n()
+  const setVia = useSetVia(args)
+  const [picked, setPicked] = useState<Picked[]>(() =>
+    parseVia(args.via).map((token) => ({ token, name: parseViaLine(token).name })),
+  )
+  const tokens = picked.map((p) => p.token)
+  const last = picked.at(-1)
+  const canAdd = picked.length < MAX_LINES
+
+  const submit = () => {
+    if (!tokens.length) return
+    setVia(tokens.join(','))
+    onClose()
+  }
+
+  return (
+    <AriaLocale>
+      <form
+        className={styles.form}
+        aria-labelledby="sheet-title"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !e.defaultPrevented) {
+            e.preventDefault() // handled: the app-wide "Escape goes back" must not also leave the plan
+            onClose()
+          }
+        }}
+      >
+        <SheetHead>
+          <HeadRow
+            lead={
+              <button type="button" className={cx(buttons.icon, buttons.back)} aria-label={m.back} onClick={onClose}>
+                <BackIcon />
+              </button>
+            }
+            title={m.myRoute.title}
+          />
+        </SheetHead>
+        <SheetBody>
+          {picked.length ? (
+            <ol className={styles.chosen}>
+              {picked.map((p, i) => (
+                <li key={`${i}-${p.token}`} className={styles.step}>
+                  <span className={styles.stepNo} aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <Chip
+                    route={{ mode: p.option?.mode ?? 'bus', short_name: p.name, operator_ref: p.option?.operator_ref }}
+                  />
+                  <span className={styles.stepText}>
+                    <span className="sr-only">{m.myRoute.step(i + 1)}: </span>
+                    {p.option ? m.toward(p.option.headsign) : null}
+                    {p.option?.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.removeLine}
+                    aria-label={m.myRoute.removeLine(p.name, i < picked.length - 1)}
+                    onClick={() => setPicked(picked.slice(0, i))}
+                  >
+                    <CloseIcon />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+
+          {canAdd ? (
+            <NextLine
+              key={tokens.join(',')}
+              args={args}
+              via={tokens}
+              names={picked.map((p) => p.name)}
+              label={picked.length ? m.myRoute.pickNext : m.myRoute.pickFirst}
+              autoFocus={!picked.length || !!last?.option}
+              onPick={(o) =>
+                setPicked([
+                  ...picked,
+                  { token: formatViaLine({ name: o.name, lineRef: o.line_ref }), name: o.name, option: o },
+                ])
+              }
+            />
+          ) : (
+            <p className={styles.hint}>{m.myRoute.maxLines(MAX_LINES)}</p>
+          )}
+        </SheetBody>
+        <SheetFoot>
+          {last?.option ? (
+            <p className={styles.footHint} data-tone={last.option.reaches ? 'good' : 'warn'}>
+              {last.option.reaches ? m.myRoute.reachedHint : m.myRoute.notReachedHint}
+            </p>
+          ) : null}
+          <div className={styles.buttons}>
+            <button className={buttons.secondary} type="button" onClick={onClose}>
+              {m.myRoute.cancel}
+            </button>
+            <button className={buttons.primary} type="submit" disabled={!tokens.length}>
+              {m.myRoute.show}
+            </button>
+          </div>
+        </SheetFoot>
+      </form>
+    </AriaLocale>
+  )
+}
+
+/** The combobox for the next line: suggestions from the server, filtered by what's typed. */
+function NextLine(props: {
+  args: PlanSearch
+  via: string[]
+  names: string[]
+  label: string
+  autoFocus: boolean
+  onPick: (o: LineOption) => void
+}) {
+  const { m, time } = useI18n()
+  const { data, isPending, isError } = useQuery(queries.lineOptions(props.args, props.via))
+  const [text, setText] = useState('')
+  const options = data?.options ?? []
+  const q = text.trim().toLowerCase()
+  // Line numbers match from the start ("1" → 1, 10, 125, R1; "r1" → R1); the destination, mode ("רכבת קלה")
+  // and operator anywhere.
+  const matches = (o: LineOption) => {
+    const name = o.name.toLowerCase()
+    return (
+      name.startsWith(q) ||
+      name.replace(/^r(?=\d)/, '').startsWith(q) ||
+      `${o.headsign} ${m.modes[o.mode]} ${o.agency}`.toLowerCase().includes(q)
+    )
+  }
+  const shown = q ? options.filter(matches) : options
+  const keyOf = (o: LineOption) => `${o.mode}:${o.name}:${o.line_ref}`
+  const status = isPending
+    ? m.myRoute.loadingOptions
+    : isError
+      ? m.myRoute.optionsFailed
+      : data?.errorCode
+        ? m.myRoute.error[data.errorCode](props.names)
+        : !options.length
+          ? m.myRoute.noOptions
+          : null
+
+  const labelId = useId()
+  return (
+    <div className={styles.combo}>
+      <Autocomplete inputValue={text} onInputChange={setText}>
+        <SearchField className={styles.field} aria-labelledby={labelId} autoFocus={props.autoFocus}>
+          <Label id={labelId} className={styles.label}>
+            {props.label}
+          </Label>
+          <Input className={styles.input} placeholder={m.myRoute.placeholder} enterKeyHint="next" autoComplete="off" />
+        </SearchField>
+        {status ? (
+          <p className={styles.status} data-loading={isPending || undefined} role="status">
+            {status}
+          </p>
+        ) : null}
+        {options.length ? (
+          <ListBox
+            className={styles.list}
+            aria-labelledby={labelId}
+            items={shown}
+            renderEmptyState={() => <p className={styles.empty}>{m.noResults}</p>}
+            onAction={(key) => {
+              const o = options.find((x) => keyOf(x) === key)
+              if (o) props.onPick(o)
+            }}
+          >
+            {(o: LineOption) => (
+              <ListBoxItem id={keyOf(o)} textValue={`${o.name} ${o.headsign}`} className={styles.option}>
+                <Chip route={{ mode: o.mode, short_name: o.name, operator_ref: o.operator_ref }} />
+                <span className={styles.optionText}>
+                  <span className={styles.optionHead}>{m.toward(o.headsign)}</span>
+                  <small className={styles.optionMeta}>{m.myRoute.departs(time(o.depart), o.stop)}</small>
+                </span>
+                {o.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}
+                <ArrowIcon size={14} />
+              </ListBoxItem>
+            )}
+          </ListBox>
+        ) : null}
+      </Autocomplete>
+    </div>
+  )
+}

@@ -1,0 +1,211 @@
+/* "My own route" builder: its own screen in the sheet (head, scrolling body, footer buttons). */
+/* The form only groups the sheet's parts: they stay direct flex items of the sheet. */
+.form {
+  display: contents;
+}
+
+/* The lines picked so far, numbered in riding order. */
+.chosen {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-block: 4px;
+  padding-inline: 8px 4px;
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+}
+.stepNo {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.stepText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-size: 14px;
+}
+.removeLine {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+}
+.removeLine:hover {
+  background: var(--rule);
+}
+.removeLine svg {
+  width: 18px;
+  height: 18px;
+}
+.reaches {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--r-chip);
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The next line: a search field that stays at the top while its suggestions scroll under it. */
+.combo {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+.field {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  /* Room for the focus ring, so the scroll box never clips it. */
+  padding: 8px 4px 6px;
+  margin-inline: -4px;
+  background: var(--panel);
+}
+.label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+.input::placeholder {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.input:focus-visible,
+.input[data-focused] {
+  outline: 2px solid var(--signal);
+  outline-offset: 1px;
+}
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+.status {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.status[data-loading] {
+  color: var(--ink-3);
+}
+
+/* Scrolls with the sheet body: no box-in-a-box. */
+.list {
+  outline: none;
+  display: grid;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  position: relative;
+  margin-inline: calc(-1 * var(--hit));
+  padding: 10px calc(var(--hit) + 6px);
+  border-radius: 10px;
+  cursor: pointer;
+  outline: none;
+}
+/* The divider lines up with the text, not with the hover box. */
+.option::after {
+  content: '';
+  position: absolute;
+  inset-inline: calc(var(--hit) + 6px);
+  bottom: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.option[data-focused],
+.option[data-hovered] {
+  background: var(--wash);
+}
+.option[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--signal);
+}
+.option > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.optionText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.optionHead {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.optionMeta {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty {
+  margin: 0;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.footHint {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.footHint[data-tone='good'] {
+  color: var(--ink);
+}
+.footHint[data-tone='warn'] {
+  color: var(--warn);
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+.buttons > :last-child {
+  flex: 1;
+}

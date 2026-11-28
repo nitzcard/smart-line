@@ -1,0 +1,56 @@
+// Tapping a stop on a line opens that line's timetable at the stop: full times, the next departure marked.
+import { expect, test } from './fixtures.ts'
+
+// NOW is 07:00 in Israel (05:00Z).
+const at = (hhmm: string) => new Date(`2026-11-26T${hhmm}:00+02:00`).toISOString()
+const stops = [1, 2, 3].map((i) => ({
+  seq: i,
+  stop_id: 100 + i,
+  code: 5000 + i,
+  name: `תחנה ${i}`,
+  city: 'תל אביב',
+  lat: 32.08 + i / 1000,
+  lon: 34.78,
+  arrival: at(`07:0${i}`),
+  departure: at(`07:0${i}`),
+  dist: null,
+}))
+const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
+
+test('tapping a stop shows the line’s timetable there', async ({ page, api }) => {
+  api.on('GET /api/line', () => ({ stops, vehicles: [], shape: null }))
+  api.on('GET /api/line/timetable', () => ({
+    times: ['06:50', '07:10', '07:30', '08:05', '23:55', '00:20']
+      .map(at)
+      .map((t, i) => (i === 5 ? at('00:20').replace('26', '27') : t)),
+    live: [at('07:12')],
+  }))
+  await page.goto(LINE)
+  await expect(page.getByRole('group', { name: /לוח זמנים/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: /תחנה 2/ }).click()
+  const call = api.callsTo('/api/line/timetable')[0]!
+  expect(Object.fromEntries(call.query)).toEqual({ line_ref: '987', operator_ref: '15', stop: '5002' })
+
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
+  await expect(table).toBeVisible()
+  // the 07:10 bus is running for 07:12: the real time is shown (in green) with the scheduled one small beneath
+  const live = table.getByRole('listitem').filter({ hasText: '07:12' })
+  await expect(live).toContainText('07:10')
+  await expect(live).toHaveClass(/real/)
+  // 06:50 is already gone, so that live departure is the highlighted "next" one
+  await expect(table.locator('[data-next]')).toContainText('07:12')
+  // after-midnight departures come last
+  await expect(table.getByRole('listitem').last()).toHaveText('00:20')
+
+  // tapping it again closes it
+  await page.getByRole('button', { name: /תחנה 2/ }).click()
+  await expect(table).toHaveCount(0)
+})
+
+test('an empty or failed timetable says so', async ({ page, api }) => {
+  api.on('GET /api/line', () => ({ stops, vehicles: [], shape: null }))
+  await page.goto(LINE)
+  await page.getByRole('button', { name: /תחנה 1/ }).click()
+  await expect(page.getByText('אין יציאות של הקו מהתחנה הזו היום')).toBeVisible()
+})

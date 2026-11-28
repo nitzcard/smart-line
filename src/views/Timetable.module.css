@@ -1,0 +1,68 @@
+/* One line's day at one stop: its departure times, full HH:MM. Sits right of the timeline rail (inline-start 30px). */
+.table {
+  margin: 2px 0 8px;
+  margin-inline-start: 30px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--wash);
+  font-size: 14px;
+}
+.times {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40dvh;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 4px;
+}
+.time {
+  padding: 3px 0;
+  border-radius: 6px;
+  text-align: center;
+}
+.past {
+  color: var(--ink-3);
+  opacity: 0.55;
+  font-weight: 400;
+}
+.next {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+/* A departure with a live estimate: the real time in green, the scheduled one small below. */
+.real {
+  color: #1f9d5c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .real {
+    color: #43d08a;
+  }
+}
+:root[data-theme='dark'] .real {
+  color: #43d08a;
+}
+.sched {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1;
+  margin-top: -1px;
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+/* Green can't be read on a yellow fill, so a live "next" departure swaps the fill for a yellow ring:
+   the ring still marks "next", and the time keeps the same live green as every other live time. */
+.next.real {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--signal);
+}
+.next .sched {
+  color: var(--signal-ink);
+  opacity: 0.7;
+}
+.next.real .sched {
+  color: var(--ink-3);
+  opacity: 1;
+}

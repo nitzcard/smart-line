@@ -1,0 +1,21 @@
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin: 18px 0 4px;
+}
+
+/* Frequent destination: the row, plus a "forget" button beside it. */
+.frequent {
+  display: flex;
+  align-items: center;
+}
+.frequent > :first-child {
+  flex: 1;
+  width: auto;
+  margin-inline-end: 0;
+}
+.forget {
+  align-self: stretch;
+  color: var(--ink-3);
+}

@@ -1,0 +1,94 @@
+/* Empty and error states: a bold headline and a hint under it. */
+.empty {
+  padding: 28px 8px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.empty b {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+/* Shimmering placeholder line while data loads. */
+.loadingLine {
+  height: 10px;
+  margin-top: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--wash), var(--rule), var(--wash));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Blinking green dot: "this is live data". */
+.liveDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live);
+  margin-inline-end: 4px;
+  vertical-align: 1px;
+  animation: blink 1.8s ease-in-out infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* One line of status under a header ("3 vehicles on the line now"). */
+.statusLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 2px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Small explanatory paragraph. */
+.note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Placeholder route cards while a plan loads: same rhythm as the real cards. */
+.skelCards {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.skelCard {
+  padding: 14px 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.skelCard:nth-child(2) {
+  opacity: 0.7;
+}
+.skelCard:nth-child(3) {
+  opacity: 0.4;
+}
+.skelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.skelRow + .skelRow {
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+.skel {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--wash), var(--rule), var(--wash));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}

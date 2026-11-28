@@ -1,0 +1,134 @@
+/* Phones: bottom sheet with three snap heights. From 900px: side panel at the inline start. */
+.sheet {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: 0;
+  max-width: 640px;
+  margin-inline: auto;
+  height: var(--sheet-h);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: var(--lift);
+  transition: height 0.22s ease;
+  overflow: hidden; /* children never paint outside the sheet */
+}
+.dragging {
+  transition: none;
+}
+.grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 6px 0 4px;
+  cursor: grab;
+  touch-action: none;
+}
+.grip span {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rule);
+}
+.head {
+  flex: none;
+  padding: 0 12px;
+}
+.head:empty {
+  display: none;
+}
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  /* Vertical overscroll stays inside; sideways is set in global.css (lib/swipeBack.ts). */
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.foot {
+  flex: none;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+/* Title row shared by every view */
+.headRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.headLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.headText {
+  min-width: 0;
+}
+/* Focused by code after navigation so screen readers announce the new screen; not a control, so no ring. */
+.title:focus {
+  outline: none;
+}
+.title {
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.actions {
+  display: flex;
+  gap: 14px;
+  flex: none;
+}
+
+/* From 900px: the lower part of the side panel, flush under the search card (same edge, same width, no gap). */
+@media (min-width: 900px) {
+  .sheet {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    bottom: 0;
+    width: 400px;
+    margin: 0;
+    top: var(--search-h);
+    height: auto !important;
+    border-radius: 0;
+    box-shadow: none;
+    border-inline-end: 1px solid var(--rule);
+    border-top: 1px solid var(--rule);
+  }
+  .grip {
+    display: none;
+  }
+  .head {
+    padding-top: 10px;
+  }
+  .head:empty + .body,
+  .headBrand + .body {
+    padding-top: 8px;
+  }
+  /* Still in the page for screen readers and focus, but shown at the top of the panel instead. */
+  .headBrand {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

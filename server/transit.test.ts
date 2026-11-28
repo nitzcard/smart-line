@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { fitShape, gtfsShortName, lineQuery, lineShortName, routeCities } from './transit.ts'
+
+describe('routeCities', () => {
+  it('reads both end cities from a GTFS long name', () => {
+    expect(routeCities("מסוף משה ארנס/רציפים-פתח תקווה<->ת.רק''ל הקוממיות/דרך בגין-בת ים-10")).toEqual([
+      'פתח תקווה',
+      'בת ים',
+    ])
+    expect(routeCities('ת. רכבת יבנה מערב-יבנה<->ת. רכבת יבנה מזרח-יבנה-1#')).toEqual(['יבנה', 'יבנה'])
+  })
+  it('copes with a missing direction suffix or an empty name', () => {
+    expect(routeCities('שוק-אופקים<->תחנה-אופקים')).toEqual(['אופקים', 'אופקים'])
+    expect(routeCities('')).toEqual([])
+  })
+})
+
+describe('lineShortName', () => {
+  it("names Tel Aviv's Red Line branches R1, R2, R3", () => {
+    expect(lineShortName('1', '0', 'תבל')).toBe('R1')
+    expect(lineShortName('3', 0, 'תבל')).toBe('R3')
+  })
+  it('leaves buses and other light rail alone', () => {
+    expect(lineShortName('1', '3', 'דן')).toBe('1')
+    expect(lineShortName('1', '0', 'כפיר')).toBe('1')
+    expect(lineShortName('NaN', '2', 'רכבת ישראל')).toBe('רכבת')
+  })
+  it('maps R1 back to the GTFS name', () => {
+    expect(gtfsShortName('R1')).toBe('1')
+    expect(gtfsShortName('r2')).toBe('2')
+    expect(gtfsShortName('18א')).toBe('18א')
+  })
+})
+
+describe('fitShape', () => {
+  // a road going east 0→1 km, then back west on the same road to 0.5 km (an out-and-back)
+  const lon = (m: number) => 34.8 + m / 94_400
+  const coords: [number, number][] = []
+  for (let m = 0; m <= 1000; m += 50) coords.push([lon(m), 32])
+  for (let m = 950; m >= 500; m -= 50) coords.push([lon(m), 32])
+
+  it('snaps a stop on a road driven twice to the pass its shape distance names', () => {
+    const stops = [
+      { lat: 32, lon: lon(0), dist: 0 },
+      { lat: 32, lon: lon(700), dist: 700 },
+      { lat: 32, lon: lon(700), dist: 1300 },
+      { lat: 32, lon: lon(500), dist: 1500 },
+    ]
+    const fit = fitShape(coords, stops)!
+    expect(fit.shape.stopIdx).toEqual([0, 14, 26, 30])
+  })
+
+  it('snaps in order when stops have no shape distance', () => {
+    const stops = [
+      { lat: 32, lon: lon(0), dist: null },
+      { lat: 32, lon: lon(1000), dist: null },
+      { lat: 32, lon: lon(500), dist: null },
+    ]
+    expect(fitShape(coords, stops)!.shape.stopIdx).toEqual([0, 20, 30])
+  })
+
+  it('rejects a shape that a stop is far from', () => {
+    expect(fitShape(coords, [{ lat: 32.01, lon: lon(0), dist: null }])).toBeNull()
+  })
+})
+
+describe('lineQuery', () => {
+  it('reads a line number, with or without "קו", and the Red Line branches', () => {
+    expect(lineQuery('480')).toEqual({ route_short_name: '480' })
+    expect(lineQuery('קו 5א')).toEqual({ route_short_name: '5א' })
+    expect(lineQuery('R1')).toMatchObject({ route_short_name: '1', route_type: 0 })
+  })
+  it('reads the light rail by name, also part-typed', () => {
+    expect(lineQuery('רכבת קלה')).toEqual({ route_type: 0 })
+    expect(lineQuery('רכבת ק')).toEqual({ route_type: 0 })
+    expect(lineQuery('הקו האדום')).toEqual({ route_type: 0 })
+    expect(lineQuery('light')).toEqual({ route_type: 0 })
+  })
+  it('leaves places and addresses alone, even ones that contain a light-rail word', () => {
+    for (const q of ['קלאוזנר', 'מקלט', 'אדמונד פלג', 'שוק הכרמל', 'הרצל 5', 'Fred', 'Highlight', 'Redwood', 'דיזנגוף'])
+      expect(lineQuery(q), q).toBeNull()
+  })
+})

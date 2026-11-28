@@ -1,0 +1,183 @@
+/* Start, destination and time, floating at the top of the map. */
+.card {
+  position: fixed;
+  z-index: 20;
+  top: calc(env(safe-area-inset-top) + 8px);
+  inset-inline: 8px;
+  max-width: 560px;
+  margin-inline: auto;
+  background: var(--panel);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+  padding: 8px;
+}
+
+.fields {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding-inline-end: 40px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  min-width: 0;
+  padding: 0 12px;
+  text-align: start;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+}
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.placeholder {
+  color: var(--ink-3);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+}
+.dotFrom {
+  background: var(--ink);
+  box-shadow:
+    0 0 0 3px var(--wash),
+    0 0 0 4.5px var(--ink);
+  width: 7px;
+  height: 7px;
+  margin-inline: 1.5px;
+}
+.me {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  color: var(--ink);
+}
+.me svg {
+  width: 16px;
+  height: 16px;
+}
+.dotTo {
+  background: var(--late);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+.swap {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--panel);
+}
+.swap svg {
+  width: 16px;
+  height: 16px;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+.time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+}
+/* Find a line or stop: next to the trip fields, since it's the other way to start. */
+.line {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.line svg {
+  width: 16px;
+  height: 16px;
+}
+.go {
+  width: 42px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: var(--panel);
+}
+.go svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+.go:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.brand {
+  display: none;
+}
+
+/* From 900px the card is the top of the side panel: flush to the edge, same width as the sheet below it. */
+@media (min-width: 900px) {
+  .card {
+    top: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: 400px;
+    margin: 0;
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+    border-radius: 0;
+    box-shadow: none;
+    border-inline-end: 1px solid var(--rule);
+  }
+  .brand {
+    display: grid;
+    gap: 1px;
+    padding: 2px 4px 8px;
+  }
+  .brandName {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .brandTag {
+    display: none;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+}
+/* The tagline only where there is height to spare. */
+@media (min-width: 900px) and (min-height: 900px) {
+  .brandTag {
+    display: block;
+  }
+}

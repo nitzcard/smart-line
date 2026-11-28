@@ -1,0 +1,8 @@
+/* Directional icons are drawn for RTL; mirror them when reading left-to-right. */
+:global([dir='ltr']) .flip {
+  scale: -1 1;
+}
+.arrow {
+  flex: none;
+  color: var(--ink-3);
+}

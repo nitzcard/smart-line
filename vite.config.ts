@@ -1,0 +1,72 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig, lazyPlugins } from 'vite-plus'
+
+const API_PORT = process.env.API_PORT ?? '8787'
+const WEB_PORT = Number(process.env.WEB_PORT ?? 5173)
+
+// https://vite.dev/config/
+export default defineConfig({
+  server: {
+    port: WEB_PORT,
+    strictPort: true,
+    proxy: { '/api': `http://localhost:${API_PORT}` },
+  },
+  build: {
+    // MapLibre (~1 MB, 270 kB gzipped) is the bulk of the bundle and the first thing on screen.
+    // Keep it in its own long-cached chunk instead of lazy-loading it.
+    chunkSizeWarningLimit: 1100,
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }] },
+      },
+    },
+  },
+  fmt: {
+    singleQuote: true,
+    semi: false,
+    printWidth: 120,
+    ignorePatterns: ['dist', 'coverage', 'data', '.claude', '.agents', 'package-lock.json', 'skills-lock.json'],
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts'],
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
+  lint: {
+    plugins: ['react', 'typescript', 'oxc', 'unicorn', 'import', 'vitest'],
+    categories: {
+      correctness: 'error',
+      suspicious: 'warn',
+      perf: 'warn',
+    },
+    rules: {
+      'react/rules-of-hooks': 'error',
+      'react/exhaustive-deps': 'error',
+      'react/only-export-components': ['warn', { allowConstantExport: true }],
+      'react/jsx-key': 'error',
+      'react/no-array-index-key': 'off',
+      'react/react-in-jsx-scope': 'off',
+      'typescript/no-explicit-any': 'error',
+      'typescript/no-non-null-asserted-optional-chain': 'error',
+      'typescript/consistent-type-imports': 'error',
+      eqeqeq: ['error', 'smart'],
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'unicorn/no-array-reduce': 'off',
+      'unicorn/prefer-add-event-listener': 'error',
+      'unicorn/no-array-sort': 'error',
+      'unicorn/no-array-reverse': 'error',
+      'unicorn/consistent-function-scoping': 'off',
+      'import/no-cycle': 'error',
+      'import/no-unassigned-import': ['warn', { allow: ['**/*.css'] }],
+      'no-await-in-loop': 'off',
+      'oxc/no-map-spread': 'off',
+      'no-underscore-dangle': 'off',
+      'vite-plus/prefer-vite-plus-imports': 'error',
+    },
+    // The Node server and its scripts have their own conventions (console logging etc.).
+    ignorePatterns: ['dist', 'coverage', 'data', 'server', 'scripts', '.claude', '.agents', 'node_modules'],
+    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+  },
+  plugins: lazyPlugins(() => [react()]),
+})

@@ -1,0 +1,374 @@
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { lazy, Suspense, useState } from 'react'
+import { ArrowIcon } from '../components/Icons'
+import { InfoDialog, InfoNote, InfoRows } from '../components/InfoDialog'
+import { BackLink } from '../components/BackLink'
+import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../components/Sheet'
+import type { Messages } from '../i18n/messages'
+import { useI18n } from '../i18n/useI18n'
+import buttons from '../components/Buttons.module.css'
+import status from '../components/Status.module.css'
+import { cx } from '../lib/cx'
+import textStyles from '../styles/text.module.css'
+import styles from './PlanView.module.css'
+import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../lib/itinerary'
+import { itinLabel, lineName } from '../lib/labels'
+import type { PlanSearch } from '../lib/nav'
+import { queries, useInsights, useMyRoute } from '../lib/queries'
+import { useStore } from '../store'
+import type { Insights, Itinerary, Mode, Plan } from '../types'
+import { ItineraryOnMap } from './ItineraryOnMap'
+import { Timeline } from '../components/Timeline'
+import { MyRouteStatus, RemoveMyRoute } from './MyRoute'
+
+// The route builder pulls in react-aria's combobox: load it only when opened.
+const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default: mod.MyRouteForm })))
+import { PlanErrorView, PlanningView } from './StatusViews'
+
+/** /plan: trip options, loading while the planner runs (8–40s cold). */
+export function PlanView({ args }: { args: PlanSearch }) {
+  const { m } = useI18n()
+  const { data: plan, error, refetch } = useQuery(queries.plan(args))
+  // One live region that outlives the loading → results switch, so screen readers hear when the plan is ready.
+  const announce = error ? m.planFailed : plan ? m.routesN(plan.itineraries.length) : m.planning
+  return (
+    <>
+      <p className="sr-only" role="status">
+        {announce}
+      </p>
+      {error ? (
+        <PlanErrorView error={error} onRetry={() => void refetch()} />
+      ) : plan ? (
+        <PlanResults args={args} plan={plan} />
+      ) : (
+        <PlanningView />
+      )}
+    </>
+  )
+}
+
+function PlanResults({ args, plan }: { args: PlanSearch; plan: Plan }) {
+  const { m, time, day } = useI18n()
+  const navigate = useNavigate()
+  const basis = useStore((s) => s.basis)
+  // The user's own route (if the URL names one) comes first, then the suggestions.
+  const mine = useMyRoute(args)
+  const all = [...(mine.data?.itineraries ?? []), ...plan.itineraries]
+  const insights = useInsights(args, all, basis)
+  const selected = useStore((s) => s.selected)
+  const activeItin = useStore((s) => s.activeItin)
+  const [editing, setEditing] = useState(false)
+  // Checkboxes on the cards appear only in compare mode. Coming back from a comparison keeps the picks.
+  const [comparing, setComparing] = useState(() => useStore.getState().selected.length > 0)
+  const reco = recommend({ ...plan, itineraries: all }, insights)
+  // The user's own route stays pinned on top; the suggestions go best first.
+  const own = mine.data?.itineraries ?? []
+  const ranked = [...own, ...rankItineraries(plan.itineraries, insights)]
+  const active = all.find((i) => i.id === activeItin) ?? ranked[0]
+
+  const openCompare = () => {
+    const [a, b] = useStore.getState().selected
+    if (a && b) void navigate({ to: '/plan/compare', search: { ...args, a, b } })
+  }
+  const openEditor = () => {
+    setEditing(true)
+    // The builder needs room for its suggestions: give it the full sheet.
+    useStore.getState().setSnap('full')
+  }
+  const stopComparing = () => {
+    setComparing(false)
+    useStore.setState({ selected: [] })
+  }
+  const closeEditor = () => {
+    setEditing(false)
+    useStore.getState().setSnap('half')
+  }
+
+  // "My own route" takes over the sheet: its own screen, back to the list when done.
+  if (editing)
+    return (
+      <>
+        <Suspense fallback={<div className={status.loadingLine} aria-hidden="true" />}>
+          <MyRouteForm args={args} onClose={closeEditor} />
+        </Suspense>
+        {active ? <ItineraryOnMap it={active} args={args} /> : null}
+      </>
+    )
+
+  // Footer: "my own route" and "compare"; in compare mode, "cancel" and the comparison itself.
+  const foot = (canCompare: boolean) => (
+    <SheetFoot>
+      <div className={styles.footRow}>
+        {canCompare && comparing ? (
+          <>
+            <button className={buttons.secondary} type="button" onClick={stopComparing}>
+              {m.compareOff}
+            </button>
+            <button className={buttons.primary} type="button" disabled={selected.length !== 2} onClick={openCompare}>
+              {selected.length === 2 ? m.compareTwo : selected.length === 1 ? m.pickOneMore : m.pickTwo}
+            </button>
+          </>
+        ) : (
+          <>
+            <button className={buttons.secondary} type="button" onClick={openEditor}>
+              {args.via ? m.myRoute.change : m.myRoute.open}
+            </button>
+            {canCompare ? (
+              <button className={cx(buttons.secondary, styles.grow)} type="button" onClick={() => setComparing(true)}>
+                {m.compare}
+              </button>
+            ) : null}
+          </>
+        )}
+      </div>
+    </SheetFoot>
+  )
+
+  if (!all.length) {
+    const why =
+      plan.errorCode === 'no-origin-stops'
+        ? m.noOriginStops
+        : plan.errorCode === 'no-destination-stops'
+          ? m.noDestinationStops
+          : m.noRouteHint
+    return (
+      <>
+        <SheetBody>
+          {args.via ? (
+            <ul className={styles.cards}>
+              <MyRouteStatus args={args} mine={mine} />
+            </ul>
+          ) : null}
+          <div className={status.empty}>
+            <b>{m.noRoute}</b>
+            {why}
+          </div>
+        </SheetBody>
+        {/* No stops at one end: no line can help either. */}
+        {plan.errorCode ? null : foot(false)}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <SheetHead>
+        <HeadRow
+          back={<BackLink to="/" />}
+          title={m.routesN(all.length)}
+          subtitle={
+            <span className={styles.sub}>
+              {m.planSub(time(plan.t0))}
+              <InfoDialog label={m.howTimes.button} title={m.howTimes.title}>
+                {m.howTimes.body.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
+              </InfoDialog>
+            </span>
+          }
+        />
+        {plan.timetableDate ? <p className={status.note}>{m.timetableFrom(day(plan.timetableDate))}</p> : null}
+      </SheetHead>
+      <SheetBody>
+        <ul className={styles.cards}>
+          <MyRouteStatus args={args} mine={mine} />
+          {ranked.map((it) => (
+            <ItinCard
+              key={it.id}
+              args={args}
+              it={it}
+              ins={insights[it.id]}
+              active={it.id === active?.id}
+              reco={it.id === reco?.id ? reco.why : null}
+              comparing={comparing}
+              picked={selected.includes(it.id)}
+              pickable={selected.includes(it.id) || selected.length < 2}
+            />
+          ))}
+        </ul>
+      </SheetBody>
+      {foot(all.length >= 2)}
+      {active ? <ItineraryOnMap it={active} args={args} /> : null}
+    </>
+  )
+}
+
+/**
+ * The strongest reason a route is recommended, plus "close call" when the runner-up is nearly as good.
+ * When it arrives later than the runner-up, that comes first: "Arrives 4 min later, but …".
+ */
+function recoText(m: Messages, why: RecoWhy[]) {
+  const one = (w: RecoWhy): string => {
+    switch (w.kind) {
+      case 'earlier':
+        return m.recoWhy.earlier(w.min)
+      case 'later':
+        return m.recoWhy.later(w.min, null)
+      case 'missRisk':
+        return m.recoWhy.missRisk(w.pct, itinLabel(m, w.other))
+      case 'steadier':
+        return m.recoWhy.steadier
+      case 'noTransfer':
+        return m.recoWhy.noTransfer
+      case 'transfer':
+        return m.recoWhy.transfer
+      case 'overall':
+        return m.recoWhy.overall
+      case 'close':
+        return m.recoWhy.close(itinLabel(m, w.other))
+    }
+  }
+  const close = why.find((w) => w.kind === 'close')
+  const later = why.find((w) => w.kind === 'later')
+  const main = why.find((w) => w.kind !== 'close' && w.kind !== 'later' && w.kind !== 'overall')
+  const head = later ? m.recoWhy.later(later.min, main ? one(main) : null) : one(main ?? why[0]!)
+  return [head, close && one(close)].filter((x) => !!x).join(' · ')
+}
+
+/**
+ * One route: its parts on a time line (walk, line, line), the trip time, when you leave the stop and
+ * arrive, and at most one fact worth knowing. The full breakdown sits behind the "i" next to the time.
+ * The whole card (a stretched button) shows the route on the map; the "i" and compare buttons sit above it.
+ */
+function ItinCard(props: {
+  args: PlanSearch
+  it: Itinerary
+  ins: Insights | null | undefined
+  active: boolean
+  /** Why this card is the recommended one; null on the others. */
+  reco: RecoWhy[] | null
+  /** Compare mode: pressing the card picks it, and a picked card is styled as picked. */
+  comparing: boolean
+  picked: boolean
+  /** False once two other routes are picked: compare takes exactly two. */
+  pickable: boolean
+}) {
+  const { args, it, ins, active, reco, comparing, picked, pickable } = props
+  const mine = it.id.startsWith('my-')
+  const { m, time } = useI18n()
+  const setActiveItin = useStore((s) => s.setActiveItin)
+  const toggleSelect = useStore((s) => s.toggleSelect)
+  const first = it.legs[0]!
+  const trip = measuredTrip(it, ins)
+  const board = time(ins?.liveEstimate?.parts[0]?.board ?? first.board.time)
+  const arrive = time(trip.arrive)
+  const fact = keyFact(m, ins)
+  return (
+    <li
+      className={cx(styles.card, active && !comparing && styles.active)}
+      data-itin={it.id}
+      data-my-route={mine ? 'ok' : undefined}
+      data-picked={comparing && picked ? '' : undefined}
+      data-unpickable={comparing && !pickable ? '' : undefined}
+    >
+      {reco || mine ? (
+        <p className={styles.reco}>
+          {mine ? <span className={styles.myBadge}>{m.myRoute.badge}</span> : null}
+          {reco ? <span className={styles.recoBadge}>{m.recommended}</span> : null}
+          {reco ? <span className={styles.recoWhy}>{recoText(m, reco)}</span> : null}
+        </p>
+      ) : null}
+      <div className={styles.top}>
+        <Timeline it={it} ins={ins} />
+        <Duration it={it} ins={ins} />
+      </div>
+      <button
+        className={styles.show}
+        type="button"
+        // Compare mode: the same button picks the card for comparing instead of showing it on the map.
+        aria-pressed={comparing ? picked : active}
+        aria-label={comparing ? m.compareThis(itinLabel(m, it)) : undefined}
+        disabled={comparing && !pickable}
+        title={comparing && !pickable ? m.compareMax : undefined}
+        onClick={() => (comparing ? toggleSelect(it.id) : setActiveItin(it.id))}
+        data-part="when"
+      >
+        <span className={styles.times}>
+          <span className="sr-only">{m.tripTimes(board, arrive)}</span>
+          <span aria-hidden="true" className={styles.clock}>
+            <bdi>{board}</bdi>
+            <ArrowIcon size={14} />
+            <bdi>{arrive}</bdi>
+          </span>
+        </span>
+        <span className={styles.boardAt}>{m.boardAt(first.board.name)}</span>
+      </button>
+      <div className={styles.foot}>
+        {ins === undefined ? (
+          <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />
+        ) : fact ? (
+          <p className={styles.fact} data-tone={fact.tone}>
+            {fact.text}
+          </p>
+        ) : (
+          <span />
+        )}
+        {mine ? <RemoveMyRoute args={args} /> : null}
+      </div>
+    </li>
+  )
+}
+
+/** Trip time from measured data: live estimate now, else the usual time on past days. The timetable only as a last resort. */
+function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined }) {
+  const { m } = useI18n()
+  const t = measuredTrip(it, ins)
+  return (
+    <span className={styles.duration} data-source={t.source}>
+      <span className={styles.minutesRow}>
+        <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
+        <span className={styles.unit}>{m.minutes}</span>
+        {t.source === 'loading' ? null : (
+          <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
+            <Details it={it} ins={ins ?? null} />
+          </InfoDialog>
+        )}
+      </span>
+      {t.source === 'loading' ? <span className={styles.source}>{m.durSource.loading}</span> : null}
+    </span>
+  )
+}
+
+/** What the trip time is made of, and how it was measured. Shown in the card's "i" dialog. */
+function Details({ it, ins }: { it: Itinerary; ins: Insights | null }) {
+  const { m, time } = useI18n()
+  const s = ins?.summary
+  const name = (l: { mode: Mode; line: string }) => lineName(m, l.mode, l.line)
+  const mins = (x: number | null | undefined) => (x == null ? null : m.minutesN(Math.round(x)))
+  const l0 = ins?.legs[0]
+  const delay = l0?.history.delay
+  const walk = it.walkMeters.reduce((a, b) => a + b, 0)
+  const days = s?.daysWithData ?? 0
+  return (
+    <>
+      {ins?.liveEstimate ? <InfoNote label={m.details.liveHead}>{m.details.live}</InfoNote> : null}
+      {s?.typicalMin != null ? (
+        <InfoNote label={m.details.pastHead}>
+          {(ins!.basis === 'weekday' ? m.details.basisWeekday : m.details.basisDaily)(days, time(it.leave))}
+        </InfoNote>
+      ) : (
+        <InfoNote label={m.details.pastHead}>{m.details.noData}</InfoNote>
+      )}
+      <InfoRows
+        rows={[
+          s?.typicalMin != null && [m.details.usual, mins(s.typicalMin)],
+          s?.badDayMin != null && [m.details.badDay, mins(s.badDayMin)],
+          s?.bestMin != null && [m.details.best, mins(s.bestMin)],
+          !!l0 &&
+            !!delay && [`${m.details.typicalDelay} (${name(l0)})`, m.minutesN(Math.max(0, Math.round(delay.p50 / 60)))],
+          !!it.transfers && !!it.legs[1] && [m.details.transferAt, <bdi key="t">{it.legs[1].board.name}</bdi>],
+          s?.transferWaitMin != null && [m.details.transferWait, mins(s.transferWaitMin)],
+          s?.reliability != null &&
+            s.reliability < 1 && [m.details.missed, m.details.nOf(Math.round((1 - s.reliability) * days), days)],
+          [m.details.walk, m.meters(walk)],
+        ]}
+      />
+      {ins?.legs
+        .filter((l) => !l.gps)
+        .map((l) => (
+          <p key={l.line}>{m.details.noGps(name(l))}</p>
+        ))}
+    </>
+  )
+}

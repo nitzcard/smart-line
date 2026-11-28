@@ -1,0 +1,23 @@
+/* Minutes until the next vehicle, with the clock time under it. */
+.eta {
+  text-align: end;
+  line-height: 1;
+  white-space: nowrap;
+}
+.minutes {
+  font-size: 22px;
+}
+.live .minutes {
+  color: var(--live);
+}
+.unit {
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-inline-start: 2px;
+}
+.at {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-3);
+}

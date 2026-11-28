@@ -1,0 +1,325 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { MESSAGES } from '../i18n/messages'
+import type { Insights, Itinerary, LegHistory, Plan } from '../types'
+import {
+  fmtDay,
+  fmtTime,
+  israelDate,
+  israelWall,
+  israelWallAhead,
+  israelWallToIso,
+  minsUntil,
+  parseAt,
+  pct,
+} from './format'
+import { keyFact, rankItineraries, recommend } from './itinerary'
+import { itinLabel, lineName } from './labels'
+import { matchLive } from './timetable'
+
+const leg = (mode: 'bus' | 'train' | 'lrt', short: string) => ({
+  route: {
+    mode,
+    short_name: short,
+    line_ref: 1,
+    operator_ref: 1,
+    long_name: '',
+    headsign: '',
+    agency: '',
+    route_type: 3,
+  },
+  gtfs_ride_id: 1,
+  ride_start: '2026-11-26T07:50:00Z',
+  board: { stop_id: 1, code: 1, name: 'A', lat: 32, lon: 34.7, seq: 1, dist: 0, time: '2026-11-26T08:05:00Z' },
+  alight: { stop_id: 2, code: 2, name: 'B', lat: 32.1, lon: 34.8, seq: 9, dist: 5000, time: '2026-11-26T08:25:00Z' },
+  board_offset_sec: 900,
+  alight_offset_sec: 2100,
+  scheduled_min: 20,
+})
+
+const noHistory: LegHistory = { days: 0, samples: 0, duration: null, delay: null, lineSpeed: null, scheduledSec: 1200 }
+
+const itin = (id: string, arrive: string, legs = [leg('bus', '5')]): Itinerary => ({
+  id,
+  legs,
+  walks: [120, 60],
+  walkMeters: [150, 80],
+  leave: '2026-11-26T08:00:00Z',
+  arrive,
+  durationMin: 30,
+  transfers: legs.length - 1,
+})
+
+const insights = (id: string, score: number, extra: Partial<Insights> = {}): Insights => ({
+  id,
+  basis: 'weekday',
+  score,
+  legs: [{ line: '5', mode: 'bus', gps: true, history: noHistory, live: null }],
+  replay: [],
+  summary: {
+    typicalMin: null,
+    badDayMin: null,
+    bestMin: null,
+    daysWithData: 0,
+    reliability: null,
+    transfer: null,
+    transferWaitMin: null,
+  },
+  liveEstimate: null,
+  ...extra,
+})
+
+describe('format', () => {
+  it('formats times in Israel time for both languages', () => {
+    expect(fmtTime('2026-11-26T06:05:00Z', 'he')).toBe('08:05')
+    expect(fmtTime('2026-11-26T06:05:00Z', 'en')).toBe('08:05')
+    expect(fmtTime(null, 'en')).toBe('—')
+  })
+  it('formats days per language', () => {
+    expect(fmtDay('2026-11-26', 'en')).toMatch(/Thu/)
+    expect(fmtDay('2026-11-26', 'he')).toMatch(/ה׳|יום ה/)
+  })
+  it('computes minutes and percentages', () => {
+    expect(minsUntil('2026-11-26T08:10:00Z', Date.parse('2026-11-26T08:00:00Z'))).toBe(10)
+    expect(pct(0.834)).toBe('83%')
+    expect(pct(null)).toBe('—')
+  })
+  it('reads and writes departure times in Israel time, whatever the device timezone', () => {
+    // Winter (UTC+2) and summer (UTC+3)
+    expect(israelWall(Date.parse('2026-11-26T06:05:00Z'))).toBe('2026-11-26T08:05')
+    expect(israelWallToIso('2026-11-26T08:05')).toBe('2026-11-26T06:05:00.000Z')
+    expect(israelWallToIso('2026-07-01T08:05')).toBe('2026-07-01T05:05:00.000Z')
+    // 23:30 UTC is already the next day in Israel
+    expect(israelDate(0, Date.parse('2026-11-25T23:30:00Z'))).toBe('2026-11-26')
+    expect(israelDate(1, Date.parse('2026-11-25T23:30:00Z'))).toBe('2026-11-27')
+    expect(israelWallAhead(30, Date.parse('2026-11-26T06:02:00Z'))).toBe('2026-11-26T08:35')
+  })
+})
+
+describe('parseAt', () => {
+  const now = Date.parse('2026-11-26T10:00:00Z') // 12:00 in Israel
+  it('keeps full ISO instants and reads zoneless times as Israel wall time', () => {
+    expect(parseAt('2026-12-02T06:00:00.000Z', now)).toBe('2026-12-02T06:00:00.000Z')
+    expect(parseAt('2026-12-02T08:00+02:00', now)).toBe('2026-12-02T08:00+02:00')
+    expect(parseAt('2026-12-02T08:00', now)).toBe('2026-12-02T06:00:00.000Z')
+    expect(parseAt('2027-07-01T08:00:30', now)).toBe('2027-07-01T05:00:00.000Z')
+  })
+  it('treats missing or unreadable values as now', () => {
+    expect(parseAt(undefined, now)).toBeUndefined()
+    expect(parseAt('', now)).toBeUndefined()
+    expect(parseAt('tomorrow', now)).toBeUndefined()
+    expect(parseAt('2026-13-45T99:99Z', now)).toBeUndefined()
+  })
+  it('turns a date before today into now, but keeps an earlier time today', () => {
+    expect(parseAt('2026-11-25T08:00', now)).toBeUndefined()
+    // 23:30 on the 25th in Israel is still yesterday
+    expect(parseAt('2026-11-25T21:30:00Z', now)).toBeUndefined()
+    expect(parseAt('2026-11-26T08:00', now)).toBe('2026-11-26T06:00:00.000Z')
+    // 00:30 on the 26th in Israel is today, though still the 25th in UTC
+    expect(parseAt('2026-11-25T22:30:00Z', now)).toBe('2026-11-25T22:30:00Z')
+  })
+})
+
+describe('labels', () => {
+  it('names lines per language and joins legs', () => {
+    expect(lineName(MESSAGES.en, 'bus', '172')).toBe('Bus 172')
+    expect(lineName(MESSAGES.en, 'train', 'רכבת')).toBe('Train')
+    expect(lineName(MESSAGES.he, 'lrt', 'R')).toBe('רכבת קלה R')
+    const it2 = itin('x', '2026-11-26T08:30:00Z', [leg('bus', '5'), leg('lrt', 'R')])
+    expect(itinLabel(MESSAGES.en, it2)).toBe('Bus 5 then Light rail R')
+    expect(itinLabel(MESSAGES.he, it2)).toBe('אוטובוס 5 ואז רכבת קלה R')
+  })
+})
+
+describe('recommend', () => {
+  const plan: Plan = {
+    t0: '2026-11-26T08:00:00Z',
+    itineraries: [itin('a', '2026-11-26T08:30:00Z'), itin('b', '2026-11-26T08:32:00Z')],
+  }
+  it('waits until at least two options have insights', () => {
+    expect(recommend(plan, { a: insights('a', 10) })).toBeNull()
+  })
+  it('picks the lowest server risk score', () => {
+    expect(recommend(plan, { a: insights('a', 20), b: insights('b', 10) })?.id).toBe('b')
+  })
+  it('ignores options whose insights failed', () => {
+    const three = { ...plan, itineraries: [...plan.itineraries, itin('c', '2026-11-26T08:40:00Z')] }
+    expect(recommend(three, { a: null, b: insights('b', 9), c: insights('c', 5) })?.id).toBe('c')
+  })
+  it('explains the win against the runner-up', () => {
+    const summary = (typicalMin: number, badDayMin: number) => ({ ...insights('x', 0).summary, typicalMin, badDayMin })
+    const r = recommend(plan, {
+      a: insights('a', 1, { summary: summary(30, 33) }),
+      b: insights('b', 2, { summary: summary(30, 45) }),
+    })
+    expect(r?.why).toEqual([
+      { kind: 'earlier', min: 2, live: false },
+      { kind: 'steadier', extra: 3, otherExtra: 15 },
+      // scores 1 ms apart
+      { kind: 'close', other: plan.itineraries[1] },
+    ])
+  })
+  it('names a missing transfer, and falls back to the overall score', () => {
+    const two = {
+      ...plan,
+      itineraries: [
+        itin('a', '2026-11-26T08:32:00Z'),
+        itin('b', '2026-11-26T08:30:00Z', [leg('bus', '5'), leg('bus', '7')]),
+      ],
+    }
+    const far = 10 * 60_000
+    expect(recommend(two, { a: insights('a', 1), b: insights('b', far) })?.why).toEqual([
+      { kind: 'later', min: 2 },
+      { kind: 'noTransfer' },
+    ])
+    const same = { ...plan, itineraries: [itin('a', '2026-11-26T08:30:00Z'), itin('b', '2026-11-26T08:30:00Z')] }
+    expect(recommend(same, { a: insights('a', 1), b: insights('b', far) })?.why).toEqual([{ kind: 'overall' }])
+  })
+  it('admits a later arrival and names the often-missed transfer that cost the runner-up', () => {
+    const two = {
+      ...plan,
+      itineraries: [
+        itin('a', '2026-11-26T08:34:00Z'),
+        itin('b', '2026-11-26T08:30:00Z', [leg('bus', '205'), leg('lrt', 'R3')]),
+      ],
+    }
+    const missy = { ...insights('x', 0).summary, transfer: { successRate: 0.65, pairs: 16 } }
+    const r = recommend(two, { a: insights('a', 1), b: insights('b', 10 * 60_000, { summary: missy }) })
+    expect(r?.why).toEqual([
+      { kind: 'later', min: 4 },
+      { kind: 'missRisk', pct: 35, other: two.itineraries[1] },
+      { kind: 'noTransfer' },
+    ])
+  })
+})
+
+describe('rankItineraries', () => {
+  const its = [itin('a', '2026-11-26T08:30:00Z'), itin('b', '2026-11-26T08:32:00Z'), itin('c', '2026-11-26T08:40:00Z')]
+  const ids = (xs: Itinerary[]) => xs.map((x) => x.id)
+  it('puts the lowest score (the recommended one) first', () => {
+    const ins = { a: insights('a', 30), b: insights('b', 10), c: insights('c', 20) }
+    expect(ids(rankItineraries(its, ins))).toEqual(['b', 'c', 'a'])
+    expect(rankItineraries(its, ins)[0]!.id).toBe(recommend({ t0: '2026-11-26T08:00:00Z', itineraries: its }, ins)?.id)
+  })
+  it('keeps the given order while insights are loading', () => {
+    expect(ids(rankItineraries(its, { a: insights('a', 30), b: insights('b', 10) }))).toEqual(['a', 'b', 'c'])
+  })
+  it('puts failed insights last', () => {
+    expect(ids(rankItineraries(its, { a: null, b: insights('b', 10), c: insights('c', 5) }))).toEqual(['c', 'b', 'a'])
+  })
+})
+
+describe('keyFact', () => {
+  const live = (congestion: 'heavy' | 'moderate' | 'normal') => ({
+    etas: [{ lat: 32, lon: 34.7, eta: new Date(Date.now() + 4 * 60_000).toISOString(), vehicle_ref: '1' }],
+    activeVehicles: 2,
+    liveSpeed: 9,
+    usualSpeed: 18,
+    speedRatio: 0.5,
+    congestion,
+  })
+  it('says one thing: a problem first', () => {
+    const fact = keyFact(MESSAGES.en, {
+      ...insights('a', 0),
+      summary: {
+        typicalMin: 30,
+        badDayMin: 40,
+        bestMin: 28,
+        daysWithData: 4,
+        reliability: 0.5,
+        transfer: null,
+        transferWaitMin: 14,
+      },
+    })
+    expect(fact).toEqual({ tone: 'bad', text: 'On 2 of the last 4 days no bus came in time' })
+    const jam = keyFact(MESSAGES.en, {
+      ...insights('a', 0),
+      legs: [{ line: '5', mode: 'bus', gps: true, history: noHistory, live: live('heavy') }],
+    })
+    expect(jam).toEqual({ tone: 'bad', text: 'Bus 5 is stuck in traffic now' })
+  })
+  it('flags long transfer waits, else says when the next bus comes', () => {
+    const wait = { ...insights('a', 0).summary, transferWaitMin: 14 }
+    expect(keyFact(MESSAGES.en, { ...insights('a', 0), summary: wait })?.text).toBe('Long transfer wait, about 14 min')
+    const ok = keyFact(MESSAGES.he, {
+      ...insights('a', 0),
+      legs: [{ line: '5', mode: 'bus', gps: true, history: noHistory, live: live('normal') }],
+    })
+    expect(ok).toEqual({ tone: 'live', text: 'אוטובוס 5 הבא מגיע בעוד 4 דק׳' })
+  })
+  it('says nothing when there is nothing worth saying', () => {
+    expect(keyFact(MESSAGES.en, insights('a', 0))).toBeNull()
+    expect(keyFact(MESSAGES.en, null)).toBeNull()
+  })
+})
+
+describe('frequent destinations', () => {
+  it('counts repeat trips to the same place and ranks by count, then recency', async () => {
+    const { addDestination, byFrequency } = await import('./history')
+    let list = addDestination([], { lat: 32.0853, lon: 34.7818, label: 'Dizengoff' }, 1)
+    list = addDestination(list, { lat: 31.7683, lon: 35.2137, label: 'Jerusalem' }, 2)
+    list = addDestination(list, { lat: 32.08531, lon: 34.78182, label: 'Dizengoff Center' }, 3)
+    const ranked = list.toSorted(byFrequency)
+    expect(ranked.map((d) => [d.label, d.count])).toEqual([
+      ['Dizengoff Center', 2],
+      ['Jerusalem', 1],
+    ])
+  })
+})
+
+describe('measured trip time', () => {
+  it('prefers the live estimate, then the usual time, and the timetable only without data', async () => {
+    const { measuredTrip, trafficLegs } = await import('./itinerary')
+    const it1 = itin('a', '2026-11-26T08:30:00Z')
+    const base = insights('a', 0)
+    expect(measuredTrip(it1, undefined)).toMatchObject({ min: null, source: 'loading' })
+    expect(measuredTrip(it1, null)).toMatchObject({ min: 30, source: 'timetable' })
+    // leaves 08:00 (see itin), usually 42 min door to door
+    expect(measuredTrip(it1, { ...base, summary: { ...base.summary, typicalMin: 41.6 } })).toEqual({
+      min: 42,
+      source: 'usual',
+      arrive: '2026-11-26T08:42:00.000Z',
+    })
+    expect(
+      measuredTrip(it1, { ...base, liveEstimate: { arrive: '2026-11-26T08:37:00Z', parts: [], totalMin: 37 } }),
+    ).toEqual({
+      min: 37,
+      source: 'live',
+      arrive: '2026-11-26T08:37:00Z',
+    })
+    const live = {
+      etas: [],
+      activeVehicles: 2,
+      liveSpeed: 9,
+      usualSpeed: 18,
+      speedRatio: 0.5,
+      congestion: 'heavy' as const,
+    }
+    const parts = trafficLegs(it1, { ...base, legs: [{ line: '5', mode: 'bus', gps: true, history: noHistory, live }] })
+    expect(parts.map((p) => [p.kind, p.level])).toEqual([
+      ['walk', 'unknown'],
+      ['ride', 'heavy'],
+      ['walk', 'unknown'],
+    ])
+  })
+})
+
+describe('matchLive', () => {
+  const t = (hhmm: string) => `2026-11-26T${hhmm}:00Z`
+
+  it('pairs a late bus with the departure it is running for', () => {
+    const m = matchLive([t('07:10'), t('07:30'), t('07:50')], [t('07:34')])
+    expect([...m]).toEqual([[t('07:30'), t('07:34')]])
+  })
+
+  it('uses each departure once, in order', () => {
+    const m = matchLive([t('07:10'), t('07:30')], [t('07:12'), t('07:18')])
+    expect([...m]).toEqual([
+      [t('07:10'), t('07:12')],
+      [t('07:30'), t('07:18')],
+    ])
+  })
+
+  it('drops an estimate that is far from every departure', () => {
+    expect(matchLive([t('07:10')], [t('09:00')]).size).toBe(0)
+  })
+})

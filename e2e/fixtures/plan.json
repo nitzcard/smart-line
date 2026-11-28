@@ -1,0 +1,544 @@
+{
+  "t0": "2026-11-26T06:00:00.000Z",
+  "itineraries": [
+    {
+      "id": "0-7705>2566",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9948139,
+            "line_ref": 7705,
+            "operator_ref": 15,
+            "short_name": "90",
+            "long_name": "השונית/יורדי ים-הרצליה<->מסוף כרמלית/הכרמל-תל אביב יפו-1#",
+            "headsign": "מסוף כרמלית/הכרמל-תל אביב יפו",
+            "agency": "מטרופולין",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163621571,
+          "ride_start": "2026-11-26T05:35:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 22,
+            "dist": 13337,
+            "time": "2026-11-26T06:01:53.000Z"
+          },
+          "alight": {
+            "stop_id": 50359383,
+            "code": 21520,
+            "name": "כיכר רבין/מלכי ישראל",
+            "lat": 32.0796,
+            "lon": 34.780657,
+            "seq": 24,
+            "dist": 13959,
+            "time": "2026-11-26T06:03:59.000Z"
+          },
+          "board_offset_sec": 1613,
+          "alight_offset_sec": 1739,
+          "scheduled_min": 2
+        },
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9947455,
+            "line_ref": 2566,
+            "operator_ref": 5,
+            "short_name": "82",
+            "long_name": "בית רבקה-פתח תקווה<->מסוף כרמלית/הורדה-תל אביב יפו-10",
+            "headsign": "מסוף כרמלית/הורדה-תל אביב יפו",
+            "agency": "דן",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163630947,
+          "ride_start": "2026-11-26T05:30:00.000Z",
+          "board": {
+            "stop_id": 50359383,
+            "code": 21520,
+            "name": "כיכר רבין/מלכי ישראל",
+            "lat": 32.0796,
+            "lon": 34.780657,
+            "seq": 34,
+            "dist": 13778,
+            "time": "2026-11-26T06:06:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50379265,
+            "code": 20783,
+            "name": "שדרות רוטשילד/אלנבי",
+            "lat": 32.063556,
+            "lon": 34.772773,
+            "seq": 42,
+            "dist": 16301,
+            "time": "2026-11-26T06:15:34.000Z"
+          },
+          "board_offset_sec": 2219,
+          "alight_offset_sec": 2734,
+          "scheduled_min": 9,
+          "next_departure": "2026-11-26T06:11:59.000Z"
+        }
+      ],
+      "walks": [65, 0, 9],
+      "walkMeters": [60, 0, 8],
+      "leave": "2026-11-26T06:00:48.000Z",
+      "arrive": "2026-11-26T06:15:43.000Z",
+      "durationMin": 16,
+      "transfers": 1
+    },
+    {
+      "id": "1-2532>2566",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9947449,
+            "line_ref": 2532,
+            "operator_ref": 5,
+            "short_name": "66",
+            "long_name": "מסוף משה ארנס/רציפים-פתח תקווה<->מסוף כרמלית/הורדה-תל אביב יפו-10",
+            "headsign": "מסוף כרמלית/הורדה-תל אביב יפו",
+            "agency": "דן",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163655874,
+          "ride_start": "2026-11-26T05:25:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 33,
+            "dist": 13221,
+            "time": "2026-11-26T06:01:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50359383,
+            "code": 21520,
+            "name": "כיכר רבין/מלכי ישראל",
+            "lat": 32.0796,
+            "lon": 34.780657,
+            "seq": 35,
+            "dist": 13844,
+            "time": "2026-11-26T06:03:59.000Z"
+          },
+          "board_offset_sec": 2219,
+          "alight_offset_sec": 2339,
+          "scheduled_min": 2
+        },
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9947455,
+            "line_ref": 2566,
+            "operator_ref": 5,
+            "short_name": "82",
+            "long_name": "בית רבקה-פתח תקווה<->מסוף כרמלית/הורדה-תל אביב יפו-10",
+            "headsign": "מסוף כרמלית/הורדה-תל אביב יפו",
+            "agency": "דן",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163630947,
+          "ride_start": "2026-11-26T05:30:00.000Z",
+          "board": {
+            "stop_id": 50359383,
+            "code": 21520,
+            "name": "כיכר רבין/מלכי ישראל",
+            "lat": 32.0796,
+            "lon": 34.780657,
+            "seq": 34,
+            "dist": 13778,
+            "time": "2026-11-26T06:06:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50379265,
+            "code": 20783,
+            "name": "שדרות רוטשילד/אלנבי",
+            "lat": 32.063556,
+            "lon": 34.772773,
+            "seq": 42,
+            "dist": 16301,
+            "time": "2026-11-26T06:15:34.000Z"
+          },
+          "board_offset_sec": 2219,
+          "alight_offset_sec": 2734,
+          "scheduled_min": 9,
+          "next_departure": "2026-11-26T06:11:59.000Z"
+        }
+      ],
+      "walks": [65, 0, 9],
+      "walkMeters": [60, 0, 8],
+      "leave": "2026-11-26T06:00:54.000Z",
+      "arrive": "2026-11-26T06:15:43.000Z",
+      "durationMin": 16,
+      "transfers": 1
+    },
+    {
+      "id": "2-22826",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9951064,
+            "line_ref": 22826,
+            "operator_ref": 15,
+            "short_name": "24",
+            "long_name": "מסוף קדמה-רמת השרון<->מסוף כרמלית/הכרמל-תל אביב יפו-2#",
+            "headsign": "מסוף כרמלית/הכרמל-תל אביב יפו",
+            "agency": "מטרופולין",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163710405,
+          "ride_start": "2026-11-26T05:15:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 46,
+            "dist": 17611,
+            "time": "2026-11-26T06:06:36.000Z"
+          },
+          "alight": {
+            "stop_id": 50379265,
+            "code": 20783,
+            "name": "שדרות רוטשילד/אלנבי",
+            "lat": 32.063556,
+            "lon": 34.772773,
+            "seq": 54,
+            "dist": 20634,
+            "time": "2026-11-26T06:15:59.000Z"
+          },
+          "board_offset_sec": 3096,
+          "alight_offset_sec": 3659,
+          "scheduled_min": 9
+        }
+      ],
+      "walks": [65, 9],
+      "walkMeters": [60, 8],
+      "leave": "2026-11-26T06:05:31.000Z",
+      "arrive": "2026-11-26T06:16:08.000Z",
+      "durationMin": 16,
+      "transfers": 0
+    },
+    {
+      "id": "3-2961",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9947540,
+            "line_ref": 2961,
+            "operator_ref": 5,
+            "short_name": "125",
+            "long_name": "קריית חינוך-תל אביב יפו<->ת.רק''ל הקוממיות/דרך בגין-בת ים-10",
+            "headsign": "ת.רק''ל הקוממיות/דרך בגין-בת ים",
+            "agency": "דן",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163625746,
+          "ride_start": "2026-11-26T05:40:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 20,
+            "dist": 7838,
+            "time": "2026-11-26T06:04:43.000Z"
+          },
+          "alight": {
+            "stop_id": 50372988,
+            "code": 20005,
+            "name": "ת.רק''ל אלנבי/יהודה הלוי",
+            "lat": 32.062454,
+            "lon": 34.77418,
+            "seq": 29,
+            "dist": 11011,
+            "time": "2026-11-26T06:15:25.000Z"
+          },
+          "board_offset_sec": 1483,
+          "alight_offset_sec": 2125,
+          "scheduled_min": 11
+        }
+      ],
+      "walks": [65, 205],
+      "walkMeters": [60, 189],
+      "leave": "2026-11-26T06:03:38.000Z",
+      "arrive": "2026-11-26T06:18:50.000Z",
+      "durationMin": 19,
+      "transfers": 0
+    },
+    {
+      "id": "4-9843>2566",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9948467,
+            "line_ref": 9843,
+            "operator_ref": 15,
+            "short_name": "26",
+            "long_name": "קריית חינוך-תל אביב יפו<->ת.רק''ל הקוממיות/דרך בגין-בת ים-2#",
+            "headsign": "ת.רק''ל הקוממיות/דרך בגין-בת ים",
+            "agency": "מטרופולין",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163678963,
+          "ride_start": "2026-11-26T05:40:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 18,
+            "dist": 7389,
+            "time": "2026-11-26T06:03:03.000Z"
+          },
+          "alight": {
+            "stop_id": 50359381,
+            "code": 21516,
+            "name": "כיכר רבין/אבן גבירול",
+            "lat": 32.078796,
+            "lon": 34.781162,
+            "seq": 20,
+            "dist": 8057,
+            "time": "2026-11-26T06:05:41.000Z"
+          },
+          "board_offset_sec": 1383,
+          "alight_offset_sec": 1541,
+          "scheduled_min": 3
+        },
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9947455,
+            "line_ref": 2566,
+            "operator_ref": 5,
+            "short_name": "82",
+            "long_name": "בית רבקה-פתח תקווה<->מסוף כרמלית/הורדה-תל אביב יפו-10",
+            "headsign": "מסוף כרמלית/הורדה-תל אביב יפו",
+            "agency": "דן",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163640788,
+          "ride_start": "2026-11-26T05:35:00.000Z",
+          "board": {
+            "stop_id": 50359383,
+            "code": 21520,
+            "name": "כיכר רבין/מלכי ישראל",
+            "lat": 32.0796,
+            "lon": 34.780657,
+            "seq": 34,
+            "dist": 13778,
+            "time": "2026-11-26T06:11:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50379265,
+            "code": 20783,
+            "name": "שדרות רוטשילד/אלנבי",
+            "lat": 32.063556,
+            "lon": 34.772773,
+            "seq": 42,
+            "dist": 16301,
+            "time": "2026-11-26T06:20:34.000Z"
+          },
+          "board_offset_sec": 2219,
+          "alight_offset_sec": 2734,
+          "scheduled_min": 9,
+          "next_departure": "2026-11-26T06:17:59.000Z"
+        }
+      ],
+      "walks": [65, 110, 9],
+      "walkMeters": [60, 101, 8],
+      "leave": "2026-11-26T06:01:58.000Z",
+      "arrive": "2026-11-26T06:20:43.000Z",
+      "durationMin": 21,
+      "transfers": 1
+    },
+    {
+      "id": "5-9867>2566",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9948478,
+            "line_ref": 9867,
+            "operator_ref": 15,
+            "short_name": "126",
+            "long_name": "מסוף אזורי חן-תל אביב יפו<->ת.רק''ל הקוממיות/דרך בגין-בת ים-2#",
+            "headsign": "ת.רק''ל הקוממיות/דרך בגין-בת ים",
+            "agency": "מטרופולין",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163679053,
+          "ride_start": "2026-11-26T05:40:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 25,
+            "dist": 8061,
+            "time": "2026-11-26T06:04:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50359381,
+            "code": 21516,
+            "name": "כיכר רבין/אבן גבירול",
+            "lat": 32.078796,
+            "lon": 34.781162,
+            "seq": 27,
+            "dist": 8730,
+            "time": "2026-11-26T06:07:20.000Z"
+          },
+          "board_offset_sec": 1499,
+          "alight_offset_sec": 1640,
+          "scheduled_min": 2
+        },
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9947455,
+            "line_ref": 2566,
+            "operator_ref": 5,
+            "short_name": "82",
+            "long_name": "בית רבקה-פתח תקווה<->מסוף כרמלית/הורדה-תל אביב יפו-10",
+            "headsign": "מסוף כרמלית/הורדה-תל אביב יפו",
+            "agency": "דן",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163640788,
+          "ride_start": "2026-11-26T05:35:00.000Z",
+          "board": {
+            "stop_id": 50359383,
+            "code": 21520,
+            "name": "כיכר רבין/מלכי ישראל",
+            "lat": 32.0796,
+            "lon": 34.780657,
+            "seq": 34,
+            "dist": 13778,
+            "time": "2026-11-26T06:11:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50379265,
+            "code": 20783,
+            "name": "שדרות רוטשילד/אלנבי",
+            "lat": 32.063556,
+            "lon": 34.772773,
+            "seq": 42,
+            "dist": 16301,
+            "time": "2026-11-26T06:20:34.000Z"
+          },
+          "board_offset_sec": 2219,
+          "alight_offset_sec": 2734,
+          "scheduled_min": 9,
+          "next_departure": "2026-11-26T06:17:59.000Z"
+        }
+      ],
+      "walks": [65, 110, 9],
+      "walkMeters": [60, 101, 8],
+      "leave": "2026-11-26T06:03:54.000Z",
+      "arrive": "2026-11-26T06:20:43.000Z",
+      "durationMin": 21,
+      "transfers": 1
+    },
+    {
+      "id": "6-9843>34447",
+      "legs": [
+        {
+          "route": {
+            "mode": "bus",
+            "gtfs_route_id": 9948467,
+            "line_ref": 9843,
+            "operator_ref": 15,
+            "short_name": "26",
+            "long_name": "קריית חינוך-תל אביב יפו<->ת.רק''ל הקוממיות/דרך בגין-בת ים-2#",
+            "headsign": "ת.רק''ל הקוממיות/דרך בגין-בת ים",
+            "agency": "מטרופולין",
+            "route_type": 3
+          },
+          "gtfs_ride_id": 163678963,
+          "ride_start": "2026-11-26T05:40:00.000Z",
+          "board": {
+            "stop_id": 50377547,
+            "code": 20699,
+            "name": "אבן גבירול/ארלוזורוב",
+            "lat": 32.084806,
+            "lon": 34.781547,
+            "seq": 18,
+            "dist": 7389,
+            "time": "2026-11-26T06:03:03.000Z"
+          },
+          "alight": {
+            "stop_id": 50378807,
+            "code": 20749,
+            "name": "ת.רק''ל קרליבך/דרך מנחם בגין B",
+            "lat": 32.065453,
+            "lon": 34.783215,
+            "seq": 26,
+            "dist": 10196,
+            "time": "2026-11-26T06:12:34.000Z"
+          },
+          "board_offset_sec": 1383,
+          "alight_offset_sec": 1954,
+          "scheduled_min": 10
+        },
+        {
+          "route": {
+            "mode": "lrt",
+            "gtfs_route_id": 9952508,
+            "line_ref": 34447,
+            "operator_ref": 22,
+            "short_name": "1",
+            "long_name": "תחנה מרכזית פתח תקווה-פתח תקווה<->הקוממיות-בת ים-10",
+            "headsign": "הקוממיות-בת ים",
+            "agency": "תבל",
+            "route_type": 0
+          },
+          "gtfs_ride_id": 163668418,
+          "ride_start": "2026-11-26T05:46:00.000Z",
+          "board": {
+            "stop_id": 50378716,
+            "code": 20705,
+            "name": "קרליבך",
+            "lat": 32.065272,
+            "lon": 34.782824,
+            "seq": 15,
+            "dist": 11305,
+            "time": "2026-11-26T06:15:59.000Z"
+          },
+          "alight": {
+            "stop_id": 50378715,
+            "code": 20703,
+            "name": "אלנבי",
+            "lat": 32.062791,
+            "lon": 34.775131,
+            "seq": 16,
+            "dist": 12132,
+            "time": "2026-11-26T06:17:59.000Z"
+          },
+          "board_offset_sec": 1799,
+          "alight_offset_sec": 1919,
+          "scheduled_min": 2,
+          "next_departure": "2026-11-26T06:15:59.000Z"
+        }
+      ],
+      "walks": [65, 45, 267],
+      "walkMeters": [60, 42, 246],
+      "leave": "2026-11-26T06:01:58.000Z",
+      "arrive": "2026-11-26T06:22:26.000Z",
+      "durationMin": 22,
+      "transfers": 1
+    }
+  ],
+  "timetableDate": "2026-11-19"
+}
