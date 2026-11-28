@@ -1,0 +1,4 @@
+# Run before git commit / gh pr create (one shell command per line)
+tsc -b
+vp lint --deny-warnings
+vp test run --reporter=agent
