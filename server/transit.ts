@@ -279,13 +279,26 @@ export async function lineDetails(q: {
   operator_ref?: number
   mode?: Mode
 }): Promise<LineResponse> {
-  const rideId = q.gtfs_ride_id ?? (q.gtfs_route_id ? await currentRide(q.gtfs_route_id) : null)
+  // A line known only from live data (no ride or route id) still gets its path: its GTFS route by line_ref.
+  const routeId =
+    q.gtfs_route_id ??
+    (q.gtfs_ride_id || !q.line_ref || !q.operator_ref ? null : await routeOf(q.line_ref, q.operator_ref))
+  const rideId = q.gtfs_ride_id ?? (routeId ? await currentRide(routeId) : null)
   const [stops, live, shape] = await Promise.all([
     rideId ? rideStops(rideId) : [],
     q.line_ref && q.operator_ref ? liveVehicles(q.line_ref, q.operator_ref, LINE_VIEW_WINDOW_MIN) : null,
     rideId ? rideShape(rideId) : null,
   ])
   return { stops, vehicles: live?.vehicles ?? [], shape }
+}
+
+/** Today's GTFS route id of a line (yesterday's just after midnight, before Stride publishes today's). */
+async function routeOf(lineRef: number, operatorRef: number) {
+  const filter = { line_refs: lineRef, operator_refs: operatorRef, limit: 1 }
+  const on = (date: string) =>
+    stride<RouteRow>('/gtfs_routes/list', { ...filter, date_from: date, date_to: date }, 3600)
+  const rows = await on(israelDate())
+  return (rows.length ? rows : await on(israelDate(new Date(Date.now() - 86_400_000))))[0]?.id ?? null
 }
 
 /**
@@ -394,13 +407,11 @@ export async function currentRide(gtfsRouteId: number) {
   const running = rides.filter((r) => +new Date(r.start_time) <= now && +new Date(r.end_time) >= now)
   const pick = running.at(-1) ?? rides.find((r) => +new Date(r.start_time) > now) ?? rides.at(-1)
   if (pick) return pick.id
-  // A route of an earlier service date (see searchLines): any of its rides gives the path.
-  const earlier = await stride<RideRow>(
-    '/gtfs_rides/list',
-    { gtfs_route_id: gtfsRouteId, start_time_from: iso(now - 30 * 3600_000), start_time_to: iso(now), limit: 100 },
-    3600,
-  )
-  return earlier.at(-1)?.id ?? null
+  // Nothing around now (a route of an earlier service date, see searchLines, or one that runs only later
+  // today): any of its rides gives the path.
+  const window = { start_time_from: iso(now - 30 * 3600_000), start_time_to: iso(now + 30 * 3600_000) }
+  const other = await stride<RideRow>('/gtfs_rides/list', { gtfs_route_id: gtfsRouteId, ...window, limit: 1 }, 3600)
+  return other[0]?.id ?? null
 }
 
 // ---- Path for a ride. The Ministry of Transport's own shape (GTFS shapes.txt) is the source of truth.

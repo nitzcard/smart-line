@@ -5,6 +5,7 @@ import { BackLink } from '../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
 import { useI18n } from '../i18n/useI18n'
 import { signDirection } from '../lib/bearing'
+import { lineKey, useHistory } from '../lib/history'
 import { routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useRouteTraffic } from '../lib/routeTraffic'
@@ -34,6 +35,7 @@ export function LineView({ search }: { search: LineSearch }) {
   // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice).
   const [focusSeq, setFocusSeq] = useState<number | null>(null)
   const drawn = useRef(false)
+  const fitted = useRef(false)
   const scroller = useRef<HTMLDivElement>(null)
   const color = lineColorValue(line)
   // `data.shape` keeps its identity across the 15s refreshes, so this only changes with the path.
@@ -46,21 +48,28 @@ export function LineView({ search }: { search: LineSearch }) {
     const { setOverlay } = useStore.getState()
     setOverlay({ vehicles: [{ route: line, vehicles: d.vehicles }] })
     if (drawn.current) return
-    drawn.current = true
     const coords: LngLat[] = d.shape?.coords ?? d.stops.map((s) => [s.lon, s.lat])
+    // No path yet (it can come with a later refresh): show where the vehicles are, once, and try again next time.
+    if (coords.length < 2) {
+      if (d.vehicles.length && !fitted.current)
+        mapApi.fit(
+          d.vehicles.map((v): LngLat => [v.lon, v.lat]),
+          15.5,
+        )
+      fitted.current ||= d.vehicles.length > 0
+      return
+    }
+    drawn.current = true
     setOverlay({
       route: {
         type: 'FeatureCollection',
-        features:
-          coords.length > 1
-            ? [
-                {
-                  type: 'Feature',
-                  geometry: { type: 'LineString', coordinates: coords },
-                  properties: { kind: 'ride', color },
-                },
-              ]
-            : [],
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'LineString', coordinates: coords },
+            properties: { kind: 'ride', color },
+          },
+        ],
       },
       routeStops: {
         type: 'FeatureCollection',
@@ -77,6 +86,12 @@ export function LineView({ search }: { search: LineSearch }) {
   useEffect(() => {
     if (data) draw(data)
   }, [data])
+
+  // Each opening of a line counts toward the line search's frequent lines. Keyed by the line alone,
+  // so moving between its stops doesn't count again.
+  const recordLine = useEffectEvent((_line: string) => useHistory.getState().recordLine(search))
+  const key = lineKey(search)
+  useEffect(() => recordLine(key), [key])
 
   // The path and vehicles belong to this view only.
   useEffect(() => () => useStore.getState().setOverlay(NO_OVERLAY), [])

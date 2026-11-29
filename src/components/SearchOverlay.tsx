@@ -19,8 +19,8 @@ import { AriaLocale } from './AriaLocale'
 import buttons from './Buttons.module.css'
 import styles from './SearchOverlay.module.css'
 import status from './Status.module.css'
-import { useFrequentDestinations } from '../lib/history'
-import { lineSearch, useRunPlan } from '../lib/nav'
+import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
+import { lineSearch, routeFromSearch, useRunPlan, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
@@ -30,6 +30,7 @@ import { BackIcon, HistoryIcon, HoldIcon, LocateIcon } from './Icons'
 
 type Choice =
   | { kind: 'line'; line: Route }
+  | { kind: 'saved'; line: LineSearch }
   | { kind: 'point'; lat: number; lon: number; label: string }
   | { kind: 'stop'; stop: Stop }
 
@@ -82,10 +83,12 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const pickOnMap = useStore((s) => s.pickOnMap)
   const locate = useStore((s) => s.locate)
   const frequent = useFrequentDestinations(5)
+  const frequentLines = useFrequentLines(6)
 
   const choose = (c: Choice) => {
     closeSearch()
     if (c.kind === 'line') return void navigate({ to: '/line', search: lineSearch(c.line) })
+    if (c.kind === 'saved') return void navigate({ to: '/line', search: c.line })
     if (c.kind === 'stop') {
       useStore.getState().focusStop(c.stop)
       return void navigate({ to: '/stop/$code', params: { code: c.stop.code } })
@@ -202,6 +205,33 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
       <div className={styles.results}>
         {!current ? (
           <>
+            {frequentLines.length && !q.trim() && end === 'line' ? (
+              <ListBox
+                aria-label={m.frequentLines}
+                onAction={(key) => {
+                  const c = choices.get(String(key))
+                  if (c) choose(c)
+                }}
+              >
+                {section(
+                  m.frequentLines,
+                  frequentLines.map(({ line, count }) =>
+                    item(
+                      `fl${lineKey(line)}`,
+                      { kind: 'saved', line },
+                      `${line.name} ${line.to}`,
+                      <>
+                        <Chip route={routeFromSearch(line)} />
+                        <span className={styles.main}>
+                          <span>{m.toward(line.to)}</span>
+                          <small>{[line.agency, m.timesN(count)].filter(Boolean).join(' · ')}</small>
+                        </span>
+                      </>,
+                    ),
+                  ),
+                )}
+              </ListBox>
+            ) : null}
             {frequent.length && !q.trim() && end !== 'line' ? (
               <ListBox
                 aria-label={m.frequentDestinations}

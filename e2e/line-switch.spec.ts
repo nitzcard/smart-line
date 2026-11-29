@@ -1,0 +1,103 @@
+// Opening a line always shows its path and its vehicles on the map, even when another line is already open
+// (the line screen stays mounted then, so it must not keep the first line's drawing).
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures.ts'
+
+// A map style with no tiles: loads at once and offline, so the camera really flies.
+const BARE_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#1b1b1b' } }],
+}
+
+// Two lines far apart: one in Tel Aviv, one in Haifa.
+const LINES = {
+  1: { name: '18', at: [34.78, 32.08] },
+  2: { name: '115', at: [34.99, 32.8] },
+} as const
+const route = (ref: 1 | 2) => ({
+  gtfs_route_id: ref,
+  line_ref: ref,
+  operator_ref: 3,
+  short_name: LINES[ref].name,
+  long_name: `א-עיר<->ב-עיר-${ref}`,
+  headsign: `יעד ${ref}`,
+  agency: 'דן',
+  route_type: 3,
+  mode: 'bus',
+})
+const details = (ref: 1 | 2) => {
+  const [lon, lat] = LINES[ref].at
+  const coords = [
+    [lon - 0.01, lat - 0.005],
+    [lon + 0.01, lat + 0.005],
+  ]
+  return {
+    stops: coords.map(([lo, la], i) => ({
+      seq: i + 1,
+      code: ref * 100 + i,
+      name: `תחנה ${ref}-${i}`,
+      lat: la,
+      lon: lo,
+      departure: new Date().toISOString(),
+    })),
+    vehicles: [
+      {
+        ride_id: ref,
+        vehicle_ref: `v${ref}`,
+        lat,
+        lon,
+        bearing: 90,
+        velocity: 20,
+        recorded_at: new Date().toISOString(),
+        scheduled_start: new Date().toISOString(),
+      },
+    ],
+    shape: { coords, stopIdx: [0, 1] },
+  }
+}
+
+/** Whether line `ref`'s vehicle is on the map, in the area the search card and the sheet leave free. */
+const vehicleInView = (page: Page, ref: 1 | 2) =>
+  page.evaluate((name) => {
+    const el = [...document.querySelectorAll('[class*="vehicleBadge"]')].find((e) => e.textContent === name)
+    const box = el?.getBoundingClientRect()
+    const top = document.getElementById('search')!.getBoundingClientRect().bottom
+    const bottom = document.getElementById('sheet')!.getBoundingClientRect().top
+    if (!box || !box.width) return false
+    return box.top >= top && box.bottom <= bottom && box.left >= 0 && box.right <= window.innerWidth
+  }, LINES[ref].name)
+
+test('picking a line from search while another line is open shows the new line and its vehicles', async ({
+  page,
+  api,
+}) => {
+  await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
+  api.on('GET /api/search', () => ({ lines: [route(2)], stops: [], places: [] }))
+  api.on('GET /api/line', ({ query }) => details(Number(query.get('line_ref')) as 1 | 2))
+  await page.goto('/line?ref=1&op=3&mode=bus&name=18&to=%D7%99%D7%A2%D7%93%201&route=1')
+  await expect(page.getByText('תחנה 1-0')).toBeVisible()
+  await expect.poll(() => vehicleInView(page, 1), { timeout: 5000 }).toBe(true)
+
+  await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
+  await page.getByRole('searchbox').fill('115')
+  await page.getByRole('listbox').getByRole('option').first().click()
+
+  await expect(page.getByText('תחנה 2-0')).toBeVisible()
+  // The map moves to the new line (it is drawn), with its vehicle in view and the old line's gone.
+  await expect.poll(() => vehicleInView(page, 2), { timeout: 5000 }).toBe(true)
+  await expect(page.locator('[class*="vehicleBadge"]', { hasText: /^18$/ })).toHaveCount(0)
+})
+
+test('a line whose path is not known yet still brings its vehicles into view, and draws the path once it comes', async ({
+  page,
+  api,
+}) => {
+  await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
+  let calls = 0
+  api.on('GET /api/line', () => (calls++ ? details(2) : { ...details(2), stops: [], shape: null }))
+  await page.goto('/line?ref=2&op=3&mode=bus&name=115&to=%D7%99%D7%A2%D7%93%202')
+  await expect.poll(() => vehicleInView(page, 2), { timeout: 5000 }).toBe(true)
+  await page.clock.runFor(16_000)
+  await expect(page.getByText('תחנה 2-0')).toBeVisible()
+})

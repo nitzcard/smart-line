@@ -266,6 +266,22 @@ describe('frequent destinations', () => {
   })
 })
 
+describe('frequent lines', () => {
+  it('counts a line once per direction, whatever stop it was opened from', async () => {
+    const { addLine, byFrequency } = await import('./history')
+    const l5 = { ref: 10, op: 3, mode: 'bus' as const, name: '5', to: 'A' }
+    let list = addLine([], { ...l5, stop: 21005 }, 1)
+    list = addLine(list, { ...l5, ref: 11, to: 'B' }, 2)
+    list = addLine(list, l5, 3)
+    const ranked = list.toSorted(byFrequency)
+    expect(ranked.map((f) => [f.line.to, f.count])).toEqual([
+      ['A', 2],
+      ['B', 1],
+    ])
+    expect(ranked[0]?.line).not.toHaveProperty('stop')
+  })
+})
+
 describe('measured trip time', () => {
   it('prefers the live estimate, then the usual time, and the timetable only without data', async () => {
     const { measuredTrip, trafficLegs } = await import('./itinerary')
