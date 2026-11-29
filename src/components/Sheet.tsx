@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import { useI18n } from '../i18n/useI18n'
+import { DESKTOP_MQ } from '../map/mapApi'
 import { titleRef } from '../lib/screenFocus'
 import { sheetHeights as heights, setSheetHeight } from '../lib/sheetLayout'
 import { useStore, type Snap } from '../store'
@@ -7,14 +8,120 @@ import styles from './Sheet.module.css'
 
 // The results panel. On phones it is a bottom sheet with three snap heights; from 900px it is a
 // side panel at the inline start: the right edge in Hebrew, the left edge in English.
-// `body.sheet-full` (set here) lets the map buttons hide behind a full sheet.
+// `body.sheet-full` (set here) lets the map buttons hide behind a full sheet; `body.sheet-dragging`
+// turns their easing off while a finger moves the sheet, so they stay glued to its edge.
+//
+// Dragging works from anywhere on the sheet, as on iOS: the grip, the title, the footer, and the list
+// itself when the list cannot take the gesture (a sheet below full grows on a swipe up; a list at its
+// top shrinks the sheet on a swipe down). Otherwise the list scrolls as usual.
+
+const SNAPS: Snap[] = ['min', 'half', 'full']
+const FLICK = 0.5 // px/ms: a faster release goes to the next height that way, not the nearest one
+const SLOP = 6 // px a finger moves before the gesture counts as a drag or a scroll
+
+/** Where a released drag settles: the next height in a flick's direction, else the nearest. */
+function settle(h: number, velocity: number): Snap {
+  const hs = heights()
+  if (Math.abs(velocity) > FLICK) {
+    const up = velocity > 0
+    const next = up ? SNAPS.find((s) => hs[s] > h + 1) : SNAPS.findLast((s) => hs[s] < h - 1)
+    if (next) return next
+  }
+  return SNAPS.reduce((a, b) => (Math.abs(hs[a] - h) <= Math.abs(hs[b] - h) ? a : b))
+}
 
 export function Sheet({ children }: { children: ReactNode }) {
   const { m } = useI18n()
   const snap = useStore((s) => s.snap)
   const setSnap = useStore((s) => s.setSnap)
   const sheet = useRef<HTMLElement>(null)
-  const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
+  const drag = useRef<{ y: number; h: number; moved: boolean; vy: number; t: number; ly: number } | null>(null)
+
+  const startDrag = () => {
+    sheet.current!.classList.add(styles.dragging!)
+    document.body.classList.add('sheet-dragging')
+  }
+  /** Height under the finger; `dy` is how far it moved up. Also tracks speed (px/ms, up positive). */
+  const moveDrag = (clientY: number, timeStamp: number) => {
+    const d = drag.current!
+    const dt = timeStamp - d.t
+    if (dt > 0) d.vy = 0.8 * ((d.ly - clientY) / dt) + 0.2 * d.vy
+    d.t = timeStamp
+    d.ly = clientY
+    const hs = heights()
+    // Transient height during the drag goes straight to CSS, not through React state.
+    setSheetHeight(Math.max(hs.min, Math.min(hs.full, d.h + d.y - clientY)))
+  }
+  const endDrag = () => {
+    const d = drag.current
+    drag.current = null
+    sheet.current!.classList.remove(styles.dragging!)
+    document.body.classList.remove('sheet-dragging')
+    if (!d) return
+    const current = useStore.getState().snap
+    const next = settle(sheet.current!.offsetHeight, d.vy)
+    if (next === current) setSheetHeight(heights()[current])
+    else setSnap(next)
+  }
+
+  // Touches outside the grip: a native, non-passive listener, so a drag can stop the list from scrolling.
+  useEffect(() => {
+    const el = sheet.current!
+    const desktop = window.matchMedia(DESKTOP_MQ)
+    let start: { x: number; y: number; scroller: HTMLElement | null } | null = null
+    let mode: 'undecided' | 'drag' | 'scroll' = 'scroll'
+
+    const onStart = (e: TouchEvent) => {
+      const target = e.target as Element
+      if (e.touches.length !== 1 || desktop.matches || target.closest(`.${styles.grip}`)) {
+        mode = 'scroll'
+        return
+      }
+      const t = e.touches[0]!
+      start = { x: t.clientX, y: t.clientY, scroller: target.closest<HTMLElement>(`.${styles.body}`) }
+      mode = 'undecided'
+    }
+    const onMove = (e: TouchEvent) => {
+      if (mode === 'scroll' || !start) return
+      const t = e.touches[0]!
+      if (mode === 'undecided') {
+        const dx = t.clientX - start.x
+        const dy = start.y - t.clientY // up positive
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return
+        const vertical = Math.abs(dy) > Math.abs(dx)
+        const s = start.scroller
+        const listTakesIt = s && (dy > 0 ? useStore.getState().snap === 'full' : s.scrollTop > 0)
+        if (!vertical || listTakesIt) {
+          mode = 'scroll'
+          return
+        }
+        mode = 'drag'
+        // Start from where the finger is now, so the sheet does not jump by the slop.
+        drag.current = { y: t.clientY, h: el.offsetHeight, moved: true, vy: 0, t: e.timeStamp, ly: t.clientY }
+        startDrag()
+      }
+      if (e.cancelable) e.preventDefault()
+      moveDrag(t.clientY, e.timeStamp)
+    }
+    const onEnd = () => {
+      if (mode === 'drag') endDrag()
+      mode = 'scroll'
+      start = null
+    }
+
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+    // Handlers read the snap from the store, so they never go stale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useLayoutEffect(() => {
     const apply = () => setSheetHeight(heights()[useStore.getState().snap])
@@ -49,33 +156,33 @@ export function Sheet({ children }: { children: ReactNode }) {
           }
         }}
         onPointerDown={(e) => {
-          drag.current = { y: e.clientY, h: sheet.current!.offsetHeight, moved: false }
+          drag.current = {
+            y: e.clientY,
+            h: sheet.current!.offsetHeight,
+            moved: false,
+            vy: 0,
+            t: e.timeStamp,
+            ly: e.clientY,
+          }
           e.currentTarget.setPointerCapture(e.pointerId)
-          sheet.current!.classList.add(styles.dragging!)
+          startDrag()
         }}
         onPointerMove={(e) => {
           const d = drag.current
           if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return
-          const dy = d.y - e.clientY
-          if (Math.abs(dy) > 4) d.moved = true
-          const hs = heights()
-          // Transient height during the drag goes straight to CSS, not through React state.
-          setSheetHeight(Math.max(hs.min, Math.min(hs.full, d.h + dy)))
+          if (Math.abs(d.y - e.clientY) > 4) d.moved = true
+          moveDrag(e.clientY, e.timeStamp)
         }}
         onPointerUp={(e) => {
-          const d = drag.current
-          drag.current = null
+          const moved = drag.current?.moved
           e.currentTarget.releasePointerCapture(e.pointerId)
+          if (moved) return endDrag()
+          drag.current = null
           sheet.current!.classList.remove(styles.dragging!)
-          if (!d?.moved) return cycle()
-          const h = sheet.current!.offsetHeight
-          const hs = heights()
-          const nearest = (Object.keys(hs) as Snap[]).reduce((a, b) =>
-            Math.abs(hs[a] - h) <= Math.abs(hs[b] - h) ? a : b,
-          )
-          if (nearest === snap) setSheetHeight(hs[snap])
-          else setSnap(nearest)
+          document.body.classList.remove('sheet-dragging')
+          cycle()
         }}
+        onPointerCancel={endDrag}
       >
         <span />
       </div>

@@ -32,6 +32,12 @@
   font-size: 15px;
 }
 
+/* While a finger drags the sheet, follow its edge at once: an eased `bottom` would trail behind it. */
+:global(body.sheet-dragging) .fabs,
+:global(body.sheet-dragging) .zoomHint {
+  transition: opacity 0.2s;
+}
+
 /* A full-height sheet covers the map: hide its buttons (phones only). */
 :global(body.sheet-full) .fabs {
   opacity: 0;
