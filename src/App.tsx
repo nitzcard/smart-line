@@ -2,6 +2,7 @@ import { Outlet, useLocation, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
 import { SearchCard } from './components/SearchCard'
+import { ServerWarmup } from './components/ServerWarmup'
 import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
 import { useBreakpointSync } from './lib/sheetLayout'
@@ -93,6 +94,7 @@ export function App() {
         </Suspense>
       ) : null}
       <Toast />
+      <ServerWarmup />
     </>
   )
 }

@@ -48,7 +48,10 @@ const he = {
     off: 'שליחת משוב עדיין לא הוגדרה בשרת הזה.',
     busy: 'הגיע הרבה משוב בשעה האחרונה. אפשר לנסות שוב מאוחר יותר.',
   },
-  warmingUp: 'השרת עולה וטוען את נתוני התחנות. בודק שוב כל כמה שניות…',
+  warmingUp: {
+    title: 'השרת עולה',
+    text: 'נתוני התחנות נטענים. בודק שוב כל כמה שניות…',
+  },
   mapCredits: 'קרדיטים למפה',
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
   resizeSheet: 'שינוי גובה החלונית',
@@ -372,7 +375,10 @@ const en: Messages = {
     off: 'Feedback isn’t set up on this server yet.',
     busy: 'A lot of feedback came in this hour. You can try again later.',
   },
-  warmingUp: 'The server is starting up and loading stop data. Checking again every few seconds…',
+  warmingUp: {
+    title: 'The server is starting',
+    text: 'Loading stop data. Checking again every few seconds…',
+  },
   mapCredits: 'Map credits',
   zoomForStops: 'Zoom in to see stops',
   resizeSheet: 'Resize panel',
