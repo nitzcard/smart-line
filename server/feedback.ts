@@ -43,7 +43,9 @@ export function feedbackIssue(body: Record<string, unknown>) {
 export async function sendFeedback(body: Record<string, unknown>): Promise<{ ok: true }> {
   const token = process.env.GITHUB_TOKEN
   const repo = process.env.FEEDBACK_REPO ?? process.env.RENDER_GIT_REPO_SLUG
-  if (!token || !repo) throw new HttpError(503, 'feedback is not set up on this server', 'feedback-off')
+  // Names the missing setting (never its value) so a half-finished setup is easy to spot.
+  if (!token) throw new HttpError(503, 'feedback is not set up: GITHUB_TOKEN is missing', 'feedback-off')
+  if (!repo) throw new HttpError(503, 'feedback is not set up: FEEDBACK_REPO is missing', 'feedback-off')
   const issue = feedbackIssue(body)
   const now = Date.now()
   while (sent.length && sent[0]! < now - 3600_000) sent.shift()
