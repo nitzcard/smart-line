@@ -16,7 +16,10 @@ test('Enter on the page plans the trip, but not on a focused button', async ({ p
 
   // On the page itself: Enter searches. A changed time makes it a new plan (the same plan is not asked twice).
   await page.getByRole('button', { name: 'ביטול' }).click()
-  await page.getByRole('radio', { name: 'מאוחר יותר' }).or(page.getByRole('button', { name: 'מאוחר יותר' })).click()
+  await page
+    .getByRole('radio', { name: 'מאוחר יותר' })
+    .or(page.getByRole('button', { name: 'מאוחר יותר' }))
+    .click()
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.keyboard.press('Enter')
   await expect.poll(() => api.callsTo('/api/plan').length).toBe(2)
