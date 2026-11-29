@@ -15,3 +15,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: '24'
+      # GITHUB_TOKEN (feedback issues) and other secrets live in the "default" Environment Group.
+      - fromGroup: default

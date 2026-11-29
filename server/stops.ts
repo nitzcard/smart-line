@@ -155,6 +155,16 @@ export async function getStops(): Promise<Index> {
   return loading
 }
 
+/**
+ * For the app's "getting ready" notice: false until the first stop index has loaded (a fresh start downloads
+ * the whole country's stops, which takes a while). Being asked also retries a failed first load, at most every 30s.
+ */
+export function stopsReady() {
+  if (!state && !loading && Date.now() - lastAttempt > 30_000)
+    getStops().catch((e: Error) => console.error('[stops] load failed', e.message))
+  return state != null
+}
+
 /** The stops in a box, each with the way traffic faces there when the timetable's shapes say so. */
 export async function stopsInBbox(s: number, w: number, n: number, e: number, max = 600) {
   const { grid } = await getStops()

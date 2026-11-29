@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
+import { useServerWarmingUp } from '../lib/queries'
 import { useStore } from '../store'
 import dialogStyles from './InfoDialog.module.css'
 import styles from './MapControls.module.css'
@@ -109,14 +110,16 @@ function MapCredits() {
 export function Toast() {
   const { m } = useI18n()
   const toast = useStore((s) => s.toast)
+  // A passing toast goes on top; the "server is starting" notice stays until the server is ready.
+  const warmingUp = useServerWarmingUp()
   useEffect(() => {
     if (!toast) return
     const h = setTimeout(() => useStore.setState({ toast: null }), 3500)
     return () => clearTimeout(h)
   }, [toast])
   return (
-    <div className={cx(styles.toast, !toast && styles.toastEmpty)} role="status">
-      {toast?.text(m)}
+    <div className={cx(styles.toast, !toast && !warmingUp && styles.toastEmpty)} role="status">
+      {toast ? toast.text(m) : warmingUp ? m.warmingUp : null}
     </div>
   )
 }

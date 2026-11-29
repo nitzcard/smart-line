@@ -8,7 +8,7 @@ import { HttpError } from './geo.ts'
 import { startShapes } from './gtfsShapes.ts'
 import { insights } from './insights.ts'
 import { nextLines, plan } from './planner.ts'
-import { getStops, nearbyStops, searchStops, stopsInBbox } from './stops.ts'
+import { getStops, nearbyStops, stopsReady, searchStops, stopsInBbox } from './stops.ts'
 import { pathTraffic } from './traffic.ts'
 import { lineDetails, lineTimetable, rideShape, rideStops, searchLines, stopLines } from './transit.ts'
 
@@ -71,6 +71,7 @@ async function readBody(req: http.IncomingMessage): Promise<Record<string, unkno
 }
 
 const routes: Record<string, (q: Query, body: Record<string, unknown>) => unknown> = {
+  'GET /api/status': () => ({ ready: stopsReady() }),
   'GET /api/stops': (q) => stopsInBbox(...bbox(q), 800),
   'GET /api/stops/near': (q) => nearbyStops(num(q, 'lat'), num(q, 'lon'), optNum(q, 'r') ?? 400, 20),
   'GET /api/search': async (q) => {

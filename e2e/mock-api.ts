@@ -107,6 +107,7 @@ export class MockApi {
 
   constructor(now: () => string) {
     this.now = now
+    this.on('GET /api/status', () => ({ ready: true }))
     this.on('GET /api/stops/near', () => nearFixture)
     this.on('GET /api/stops', () => [])
     this.on('GET /api/search', () => searchFixture)
