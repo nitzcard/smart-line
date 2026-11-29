@@ -38,6 +38,7 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 - **OpenFreeMap** vector tiles rendered with **MapLibre GL** (smooth zoom, Hebrew labels), route paths from the **Ministry of Transport GTFS** `shapes.txt`, **Nominatim** for address search.
 
 Full explanation of every data source and calculation: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
+How the pieces fit together (processes, modules, API, every outside service): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 Which providers to move to, and how to plan around closures and service changes: **[docs/DATA-PROVIDERS.md](docs/DATA-PROVIDERS.md)**.
 
 ## Layout

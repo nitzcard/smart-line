@@ -99,12 +99,21 @@ async function latestCached(before: string) {
   return null
 }
 
+async function fetchDayBefore(date: string) {
+  const day = new Date(`${date}T12:00:00Z`)
+  day.setUTCDate(day.getUTCDate() - 1)
+  const before = day.toISOString().slice(0, 10)
+  const stops = await fetchAll(before).catch(() => [] as Stop[])
+  return stops.length ? { date: before, stops } : null
+}
+
 async function load(date: string) {
   let stops: Stop[]
   try {
     stops = await fetchAll(date)
   } catch (e) {
-    const prev = await latestCached(date)
+    // A fresh disk (e.g. a host that wipes it on restart) has no older file: ask Stride for yesterday's.
+    const prev = (await latestCached(date)) ?? (await fetchDayBefore(date))
     if (!prev) throw e
     console.warn(`[stops] ${(e as Error).message}; using ${prev.date} until it is available`)
     return index(prev.date, prev.stops)
