@@ -8,7 +8,7 @@ import buttons from './Buttons.module.css'
 import styles from './Feedback.module.css'
 import dialogStyles from './InfoDialog.module.css'
 import mapStyles from './MapControls.module.css'
-import { CloseIcon, FeedbackIcon } from './Icons'
+import { AlertIcon, CloseIcon, FeedbackIcon } from './Icons'
 
 /** The speech-bubble map button and a small form. The server turns what's sent into a GitHub issue. */
 export function FeedbackButton() {
@@ -80,15 +80,18 @@ export function FeedbackButton() {
             <span>{m.feedback.contact}</span>
             <input type="text" maxLength={300} value={contact} onChange={(e) => setContact(e.target.value)} />
           </label>
-          <p className={styles.note}>{m.feedback.attached}</p>
-          {send.isError && (
+          {/* Right above Send, where the eye is after pressing it; replaces the "link included" note. */}
+          {send.isError ? (
             <p className={styles.error} role="alert">
+              <AlertIcon />
               {send.error instanceof ApiError && send.error.code === 'feedback-off'
                 ? m.feedback.off
                 : send.error instanceof ApiError && send.error.code === 'rate-limit'
                   ? m.feedback.busy
                   : m.feedback.failed}
             </p>
+          ) : (
+            <p className={styles.note}>{m.feedback.attached}</p>
           )}
           <button className={buttons.primary} type="submit" disabled={send.isPending || !message.trim()}>
             {send.isPending ? m.feedback.sending : m.feedback.send}

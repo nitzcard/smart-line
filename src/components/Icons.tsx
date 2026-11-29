@@ -18,6 +18,7 @@ import {
   TrainFront,
   TramFront,
   X,
+  CircleAlert,
 } from 'lucide-react'
 import { cx } from '../lib/cx'
 import styles from './Icons.module.css'
@@ -38,6 +39,7 @@ export const LocateIcon = () => <LocateFixed aria-hidden />
 export const HistoryIcon = () => <History aria-hidden />
 export const CloseIcon = () => <X aria-hidden />
 export const InfoIcon = () => <Info aria-hidden />
+export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
 export const CalendarIcon = () => <CalendarDays aria-hidden />

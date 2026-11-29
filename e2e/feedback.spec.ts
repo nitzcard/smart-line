@@ -27,5 +27,8 @@ test('a failed send shows an error and keeps the text', async ({ page, api }) =>
   await dialog.getByRole('button', { name: /^(Send|שליחה)$/ }).click()
   // Says why, so a server without GITHUB_TOKEN isn't mistaken for a flaky network.
   await expect(dialog.getByRole('alert')).toHaveText(/not set up|לא הוגדרה/)
+  // Only the failure is on screen: nothing that reads like it was sent, and no thank-you.
+  await expect(dialog).not.toContainText(/is included|יצורף|נשלח/)
+  await expect(page.getByRole('status').filter({ hasText: /Thanks|תודה/ })).toHaveCount(0)
   await expect(dialog.getByRole('textbox').first()).toHaveValue('keep me')
 })

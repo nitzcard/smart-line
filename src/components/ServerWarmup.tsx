@@ -34,6 +34,7 @@ export function ServerWarmup() {
       <p id="warmup-text" className={styles.text} role="status">
         {m.warmingUp.text}
       </p>
+      <p className={styles.checking}>{m.warmingUp.checking}</p>
     </dialog>
   )
 }

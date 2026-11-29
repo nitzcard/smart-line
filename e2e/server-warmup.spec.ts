@@ -8,6 +8,8 @@ test('says the server is starting, then carries on by itself once it is ready', 
   await page.goto('/')
   const notice = page.getByRole('dialog', { name: /server is starting|השרת עולה/ })
   await expect(notice).toBeVisible()
+  // Says why it's waiting: a first start downloads the data from the Ministry of Transport.
+  await expect(notice).toContainText(/Ministry of Transport|משרד התחבורה/)
   // Modal: the app behind it can't be used, and Escape doesn't dismiss it.
   const button = page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ })
   const box = (await button.boundingBox())!

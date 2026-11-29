@@ -23,7 +23,25 @@
 .note {
   font-size: 12px;
 }
+/* Sending failed: a red bubble right above the Send button. */
 .error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--late) 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--late) 12%, var(--panel));
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.error svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
   color: var(--late);
 }
 form button[type='submit'] {
