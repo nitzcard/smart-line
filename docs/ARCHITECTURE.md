@@ -101,6 +101,7 @@ Static files: `/assets/*` (hashed) cache for a year, everything else `no-cache`.
 | `GET /api/plan/lines`     | trips on the user's own lines                 |
 | `POST /api/insights`      | history, replay, transfer risk, live estimate |
 | `POST /api/traffic/path`  | traffic pieces along a path                   |
+| `POST /api/feedback`      | opens a GitHub issue from the feedback form   |
 
 ## 5. The browser app
 
@@ -181,13 +182,26 @@ Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORK
 
 All of it can be deleted; the server rebuilds it. On a host that wipes its disk on restart, the first minutes after a restart are slower.
 
-## 9. Configuration and deploy
+## 9. Feedback
 
-| Variable               | Default | Meaning                             |
-| ---------------------- | ------- | ----------------------------------- |
-| `PORT`                 | 5173    | port for the app and API            |
-| `TOMTOM_API_KEY`       | unset   | turns on TomTom house-number search |
-| `TOMTOM_MONTHLY_LIMIT` | 19000   | TomTom calls per month per API      |
+```
+ 💬 button ─► form ─► POST /api/feedback ─► server/feedback.ts ─► GitHub API ─► issue in the private repo
+ (map corner)  message, optional contact,    validates, fences the text         label "feedback"
+               + the screen's URL, language, (no @-pings), ≤30 per hour
+                 browser
+```
+
+The token is a fine-grained GitHub token with **Issues: read and write** on that one repo, kept only in Render's environment. Without it the form answers "not set up" and nothing is lost silently.
+
+## 10. Configuration and deploy
+
+| Variable               | Default                       | Meaning                             |
+| ---------------------- | ----------------------------- | ----------------------------------- |
+| `PORT`                 | 5173                          | port for the app and API            |
+| `TOMTOM_API_KEY`       | unset                         | turns on TomTom house-number search |
+| `TOMTOM_MONTHLY_LIMIT` | 19000                         | TomTom calls per month per API      |
+| `GITHUB_TOKEN`         | unset                         | lets the feedback form open issues  |
+| `FEEDBACK_REPO`        | the repo Render deployed from | `owner/name` that gets the issues   |
 
 Read from `.env` if present (see `.env.example`).
 

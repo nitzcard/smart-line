@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
 import type { ApiErrorBody, Basis, Itinerary, LatLon, LngLat, Mode } from '../shared/types.ts'
+import { sendFeedback } from './feedback.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
 import { HttpError } from './geo.ts'
 import { startShapes } from './gtfsShapes.ts'
@@ -55,7 +56,13 @@ const mode = (q: Query) => (q.mode && MODES.has(q.mode) ? (q.mode as Mode) : und
 
 async function readBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = []
-  for await (const c of req) chunks.push(c as Buffer)
+  let size = 0
+  for await (const c of req) {
+    size += (c as Buffer).length
+    // The biggest legitimate body is a ~20,000-point path (about 600 kB).
+    if (size > 2_000_000) throw new HttpError(413, 'request body too large')
+    chunks.push(c as Buffer)
+  }
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as Record<string, unknown>
   } catch {
@@ -110,6 +117,7 @@ const routes: Record<string, (q: Query, body: Record<string, unknown>) => unknow
       time: q.time || undefined,
       via: q.via ? q.via.split(',') : [],
     }),
+  'POST /api/feedback': (_, body) => sendFeedback(body),
   'POST /api/insights': (_, body) => {
     const itin = body.itinerary as Itinerary | undefined
     if (!Array.isArray(itin?.legs) || !Array.isArray(itin.walks)) throw bad('itinerary')

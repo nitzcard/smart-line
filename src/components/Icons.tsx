@@ -13,6 +13,7 @@ import {
   Search,
   LocateFixed,
   MapPin,
+  MessageSquare,
   Route,
   TrainFront,
   TramFront,
@@ -37,5 +38,6 @@ export const LocateIcon = () => <LocateFixed aria-hidden />
 export const HistoryIcon = () => <History aria-hidden />
 export const CloseIcon = () => <X aria-hidden />
 export const InfoIcon = () => <Info aria-hidden />
+export const FeedbackIcon = () => <MessageSquare aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
 export const CalendarIcon = () => <CalendarDays aria-hidden />

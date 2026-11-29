@@ -130,6 +130,9 @@
   .credits {
     inset-inline-end: 72px;
   }
+  .feedback {
+    inset-inline-end: 128px;
+  }
   .locate {
     inset-inline-start: 412px;
   }

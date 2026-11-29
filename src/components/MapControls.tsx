@@ -4,9 +4,10 @@ import { cx } from '../lib/cx'
 import { useStore } from '../store'
 import dialogStyles from './InfoDialog.module.css'
 import styles from './MapControls.module.css'
+import { FeedbackButton } from './Feedback'
 import { CloseIcon, InfoIcon, LocateIcon } from './Icons'
 
-/** Round map buttons: language switch, my location, and map credits. */
+/** Round map buttons: language switch, my location, map credits and feedback. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
@@ -39,6 +40,7 @@ export function MapControls() {
           <LocateIcon />
         </button>
         <MapCredits />
+        <FeedbackButton />
       </div>
     </>
   )
