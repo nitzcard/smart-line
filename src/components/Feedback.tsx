@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
-import { postJson } from '../lib/api'
+import { ApiError, postJson } from '../lib/api'
 import { cx } from '../lib/cx'
 import { useStore } from '../store'
 import buttons from './Buttons.module.css'
@@ -83,7 +83,11 @@ export function FeedbackButton() {
           <p className={styles.note}>{m.feedback.attached}</p>
           {send.isError && (
             <p className={styles.error} role="alert">
-              {m.feedback.failed}
+              {send.error instanceof ApiError && send.error.code === 'feedback-off'
+                ? m.feedback.off
+                : send.error instanceof ApiError && send.error.code === 'rate-limit'
+                  ? m.feedback.busy
+                  : m.feedback.failed}
             </p>
           )}
           <button className={buttons.primary} type="submit" disabled={send.isPending || !message.trim()}>

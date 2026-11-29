@@ -200,7 +200,7 @@ The token is a fine-grained GitHub token with **Issues: read and write** on that
 | `PORT`                 | 5173                          | port for the app and API            |
 | `TOMTOM_API_KEY`       | unset                         | turns on TomTom house-number search |
 | `TOMTOM_MONTHLY_LIMIT` | 19000                         | TomTom calls per month per API      |
-| `GITHUB_TOKEN`         | unset                         | lets the feedback form open issues  |
+| `GITHUB_TOKEN`         | unset (dev: `gh auth token`)  | lets the feedback form open issues  |
 | `FEEDBACK_REPO`        | the repo Render deployed from | `owner/name` that gets the issues   |
 
 Read from `.env` if present (see `.env.example`).

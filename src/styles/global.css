@@ -177,3 +177,38 @@ svg {
 .maplibregl-popup-anchor-top .maplibregl-popup-tip {
   border-bottom-color: var(--panel);
 }
+
+/* Touch ripple (lib/ripple.ts): every button, link and option shows where it was pressed. */
+.ripple-host {
+  position: relative;
+}
+.ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 0.4s ease-out;
+}
+.ripple > span {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.16;
+  transform: scale(0);
+  animation: ripple-spread 0.45s cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.ripple-out {
+  opacity: 0;
+}
+@keyframes ripple-spread {
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ripple > span {
+    animation: none;
+    transform: none;
+  }
+}

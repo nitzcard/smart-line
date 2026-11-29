@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "vp dev",
-    "dev:api": "PORT=8787 node --env-file-if-exists=.env --watch server/index.ts",
+    "dev:api": "NODE_ENV=development PORT=8787 node --env-file-if-exists=.env --watch server/index.ts",
     "build": "tsc -b && vp build",
     "start": "node --env-file-if-exists=.env server/index.ts",
     "preview": "npm run build && npm start",

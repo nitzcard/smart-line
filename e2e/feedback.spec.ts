@@ -25,6 +25,7 @@ test('a failed send shows an error and keeps the text', async ({ page, api }) =>
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').first().fill('keep me')
   await dialog.getByRole('button', { name: /^(Send|שליחה)$/ }).click()
-  await expect(dialog.getByRole('alert')).toBeVisible()
+  // Says why, so a server without GITHUB_TOKEN isn't mistaken for a flaky network.
+  await expect(dialog.getByRole('alert')).toHaveText(/not set up|לא הוגדרה/)
   await expect(dialog.getByRole('textbox').first()).toHaveValue('keep me')
 })
