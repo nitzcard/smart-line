@@ -79,10 +79,13 @@ const routes: Record<string, (q: Query, body: Record<string, unknown>) => unknow
     const lat = optNum(q, 'lat')
     const lon = optNum(q, 'lon')
     const near = lat != null && lon != null ? { lat, lon } : undefined
+    // kind=place: a start or destination (no lines). kind=line: a line or stop (no addresses). Neither: all.
+    const wantPlaces = q.kind !== 'line'
+    const wantLines = q.kind !== 'place'
     const [stops, places, lines] = await Promise.all([
       searchStops(text),
-      text.length > 2 && !/^\d+$/.test(text) ? geocode(text, q.lang).catch(() => []) : [],
-      searchLines(text, near).catch(() => []),
+      wantPlaces && text.length > 2 && !/^\d+$/.test(text) ? geocode(text, q.lang).catch(() => []) : [],
+      wantLines ? searchLines(text, near).catch(() => []) : [],
     ])
     return { lines, stops, places }
   },

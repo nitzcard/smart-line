@@ -55,12 +55,13 @@ export const queries = {
     }),
 
   /** `near` (rounded by the caller) puts the matching lines closest to it first. */
-  search: (q: string, lang: string, near?: { lat: number; lon: number }) =>
+  /** `place`: a start or destination (addresses and stops). `line`: a line or a stop to see its lines. */
+  search: (q: string, lang: string, kind: 'place' | 'line', near?: { lat: number; lon: number }) =>
     queryOptions({
-      queryKey: ['search', q, lang, near?.lat, near?.lon],
+      queryKey: ['search', kind, q, lang, near?.lat, near?.lon],
       queryFn: ({ signal }) =>
         api<SearchResponse>(
-          `/api/search?q=${encodeURIComponent(q)}&lang=${lang}${near ? `&lat=${near.lat}&lon=${near.lon}` : ''}`,
+          `/api/search?q=${encodeURIComponent(q)}&kind=${kind}&lang=${lang}${near ? `&lat=${near.lat}&lon=${near.lon}` : ''}`,
           { signal },
         ),
       staleTime: 5 * 60_000,

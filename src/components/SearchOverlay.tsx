@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Autocomplete,
   Button,
@@ -26,7 +26,7 @@ import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
-import { BackIcon, HistoryIcon, HoldIcon, LocateIcon } from './Icons'
+import { BackIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from './Icons'
 
 type Choice =
   | { kind: 'line'; line: Route }
@@ -34,7 +34,7 @@ type Choice =
   | { kind: 'point'; lat: number; lon: number; label: string }
   | { kind: 'stop'; stop: Stop }
 
-/** Top-anchored search for a start point, destination or line. Loaded on first open (see App). */
+/** Top-anchored search: for a start point or destination (places, stops), or for a line (lines, stops). Loaded on first open (see App). */
 export function SearchOverlay({ end }: { end: SearchFor }) {
   const { m } = useI18n()
   const closeSearch = useStore((s) => s.closeSearch)
@@ -75,9 +75,12 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const navigate = useNavigate()
   const runPlan = useRunPlan()
   const [q, setQ] = useState('')
+  const input = useRef<HTMLInputElement>(null)
   const query = useDebounced(q.trim(), 280)
   const [near] = useState(searchNear)
-  const { data } = useQuery({ ...queries.search(query, lang, near), enabled: !!query })
+  const kind = end === 'line' ? 'line' : 'place'
+  const { data } = useQuery({ ...queries.search(query, lang, kind, near), enabled: !!query })
+  const openSearch = useStore((s) => s.openSearch)
   const closeSearch = useStore((s) => s.closeSearch)
   const setPoint = useStore((s) => s.setPoint)
   const pickOnMap = useStore((s) => s.pickOnMap)
@@ -101,8 +104,9 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
 
   // Results for what's typed now; nothing while the debounced request catches up.
   const fetched = q.trim() && query === q.trim() ? data : undefined
-  // Looking up a line: lines and stops only (an address isn't a line).
-  const current = fetched && end === 'line' ? { ...fetched, places: [] } : fetched
+  // Two separate searches: a start or destination is an address or a stop (a line isn't somewhere to go),
+  // a line search is lines and stops (an address isn't a line). The server already answers only those.
+  const current = fetched && (end === 'line' ? { ...fetched, places: [] } : { ...fetched, lines: [] })
   const empty = current && !current.lines.length && !current.places.length && !current.stops.length
 
   // Each result with the action it triggers; ListBox reports the chosen key.
@@ -123,12 +127,10 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
       </ListBoxSection>
     ) : null
 
-  // Searching for a line: lines lead. Searching for a start or destination: the places and stops it can be
-  // set to lead, and lines (which open the line, not plan to it) follow, only a few.
   const linesSection = (r: SearchResponse) =>
     section(
       m.resultLines,
-      (end === 'line' ? r.lines : r.lines.slice(0, 3)).map((l) =>
+      r.lines.map((l) =>
         item(
           `l${l.gtfs_route_id ?? l.line_ref}`,
           { kind: 'line', line: l },
@@ -181,7 +183,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           <BackIcon />
         </Button>
         <SearchField className={styles.field} aria-label={label} autoFocus>
-          <Input placeholder={label} autoComplete="off" enterKeyHint="search" />
+          <Input ref={input} placeholder={label} autoComplete="off" enterKeyHint="search" />
         </SearchField>
       </div>
       {end === 'line' ? null : (
@@ -199,6 +201,17 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           <Button onPress={pickOnMap}>
             <HoldIcon />
             {m.pickOnMap}
+          </Button>
+          {/* Lines have their own search: this switches to it, keeping what was typed (same panel, new kind). */}
+          <Button
+            onPress={() => {
+              openSearch('line')
+              // This row goes away in line search: put the caret back in the field.
+              requestAnimationFrame(() => input.current?.focus())
+            }}
+          >
+            <LineIcon />
+            {m.searchLineInstead}
           </Button>
         </div>
       )}
@@ -264,7 +277,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
         ) : empty ? (
           <div className={status.empty}>
             <b>{m.noResults}</b>
-            {m.noResultsHint}
+            {end === 'line' ? m.noResultsLineHint : m.noResultsHint}
           </div>
         ) : (
           <ListBox
@@ -283,7 +296,6 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
               <>
                 {placesSection(current)}
                 {stopsSection(current)}
-                {linesSection(current)}
               </>
             )}
           </ListBox>

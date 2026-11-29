@@ -1,4 +1,5 @@
-// Search results lead with what the search is for: places and stops for a start or destination, lines for a line.
+// Two separate searches: a start or destination finds places and stops (never lines), a line search finds lines
+// and stops (never addresses), and the destination search can hand over to the line search.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import type { MockApi } from './mock-api.ts'
@@ -23,16 +24,31 @@ const mixed = {
 const groups = (page: Page) => page.getByRole('listbox').getByRole('group')
 const withMixed = (api: MockApi) => api.on('GET /api/search', () => mixed)
 
-test('a destination search lists places and stops before lines, and only a few lines', async ({ page, api }) => {
+test('a destination search lists places and stops, no lines, and asks only for those', async ({ page, api }) => {
   withMixed(api)
   await page.goto('/')
   await page.getByRole('button', { name: /^יעד:/ }).click()
   await page.getByRole('searchbox').fill('5')
-  await expect(groups(page)).toHaveCount(3)
+  await expect(groups(page)).toHaveCount(2)
   await expect(groups(page).nth(0)).toContainText('מקומות וכתובות')
   await expect(groups(page).nth(1)).toContainText('תחנות')
-  await expect(groups(page).nth(2)).toContainText('קווים')
-  await expect(groups(page).nth(2).getByRole('option')).toHaveCount(3)
+  expect(api.callsTo('/api/search').at(-1)?.query.get('kind')).toBe('place')
+})
+
+test('from a destination search, "find a line" switches to the line search with the same text', async ({
+  page,
+  api,
+}) => {
+  withMixed(api)
+  await page.goto('/')
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('searchbox').fill('5')
+  await page.getByRole('button', { name: 'חיפוש קו', exact: true }).click()
+  await expect(page.getByRole('searchbox')).toHaveValue('5')
+  await expect(page.getByRole('searchbox')).toBeFocused()
+  await expect(groups(page).nth(0)).toContainText('קווים')
+  await expect(groups(page).nth(0).getByRole('option')).toHaveCount(5)
+  expect(api.callsTo('/api/search').at(-1)?.query.get('kind')).toBe('line')
 })
 
 test('a line search lists lines first, all of them', async ({ page, api }) => {
