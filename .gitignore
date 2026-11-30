@@ -9,6 +9,5 @@ data/
 test-results/
 playwright-report/
 .env
-data/tomtom-usage.json
 
 .claude/fix-mode

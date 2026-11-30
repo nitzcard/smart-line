@@ -53,7 +53,7 @@ server/        Node, plain node:http, no framework. Node runs the .ts files dire
   transit.ts   lines at stop, ride stop sequences, live vehicles
   planner.ts   itinerary search
   insights.ts  history, replay, transfer risk, live estimate
-  geocode.ts   address search + reverse lookup: TomTom for house numbers (optional key, free plan), Nominatim for places
+  geocode.ts   address search + reverse lookup (Nominatim)
   traffic.ts   traffic along a ride path: cuts it into pieces, asks each source, smooths
   trafficBus.ts / trafficGeo.ts   bus-GPS source, shared path geometry
 src/           React 19 + TypeScript frontend (Vite+)

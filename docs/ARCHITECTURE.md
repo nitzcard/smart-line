@@ -22,8 +22,8 @@ How Smart Line (קו חכם) fits together. How each number is calculated: [HOW-
     ▼        ▼        ▼        ▼
  ┌──────┐ ┌───────┐ ┌───────┐ ┌──────────┐
  │Stride│ │curlbus│ │MOT    │ │Nominatim │
- │      │ │       │ │GTFS   │ │(+TomTom, │
- │times,│ │live   │ │zip    │ │ optional)│
+ │      │ │       │ │GTFS   │ │          │
+ │times,│ │live   │ │zip    │ │          │
  │GPS   │ │ETAs   │ │shapes │ │addresses │
  └──────┘ └───────┘ └───┬───┘ └──────────┘
                         ▼
@@ -74,8 +74,7 @@ Static files: `/assets/*` (hashed) cache for a year, everything else `no-cache`.
       └─────────┴────┬─────┴───────────┘         trafficGeo  │
                      ▼                               │       ▼
                  stops.ts ── daily stops index       │   Nominatim
-                     │       + spatial grid          │   (+TomTom)
-                     ▼                               ▼
+                     │       + spatial grid          │                     ▼                               ▼
                  stride.ts ── cache · de-dup · concurrency limit
                      │
             ┌────────┴────────┐
@@ -149,20 +148,18 @@ Static files: `/assets/*` (hashed) cache for a year, everything else `no-cache`.
  │ MOT GTFS ★★  │ route shapes, stop   │  └──────────────┴──────────────────┘
  │              │ arrows (no key)      │
  │ Nominatim ★  │ address search       │   ★ = how much breaks without it
- │ TomTom   opt │ house numbers (key)  │
  └──────────────┴──────────────────────┘
 ```
 
-| Service                                 | If it's down                                          |
-| --------------------------------------- | ----------------------------------------------------- |
-| **Stride** (Hasadna)                    | almost everything stops working                       |
-| **curlbus.app**                         | arrivals fall back to the timetable                   |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)    | lines drawn stop-to-stop; stop arrows missing         |
-| **Nominatim**                           | address search fails; line and stop search still work |
-| **TomTom** (only with `TOMTOM_API_KEY`) | search uses Nominatim alone                           |
-| **OpenFreeMap**                         | blank map; lists still work                           |
-| **unpkg**                               | Hebrew map labels render reversed                     |
-| **Google Fonts**                        | system font                                           |
+| Service                              | If it's down                                          |
+| ------------------------------------ | ----------------------------------------------------- |
+| **Stride** (Hasadna)                 | almost everything stops working                       |
+| **curlbus.app**                      | arrivals fall back to the timetable                   |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) | lines drawn stop-to-stop; stop arrows missing         |
+| **Nominatim**                        | address search fails; line and stop search still work |
+| **OpenFreeMap**                      | blank map; lists still work                           |
+| **unpkg**                            | Hebrew map labels render reversed                     |
+| **Google Fonts**                     | system font                                           |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).
 
@@ -176,8 +173,6 @@ Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORK
  of the day                                          │ fails
                                                      ▼
                                     older file on disk? ─no─► yesterday's from Stride
-
- every TomTom call ─► tomtom-usage.json (monthly cap 19,000)
 ```
 
 All of it can be deleted; the server rebuilds it. On a host that wipes its disk on restart, the first minutes after a restart are slower.
@@ -195,13 +190,11 @@ The token is a fine-grained GitHub token with **Issues: read and write** on that
 
 ## 10. Configuration and deploy
 
-| Variable               | Default                       | Meaning                             |
-| ---------------------- | ----------------------------- | ----------------------------------- |
-| `PORT`                 | 5173                          | port for the app and API            |
-| `TOMTOM_API_KEY`       | unset                         | turns on TomTom house-number search |
-| `TOMTOM_MONTHLY_LIMIT` | 19000                         | TomTom calls per month per API      |
-| `GITHUB_TOKEN`         | unset (dev: `gh auth token`)  | lets the feedback form open issues  |
-| `FEEDBACK_REPO`        | the repo Render deployed from | `owner/name` that gets the issues   |
+| Variable        | Default                       | Meaning                            |
+| --------------- | ----------------------------- | ---------------------------------- |
+| `PORT`          | 5173                          | port for the app and API           |
+| `GITHUB_TOKEN`  | unset (dev: `gh auth token`)  | lets the feedback form open issues |
+| `FEEDBACK_REPO` | the repo Render deployed from | `owner/name` that gets the issues  |
 
 Read from `.env` if present (see `.env.example`).
 

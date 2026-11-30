@@ -76,14 +76,13 @@ Gotchas:
 
 ### Map, paths and search
 
-| Provider                                  | Called by | Used for                    | Notes                                                                                      |
-| ----------------------------------------- | --------- | --------------------------- | ------------------------------------------------------------------------------------------ |
-| **OpenFreeMap** (`tiles.openfreemap.org`) | browser   | vector tiles, light/dark    | free, no key, OSM data, labels in Hebrew (`name:he`)                                       |
-| **MapLibre GL JS**                        | browser   | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly        |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | server    | route paths, stop arrows    | public, no key. See below                                                                  |
-| **Nominatim** (OpenStreetMap)             | server    | address search, Israel only | low volume, per its usage policy                                                           |
-| **TomTom Search** (optional)              | server    | exact house numbers         | only with `TOMTOM_API_KEY`; capped 19,000/month (`data/tomtom-usage.json`). DATA-PROVIDERS |
-| **Google Fonts**                          | browser   | Noto Sans Hebrew, Roboto    | system font if it fails                                                                    |
+| Provider                                  | Called by | Used for                    | Notes                                                                               |
+| ----------------------------------------- | --------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| **OpenFreeMap** (`tiles.openfreemap.org`) | browser   | vector tiles, light/dark    | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
+| **MapLibre GL JS**                        | browser   | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | server    | route paths, stop arrows    | public, no key. See below                                                           |
+| **Nominatim** (OpenStreetMap)             | server    | address search, Israel only | low volume, per its usage policy                                                    |
+| **Google Fonts**                          | browser   | Noto Sans Hebrew, Roboto    | system font if it fails                                                             |
 
 How the MOT zip becomes paths (`server/gtfsShapes.ts`, `server/stopBearings.ts`):
 
@@ -285,7 +284,7 @@ Only the ride drawn on the map is read. The client posts its path (`POST /api/tr
             ▓▓▓▓▓▓▒▒▒▒░░░░▓▓▓▓▓▓▓▓▓▓   half: green / orange / red, grey = unread
 ```
 
-Road traffic beyond buses: none yet. TomTom has no flow or incident data for Israel (checked 2026-11-28). See [DATA-PROVIDERS.md](DATA-PROVIDERS.md).
+Road traffic beyond buses: none yet; no free provider has flow or incident data for Israel. See [DATA-PROVIDERS.md](DATA-PROVIDERS.md).
 
 ### 2.11 Mode detection
 
