@@ -1,0 +1,493 @@
+// Schedule + live lookups: lines at a stop, a ride's stop sequence, live vehicles of a line.
+import type {
+  LineResponse,
+  LngLat,
+  Mode,
+  Route,
+  RideStop,
+  Shape,
+  StopLine,
+  StopLinesResponse,
+  TimetableResponse,
+  Vehicle,
+} from '../../shared/types.ts'
+import { haversine, HttpError } from './geo.ts'
+import { routeShapes } from './shapes.ts'
+import { cityCentroids, israelDate, stopByCode } from './stops.ts'
+import {
+  curlbusStop,
+  iso,
+  parseCurlbusTime,
+  stride,
+  type RideRow,
+  type RideStopRow,
+  type RouteRow,
+  type VehicleRow,
+} from './stride.ts'
+
+const MIN = 60_000
+
+/**
+ * Israeli GTFS marks BRT (Haifa "Metronit") as plain buses (route_type 3), so we detect it by name.
+ * Other types in the feed today: 0 light rail, 2 rail, 3 bus, 5 cable car (Haifa), 715 on-demand.
+ */
+export function modeOf(routeType: string | number, longName = ''): Mode {
+  const rt = Number(routeType)
+  if (rt === 2) return 'train'
+  if (rt === 0) return 'lrt'
+  if (rt === 5) return 'cable'
+  if (rt === 715) return 'ondemand'
+  if (/מטרונית|BRT|בי.?אר.?טי/i.test(longName)) return 'brt'
+  return 'bus'
+}
+
+/** Where the line is heading: the destination half of GTFS long_name ("A-City<->B-City-1#"), without the direction suffix. */
+export function headsign(longName = '') {
+  const parts = String(longName).split('<->')
+  return (parts[1] ?? parts[0] ?? '').replace(/-\d+[#א-ת]?$/, '').trim()
+}
+
+const shortName = (s: string) => (s === 'NaN' ? 'רכבת' : s)
+
+/** Operator of Tel Aviv's Red Line, whose GTFS short names are bare "1", "2", "3". */
+const RED_LINE_AGENCY = 'תבל'
+/** The name riders see: Tel Aviv's Red Line branches are signed R1, R2, R3 (GTFS has just the number). */
+export function lineShortName(gtfsShort: string, routeType: string | number, agency = '') {
+  const s = shortName(gtfsShort)
+  return Number(routeType) === 0 && agency === RED_LINE_AGENCY && /^\d+$/.test(s) ? `R${s}` : s
+}
+/** "R1" → "1", the short name Stride knows (anything else unchanged). */
+export const gtfsShortName = (name: string) => name.replace(/^r(?=\d+$)/i, '')
+
+export const routeInfo = (r: RideStopRow): Route => ({
+  mode: modeOf(r.gtfs_route__route_type, r.gtfs_route__route_long_name),
+  gtfs_route_id: r.gtfs_ride__gtfs_route_id,
+  line_ref: r.gtfs_route__line_ref,
+  operator_ref: r.gtfs_route__operator_ref,
+  short_name: lineShortName(r.gtfs_route__route_short_name, r.gtfs_route__route_type, r.gtfs_route__agency_name),
+  long_name: r.gtfs_route__route_long_name,
+  headsign: headsign(r.gtfs_route__route_long_name),
+  agency: r.gtfs_route__agency_name,
+  route_type: Number(r.gtfs_route__route_type),
+})
+
+/** Scheduled ride-stops at the given stop ids whose arrival is within [from, to] (optionally of one line number). */
+export async function rideStopsAt(
+  stopIds: number[],
+  from: number,
+  to: number,
+  ttl = 120,
+  routeType?: string,
+  routeShortName?: string,
+) {
+  if (!stopIds.length) return []
+  // round the window to the minute so repeated calls hit the cache
+  const f = new Date(Math.floor(from / MIN) * MIN)
+  const t = new Date(Math.ceil(to / MIN) * MIN)
+  return stride<RideStopRow>(
+    '/gtfs_ride_stops/list',
+    {
+      gtfs_stop_ids: stopIds,
+      arrival_time_from: iso(f),
+      arrival_time_to: iso(t),
+      gtfs_route__route_type: routeType,
+      gtfs_route__route_short_name: routeShortName,
+      limit: 15000,
+    },
+    ttl,
+  )
+}
+
+/** Full ordered stop sequence of a GTFS ride (cached for hours: schedules don't change intra-day). */
+export async function rideStops(gtfsRideId: number): Promise<RideStop[]> {
+  return rideStopsOf(await rideStopRows(gtfsRideId))
+}
+
+const rideStopRows = (gtfsRideId: number) =>
+  stride<RideStopRow>('/gtfs_ride_stops/list', { gtfs_ride_ids: gtfsRideId, limit: 500 }, 6 * 3600)
+
+function rideStopsOf(rows: RideStopRow[]): RideStop[] {
+  return rows
+    .map((r) => ({
+      seq: r.stop_sequence,
+      stop_id: r.gtfs_stop_id,
+      code: r.gtfs_stop__code,
+      name: r.gtfs_stop__name,
+      city: r.gtfs_stop__city,
+      lat: r.gtfs_stop__lat,
+      lon: r.gtfs_stop__lon,
+      arrival: r.arrival_time,
+      departure: r.departure_time,
+      dist: r.shape_dist_traveled,
+    }))
+    .toSorted((a, b) => a.seq - b.seq)
+}
+
+/** Lines serving a stop in the next ~2h, merged with live ETAs. */
+export async function stopLines(code: number): Promise<StopLinesResponse> {
+  const stop = await stopByCode(code)
+  if (!stop) throw new HttpError(404, 'stop not found')
+  const now = Date.now()
+  const [sched, live] = await Promise.all([
+    rideStopsAt([stop.id], now - 2 * MIN, now + 120 * MIN, 60),
+    curlbusStop(stop.code),
+  ])
+  const lines = new Map<number | string, StopLine>()
+  for (const r of sched) {
+    if (r.pickup_type === 1) continue // drop-off only
+    const key = r.gtfs_ride__gtfs_route_id
+    let line = lines.get(key)
+    if (!line) {
+      line = { ...routeInfo(r), scheduled: [], live: [], next: null, sample_ride_id: r.gtfs_ride_id }
+      lines.set(key, line)
+    }
+    line.scheduled.push({ time: r.departure_time, gtfs_ride_id: r.gtfs_ride_id, seq: r.stop_sequence })
+  }
+  for (const v of live) {
+    const lr = Number(v.route_id ?? v.line_id)
+    const line = [...lines.values()].find((l) => l.line_ref === lr)
+    const eta = v.eta ? new Date(parseCurlbusTime(v.eta)).toISOString() : null
+    const entry = { eta, vehicle_ref: v.vehicle_ref, lat: Number(v.location?.lat), lon: Number(v.location?.lon) }
+    if (line) line.live.push(entry)
+    else if (eta) {
+      const dest = v.static_info?.route?.destination?.name?.HE ?? ''
+      lines.set(`live-${lr}`, {
+        line_ref: lr,
+        operator_ref: Number(v.operator_id),
+        short_name: v.line_name,
+        long_name: dest,
+        headsign: dest,
+        agency: '',
+        route_type: 3,
+        mode: modeOf(3, dest),
+        scheduled: [],
+        live: [entry],
+        next: null,
+        sample_ride_id: null,
+      })
+    }
+  }
+  const out = [...lines.values()].map((l) => {
+    l.scheduled.sort((a, b) => a.time.localeCompare(b.time))
+    l.live.sort((a, b) => (a.eta ?? '').localeCompare(b.eta ?? ''))
+    l.next = l.live[0]?.eta ?? l.scheduled.find((s) => +new Date(s.time) >= now - MIN)?.time ?? null
+    l.sample_ride_id ??= l.scheduled[0]?.gtfs_ride_id ?? null
+    return l
+  })
+  out.sort((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9'))
+  return { stop, lines: out, live_available: live.length > 0 }
+}
+
+/** Start of the Israel service day containing `at` (epoch ms). */
+export function israelDayStart(at: number) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jerusalem',
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+      .formatToParts(at)
+      .map((x) => [x.type, x.value]),
+  )
+  return at - ((Number(p.hour) * 60 + Number(p.minute)) * 60 + Number(p.second)) * 1000
+}
+
+/** The service day runs on past midnight: night buses still belong to it until this hour. */
+const SERVICE_DAY_END_H = 28
+
+/**
+ * Every departure of a line from one stop today (rides after midnight included), plus the live estimates
+ * for it. Matches on `line_ref`, so the line's alternatives that call at the stop are all in the table.
+ */
+export async function lineTimetable(
+  lineRef: number,
+  operatorRef: number,
+  stopCode: number,
+): Promise<TimetableResponse> {
+  const stop = await stopByCode(stopCode)
+  if (!stop) throw new HttpError(404, 'stop not found')
+  const from = israelDayStart(Date.now())
+  const [rows, visits] = await Promise.all([
+    stride<RideStopRow>(
+      '/gtfs_ride_stops/list',
+      {
+        gtfs_stop_ids: stop.id,
+        gtfs_route__line_refs: lineRef,
+        gtfs_route__operator_refs: operatorRef,
+        arrival_time_from: iso(from),
+        arrival_time_to: iso(from + SERVICE_DAY_END_H * 3600_000),
+        limit: 2000,
+      },
+      300,
+    ),
+    curlbusStop(stop.code),
+  ])
+  const times = [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted()
+  const live = visits
+    .filter((v) => Number(v.route_id ?? v.line_id) === lineRef && v.eta)
+    .map((v) => new Date(parseCurlbusTime(v.eta!)).toISOString())
+    .toSorted()
+  return { times, live }
+}
+
+/**
+ * Latest position of each active vehicle of a line (SIRI samples of the last `windowMin` minutes), plus the line's
+ * mean speed. Stride publishes SIRI with a delay of several minutes, so a short window can come back empty.
+ */
+export async function liveVehicles(lineRef: number, operatorRef: number, windowMin = 6) {
+  const now = Date.now()
+  const rows = await stride<VehicleRow>(
+    '/siri_vehicle_locations/list',
+    {
+      siri_routes__line_ref: lineRef,
+      siri_routes__operator_ref: operatorRef,
+      recorded_at_time_from: iso(Math.floor((now - windowMin * MIN) / MIN) * MIN),
+      recorded_at_time_to: iso(now + 5 * MIN),
+      limit: 3000,
+    },
+    30,
+  )
+  const byRide = new Map<number, VehicleRow>()
+  for (const r of rows) {
+    const prev = byRide.get(r.siri_ride__id)
+    if (!prev || r.recorded_at_time > prev.recorded_at_time) byRide.set(r.siri_ride__id, r)
+  }
+  const vehicles: Vehicle[] = [...byRide.values()].map((r) => ({
+    ride_id: r.siri_ride__id,
+    vehicle_ref: r.siri_ride__vehicle_ref,
+    lat: r.lat,
+    lon: r.lon,
+    bearing: r.bearing,
+    velocity: r.velocity,
+    recorded_at: r.recorded_at_time,
+    scheduled_start: r.siri_ride__scheduled_start_time,
+  }))
+  // average over every sample in the window: comparable to the historical average
+  const avgSpeed = rows.length ? rows.reduce((a, r) => a + r.velocity, 0) / rows.length : null
+  return { vehicles, avgSpeed }
+}
+
+/** How far back the line view looks for vehicles: Stride's feed runs ~7 min behind, so 6 min showed none. */
+const LINE_VIEW_WINDOW_MIN = 20
+
+export async function lineDetails(q: {
+  gtfs_ride_id?: number
+  gtfs_route_id?: number
+  line_ref?: number
+  operator_ref?: number
+  mode?: Mode
+}): Promise<LineResponse> {
+  // A line known only from live data (no ride or route id) still gets its path: its GTFS route by line_ref.
+  const routeId =
+    q.gtfs_route_id ??
+    (q.gtfs_ride_id || !q.line_ref || !q.operator_ref ? null : await routeOf(q.line_ref, q.operator_ref))
+  const rideId = q.gtfs_ride_id ?? (routeId ? await currentRide(routeId) : null)
+  const [stops, live, shape] = await Promise.all([
+    rideId ? rideStops(rideId) : [],
+    q.line_ref && q.operator_ref ? liveVehicles(q.line_ref, q.operator_ref, LINE_VIEW_WINDOW_MIN) : null,
+    rideId ? rideShape(rideId) : null,
+  ])
+  return { stops, vehicles: live?.vehicles ?? [], shape }
+}
+
+/** Today's GTFS route id of a line (yesterday's just after midnight, before Stride publishes today's). */
+async function routeOf(lineRef: number, operatorRef: number) {
+  const filter = { line_refs: lineRef, operator_refs: operatorRef, limit: 1 }
+  const on = (date: string) =>
+    stride<RouteRow>('/gtfs_routes/list', { ...filter, date_from: date, date_to: date }, 3600)
+  const rows = await on(israelDate())
+  return (rows.length ? rows : await on(israelDate(new Date(Date.now() - 86_400_000))))[0]?.id ?? null
+}
+
+/**
+ * Search lines by number ("172", "קו 172", "line 172"), or light rail by name ("רכבת קלה", "אדום", "רק״ל").
+ * Just after midnight Stride hasn't published today's GTFS yet, so we fall back to yesterday's routes
+ * (line_ref/operator_ref are stable across days, which is all live vehicles need).
+ */
+/** Origin and destination cities of a GTFS long name: "stop-city<->stop-city-1#". */
+export function routeCities(longName = '') {
+  return String(longName)
+    .split('<->')
+    .map(
+      (p) =>
+        p
+          .replace(/-\d+[#א-ת]?$/, '')
+          .split('-')
+          .at(-1)
+          ?.trim() ?? '',
+    )
+    .filter(Boolean)
+}
+
+/**
+ * A short number like "1" matches 100+ routes nationwide, so all of them are fetched and the ones
+ * nearest `near` (the map centre) come first: a route counts as near if either end city is.
+ */
+// Words that name the light rail as a whole. A query counts only when it is one of them, or the start of one
+// (typing "רכבת ק" on the way to "רכבת קלה"); a place that merely contains "קל" or "red" is not a line.
+const LIGHT_RAIL_WORDS = [
+  'רכבת קלה',
+  'הרכבת הקלה',
+  'קלה',
+  'רקל',
+  'רק"ל',
+  "רק''ל",
+  'רק״ל',
+  'הקו האדום',
+  'קו אדום',
+  'האדום',
+  'אדום',
+  'light rail',
+  'red line',
+]
+
+/** The Stride route filter a search text asks for, or null when it doesn't name a line. */
+export function lineQuery(q: string): Record<string, string | number> | null {
+  const query = q.trim().replace(/\s+/g, ' ')
+  const bare = query.replace(/^(קו|line|bus)\s*/i, '').trim()
+  if (/^\d+[א-ת]?$/.test(bare)) return { route_short_name: bare }
+  const red = /^r\s*(\d+)$/i.exec(bare)
+  if (red) return { route_short_name: red[1]!, route_type: 0, agency_name: RED_LINE_AGENCY }
+  const word = query.toLowerCase()
+  if (word.length >= 3 && LIGHT_RAIL_WORDS.some((w) => w === word || w.startsWith(word))) return { route_type: 0 }
+  return null
+}
+
+export async function searchLines(q: string, near?: { lat: number; lon: number }): Promise<Route[]> {
+  const filter = lineQuery(q)
+  if (!filter) return []
+  const routesOn = (date: string, ttl: number) =>
+    stride<RouteRow>('/gtfs_routes/list', { ...filter, date_from: date, date_to: date, limit: 1000 }, ttl)
+  // An empty "today" is cached briefly so the new day's routes show up soon after Stride publishes them.
+  let rows = await routesOn(israelDate(), 300)
+  if (!rows.length) rows = await routesOn(israelDate(new Date(Date.now() - 86_400_000)), 6 * 3600)
+  if (near) {
+    const where = await cityCentroids()
+    const dist = (r: RouteRow) =>
+      Math.min(
+        Infinity,
+        ...routeCities(r.route_long_name).map((c) => {
+          const p = where.get(c)
+          return p ? haversine(near.lat, near.lon, p.lat, p.lon) : Infinity
+        }),
+      )
+    const d = new Map(rows.map((r) => [r, dist(r)]))
+    rows = rows.toSorted((a, b) => d.get(a)! - d.get(b)!)
+  }
+  return rows
+    .map((r) => ({
+      gtfs_route_id: r.id,
+      line_ref: r.line_ref,
+      operator_ref: r.operator_ref,
+      short_name: lineShortName(r.route_short_name, r.route_type, r.agency_name),
+      long_name: r.route_long_name,
+      headsign: headsign(r.route_long_name),
+      agency: r.agency_name,
+      route_type: Number(r.route_type),
+      mode: modeOf(r.route_type, r.route_long_name),
+    }))
+    .slice(0, 40)
+}
+
+/** The GTFS ride of a route that is closest to "now" (running now, or next to start). */
+export async function currentRide(gtfsRouteId: number) {
+  const now = Date.now()
+  const rides = await stride<RideRow>(
+    '/gtfs_rides/list',
+    {
+      gtfs_route_id: gtfsRouteId,
+      start_time_from: iso(now - 3 * 3600_000),
+      start_time_to: iso(now + 6 * 3600_000),
+      limit: 100,
+    },
+    600,
+  )
+  const running = rides.filter((r) => +new Date(r.start_time) <= now && +new Date(r.end_time) >= now)
+  const pick = running.at(-1) ?? rides.find((r) => +new Date(r.start_time) > now) ?? rides.at(-1)
+  if (pick) return pick.id
+  // Nothing around now (a route of an earlier service date, see searchLines, or one that runs only later
+  // today): any of its rides gives the path.
+  const window = { start_time_from: iso(now - 30 * 3600_000), start_time_to: iso(now + 30 * 3600_000) }
+  const other = await stride<RideRow>('/gtfs_rides/list', { gtfs_route_id: gtfsRouteId, ...window, limit: 1 }, 3600)
+  return other[0]?.id ?? null
+}
+
+// ---- Path for a ride. The Ministry of Transport's own shape (GTFS shapes.txt) is the source of truth.
+// When MOT has no shape for the route (all trains, a few buses), the path is straight stop-to-stop lines:
+// plainly schematic, rather than a road path invented by a router.
+const shapeCache = new Map<number, Promise<Shape>>()
+
+/** A stop further than this from every MOT shape of its route means the shape doesn't belong to this ride. */
+const SHAPE_FIT_M = 250
+/** How far from its shape_dist_traveled a stop may snap, so loops and out-and-back roads snap to the right pass. */
+const SHAPE_WINDOW_M = 400
+
+/** Meters between two points; flat-earth is plenty at stop-to-shape distances. */
+const flatM = (a: LngLat, b: LngLat) =>
+  Math.hypot((a[0] - b[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110_574)
+
+/**
+ * Snaps each stop to a vertex of `coords`, in order. With the stops' shape_dist_traveled the search stays near
+ * that distance along the shape; without it, it takes the nearest vertex at or after the previous stop's.
+ * Returns null when a stop is more than SHAPE_FIT_M from the shape.
+ */
+export function fitShape(coords: LngLat[], stops: Pick<RideStop, 'lat' | 'lon' | 'dist'>[]) {
+  if (coords.length < 2 || !stops.length) return null
+  const cum = [0]
+  for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1]! + flatM(coords[i - 1]!, coords[i]!))
+  const total = cum.at(-1)!
+  const lastDist = stops.at(-1)!.dist
+  const scale = lastDist ? total / lastDist : null
+  const stopIdx: number[] = []
+  let worst = 0
+  let from = 0
+  for (const s of stops) {
+    const p: LngLat = [s.lon, s.lat]
+    const target = scale != null && s.dist != null ? s.dist * scale : null
+    let best = -1
+    let bestD = Infinity
+    for (let m = from; m < coords.length; m++) {
+      if (target != null && cum[m]! < target - SHAPE_WINDOW_M) continue
+      if (target != null && cum[m]! > target + SHAPE_WINDOW_M) break
+      const d = flatM(coords[m]!, p)
+      if (d < bestD) {
+        bestD = d
+        best = m
+      }
+    }
+    if (best < 0) return null
+    worst = Math.max(worst, bestD)
+    if (worst > SHAPE_FIT_M) return null
+    stopIdx.push(best)
+    from = best
+  }
+  return { shape: { coords, stopIdx }, worst }
+}
+
+/** Returns [[lon,lat], ...] along the ride's path, plus each stop's index into that line. */
+export function rideShape(gtfsRideId: number): Promise<Shape> {
+  const hit = shapeCache.get(gtfsRideId)
+  if (hit) return hit
+  const p = (async (): Promise<Shape> => {
+    const rows = await rideStopRows(gtfsRideId)
+    const stops = rideStopsOf(rows)
+    const straight = stops.map((s): LngLat => [s.lon, s.lat])
+    const asIs = { coords: straight, stopIdx: straight.map((_, i) => i) }
+    if (stops.length < 2) return asIs
+    const routeId = rows[0]?.gtfs_route__line_ref
+    if (routeId != null) {
+      const candidates = await routeShapes(routeId)
+      const fits = candidates.map((c) => fitShape(c, stops)).filter((f) => f != null)
+      const best = fits.toSorted((a, b) => a.worst - b.worst)[0]
+      if (best) return best.shape
+      if (candidates.length)
+        console.warn(`[shapes] no MOT shape fits route ${routeId} (ride ${gtfsRideId}); drawing stop-to-stop`)
+    }
+    return asIs
+  })()
+  shapeCache.set(gtfsRideId, p)
+  if (shapeCache.size > 3000) shapeCache.delete(shapeCache.keys().next().value!)
+  return p
+}

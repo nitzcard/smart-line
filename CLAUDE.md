@@ -4,7 +4,7 @@ Mobile-first Israeli public-transport app that ranks routes by what actually hap
 
 ## Commands
 
-- Dev: `npm run dev` (web :5173 + API :8787)
+- Data: `npm run data` (once, builds `public/data/`) · Dev: `npm run dev` (:5173) · Deploy: `npm run deploy`
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
 - Unit tests: `npm test` · E2E: `npm run e2e:critical` · Everything: `npm run check`
 
@@ -13,8 +13,8 @@ Run typecheck, lint and tests before reporting a task complete, and paste the ou
 ## Layout
 
 - `src/`: React UI (`components`, `views`, `map`, `lib`, `store.ts`); UI strings live in `src/i18n/messages.tsx` in both languages
-- `server/`: Node API (runs TypeScript directly); `shared/`: code used by both; `e2e/`: Playwright
-- `data/` is generated and gitignored: never edit it
+- `src/engine/`: the app's API, run in the browser (Web Worker); `worker/`: the Cloudflare Worker (geocoding, curlbus, feedback); `shared/`: types used by all; `e2e/`: Playwright (answers the API with mocks over the network)
+- `public/data/` and `data/` are generated and gitignored: never edit them
 
 ## Claude hooks (`.claude/`)
 

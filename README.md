@@ -4,11 +4,17 @@ A mobile-first Israeli public-transport app that picks the best way to your dest
 
 ```
 npm install
-npm run dev          # http://localhost:5173: Vite+ dev server, proxies /api to the API on :8787 (auto-reload both)
+npm run data         # build the static data into public/data/ (stops, route shapes): ~1 min, reruns fetch only what's new
+npm run dev          # http://localhost:5173: Vite+ dev server, with the Worker's /api endpoints built in
 npm run build        # type-check + production build into dist/
-npm start            # serve dist/ and the API together on http://localhost:5173 (PORT=… to change)
+npm run preview      # build, then serve dist/ like production
+npm run deploy       # build, then deploy to Cloudflare Workers (needs `npx wrangler login`)
 npm run check        # typecheck, lint, tests and build, all at once
 ```
+
+There is no app server. The app answers its own API in the browser (`src/engine/`, in a Web Worker), from static
+data files a nightly GitHub Action builds and live calls to Stride. A small Cloudflare Worker (`worker/`) does the
+few things a browser can't: address search, live ETAs (curlbus) and feedback.
 
 Hebrew and English: the round **EN / עב** map button switches language. The choice is saved in the browser.
 Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the right (desktop) and the map buttons sit on the right (phone). In English both move to the left.
@@ -45,17 +51,21 @@ Which providers to move to, and how to plan around closures and service changes:
 
 ```
 shared/
-  types.ts     API response shapes. The server is type-checked against them and the UI imports them
-server/        Node, plain node:http, no framework. Node runs the .ts files directly (type stripping)
-  index.ts     HTTP server + routes (/api/stops, /stop?code, /line, /ride, /plan, /insights, /traffic/path, /search), query validation
+  types.ts     API response shapes. The engine is type-checked against them and the UI imports them
+src/engine/    the app's API, run in the browser in a Web Worker (worker.ts); src/lib/api.ts sends it the calls
+  api.ts       routes (/api/stops, /stop?code, /line, /ride, /plan, /insights, /traffic/path, /search), query validation
+  data.ts      where the static data (/data/…) and the Worker's endpoints (/api/geocode, /api/curlbus/…) are
   stride.ts    Stride/curlbus client: cache, request de-dup, concurrency limit; Stride row types
-  stops.ts     national stops index (~30k, cached to data/stops-YYYY-MM-DD.json) + spatial grid
+  stops.ts     national stops index (~30k, /data/stops/<date>.json, or Stride for a date not published yet) + grid
+  shapes.ts    MOT route paths and stop directions from /data/shapes/ and /data/stop-bearings.json
+  gtfsImport.ts / stopBearings.ts   build time only: read the MOT GTFS zip (scripts/build-data.ts)
   transit.ts   lines at stop, ride stop sequences, live vehicles
   planner.ts   itinerary search
   insights.ts  history, replay, transfer risk, live estimate
-  geocode.ts   address search + reverse lookup (Nominatim)
   traffic.ts   traffic along a ride path: cuts it into pieces, asks each source, smooths
   trafficBus.ts / trafficGeo.ts   bus-GPS source, shared path geometry
+worker/        the Cloudflare Worker (wrangler.jsonc): /api/geocode, /api/reverse, /api/curlbus/<code>, /api/feedback
+  dev.ts       runs the same handler inside `vp dev` / `vp preview`
 src/           React 19 + TypeScript frontend (Vite+)
   router.tsx     TanStack Router: the current screen is the URL (/, /stop/:code, /line?…, /plan?…, /plan/compare?…)
   App.tsx        shell: map, trip search (side card on desktop, bar + panel on phones), sheet (the router fills it)
@@ -66,9 +76,10 @@ src/           React 19 + TypeScript frontend (Vite+)
   components/    trip search + overlay, sheet, chips, map buttons (incl. theme), icons (lucide)
   lib/           queries.ts (TanStack Query: every request, cache key and refresh rate), nav.ts (URL params,
                  planning on every trip change), API client, formatting, itinerary logic (+ tests)
-public/        icon + web manifest (copied as-is)
+public/        icon + web manifest + _headers (copied as-is); public/data/ is generated (`npm run data`), never edit it
+scripts/build-data.ts builds public/data/: stops per service date (Stride), route shapes + stop directions (MOT GTFS)
 scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPORT=1400x900, ORIGIN=…)
-scripts/dev.mjs       runs the API and the Vite+ dev server together
+.github/workflows/deploy.yml   on every push to main and nightly: build the data, build, deploy to Cloudflare
 ```
 
 Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **TanStack Router** (URL state: back button, shareable links),

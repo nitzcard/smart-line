@@ -51,11 +51,6 @@ const he = {
     off: 'שליחת משוב עדיין לא הוגדרה בשרת הזה.',
     busy: 'הגיע הרבה משוב בשעה האחרונה. אפשר לנסות שוב מאוחר יותר.',
   },
-  warmingUp: {
-    title: 'השרת עולה',
-    text: 'השרת מוריד את התחנות ולוחות הזמנים ממשרד התחבורה. זה לוקח זמן רק כשהשרת עולה, והאפליקציה תיפתח מעצמה כשיסיים.',
-    checking: 'בודק שוב כל כמה שניות…',
-  },
   mapCredits: 'קרדיטים למפה',
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
   resizeSheet: 'שינוי גובה החלונית',
@@ -384,11 +379,6 @@ const en: Messages = {
     failed: 'Sending the feedback failed. You can try again.',
     off: 'Feedback isn’t set up on this server yet.',
     busy: 'A lot of feedback came in this hour. You can try again later.',
-  },
-  warmingUp: {
-    title: 'The server is starting',
-    text: 'The server is downloading the stops and timetables from the Ministry of Transport. This only takes a while when the server starts, and the app opens by itself when it’s done.',
-    checking: 'Checking again every few seconds…',
   },
   mapCredits: 'Map credits',
   zoomForStops: 'Zoom in to see stops',

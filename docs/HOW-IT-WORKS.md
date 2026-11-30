@@ -18,7 +18,7 @@ Where each number in the app comes from, and how it's computed. Code layout and 
                           │   │ behind real time     │  │ stop X"           │
                           │   └──────────┬───────────┘  └────┬──────────────┘
                           ▼              ▼                   ▼
-     ┌─────────────────────────────── our server (Node) ───────────────────────────────┐
+     ┌──────────────────── the engine (in the browser, src/engine/) ───────────────────┐
      │ cache · trip planner · history & replay · transfer risk · live estimate · traffic│
      └──────────────────────────────────────┬──────────────────────────────────────────┘
                                             ▼
@@ -76,23 +76,23 @@ Gotchas:
 
 ### Map, paths and search
 
-| Provider                                  | Called by | Used for                    | Notes                                                                               |
-| ----------------------------------------- | --------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| **OpenFreeMap** (`tiles.openfreemap.org`) | browser   | vector tiles, light/dark    | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
-| **MapLibre GL JS**                        | browser   | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | server    | route paths, stop arrows    | public, no key. See below                                                           |
-| **Nominatim** (OpenStreetMap)             | server    | address search, Israel only | low volume, per its usage policy                                                    |
-| **Google Fonts**                          | browser   | Noto Sans Hebrew, Roboto    | system font if it fails                                                             |
+| Provider                                  | Called by  | Used for                    | Notes                                                                               |
+| ----------------------------------------- | ---------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles, light/dark    | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
+| **MapLibre GL JS**                        | browser    | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | route paths, stop arrows    | public, no key. See below                                                           |
+| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only | low volume, per its usage policy                                                    |
+| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto    | system font if it fails                                                             |
 
-How the MOT zip becomes paths (`server/gtfsShapes.ts`, `server/stopBearings.ts`):
+How the MOT zip becomes paths (`src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts`, run by `scripts/build-data.ts` in the nightly GitHub Action; the browser reads the result through `src/engine/shapes.ts`):
 
 ```
- every 6 h: HEAD gtfs.mot.gov.il/…/israel-public-transportation.zip
+ nightly: HEAD gtfs.mot.gov.il/…/israel-public-transportation.zip
               │ Last-Modified changed?
               ▼ yes: stream-unzip (never held whole in memory)
    trips.txt  ──► route_id → shape_id ─┐
-   shapes.txt ──► points ──────────────┼─► data/gtfs/shapes.bin + shapes.json
-   stop_times.txt + stops.txt ─────────┴─► data/gtfs/stop-bearings.json
+   shapes.txt ──► points ──────────────┼─► /data/shapes/index.json + /data/shapes/<id>.json
+   stop_times.txt + stops.txt ─────────┴─► /data/stop-bearings.json
                                             (which way traffic faces at each stop
                                              = the arrow on stop signs)
    lookup: Stride line_ref == MOT route_id
@@ -155,7 +155,7 @@ Built only from today's GTFS, no third-party planner.
               show 6  + best rail/light-rail if within 30 min of the fastest
 ```
 
-### 2.3b "My route": the user's own lines (`server/myroute.ts`)
+### 2.3b "My route": the user's own lines (`src/engine/myroute.ts`)
 
 The user names up to 5 lines in order. Both the plan and the suggestions walk a frontier of stops:
 

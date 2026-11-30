@@ -21,7 +21,7 @@ Every number on the results screen, how the "מומלץ" (recommended) route is 
 
 ---
 
-## 1. Finding candidates (`server/planner.ts`)
+## 1. Finding candidates (`src/engine/planner.ts`)
 
 ```
    you                                                         destination
@@ -42,7 +42,7 @@ The order at this point is **by timetable arrival**, which is why the recommende
 
 ---
 
-## 2. Looking at the past (`server/insights.ts`)
+## 2. Looking at the past (`src/engine/insights.ts`)
 
 _"On the last 4 Thursdays (or last 5 weekdays), around this hour, how did this line do between these two stops?"_
 
@@ -158,7 +158,7 @@ So a trip with a 33-min ride can show **55**: you also wait for a bus that leave
 
 **Knobs (the big ones):**
 
-- **¼ weight** on unpredictability: higher = prefer steady trips more. `server/insights.ts` → `riskScore`, the `0.25`.
+- **¼ weight** on unpredictability: higher = prefer steady trips more. `src/engine/insights.ts` → `riskScore`, the `0.25`.
 - **12 min fallback** wait when the next bus is unknown. Same function.
 - Changes are treated as independent (two at 80% each = 64%).
 - None of these weights have been tested against real outcomes. They're educated guesses.

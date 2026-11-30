@@ -34,7 +34,7 @@ Details per job:
 | Road closures   | Waze has the best Israeli coverage, but its [feed](https://www.waze.com/ccp) is only for public authorities and partners (Tel Aviv, Haifa are partners). HERE lists roadworks but is paid; TomTom has no Israel data                                                                                         | Waze: free via a city partner                                                                                                  |
 | Live traffic    | **No free provider has Israel data** (TomTom: none): empty flow tiles, `flowSegmentData` says "point too far" everywhere, 0 incidents for Tel Aviv (checked 2026-11-28; Istanbul works with the same key). HERE and Google cost money                                                                        | Free                                                                                                                           |
 | Trains          | No official public API; rail.co.il JSON works but changes without notice                                                                                                                                                                                                                                     | Free, fragile                                                                                                                  |
-| Address search  | Nominatim (OpenStreetMap) for search and reverse (`server/geocode.ts`). TomTom was tried and removed: it finds exact houses better, but needs a key and has quotas                                                                                                                                           | Nominatim: free, low volume; answers cached a day                                                                              |
+| Address search  | Nominatim (OpenStreetMap) for search and reverse (`worker/geocode.ts`). TomTom was tried and removed: it finds exact houses better, but needs a key and has quotas                                                                                                                                           | Nominatim: free, low volume; answers cached a day                                                                              |
 | Holidays        | Holidays change timetables and traffic: leave them out of "same weekday" history, or compare with other holidays                                                                                                                                                                                             | Free                                                                                                                           |
 | Weather         | Rain slows buses; a correction factor once there's enough history                                                                                                                                                                                                                                            | Free                                                                                                                           |
 
@@ -85,10 +85,10 @@ The score today (HOW-IT-WORKS §2.9) gets one more term:
 ### What it takes
 
 ```
- 1 register with MOT ─► 2 server/alerts.ts ─► 3 API ─► 4 UI ─► 5 later
+ 1 register with MOT ─► 2 src/engine/alerts.ts ─► 3 API ─► 4 UI ─► 5 later
    (human step: forms,   poll every 2 min,     /plan and   alert outranks    closure provider,
     server IP; SIRI-SM   decode protobuf       /insights   the key fact;     off-route detection
-    at the same time)    (gtfs-realtime-       attach      details dialog    in server/traffic.ts
+    at the same time)    (gtfs-realtime-       attach      details dialog    in src/engine/traffic.ts
                           bindings), index     alerts[];   shows the text;
                           by route/stop/period  Alert type  line + stop
                                                in shared/  screens too

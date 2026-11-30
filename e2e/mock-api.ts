@@ -107,7 +107,6 @@ export class MockApi {
 
   constructor(now: () => string) {
     this.now = now
-    this.on('GET /api/status', () => ({ ready: true }))
     this.on('GET /api/stops/near', () => nearFixture)
     this.on('GET /api/stops', () => [])
     this.on('GET /api/search', () => searchFixture)
@@ -136,6 +135,11 @@ export class MockApi {
   }
 
   async install(page: Page) {
+    // The app answers its API in a Web Worker; this makes it send every call over the network instead,
+    // where the route below answers it.
+    await page.addInitScript(() => {
+      ;(globalThis as { __apiOverNetwork?: boolean }).__apiOverNetwork = true
+    })
     await page.route('**/api/**', (route) => this.handle(route, route.request()))
   }
 

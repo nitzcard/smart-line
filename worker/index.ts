@@ -1,0 +1,94 @@
+// The Cloudflare Worker: the only server-side code. It answers the few /api calls a browser can't make itself;
+// everything else is static files (the app and /data/) or runs in the browser (src/engine/).
+//   GET  /api/geocode?q&lang     places for a text (Nominatim asks for no search-as-you-type straight from browsers)
+//   GET  /api/reverse?lat&lon&lang  { name } of the street at a point
+//   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
+//   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
+// `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
+import type { ApiErrorBody } from '../shared/types.ts'
+import { HttpError } from '../src/engine/geo.ts'
+import { UA } from '../src/engine/stride.ts'
+import { type FeedbackEnv, sendFeedback } from './feedback.ts'
+import { geocode, reverseGeocode } from './geocode.ts'
+
+export type Env = FeedbackEnv
+
+const MAX_BODY = 20_000
+
+const json = (body: unknown, status = 200, cacheSec = 0) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': cacheSec ? `public, max-age=${cacheSec}` : 'no-store',
+    },
+  })
+
+const num = (u: URL, name: string) => {
+  const n = Number(u.searchParams.get(name) ?? '')
+  if (!u.searchParams.get(name) || !Number.isFinite(n)) throw new HttpError(400, `bad or missing "${name}"`)
+  return n
+}
+
+/** Cloudflare's edge cache (absent in local dev): visitors watching the same stop share one curlbus call. */
+const edgeCache = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default
+interface EdgeCache {
+  match(key: string): Promise<Response | undefined>
+  put(key: string, res: Response): Promise<void>
+}
+
+async function curlbus(code: string) {
+  if (!/^\d{1,6}$/.test(code)) throw new HttpError(400, 'bad stop code')
+  const url = `https://curlbus.app/${code}`
+  const hit = await edgeCache?.match(url)
+  if (hit) return hit
+  const res = await fetch(url, {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!res.ok) throw new HttpError(502, `curlbus answered ${res.status}`)
+  const answer = json(await res.json(), 200, 15)
+  await edgeCache?.put(url, answer.clone())
+  return answer
+}
+
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  const text = await req.text()
+  if (text.length > MAX_BODY) throw new HttpError(413, 'request body too large')
+  try {
+    return JSON.parse(text || '{}') as Record<string, unknown>
+  } catch {
+    throw new HttpError(400, 'invalid JSON body')
+  }
+}
+
+async function route(req: Request, env: Env): Promise<Response> {
+  const u = new URL(req.url)
+  const at = `${req.method} ${u.pathname}`
+  if (at === 'GET /api/geocode') {
+    const q = u.searchParams.get('q')?.trim() ?? ''
+    return json(q ? await geocode(q, u.searchParams.get('lang') ?? undefined) : [], 200, 3600)
+  }
+  if (at === 'GET /api/reverse') {
+    const name = await reverseGeocode(num(u, 'lat'), num(u, 'lon'), u.searchParams.get('lang') ?? undefined).catch(
+      () => null,
+    )
+    return json({ name }, 200, name ? 3600 : 0)
+  }
+  if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
+  if (at === 'POST /api/feedback') return json(await sendFeedback(await readBody(req), env))
+  throw new HttpError(404, `no route ${at}`)
+}
+
+/** Answers one request; errors become `{ error, code }` with their status, like the rest of the API. */
+export async function handleEdge(req: Request, env: Env): Promise<Response> {
+  try {
+    return await route(req, env)
+  } catch (e) {
+    const err = e instanceof HttpError ? e : null
+    if (!err) console.error(`[edge] ${new URL(req.url).pathname}`, (e as Error).message)
+    return json({ error: (e as Error).message, code: err?.code ?? null } satisfies ApiErrorBody, err?.status ?? 502)
+  }
+}
+
+export default { fetch: handleEdge }

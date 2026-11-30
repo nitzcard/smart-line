@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, lazyPlugins } from 'vite-plus'
+import { edgeDev } from './worker/dev.ts'
 
-const API_PORT = process.env.API_PORT ?? '8787'
 const WEB_PORT = Number(process.env.WEB_PORT ?? 5173)
 
 // https://vite.dev/config/
@@ -9,7 +9,6 @@ export default defineConfig({
   server: {
     port: WEB_PORT,
     strictPort: true,
-    proxy: { '/api': `http://localhost:${API_PORT}` },
   },
   build: {
     // MapLibre (~1 MB, 270 kB gzipped) is the bulk of the bundle and the first thing on screen.
@@ -25,11 +24,20 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
-    ignorePatterns: ['dist', 'coverage', 'data', '.claude', '.agents', 'package-lock.json', 'skills-lock.json'],
+    ignorePatterns: [
+      'dist',
+      'coverage',
+      'data',
+      'public/data',
+      '.claude',
+      '.agents',
+      'package-lock.json',
+      'skills-lock.json',
+    ],
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'worker/**/*.test.ts'],
     restoreMocks: true,
     unstubGlobals: true,
   },
@@ -64,9 +72,9 @@ export default defineConfig({
       'no-underscore-dangle': 'off',
       'vite-plus/prefer-vite-plus-imports': 'error',
     },
-    // The Node server and its scripts have their own conventions (console logging etc.).
-    ignorePatterns: ['dist', 'coverage', 'data', 'server', 'scripts', '.claude', '.agents', 'node_modules'],
+    // Build scripts have their own conventions (console logging etc.).
+    ignorePatterns: ['dist', 'coverage', 'data', 'public/data', 'scripts', '.claude', '.agents', 'node_modules'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
   },
-  plugins: lazyPlugins(() => [react()]),
+  plugins: lazyPlugins(() => [react(), edgeDev()]),
 })

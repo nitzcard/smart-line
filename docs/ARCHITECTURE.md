@@ -4,103 +4,111 @@ How Smart Line (קו חכם) fits together. How each number is calculated: [HOW-
 
 ## 1. The big picture
 
+There is no app server. The app answers its own API in the browser, from static files and live calls to Stride.
+
 ```
- ┌──────────────────── phone / desktop browser ────────────────────┐
- │  React 19 app (src/)                                             │
- │   Router ── the screen is the URL      zustand ── UI-only state  │
- │   Query  ── every /api call, polling   MapLibre ── the map       │
- └────────┬─────────────────────────────────────────┬──────────────┘
-          │ /api/*  (same origin)                    │ direct from browser
-          ▼                                          ▼
- ┌─────────────────────────────┐        ┌───────────────────────────┐
- │  Node server (server/)      │        │ OpenFreeMap  tiles+styles │
- │   node:http, no framework   │        │ unpkg        Hebrew labels│
- │   runs .ts directly         │        │ Google Fonts              │
- │   serves dist/ + the API    │        └───────────────────────────┘
- │   in-memory cache           │
- └──┬────────┬────────┬────────┬┘
-    ▼        ▼        ▼        ▼
- ┌──────┐ ┌───────┐ ┌───────┐ ┌──────────┐
- │Stride│ │curlbus│ │MOT    │ │Nominatim │
- │      │ │       │ │GTFS   │ │          │
- │times,│ │live   │ │zip    │ │          │
- │GPS   │ │ETAs   │ │shapes │ │addresses │
- └──────┘ └───────┘ └───┬───┘ └──────────┘
-                        ▼
-                 data/  (generated, gitignored)
+ ┌──────────────────────────── phone / desktop browser ─────────────────────────────┐
+ │  React 19 app (src/)                          engine (src/engine/, a Web Worker)  │
+ │   Router ── the screen is the URL               the app's API: planner, insights, │
+ │   Query  ── every /api call, polling  ───────►  lines, stops, traffic             │
+ │   MapLibre ── the map                           in-memory cache                    │
+ └───────┬───────────────────────────────────────────┬───────────────┬──────────────┘
+         │ direct from browser                       │ direct        │ same origin
+         ▼                                           ▼               ▼
+ ┌─────────────────────────┐                 ┌──────────────┐ ┌──────────────────────────────┐
+ │ OpenFreeMap tiles+styles│                 │ Stride       │ │ Cloudflare (smart-line)      │
+ │ unpkg   Hebrew labels   │                 │ times, GPS   │ │  static: the app + /data/    │
+ │ Google Fonts            │                 └──────────────┘ │  Worker (worker/): /api/…    │
+ └─────────────────────────┘                                  │   geocode, reverse ─► Nominatim
+                                                              │   curlbus/<code>   ─► curlbus │
+                                                              │   feedback         ─► GitHub  │
+                                                              └──────────────▲───────────────┘
+                                                                             │ deploy (push + nightly)
+                                         GitHub Action: scripts/build-data.ts ┘
+                                           MOT GTFS zip ─► /data/shapes/, /data/stop-bearings.json
+                                           Stride       ─► /data/stops/<date>.json
 ```
+
+Why these pieces stay off the browser: the MOT zip rejects requests from web pages (and is 170 MB); curlbus
+doesn't allow browser calls; Nominatim's policy forbids search-as-you-type straight from browsers; the feedback
+token is a secret.
 
 ## 2. Processes: dev vs production
 
 ```
- npm run dev                                 npm run build && npm start
- ───────────                                 ──────────────────────────
- browser ─► :5173 Vite+ dev server           browser ─► :PORT (default 5173)
-              │  hot reload                               one Node process
-              │  /api/* proxied                           ├─ /api/*  → handlers
-              ▼                                           └─ else   → dist/ files
-            :8787 Node API (--watch)
+ npm run data  (once; reruns fetch only what's new)  ─► public/data/
+
+ npm run dev / npm run preview                     production (Cloudflare Workers)
+ ─────────────────────────────                     ───────────────────────────────
+ browser ─► :5173 Vite+ server                     browser ─► smart-line.<account>.workers.dev
+              ├─ app (hot reload) + public/data/              ├─ /api/*  → worker/index.ts
+              └─ /api/* → worker/index.ts (dev.ts)            └─ else   → dist/ (app + data)
 ```
 
-Static files: `/assets/*` (hashed) cache for a year, everything else `no-cache`. A path with no file (`/stop/123`) gets `index.html` and the client router takes over.
+Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/*` for an hour. A path with no file (`/stop/123`) gets `index.html` and the client router takes over.
 
 ## 3. Code layout
 
 ```
- shared/types.ts ◄──────── imported by both sides: one source of API shapes
-     ▲          ▲
-     │          │
- server/      src/
-  index.ts      router.tsx ─ URL ⇄ screen
-   │            App.tsx    ─ map + search card + sheet
-   │            views/     ─ one per screen (home, stop, line, plan, compare)
-   │            components/, map/, lib/, i18n/
-   ▼
- e2e/ ─ Playwright against the real app      scripts/ ─ dev runner, screenshots
- public/ ─ icon, manifest                    data/ ─ generated, never edit
+ shared/types.ts ◄──────── imported everywhere: one source of API shapes
+     ▲             ▲                 ▲
+ src/engine/     src/               worker/
+  api.ts          router.tsx ─ URL ⇄ screen        index.ts ─ the Cloudflare Worker
+  worker.ts       App.tsx    ─ map + search + sheet dev.ts   ─ the same, inside Vite
+                  views/, components/, map/, lib/, i18n/
+
+ e2e/ ─ Playwright, API mocked over the network      scripts/ ─ data build, screenshots
+ public/ ─ icon, manifest, _headers                  public/data/, data/ ─ generated, never edit
 ```
 
-## 4. Server modules
+## 4. Engine modules
 
 ```
-                      index.ts  (routes + query validation → 400 on bad input)
-      ┌─────────┬──────────┼───────────┬────────────┬───────────┐
-      ▼         ▼          ▼           ▼            ▼           ▼
-  transit.ts planner.ts myroute.ts insights.ts  traffic.ts  geocode.ts
-  lines,     direct +   user's own  history,     traffic     address
-  rides,     1 change   line chain  replay,      along a     search
-  vehicles                          risk, live   path        │
-      │         │          │           │         trafficBus  │
-      └─────────┴────┬─────┴───────────┘         trafficGeo  │
-                     ▼                               │       ▼
-                 stops.ts ── daily stops index       │   Nominatim
-                     │       + spatial grid          │                     ▼                               ▼
+                 api.ts  (routes + query validation → 400 on bad input), run by worker.ts
+      ┌─────────┬──────────┼───────────┬────────────┬──────────────┐
+      ▼         ▼          ▼           ▼            ▼              ▼
+  transit.ts planner.ts myroute.ts insights.ts  traffic.ts     search: addresses
+  lines,     direct +   user's own  history,     traffic        from the Worker's
+  rides,     1 change   line chain  replay,      along a        /api/geocode
+  vehicles                          risk, live   path
+      │         │          │           │         trafficBus
+      └─────────┴────┬─────┴───────────┘         trafficGeo
+                     ▼                               │
+                 stops.ts ── daily stops index       │
+                     │       + spatial grid          │
+                 shapes.ts ── route paths, stop directions (/data/)
                  stride.ts ── cache · de-dup · concurrency limit
                      │
             ┌────────┴────────┐
             ▼                 ▼
-         Stride            curlbus
+         Stride       curlbus (via the Worker)
 
-  gtfsShapes.ts + stopBearings.ts ── MOT GTFS zip → data/gtfs/  (used by transit.ts)
+  gtfsImport.ts + stopBearings.ts ── MOT GTFS zip → public/data/  (build time, scripts/build-data.ts)
 ```
 
 ### API
 
-| Endpoint                  | Returns                                       |
-| ------------------------- | --------------------------------------------- |
-| `GET /api/stops`          | stops in a map box                            |
-| `GET /api/stops/near`     | stops around a point                          |
-| `GET /api/search`         | lines, stops and addresses matching a text    |
-| `GET /api/reverse`        | the address at a point                        |
-| `GET /api/stop`           | lines and next arrivals at a stop             |
-| `GET /api/line`           | a line's path, stops and live buses           |
-| `GET /api/line/timetable` | a line's departures from a stop               |
-| `GET /api/ride`           | one ride's stops and shape                    |
-| `GET /api/plan`           | trip options between two points               |
-| `GET /api/plan/lines`     | trips on the user's own lines                 |
-| `POST /api/insights`      | history, replay, transfer risk, live estimate |
-| `POST /api/traffic/path`  | traffic pieces along a path                   |
-| `POST /api/feedback`      | opens a GitHub issue from the feedback form   |
+The UI calls these paths through `src/lib/api.ts`. The engine answers most of them in the browser; the Worker
+answers the last two.
+
+| Endpoint                  | Returns                                       | Answered by |
+| ------------------------- | --------------------------------------------- | ----------- |
+| `GET /api/stops`          | stops in a map box                            | engine      |
+| `GET /api/stops/near`     | stops around a point                          | engine      |
+| `GET /api/search`         | lines, stops and addresses matching a text    | engine      |
+| `GET /api/stop`           | lines and next arrivals at a stop             | engine      |
+| `GET /api/line`           | a line's path, stops and live buses           | engine      |
+| `GET /api/line/timetable` | a line's departures from a stop               | engine      |
+| `GET /api/ride`           | one ride's stops and shape                    | engine      |
+| `GET /api/plan`           | trip options between two points               | engine      |
+| `GET /api/plan/lines`     | trips on the user's own lines                 | engine      |
+| `POST /api/insights`      | history, replay, transfer risk, live estimate | engine      |
+| `POST /api/traffic/path`  | traffic pieces along a path                   | engine      |
+| `GET /api/reverse`        | the address at a point                        | Worker      |
+| `POST /api/feedback`      | opens a GitHub issue from the feedback form   | Worker      |
+
+The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) and `GET /api/curlbus/<code>`
+(live ETAs).
 
 ## 5. The browser app
 
@@ -111,95 +119,97 @@ Static files: `/assets/*` (hashed) cache for a year, everything else `no-cache`.
                                lib/queries.ts ── cache key + refresh rate
                                         │         (buses 15 s, arrivals 20–30 s)
                                         ▼
-                               lib/api.ts ── fetch /api/...
+                               lib/api.ts ── message to the engine (or fetch, for the Worker's paths)
 
  zustand store.ts ── trip ends, sheet height, selection, overlays (not in URL)
  localStorage     ── language, destinations and lines you go back to
-                     (browser only: no accounts, nothing about users on the server)
+                     (browser only: no accounts, nothing about users anywhere else)
  i18n/messages    ── every string, Hebrew + English; Hebrew mirrors RTL
 ```
 
 ## 6. One request, end to end (tap a stop)
 
 ```
- browser               server                     Stride            curlbus
-    │ GET /api/stop        │                          │                 │
-    │ ?code=21378          │                          │                 │
-    │─────────────────────►│ stops index: code → stop │                 │
-    │                      │── rides next 2 h ───────►│                 │
-    │                      │── live ETAs ─────────────┼────────────────►│
-    │                      │◄─────────────────────────│   (in parallel) │
-    │                      │◄─────────────────────────┼─────────────────│
-    │                      │ merge: live ETA if any,  │                 │
-    │                      │ else timetable           │                 │
-    │◄─────────────────────│ (cached: the next user   │                 │
-    │  render              │  asking costs nothing)   │                 │
-    │ ... refresh every 20–30 s while the screen is open ...           │
+ page              engine (Web Worker)            Stride        Worker ─► curlbus
+    │ /api/stop         │                            │                 │
+    │ ?code=21378       │                            │                 │
+    │──────────────────►│ stops index: code → stop   │                 │
+    │                   │── rides next 2 h ─────────►│                 │
+    │                   │── live ETAs ───────────────┼────────────────►│
+    │                   │◄───────────────────────────│   (in parallel) │
+    │                   │◄───────────────────────────┼─────────────────│
+    │                   │ merge: live ETA if any,    │                 │
+    │                   │ else timetable             │                 │
+    │◄──────────────────│ (cached in this tab; the   │                 │
+    │  render           │  Worker caches curlbus 15s │                 │
+    │                   │  for everyone)             │                 │
+    │ ... refresh every 20–30 s while the screen is open ...          │
 ```
 
 ## 7. Outside services
 
 ```
-            server calls                         browser calls
- ┌──────────────┬──────────────────────┐  ┌──────────────┬──────────────────┐
- │ Stride   ★★★ │ timetable, GPS now + │  │ OpenFreeMap  │ map tiles/styles │
- │              │ history: almost all  │  │ unpkg        │ RTL label plugin │
- │ curlbus  ★★  │ live "next bus" ETAs │  │ Google Fonts │ fonts            │
- │ MOT GTFS ★★  │ route shapes, stop   │  └──────────────┴──────────────────┘
- │              │ arrows (no key)      │
- │ Nominatim ★  │ address search       │   ★ = how much breaks without it
- └──────────────┴──────────────────────┘
+       from the browser                       from the Worker / the data build
+ ┌──────────────┬──────────────────────┐  ┌──────────────┬──────────────────────┐
+ │ Stride   ★★★ │ timetable, GPS now + │  │ curlbus  ★★  │ live "next bus" ETAs │
+ │              │ history: almost all  │  │ Nominatim ★  │ address search       │
+ │ OpenFreeMap  │ map tiles/styles     │  │ GitHub       │ feedback issues      │
+ │ unpkg        │ RTL label plugin     │  │ MOT GTFS ★★  │ route shapes, stop   │
+ │ Google Fonts │ fonts                │  │ (nightly)    │ arrows (no key)      │
+ └──────────────┴──────────────────────┘  └──────────────┴──────────────────────┘
+                                            ★ = how much breaks without it
 ```
 
-| Service                              | If it's down                                          |
-| ------------------------------------ | ----------------------------------------------------- |
-| **Stride** (Hasadna)                 | almost everything stops working                       |
-| **curlbus.app**                      | arrivals fall back to the timetable                   |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`) | lines drawn stop-to-stop; stop arrows missing         |
-| **Nominatim**                        | address search fails; line and stop search still work |
-| **OpenFreeMap**                      | blank map; lists still work                           |
-| **unpkg**                            | Hebrew map labels render reversed                     |
-| **Google Fonts**                     | system font                                           |
+| Service                              | If it's down                                                     |
+| ------------------------------------ | ---------------------------------------------------------------- |
+| **Stride** (Hasadna)                 | almost everything stops working                                  |
+| **curlbus.app**                      | arrivals fall back to the timetable                              |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) | the nightly build keeps the last shapes; nothing breaks for days |
+| **Nominatim**                        | address search fails; line and stop search still work            |
+| **OpenFreeMap**                      | blank map; lists still work                                      |
+| **unpkg**                            | Hebrew map labels render reversed                                |
+| **Google Fonts**                     | system font                                                      |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).
 
-## 8. Generated data (`data/`)
+## 8. Generated data (`public/data/`)
 
 ```
- server start ──┬─► gtfsShapes: MOT zip changed? ──yes─► gtfs/shapes.bin, shapes.json,
-                │    (then every 6 h)                    gtfs/stop-bearings.json
-                │
- first request ─┴─► stops: today's file? ──no─► Stride /gtfs_stops ──ok──► stops-YYYY-MM-DD.json
- of the day                                          │ fails
-                                                     ▼
-                                    older file on disk? ─no─► yesterday's from Stride
+ GitHub Action (every push, and 3× a night) ─► npm run data ─► npm run build ─► wrangler deploy
+   (public/data/ restored from the last run's cache, so only what's new is fetched)
+
+   stops/<date>.json  ◄── Stride /gtfs_stops, each service date of the last 30 days (planning a later day
+   stops/index.json        uses the same weekday up to 4 weeks back); a date isn't there until Stride has it
+   shapes/index.json  ◄── MOT GTFS zip, only when its Last-Modified changes:
+   shapes/<id>.json        route → shape ids; each shape delta-encoded in 1e-5 degrees
+   stop-bearings.json      the way traffic faces at each stop
 ```
 
-All of it can be deleted; the server rebuilds it. On a host that wipes its disk on restart, the first minutes after a restart are slower.
+In the browser: today's stops file if published, else today's stops from Stride directly, else the newest
+published day (stops barely change). All of it can be deleted; `npm run data` rebuilds it in about a minute.
 
 ## 9. Feedback
 
 ```
- 💬 button ─► form ─► POST /api/feedback ─► server/feedback.ts ─► GitHub API ─► issue in the private repo
- (map corner)  message, optional contact,    validates, fences the text         label "feedback"
+ 💬 button ─► form ─► POST /api/feedback ─► worker/feedback.ts ─► GitHub API ─► issue in the private repo
+ (map corner)  message, optional contact,    validates, fences the text          label "feedback"
                + the screen's URL, language, (no @-pings), ≤30 per hour
                  browser
 ```
 
-The token is a fine-grained GitHub token with **Issues: read and write** on that one repo, kept only in Render's environment. Without it the form answers "not set up" and nothing is lost silently.
+The token is a fine-grained GitHub token with **Issues: read and write** on that one repo, kept only as a Worker secret. Without it the form answers "not set up" and nothing is lost silently.
 
 ## 10. Configuration and deploy
 
-| Variable        | Default                       | Meaning                            |
-| --------------- | ----------------------------- | ---------------------------------- |
-| `PORT`          | 5173                          | port for the app and API           |
-| `GITHUB_TOKEN`  | unset (dev: `gh auth token`)  | lets the feedback form open issues |
-| `FEEDBACK_REPO` | the repo Render deployed from | `owner/name` that gets the issues  |
-
-Read from `.env` if present (see `.env.example`).
+| Setting         | Where                                          | Meaning                            |
+| --------------- | ---------------------------------------------- | ---------------------------------- |
+| `GITHUB_TOKEN`  | Worker secret (dev: shell, or `gh auth token`) | lets the feedback form open issues |
+| `FEEDBACK_REPO` | `wrangler.jsonc` vars (dev: the origin remote) | `owner/name` that gets the issues  |
 
 ```
- git push main ─► GitHub ─► Render (render.yaml, free, Frankfurt)
-                              npm ci && npm run build ─► npm start
-                              sleeps after 15 min idle; disk wiped on restart
+ git push main ─► GitHub Action (.github/workflows/deploy.yml) ─► Cloudflare Workers (free)
+   npm ci ─► npm run data ─► npm run build ─► npx wrangler@4 deploy
+   secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 ```
+
+From a laptop: `npx wrangler login` once, then `npm run deploy`.

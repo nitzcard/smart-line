@@ -21,10 +21,7 @@ const port = await new Promise((resolve) => {
 
 if (run('npm', ['run', 'build']).status !== 0) process.exit(1)
 
-const server = spawn('node', ['--env-file-if-exists=.env', 'server/index.ts'], {
-  stdio: 'inherit',
-  env: { ...process.env, PORT: String(port) },
-})
+const server = spawn('npx', ['vp', 'preview', '--port', String(port), '--strictPort'], { stdio: 'inherit' })
 const url = `http://localhost:${port}`
 let up = false
 for (let i = 0; i < 60 && !up; i++) {

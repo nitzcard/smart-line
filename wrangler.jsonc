@@ -1,0 +1,18 @@
+// Cloudflare Workers: the built app and /data/ as static assets, plus worker/index.ts for the few /api calls a
+// browser can't make itself. Deploy: `npm run deploy` (or .github/workflows/deploy.yml on every push and nightly).
+{
+  "name": "smart-line",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // App routes (/plan?…, /stop/123) have no file: serve index.html and let the client router take over.
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "vars": {
+    "FEEDBACK_REPO": "nitzcard/smart-line",
+  },
+  // GITHUB_TOKEN (feedback) is a secret: `npx wrangler secret put GITHUB_TOKEN`.
+  "observability": { "enabled": true },
+}

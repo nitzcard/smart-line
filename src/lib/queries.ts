@@ -1,5 +1,4 @@
 import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
 import type {
   Basis,
   Insights,
@@ -196,31 +195,4 @@ export function useInsights(args: PlanArgs, its: Itinerary[], basis: Basis): Ins
     queries: its.map((it) => queries.insights(args, it, basis)),
     combine: (rs) => Object.fromEntries(rs.map((r, i) => [its[i]!.id, r.isError ? null : r.data])),
   })
-}
-
-const WARMUP_POLL_MS = 3000
-
-/**
- * True while the server is still loading its stop data (a fresh start on the host). Asks again every few
- * seconds until it's ready, then refetches everything, so screens that were waiting fill in by themselves.
- */
-export function useServerWarmingUp() {
-  const status = useQuery({
-    queryKey: ['status'],
-    queryFn: () => api<{ ready: boolean }>('/api/status'),
-    // Keep asking while not ready, and also while unreachable (a restart mid-deploy); stop once ready.
-    refetchInterval: (q) => (q.state.data?.ready ? false : WARMUP_POLL_MS),
-    retry: false,
-    staleTime: Infinity,
-  })
-  const ready = status.data?.ready
-  const wasWaiting = useRef(false)
-  useEffect(() => {
-    if (ready === false) wasWaiting.current = true
-    else if (ready && wasWaiting.current) {
-      wasWaiting.current = false
-      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'status' })
-    }
-  }, [ready])
-  return ready === false
 }
