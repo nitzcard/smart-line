@@ -40,7 +40,7 @@ token is a secret.
 
  npm run dev / npm run preview                     production (Cloudflare Workers)
  ─────────────────────────────                     ───────────────────────────────
- browser ─► :5173 Vite+ server                     browser ─► smart.kav.workers.dev
+ browser ─► :5173 Vite+ server                     browser ─► smart.scion-legible-tusk.workers.dev
               ├─ app (hot reload) + public/data/              ├─ /api/*  → worker/index.ts
               └─ /api/* → worker/index.ts (dev.ts)            └─ else   → dist/ (app + data)
 ```
