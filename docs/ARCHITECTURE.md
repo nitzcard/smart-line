@@ -186,8 +186,10 @@ Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORK
    stop-bearings.json      the way traffic faces at each stop
 ```
 
-In the browser: today's stops file if published, else today's stops from Stride directly, else the newest
-published day (stops barely change). All of it can be deleted; `npm run data` rebuilds it in about a minute.
+In the browser, the map, nearby stops and search use today's stops file, or until it's published (just after
+midnight) the newest published day, at once: stop codes and positions barely change. They look for today's again
+every 5 minutes. The planner needs the exact service day's stop ids: that file, or Stride directly if it isn't
+published. All of it can be deleted; `npm run data` rebuilds it in about a minute.
 
 ## 9. Feedback
 

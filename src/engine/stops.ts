@@ -20,7 +20,8 @@ export interface Index {
 let state: Index | null = null
 let loading: Promise<Index> | null = null
 let lastAttempt = 0
-const RETRY_MS = 10 * 60_000
+/** How often an index of an older day looks for today's (the data job publishes it soon after midnight). */
+const RETRY_MS = 5 * 60_000
 
 export const israelDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d)
 
@@ -50,7 +51,7 @@ const cellKey = (lat: number, lon: number) => `${Math.floor(lat / CELL)}:${Math.
 
 async function staticStops(date: string): Promise<Stop[]> {
   try {
-    const res = await fetch(dataUrl(`stops/${date}.json`))
+    const res = await fetch(dataUrl(`stops/${date}.json`), { cache: 'no-cache' })
     return res.ok ? ((await res.json()) as Stop[]) : []
   } catch {
     return []
@@ -84,7 +85,7 @@ async function fetchAll(date: string): Promise<Stop[]> {
 
 /** Newest published stops file from an earlier date: stops barely change day to day. */
 async function latestPublished(before: string) {
-  const dates = await fetch(dataUrl('stops/index.json'))
+  const dates = await fetch(dataUrl('stops/index.json'), { cache: 'no-cache' })
     .then((r) => (r.ok ? (r.json() as Promise<{ dates: string[] }>) : { dates: [] }))
     .then((j) =>
       j.dates
@@ -100,17 +101,18 @@ async function latestPublished(before: string) {
   return null
 }
 
+/**
+ * The index for the map, nearby stops and search. Stop codes and positions barely change from day to day, so a
+ * day the data job hasn't published yet (just after midnight) is answered at once from the newest published day,
+ * and getStops tries again for today's every few minutes. Only with nothing published at all does the browser
+ * download the whole country's stops from Stride. The planner needs the exact day's stop ids: stopsForDate.
+ */
 async function load(date: string) {
-  let stops: Stop[]
-  try {
-    stops = await fetchAll(date)
-  } catch (e) {
-    const prev = await latestPublished(date)
-    if (!prev) throw e
-    console.warn(`[stops] ${(e as Error).message}; using ${prev.date} until it is available`)
-    return index(prev.date, prev.stops)
-  }
-  return index(date, stops)
+  const published = await staticStops(date)
+  if (published.length) return index(date, published)
+  const prev = await latestPublished(date)
+  if (prev) return index(prev.date, prev.stops)
+  return index(date, await fetchAll(date))
 }
 
 function index(date: string, stops: Stop[]): Index {
