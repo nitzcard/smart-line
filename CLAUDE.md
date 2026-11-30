@@ -6,7 +6,7 @@ Mobile-first Israeli public-transport app that ranks routes by what actually hap
 
 - Data: `npm run data` (once, builds `public/data/`) · Dev: `npm run dev` (:5173) · Deploy: `npm run deploy`
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
-- Unit tests: `npm test` · E2E: `npm run e2e:critical` · Everything: `npm run check`
+- Unit tests: `npm test` · E2E: `npm run e2e:critical` · Engine specs' recordings: `npm run e2e:record` (at a busy hour) · Everything: `npm run check`
 
 Run typecheck, lint and tests before reporting a task complete, and paste the output. If a test fails, fix the code, not the test.
 

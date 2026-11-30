@@ -13,3 +13,6 @@ playwright-report/
 
 .claude/fix-mode
 .env.ci
+
+# Raw recordings; scripts/e2e-record.ts trims them into .har.gz
+e2e/fixtures/engine/*.har

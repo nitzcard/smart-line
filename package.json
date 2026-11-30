@@ -22,6 +22,7 @@
     "screenshots:mobile": "node scripts/screenshots.mjs mobile",
     "e2e:screenshots": "SCREENSHOTS_URL=${SCREENSHOTS_URL:-http://localhost:5173} playwright test e2e/screenshots.spec.ts",
     "e2e:critical": "playwright test --grep @critical --reporter=dot",
+    "e2e:record": "node scripts/e2e-record.ts",
     "check": "tsc -b && vp lint --deny-warnings && vp test run && vp build && npm run e2e:critical"
   },
   "dependencies": {

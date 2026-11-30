@@ -2,8 +2,9 @@ import { defineConfig } from '@playwright/test'
 import { PHONE } from './e2e/phone.ts'
 import { SOURCE } from './e2e/places.ts'
 
-// End-to-end tests: the real frontend in a real browser, with every /api call answered from recorded
-// fixtures (e2e/fixtures), so runs are fast, offline and don't change when the timetable does.
+// End-to-end tests: the real frontend in a real browser, offline, and unchanged when the timetable changes.
+// The UI specs (e2e/*.spec.ts) answer every Operation with typed fakes (e2e/mock-api.ts); the engine specs
+// (e2e/engine/) run the real Engine on Stride and /data/ answers recorded by `npm run e2e:record`.
 // They run headless in Playwright's own Chromium, in parallel. To watch: `npx playwright test --headed`
 // or `--ui`, or PW_CDP=http://127.0.0.1:9333 to use an already-open Helium (see e2e/fixtures.ts).
 
