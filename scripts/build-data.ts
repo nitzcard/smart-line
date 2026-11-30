@@ -4,7 +4,7 @@
 //   stops/<date>.json, stops/index.json   each service date's stops (Stride), the last DAYS days
 //   shapes/index.json, shapes/<id>.json   route geometry (MOT GTFS), rebuilt when MOT publishes a new feed
 //   stop-bearings.json                    the way traffic faces at each stop (MOT GTFS)
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { buildShapes, FEED_URL } from '../src/engine/gtfsImport.ts'
 import { encodeShape, type ShapeRoutes } from '../src/engine/shapes.ts'
@@ -40,6 +40,7 @@ async function stops() {
       continue
     }
     await writeFile(file, JSON.stringify(list))
+    changed = true
     console.log(`[stops] ${date}: ${list.length} stops`)
   }
   const keep = new Set(wanted.map((d) => `${d}.json`))
@@ -84,8 +85,13 @@ async function shapes() {
     JSON.stringify({ feed, routes: built.index.routes } satisfies ShapeRoutes),
   )
   await writeFile(path.join(OUT, 'stop-bearings.json'), JSON.stringify({ feed, byCode: built.bearings }))
+  changed = true
   console.log(`[shapes] ${ids.length} shapes in ${Math.round((Date.now() - started) / 1000)}s`)
 }
 
+/** Whether this run fetched anything new: the hourly workflow deploys only then. */
+let changed = false
 await mkdir(OUT, { recursive: true })
 await Promise.all([stops(), shapes()])
+console.log(changed ? '[data] new data' : '[data] nothing new')
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
