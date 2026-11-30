@@ -2,8 +2,8 @@
 // Needs GITHUB_TOKEN (a fine-grained token with "Issues: read and write" on that one repo, a Worker secret)
 // and FEEDBACK_REPO ("owner/name"). In local dev (`npm run dev`) vite.config.ts fills both in from the
 // GitHub CLI login and this checkout's origin remote.
-import { HttpError } from '../src/engine/geo.ts'
-import { UA } from '../src/engine/stride.ts'
+import { HttpError } from './httpError.ts'
+import { UA } from '../shared/ua.ts'
 
 const MAX_MESSAGE = 2000
 const MAX_SHORT = 300

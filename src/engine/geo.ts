@@ -19,14 +19,3 @@ export function quantile(sorted: number[], q: number) {
 }
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
-
-/** An error that the HTTP layer turns into this status (and optional machine-readable code). */
-export class HttpError extends Error {
-  readonly status: number
-  readonly code: string | null
-  constructor(status: number, message: string, code: string | null = null) {
-    super(message)
-    this.status = status
-    this.code = code
-  }
-}

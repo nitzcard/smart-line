@@ -1,7 +1,7 @@
 // Addresses: text → places (search) and point → address (map long-press, "my location").
 // Both come from Nominatim (OpenStreetMap).
 import type { Place } from '../shared/types.ts'
-import { UA } from '../src/engine/stride.ts'
+import { UA } from '../shared/ua.ts'
 
 type Lang = 'he' | 'en'
 const langOf = (lang?: string): Lang => (lang === 'en' ? 'en' : 'he')

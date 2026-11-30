@@ -6,8 +6,8 @@
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
 // `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
 import type { ApiErrorBody } from '../shared/types.ts'
-import { HttpError } from '../src/engine/geo.ts'
-import { UA } from '../src/engine/stride.ts'
+import { HttpError } from './httpError.ts'
+import { UA } from '../shared/ua.ts'
 import { type FeedbackEnv, sendFeedback } from './feedback.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
 
