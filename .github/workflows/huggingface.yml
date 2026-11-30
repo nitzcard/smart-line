@@ -1,0 +1,50 @@
+# Every push to main copies the app into the Hugging Face Space, which rebuilds it from the Dockerfile.
+# Setup once: repo variable HF_SPACE (e.g. user/smart-line) and secret HF_TOKEN (write access).
+name: Deploy to Hugging Face
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: huggingface-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: vars.HF_SPACE != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Hugging Face CLI
+        run: pip install --quiet --upgrade huggingface_hub
+
+      - name: Stage the Space
+        run: |
+          mkdir space
+          cp -r Dockerfile .dockerignore package.json package-lock.json index.html vite.config.ts \
+            tsconfig*.json public src server shared space/
+          cat > space/README.md <<'EOF'
+          ---
+          title: Smart Line
+          emoji: 🚌
+          colorFrom: blue
+          colorTo: green
+          sdk: docker
+          app_port: 7860
+          pinned: false
+          ---
+
+          Israeli public-transport routes ranked by what actually happens on the road. Deployed from GitHub; don't edit here.
+          EOF
+          sed -i 's/^          //' space/README.md
+
+      - name: Upload
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: >
+          hf upload "${{ vars.HF_SPACE }}" space . --repo-type space
+          --commit-message "Deploy ${GITHUB_SHA::7}"
+          --delete "src/**" "server/**" "shared/**" "public/**"
