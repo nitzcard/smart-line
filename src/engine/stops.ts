@@ -49,9 +49,10 @@ export const sameClockShift = (at: number, back: number) =>
 
 const cellKey = (lat: number, lon: number) => `${Math.floor(lat / CELL)}:${Math.floor(lon / CELL)}`
 
+/** A published day's stops. The file never changes once published, so the browser's cache can keep it. */
 async function staticStops(date: string): Promise<Stop[]> {
   try {
-    const res = await fetch(dataUrl(`stops/${date}.json`), { cache: 'no-cache' })
+    const res = await fetch(dataUrl(`stops/${date}.json`))
     return res.ok ? ((await res.json()) as Stop[]) : []
   } catch {
     return []
@@ -83,35 +84,27 @@ async function fetchAll(date: string): Promise<Stop[]> {
   return stops
 }
 
-/** Newest published stops file from an earlier date: stops barely change day to day. */
-async function latestPublished(before: string) {
-  const dates = await fetch(dataUrl('stops/index.json'), { cache: 'no-cache' })
+/** The days the data job has published, newest first. A few hundred bytes, always asked fresh. */
+const publishedDates = () =>
+  fetch(dataUrl('stops/index.json'), { cache: 'no-cache' })
     .then((r) => (r.ok ? (r.json() as Promise<{ dates: string[] }>) : { dates: [] }))
-    .then((j) =>
-      j.dates
-        .filter((d) => d < before)
-        .toSorted()
-        .toReversed(),
-    )
+    .then((j) => j.dates.toSorted().toReversed())
     .catch(() => [] as string[])
-  for (const date of dates) {
-    const stops = await staticStops(date)
-    if (stops.length) return { date, stops }
-  }
-  return null
-}
 
 /**
  * The index for the map, nearby stops and search. Stop codes and positions barely change from day to day, so a
- * day the data job hasn't published yet (just after midnight) is answered at once from the newest published day,
- * and getStops tries again for today's every few minutes. Only with nothing published at all does the browser
- * download the whole country's stops from Stride. The planner needs the exact day's stop ids: stopsForDate.
+ * day the data job hasn't published yet (just after midnight) is answered at once from the newest published day.
+ * getStops checks again every few minutes, and each check reads only the list of published days: a stops file is
+ * downloaded once, when its day appears. Only with nothing published at all does the browser download the whole
+ * country's stops from Stride. The planner needs the exact day's stop ids: stopsForDate.
  */
 async function load(date: string) {
-  const published = await staticStops(date)
-  if (published.length) return index(date, published)
-  const prev = await latestPublished(date)
-  if (prev) return index(prev.date, prev.stops)
+  const dates = await publishedDates()
+  if (state && !dates.includes(date)) return state // today's not out yet: keep what's shown, download nothing
+  for (const d of dates.filter((x) => x <= date)) {
+    const stops = await staticStops(d)
+    if (stops.length) return index(d, stops)
+  }
   return index(date, await fetchAll(date))
 }
 

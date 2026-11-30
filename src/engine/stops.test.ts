@@ -34,6 +34,13 @@ describe('getStops just after midnight', () => {
     expect(idx.date).toBe('2026-12-01')
     expect(idx.byCode.get(7)?.name).toBe('s7')
     expect(asked.some((u) => u.includes('stride'))).toBe(false)
+
+    // Checking again later while today's still isn't out reads only the list of published days.
+    asked.length = 0
+    vi.setSystemTime(new Date('2026-12-01T22:12:00Z'))
+    expect((await getStops()).date).toBe('2026-12-01')
+    await new Promise((r) => setTimeout(r, 0))
+    expect(asked).toEqual(['/data/stops/index.json'])
     vi.useRealTimers()
   })
 })
