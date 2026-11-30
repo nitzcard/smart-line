@@ -26,7 +26,7 @@ export function CompareRace({
   best?: 'a' | 'b'
 }) {
   const { m, time } = useI18n()
-  const lane = (it: Itinerary, ins: Insights | null | undefined, isBest: boolean, letter: string) => {
+  const lane = (it: Itinerary, ins: Insights | null | undefined, isBest: boolean) => {
     // Same order as the server's score: live, else what past days usually measured, else the timetable.
     const arrive = ms(measuredTrip(it, ins).arrive)
     const busyAt = ins?.summary.badDayMin != null ? ms(it.leave) + ins.summary.badDayMin * MIN : null
@@ -35,9 +35,6 @@ export function CompareRace({
     return (
       <li key={it.id} className={cx(styles.lane, isBest && styles.best)}>
         <span className="sr-only">{m.raceLane(itinLabel(m, it), hhmm(arrive), busy)}</span>
-        <span className={styles.tag} aria-hidden="true">
-          {letter}
-        </span>
         <Timeline it={it} ins={ins} />
         <span className={styles.end} aria-hidden="true">
           <span className={styles.arrive}>{hhmm(arrive)}</span>
@@ -48,8 +45,8 @@ export function CompareRace({
   }
   return (
     <ul className={styles.race}>
-      {lane(A, ia, best === 'a', 'A')}
-      {lane(B, ib, best === 'b', 'B')}
+      {lane(A, ia, best === 'a')}
+      {lane(B, ib, best === 'b')}
     </ul>
   )
 }

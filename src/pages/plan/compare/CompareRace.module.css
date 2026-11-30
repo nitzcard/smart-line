@@ -11,22 +11,6 @@
   padding: 6px 0;
 }
 
-/* Which option is which, in the map's own A/B: a neutral tag, so the sheet stays one colour */
-.tag {
-  flex: none;
-  align-self: center;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink-3);
-  color: var(--ink-2);
-  font-family: var(--font-num);
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .end {
   flex: none;
   display: flex;

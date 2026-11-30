@@ -98,9 +98,6 @@ function CmpTable({ A, B, best, children }: { A: Itinerary; B: Itinerary; best?:
   const { m } = useI18n()
   const col = (it: Itinerary, k: 'a' | 'b') => (
     <th scope="col" className={styles.colHead}>
-      <span className={styles.tag} aria-hidden="true">
-        {k === 'a' ? 'A' : 'B'}
-      </span>
       {best === k ? <span className={styles.bestBadge}>{m.recommended}</span> : null}
       <Chain it={it} withWalk={false} centered />
     </th>
