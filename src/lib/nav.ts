@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { mapApi } from '../map/mapApi'
 import { NO_OVERLAY, resolvePoint, resolvedEnds, useStore, type Point } from '../store'
 import type { LatLon, Mode, Route } from '../types'
@@ -108,7 +108,8 @@ const urlLabel = (p: Point | null) => (p && !p.me ? (p.label ?? undefined) : und
 export function useRunPlan() {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  return () => {
+  /** `keepTrip`: leave the trip panel open (the time is being edited in it). */
+  return ({ keepTrip = false }: { keepTrip?: boolean } = {}) => {
     const s = useStore.getState()
     const ends = resolvedEnds(s)
     if (!ends) return s.showToast((m) => m.chooseBoth)
@@ -126,7 +127,7 @@ export function useRunPlan() {
     const key = queries.plan(search).queryKey
     qc.removeQueries({ queryKey: key })
     qc.removeQueries({ queryKey: ['insights', ...key.slice(1)] })
-    useStore.setState({ selected: [], activeItin: null, overlay: NO_OVERLAY })
+    useStore.setState({ selected: [], activeItin: null, overlay: NO_OVERLAY, tripOpen: keepTrip && s.tripOpen })
     mapApi.fit(
       [
         [ends.from.lon, ends.from.lat],
@@ -136,6 +137,29 @@ export function useRunPlan() {
     )
     void navigate({ to: '/plan', search })
   }
+}
+
+/**
+ * No search button: every change to the trip (an end, a swap, the time) plans it again once both ends are
+ * known. A start at "my location" that isn't known yet plans as soon as the device reports it.
+ */
+export function useAutoPlan() {
+  const req = useStore((s) => s.planReq)
+  const ready = useStore((s) => !!resolvedEnds(s))
+  const runPlan = useRunPlan()
+  const latest = useRef(runPlan)
+  const done = useRef(req.n)
+  useEffect(() => {
+    latest.current = runPlan
+  })
+  useEffect(() => {
+    if (req.n === done.current || !ready) return
+    const h = setTimeout(() => {
+      done.current = req.n
+      latest.current({ keepTrip: req.keepTrip })
+    }, req.delay)
+    return () => clearTimeout(h)
+  }, [req, ready])
 }
 
 /**

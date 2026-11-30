@@ -8,8 +8,8 @@ import { lineName } from '../lib/labels'
 import { lineColorValue } from '../lib/lineColor'
 import { useI18n } from '../i18n/useI18n'
 import { api } from '../lib/api'
-import { useRunPlan } from '../lib/nav'
-import { EMPTY, resolvedEnds, useStore, type Point } from '../store'
+import { EMPTY, useStore, type Point } from '../store'
+import { isDark, onThemeChange } from '../lib/theme'
 import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { mapApi } from './mapApi'
@@ -31,8 +31,7 @@ const hideMe = () => {
   }
 }
 
-const darkMq = window.matchMedia('(prefers-color-scheme: dark)')
-const styleUrl = () => `https://tiles.openfreemap.org/styles/${darkMq.matches ? 'dark' : 'positron'}`
+const styleUrl = () => `https://tiles.openfreemap.org/styles/${isDark() ? 'dark' : 'positron'}`
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 function debounce<A extends unknown[]>(fn: (...a: A) => void, wait: number) {
@@ -333,7 +332,6 @@ export function MapView() {
   const to = useStore((s) => s.to)
   const me = useStore((s) => s.me)
   const navigate = useNavigate()
-  const runPlan = useRunPlan()
 
   const setGeo = useEffectEvent((name: GeoName, data: FeatureCollection) => {
     geo.current[name] = data
@@ -351,7 +349,6 @@ export function MapView() {
       const s = useStore.getState()
       s.setPoint(end, { lat: at.lat, lon: at.lng, label: null })
       pop.remove()
-      if (resolvedEnds(useStore.getState())) runPlan()
     }
     const pop = reactPopup(
       map,
@@ -416,7 +413,7 @@ export function MapView() {
 
   // A plain tap only matters while picking a trip end on the map.
   const onMapClick = useEffectEvent((at: maplibregl.LngLat) => {
-    if (useStore.getState().pickAt({ lat: at.lat, lon: at.lng })) runPlan()
+    useStore.getState().pickAt({ lat: at.lat, lon: at.lng }) // plans once both ends are known (useAutoPlan)
   })
 
   const onTrafficClick = useEffectEvent((map: MlMap, e: MapLayerMouseEvent) => {
@@ -465,8 +462,7 @@ export function MapView() {
     map.touchZoomRotate.disableRotation()
     map.keyboard.disableRotation()
 
-    const onScheme = () => map.setStyle(styleUrl())
-    darkMq.addEventListener('change', onScheme)
+    const offTheme = onThemeChange(() => map.setStyle(styleUrl()))
     map.on('style.load', () => onStyleLoad(map))
 
     // OpenFreeMap can be slow or briefly unreachable. MapLibre never re-requests a style or tile that
@@ -537,7 +533,7 @@ export function MapView() {
       cancel()
       clearTimeout(retry)
       window.removeEventListener('online', onOnline)
-      darkMq.removeEventListener('change', onScheme)
+      offTheme()
       mapApi.detach()
       map.remove()
       mapRef.current = null

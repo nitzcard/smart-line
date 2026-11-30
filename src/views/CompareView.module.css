@@ -142,7 +142,6 @@
   border-radius: 10px;
   text-align: center;
   font-family: var(--font-num);
-  font-stretch: var(--num-stretch);
   font-size: 16px;
   font-weight: 500;
   line-height: 1.2;
@@ -152,7 +151,6 @@
   display: block;
   margin-top: 0;
   font-family: var(--font);
-  font-stretch: normal;
   color: var(--ink-3);
   font-size: 11px;
   font-weight: 400;

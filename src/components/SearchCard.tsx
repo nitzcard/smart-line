@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { israelDate, israelWallAhead } from '../lib/format'
-import { useRunPlan } from '../lib/nav'
 import { queries } from '../lib/queries'
-import { resolvedEnds, useStore, type Point, type State } from '../store'
-import { LineIcon, LocateIcon, SearchIcon, SwapIcon } from './Icons'
+import { useIsDesktop } from '../lib/sheetLayout'
+import { useStore, type Point, type State } from '../store'
+import { BackIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from './Icons'
+import buttons from './Buttons.module.css'
 import { cx } from '../lib/cx'
 import { Segmented } from './Segmented'
 import styles from './SearchCard.module.css'
@@ -17,7 +18,13 @@ const DateField = lazy(() => import('./TimeInput').then((mod) => ({ default: mod
 /** How far ahead a trip can be planned: the published timetable covers about two months. */
 const MAX_DAYS_AHEAD = 60
 
-/** The street address of the device location, once known ("רימון 1, קרית אונו"). */
+// Where the trip is set, by screen size:
+// - Phones: a single bar at the top of the bottom sheet (`TripBar`), so the map keeps the whole screen and the
+//   search sits under the thumb. Tapping it opens `TripPanel` over the page, with start, destination and time.
+// - From 900px: the same fields always show at the top of the side panel (`SearchCard`).
+// There is no search button: any change plans the trip again once both ends are known (lib/nav useAutoPlan).
+
+/** The street address of the device location, once known ("הרצל 1, תל אביב"). */
 function useMyAddress(enabled: boolean) {
   const { lang } = useI18n()
   const me = useStore((s) => s.me)
@@ -28,7 +35,7 @@ function useMyAddress(enabled: boolean) {
   return data?.name ?? null
 }
 
-/** "My location (רימון 1, קרית אונו)" once the address is known, so it's clear where the trip starts. */
+/** "My location (הרצל 1, תל אביב)" once the address is known, so it's clear where the trip starts. */
 function usePointLabel(usesMe: boolean) {
   const { m } = useI18n()
   const address = useMyAddress(usesMe)
@@ -37,53 +44,23 @@ function usePointLabel(usesMe: boolean) {
     p?.me ? myLocation : p ? (p.label ?? m.pointOnMap) : end === 'from' ? m.fromPlaceholder : m.toPlaceholder
 }
 
-/** Anything Enter already does when it has focus; a bare Enter there must stay its own. */
-const OWN_ENTER =
-  'button, a[href], input, textarea, select, summary, [contenteditable], [tabindex]:not([tabindex="-1"]), ' +
-  '[role="button"], [role="link"], [role="checkbox"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"]'
-
-/**
- * Enter plans the trip, as it would in a form. Only when focus is on nothing that uses Enter itself (the page,
- * a heading), nothing is open on top (dialog, list, search overlay) and both ends are set.
- */
-function useEnterToSearch(run: () => void, ready: boolean) {
-  const latest = useRef({ run, ready })
-  useEffect(() => {
-    latest.current = { run, ready }
-  })
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || e.repeat) return
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
-      if (!latest.current.ready) return
-      if (e.target instanceof Element && e.target.closest(OWN_ENTER)) return
-      if (document.querySelector('dialog[open], [role="dialog"], [role="listbox"], [aria-expanded="true"]')) return
-      e.preventDefault()
-      latest.current.run()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
-}
-
-/** Start, destination and departure time, the same on every screen. Line search sits next to the time. */
-export function SearchCard() {
-  const { m, day: fmtDay } = useI18n()
+/** Start, destination and departure time. `lineButton`: also the way into line search (desktop). */
+function TripFields({ lineButton }: { lineButton?: boolean }) {
+  const { m } = useI18n()
   const from = useStore((s) => s.from)
   const to = useStore((s) => s.to)
   const label = usePointLabel(!!(from?.me || to?.me))
   const when = useStore((s) => s.when)
-  const ready = useStore((s) => !!resolvedEnds(s))
   const openSearch = useStore((s) => s.openSearch)
   const swap = useStore((s) => s.swap)
   const setWhen = useStore((s) => s.setWhen)
-  const runPlan = useRunPlan()
-  useEnterToSearch(runPlan, ready)
+  const { day: fmtDay } = useI18n()
 
   // `when.at` is Israel wall-clock time.
   const atDate = when.at.slice(0, 10)
   const atTime = when.at.slice(11, 16)
   const setMode = (mode: State['when']['mode']) => {
+    if (mode === when.mode) return
     if (mode === 'now') return setWhen({ mode, at: when.at })
     // "Later" starts half an hour from now, or at the time chosen before if it hasn't passed its day.
     setWhen({ mode, at: when.at && atDate >= israelDate(0) ? when.at : israelWallAhead(30) })
@@ -92,12 +69,7 @@ export function SearchCard() {
   const toText = label(to, 'to')
 
   return (
-    <header className={styles.card} id="search">
-      {/* Desktop only: the app title tops the side panel. The sheet's own title row stays for screen readers. */}
-      <div className={styles.brand} aria-hidden="true">
-        <span className={styles.brandName}>{m.appName}</span>
-        <span className={styles.brandTag}>{m.tagline}</span>
-      </div>
+    <>
       <div className={styles.fields}>
         <button
           className={styles.field}
@@ -144,26 +116,18 @@ export function SearchCard() {
             { value: 'at', label: m.whenLater },
           ]}
         />
-        <button
-          className={styles.line}
-          type="button"
-          onClick={() => openSearch('line')}
-          aria-label={m.searchLine}
-          title={m.searchLineHint}
-        >
-          <LineIcon />
-          <span>{m.lineOrStop}</span>
-        </button>
-        <button
-          className={styles.go}
-          type="button"
-          disabled={!ready}
-          onClick={runPlan}
-          aria-label={m.findRoutes}
-          title={m.findRoutes}
-        >
-          <SearchIcon />
-        </button>
+        {lineButton ? (
+          <button
+            className={styles.line}
+            type="button"
+            onClick={() => openSearch('line')}
+            aria-label={m.searchLine}
+            title={m.searchLineHint}
+          >
+            <LineIcon />
+            <span>{m.lineOrStop}</span>
+          </button>
+        ) : null}
         {when.mode === 'at' ? (
           <span className={styles.time}>
             <Suspense fallback={<span className={inputStyles.input}>{fmtDay(atDate)}</span>}>
@@ -186,6 +150,99 @@ export function SearchCard() {
           </span>
         ) : null}
       </div>
+    </>
+  )
+}
+
+/** Desktop: the trip fields at the top of the side panel. Phones: the trip panel, while it is open. */
+export function SearchCard() {
+  const { m } = useI18n()
+  const desktop = useIsDesktop()
+  const tripOpen = useStore((s) => s.tripOpen)
+  if (!desktop) return tripOpen ? <TripPanel /> : null
+  return (
+    <header className={styles.card} id="search">
+      {/* The app title tops the side panel. The sheet's own title row stays for screen readers. */}
+      <div className={styles.brand} aria-hidden="true">
+        <span className={styles.brandName}>{m.appName}</span>
+        <span className={styles.brandTag}>{m.tagline}</span>
+      </div>
+      <TripFields lineButton />
     </header>
+  )
+}
+
+const closeTrip = () => useStore.getState().setTripOpen(false)
+
+/** Phones: start, destination and time, over the whole page. Back, Escape or a planned trip closes it. */
+function TripPanel() {
+  const { m } = useI18n()
+  const title = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    title.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      // The search list on top of the panel takes its own Escape first.
+      if (e.key !== 'Escape' || e.defaultPrevented || useStore.getState().searchFor) return
+      e.preventDefault()
+      closeTrip()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      // Back to the bar it was opened from (if it is still there).
+      document.querySelector<HTMLElement>('#trip-bar button')?.focus()
+    }
+  }, [])
+  return (
+    <div className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="trip-title">
+      <div className={styles.panelHead}>
+        <button className={buttons.icon} type="button" aria-label={m.back} onClick={closeTrip}>
+          <BackIcon />
+        </button>
+        <h2 className={styles.panelTitle} id="trip-title" tabIndex={-1} ref={title}>
+          {m.trip}
+        </h2>
+      </div>
+      <TripFields />
+    </div>
+  )
+}
+
+/** Phones: the single trip field at the top of the bottom sheet, and line search beside it. */
+export function TripBar() {
+  const { m, day: fmtDay } = useI18n()
+  const to = useStore((s) => s.to)
+  const when = useStore((s) => s.when)
+  const label = usePointLabel(!!to?.me)
+  const openSearch = useStore((s) => s.openSearch)
+  const setTripOpen = useStore((s) => s.setTripOpen)
+  const summary = [
+    to ? m.tripTo(label(to, 'to')) : m.toPlaceholder,
+    when.mode === 'at' ? `${fmtDay(when.at.slice(0, 10))} ${when.at.slice(11, 16)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <div className={styles.bar} id="trip-bar">
+      <button
+        className={styles.barField}
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`${m.trip}: ${summary}`}
+        onClick={() => setTripOpen(true)}
+      >
+        <SearchIcon />
+        <span className={cx(styles.label, !to && styles.placeholder)}>{summary}</span>
+      </button>
+      <button
+        className={styles.barLine}
+        type="button"
+        onClick={() => openSearch('line')}
+        aria-label={m.searchLine}
+        title={m.searchLineHint}
+      >
+        <LineIcon />
+      </button>
+    </div>
   )
 }

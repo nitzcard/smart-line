@@ -35,7 +35,6 @@
   color: var(--ink);
   box-shadow: 0 0 0 1px var(--rule);
   font-family: var(--font-num);
-  font-stretch: var(--num-stretch);
   font-size: 16px;
   font-weight: 700;
   line-height: 1.1;

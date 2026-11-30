@@ -98,6 +98,25 @@
   color: var(--panel);
   text-align: center;
   box-shadow: var(--lift);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 500;
+  animation: toast-in 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+.toast svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ok);
+  stroke-width: 2.2;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
 }
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme='light'])) .toast {
@@ -112,6 +131,7 @@
   border: 1px solid var(--rule);
 }
 .toastEmpty {
+  animation: none;
   opacity: 0;
   pointer-events: none;
   padding: 0;
@@ -138,6 +158,9 @@
   }
   .feedback {
     inset-inline-end: 128px;
+  }
+  .theme {
+    inset-inline-end: 184px;
   }
   .locate {
     inset-inline-start: 412px;

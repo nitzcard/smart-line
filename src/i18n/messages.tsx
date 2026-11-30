@@ -31,9 +31,12 @@ const he = {
   dateAria: 'תאריך יציאה',
   pickDateAria: 'בחירת תאריך מלוח שנה',
   now: 'עכשיו',
-  findRoutes: 'מצאו מסלול',
   language: 'English',
   languageAria: 'Switch to English',
+  themeAria: (theme: string) => `מצב תצוגה: ${theme}`,
+  themes: { system: 'לפי המכשיר', light: 'בהיר', dark: 'כהה' },
+  trip: 'תכנון נסיעה',
+  tripTo: (place: string) => `אל ${place}`,
   feedback: {
     button: 'שליחת משוב',
     title: 'משוב',
@@ -82,9 +85,10 @@ const he = {
   noResultsHint: 'נסו שם רחוב, מקום או שם תחנה',
   noResultsLineHint: 'נסו מספר קו אחר, או שם או מספר של תחנה',
   pointOnMap: 'נקודה על המפה',
+  locationDenied: 'אין גישה למיקום. אפשר לבחור נקודה בלחיצה ארוכה על המפה',
+  // The map's long-press menu.
   startHere: 'יציאה מכאן',
   goHere: 'יעד לכאן',
-  locationDenied: 'אין גישה למיקום. אפשר לבחור נקודה בלחיצה ארוכה על המפה',
   chooseBoth: 'בחרו נקודת יציאה ויעד',
 
   modes: {
@@ -361,9 +365,12 @@ const en: Messages = {
   dateAria: 'Departure date',
   pickDateAria: 'Pick a date from the calendar',
   now: 'Now',
-  findRoutes: 'Find routes',
   language: 'עברית',
   languageAria: 'החלפה לעברית',
+  themeAria: (theme) => `Theme: ${theme}`,
+  themes: { system: 'same as device', light: 'light', dark: 'dark' },
+  trip: 'Plan a trip',
+  tripTo: (place) => `To ${place}`,
   feedback: {
     button: 'Send feedback',
     title: 'Feedback',
@@ -412,9 +419,9 @@ const en: Messages = {
   noResultsHint: 'Try a street name, place or stop name',
   noResultsLineHint: 'Try another line number, or a stop name or number',
   pointOnMap: 'Point on the map',
+  locationDenied: 'No access to your location. Long-press the map to choose a point instead',
   startHere: 'Start here',
   goHere: 'Go here',
-  locationDenied: 'No access to your location. Long-press the map to choose a point instead',
   chooseBoth: 'Choose a start point and a destination',
 
   modes: {

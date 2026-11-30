@@ -1,11 +1,13 @@
 import { Outlet, useLocation, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
-import { SearchCard } from './components/SearchCard'
+import { SearchCard, TripBar } from './components/SearchCard'
 import { ServerWarmup } from './components/ServerWarmup'
 import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
-import { useBreakpointSync } from './lib/sheetLayout'
+import { useBreakpointSync, useIsDesktop } from './lib/sheetLayout'
+import { useAutoPlan } from './lib/nav'
+import { useApplyTheme } from './lib/theme'
 import { useSwipeBack } from './lib/swipeBack'
 import { MapView } from './map/MapView'
 import { useStore } from './store'
@@ -59,6 +61,20 @@ function useEscapeBack() {
   }, [])
 }
 
+/**
+ * Leaving a screen (Back, the system back button, a link) also closes the trip panel and the search list,
+ * which would otherwise stay open over the new screen. Keyed on the screen, not the whole address: a new
+ * time re-plans on the same screen, and the panel it was typed in stays open.
+ */
+function useCloseSearchOnNavigate(pathname: string) {
+  const last = useRef(pathname)
+  useEffect(() => {
+    if (last.current === pathname) return
+    last.current = pathname
+    useStore.setState({ searchFor: null, tripOpen: false })
+  }, [pathname])
+}
+
 /** The app shell: map, search card and sheet stay mounted; the router fills the sheet. */
 export function App() {
   const pathname = useLocation({ select: (l) => l.pathname })
@@ -73,7 +89,11 @@ export function App() {
     },
   })
   const searchFor = useStore((s) => s.searchFor)
+  const desktop = useIsDesktop()
   useBreakpointSync()
+  useApplyTheme()
+  useAutoPlan()
+  useCloseSearchOnNavigate(pathname)
   useLayoutForScreen(pathname)
   useFocusScreenTitle(href)
   useEscapeBack()
@@ -84,7 +104,7 @@ export function App() {
       <MapView />
       <SearchCard />
       <MapControls />
-      <Sheet>
+      <Sheet top={desktop ? null : <TripBar />}>
         {/* A new screen starts fresh (scroll position, local state). */}
         <Outlet key={screenKey} />
       </Sheet>

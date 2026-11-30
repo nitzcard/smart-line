@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import type { MockApi } from './mock-api.ts'
+import { openTrip } from './trip.ts'
 
 const line = (n: number) => ({
   gtfs_route_id: n,
@@ -27,6 +28,7 @@ const withMixed = (api: MockApi) => api.on('GET /api/search', () => mixed)
 test('a destination search lists places and stops, no lines, and asks only for those', async ({ page, api }) => {
   withMixed(api)
   await page.goto('/')
+  await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()
   await page.getByRole('searchbox').fill('5')
   await expect(groups(page)).toHaveCount(2)
@@ -41,6 +43,7 @@ test('from a destination search, "find a line" switches to the line search with 
 }) => {
   withMixed(api)
   await page.goto('/')
+  await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()
   await page.getByRole('searchbox').fill('5')
   await page.getByRole('button', { name: 'חיפוש קו', exact: true }).click()

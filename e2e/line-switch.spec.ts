@@ -57,12 +57,12 @@ const details = (ref: 1 | 2) => {
   }
 }
 
-/** Whether line `ref`'s vehicle is on the map, in the area the search card and the sheet leave free. */
+/** Whether line `ref`'s vehicle is on the map, in the area the sheet (and on desktop the search card) leave free. */
 const vehicleInView = (page: Page, ref: 1 | 2) =>
   page.evaluate((name) => {
     const el = [...document.querySelectorAll('[class*="vehicleBadge"]')].find((e) => e.textContent === name)
     const box = el?.getBoundingClientRect()
-    const top = document.getElementById('search')!.getBoundingClientRect().bottom
+    const top = document.getElementById('search')?.getBoundingClientRect().bottom ?? 0
     const bottom = document.getElementById('sheet')!.getBoundingClientRect().top
     if (!box || !box.width) return false
     return box.top >= top && box.bottom <= bottom && box.left >= 0 && box.right <= window.innerWidth

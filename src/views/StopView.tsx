@@ -6,11 +6,10 @@ import { BackLink } from '../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
 import { useI18n } from '../i18n/useI18n'
 import { minsUntil } from '../lib/format'
-import { lineSearch, useRunPlan } from '../lib/nav'
+import { lineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
-import { NO_OVERLAY, resolvedEnds, useStore } from '../store'
+import { NO_OVERLAY, useStore } from '../store'
 import type { StopLine } from '../types'
-import buttons from '../components/Buttons.module.css'
 import rows from '../components/Rows.module.css'
 import status from '../components/Status.module.css'
 import { cx } from '../lib/cx'
@@ -21,8 +20,6 @@ export function StopView({ code }: { code: number }) {
   const { m } = useI18n()
   const { data, error } = useQuery(queries.stop(code))
   const stop = data?.stop
-  const setPoint = useStore((s) => s.setPoint)
-  const runPlan = useRunPlan()
 
   useEffect(() => useStore.getState().setOverlay(NO_OVERLAY), [])
   // Opened from a link rather than the map: highlight the stop once we know where it is.
@@ -37,29 +34,6 @@ export function StopView({ code }: { code: number }) {
           back={<BackLink to="/" />}
           title={stop?.name ?? m.loading}
           subtitle={stop?.city ? m.stopMeta(stop.city, code) : m.stopCode(code)}
-          actions={
-            stop ? (
-              <>
-                <button
-                  className={buttons.text}
-                  type="button"
-                  onClick={() => setPoint('from', { lat: stop.lat, lon: stop.lon, label: stop.name })}
-                >
-                  {m.startHere}
-                </button>
-                <button
-                  className={buttons.text}
-                  type="button"
-                  onClick={() => {
-                    setPoint('to', { lat: stop.lat, lon: stop.lon, label: stop.name })
-                    if (resolvedEnds(useStore.getState())) runPlan()
-                  }}
-                >
-                  {m.goHere}
-                </button>
-              </>
-            ) : null
-          }
         />
       </SheetHead>
       <SheetBody>

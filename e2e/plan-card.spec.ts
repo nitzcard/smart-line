@@ -2,6 +2,7 @@
 // Also the two ways in that used to be hidden: looking up a line, and planning for any date.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { openTrip } from './trip.ts'
 import { PLAN_LINK } from './places.ts'
 
 const PLAN = PLAN_LINK
@@ -121,7 +122,7 @@ test("compare takes exactly two routes: the other cards can't be picked until on
   await expect(pick(2)).toBeEnabled()
 })
 
-test('"find a line or stop" beside the trip fields opens a line search', async ({ page }) => {
+test('"find a line or stop" beside the trip bar opens a line search', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
   const box = page.getByRole('searchbox', { name: /מספר קו/ })
@@ -132,6 +133,7 @@ test('"find a line or stop" beside the trip fields opens a line search', async (
 
 test('"later" picks a date from the calendar, by keyboard', async ({ page }) => {
   await page.goto('/')
+  await openTrip(page)
   await page.getByRole('button', { name: 'מאוחר יותר' }).click()
   // starts today (tests run Thursday 26.11)
   const date = page.getByRole('group', { name: 'תאריך יציאה' })

@@ -39,9 +39,8 @@
   /* Android's own pairing: Roboto for Latin and digits, Noto Sans Hebrew for Hebrew.
      One stack for both languages; Hebrew characters fall through Roboto to Noto, as on Android. */
   --font: 'Roboto', 'Noto Sans Hebrew', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
-  /* Line numbers, ETAs, durations: Roboto's condensed width (variable wdth axis). */
+  /* Line numbers, ETAs, durations: full width (the condensed cut read as cramped on phones). */
   --font-num: 'Roboto', 'Noto Sans Hebrew', sans-serif;
-  --num-stretch: 85%;
 
   /* Tappable rows reach this far past their text on each side, so hover and focus never touch the content. */
   --hit: 8px;
@@ -102,7 +101,7 @@ body {
 }
 body {
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
   background: var(--paper);
   color: var(--ink);
@@ -197,6 +196,21 @@ svg {
   opacity: 0.16;
   transform: scale(0);
   animation: ripple-spread 0.45s cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+/* The ink after release, on <body> at the element's box (lib/ripple.ts). */
+.ripple-ghost {
+  position: fixed;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.4s ease-out;
+}
+.ripple-ghost > span {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.16;
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1);
 }
 .ripple-out {
   opacity: 0;

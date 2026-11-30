@@ -20,7 +20,7 @@ import buttons from './Buttons.module.css'
 import styles from './SearchOverlay.module.css'
 import status from './Status.module.css'
 import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
-import { lineSearch, routeFromSearch, useRunPlan, type LineSearch } from '../lib/nav'
+import { lineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
@@ -73,7 +73,6 @@ function searchNear() {
 function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const { m, lang } = useI18n()
   const navigate = useNavigate()
-  const runPlan = useRunPlan()
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const query = useDebounced(q.trim(), 280)
@@ -97,9 +96,9 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
       return void navigate({ to: '/stop/$code', params: { code: c.stop.code } })
     }
     if (end === 'line') return
+    // With both ends known this plans the trip (useAutoPlan); otherwise show where the point is.
     setPoint(end, { lat: c.lat, lon: c.lon, label: c.label })
-    if (resolvedEnds(useStore.getState())) runPlan()
-    else mapApi.ease([c.lon, c.lat], 15.5)
+    if (!resolvedEnds(useStore.getState())) mapApi.ease([c.lon, c.lat], 15.5)
   }
 
   // Results for what's typed now; nothing while the debounced request catches up.

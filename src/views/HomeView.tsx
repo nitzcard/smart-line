@@ -5,7 +5,6 @@ import { CloseIcon, HistoryIcon, WalkIcon } from '../components/Icons'
 import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
 import { useI18n } from '../i18n/useI18n'
 import { useFrequentDestinations, useHistory } from '../lib/history'
-import { useRunPlan } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { mapApi } from '../map/mapApi'
 import { NO_OVERLAY, resolvedEnds, useStore } from '../store'
@@ -24,12 +23,10 @@ export function HomeView() {
   const focusStop = useStore((s) => s.focusStop)
   const frequent = useFrequentDestinations(4)
   const forget = useHistory((s) => s.forget)
-  const runPlan = useRunPlan()
   const goTo = (d: (typeof frequent)[number]) => {
     const s = useStore.getState()
-    s.setPoint('to', { lat: d.lat, lon: d.lon, label: d.label })
-    if (resolvedEnds(useStore.getState())) runPlan()
-    else mapApi.ease([d.lon, d.lat], 15.5)
+    s.setPoint('to', { lat: d.lat, lon: d.lon, label: d.label }) // plans if the start is known (useAutoPlan)
+    if (!resolvedEnds(useStore.getState())) mapApi.ease([d.lon, d.lat], 15.5)
   }
 
   // Home shows no route and no selected stop on the map.

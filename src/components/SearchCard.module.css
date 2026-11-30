@@ -1,4 +1,4 @@
-/* Start, destination and time, floating at the top of the map. */
+/* Start, destination and time: the top of the side panel (desktop), or the trip panel and bar (phones). */
 .card {
   position: fixed;
   z-index: 20;
@@ -120,28 +120,6 @@
   width: 16px;
   height: 16px;
 }
-.go {
-  width: 42px;
-  height: 38px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: var(--ink);
-  color: var(--panel);
-}
-.go svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 2.4;
-}
-.go:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 .brand {
   display: none;
 }
@@ -180,4 +158,90 @@
   .brandTag {
     display: block;
   }
+}
+
+/* Phones: the single trip field at the top of the bottom sheet, and line search beside it. */
+.bar {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 2px 12px 10px;
+}
+.barField {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+  text-align: start;
+  font-size: 16px;
+}
+.barField svg,
+.barLine svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-2);
+}
+.barLine {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+}
+
+/* Phones: the trip panel slides in from the inline start over the whole page. */
+.panel {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px calc(12px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  animation: panel-in-rtl 0.22s cubic-bezier(0.2, 0, 0, 1);
+}
+:global([dir='ltr']) .panel {
+  animation-name: panel-in-ltr;
+}
+@keyframes panel-in-rtl {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes panel-in-ltr {
+  from {
+    translate: -100% 0;
+  }
+}
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.panelTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.panelTitle:focus {
+  outline: none;
+}
+.panel .fields {
+  gap: 8px;
+}
+.panel .field {
+  min-height: 48px;
+}
+.panel .when {
+  margin-top: 12px;
 }

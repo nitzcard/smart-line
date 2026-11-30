@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { planAt } from './mock-api.ts'
 import { DESTINATION, ll, SOURCE } from './places.ts'
+import { openTrip } from './trip.ts'
 
 const FROM = ll(SOURCE)
 const TO = ll(DESTINATION)
@@ -70,6 +71,7 @@ test.describe('a link for a day other than today or tomorrow', () => {
     await expect(header(page)).toBeVisible()
     expect(api.callsTo('/api/plan')[0]!.query.get('time')).toBe(WED_0800)
     // "later", with the link's date in the date field
+    await openTrip(page)
     await expect(dayButtons(page)).toHaveCount(2)
     await expect(dayButtons(page).nth(0)).toHaveAttribute('aria-pressed', 'false')
     await expect(dayButtons(page).nth(1)).toHaveAttribute('aria-pressed', 'true')
@@ -87,6 +89,7 @@ test.describe('a link for a day other than today or tomorrow', () => {
     await expect(header(page)).toBeVisible()
     expect(api.callsTo('/api/plan')).toHaveLength(1)
     expect(api.callsTo('/api/plan')[0]!.query.has('time')).toBe(false)
+    await openTrip(page)
     await expect(
       page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button', { name: 'עכשיו', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true')
@@ -111,6 +114,7 @@ test.describe('a hand-written link with no timezone, on a device in New York', (
     const WED_0800 = '2026-12-02T06:00:00.000Z'
     // the request, the card and the URL all agree on 08:00 Israel time
     expect(api.callsTo('/api/plan')[0]!.query.get('time')).toBe(WED_0800)
+    await openTrip(page)
     await expect(page.getByRole('group', { name: 'תאריך יציאה' }).getByRole('spinbutton')).toHaveText([
       '02',
       '12',

@@ -29,7 +29,7 @@ export function FeedbackButton() {
     onSuccess: () => {
       setMessage('')
       dialog.current?.close()
-      useStore.getState().showToast((mm) => mm.feedback.thanks)
+      useStore.getState().showToast((mm) => mm.feedback.thanks, true)
     },
   })
   return (

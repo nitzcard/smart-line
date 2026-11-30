@@ -12,6 +12,7 @@ export type End = 'from' | 'to'
 /** What the search overlay is for: a trip end, or looking up a line (or stop) on its own. */
 export type SearchFor = End | 'line'
 export type Snap = 'min' | 'half' | 'full'
+export type Theme = 'system' | 'light' | 'dark'
 
 export interface VehicleGroup {
   route: Pick<Route, 'mode' | 'short_name'> & { operator_ref?: number }
@@ -38,6 +39,14 @@ export interface State {
   pickFor: End | null
   /** What the search overlay is choosing; null when closed. */
   searchFor: SearchFor | null
+  /** Phones: the trip panel (start, destination, time) is open over the map. */
+  tripOpen: boolean
+  /**
+   * Bumped by every change the person makes to the trip (an end, a swap, the time). Once both ends are known,
+   * App plans the trip `delay` ms after the last bump: there is no search button.
+   */
+  planReq: { n: number; delay: number; keepTrip?: boolean }
+  theme: Theme
   /** `at` is Israel wall-clock time, `YYYY-MM-DDTHH:mm`, whatever the device's timezone. */
   when: { mode: 'now' | 'at'; at: string }
   snap: Snap
@@ -47,7 +56,8 @@ export interface State {
   activeItin: string | null
   basis: Basis
   cmpTab: 'live' | 'past'
-  toast: { id: number; text: (m: Messages) => string } | null
+  /** `ok`: a confirmation (shows a check mark). */
+  toast: { id: number; text: (m: Messages) => string; ok?: boolean } | null
   /** The map is too far out to draw stops (the map sets this on zoom). */
   zoomedOut: boolean
   overlay: Overlay
@@ -61,6 +71,8 @@ interface Actions {
   swap: () => void
   openSearch: (what: SearchFor) => void
   closeSearch: () => void
+  setTripOpen: (open: boolean) => void
+  setTheme: (theme: Theme) => void
   pickOnMap: () => void
   /** Sets the end being picked, if any. Returns true when both ends are now known (time to plan). */
   pickAt: (p: LatLon) => boolean
@@ -71,7 +83,7 @@ interface Actions {
   setCmpTab: (tab: State['cmpTab']) => void
   /** `startup`: the automatic first fix — recenters only while the home screen is showing. */
   locate: (center: boolean, startup?: boolean) => void
-  showToast: (text: (m: Messages) => string) => void
+  showToast: (text: (m: Messages) => string, ok?: boolean) => void
   setSnap: (snap: Snap) => void
   setOverlay: (patch: Partial<Overlay>) => void
 }
@@ -87,12 +99,32 @@ export function resolvedEnds(s: Pick<State, 'from' | 'to' | 'me'>) {
 
 let toastSeq = 0
 
+const THEME_KEY = 'theme'
+function savedTheme(): Theme {
+  try {
+    const t = localStorage.getItem(THEME_KEY)
+    return t === 'light' || t === 'dark' ? t : 'system'
+  } catch {
+    return 'system'
+  }
+}
+/**
+ * A trip change: plan again after `delay` ms (typing a time waits for the last digit). Choosing an end closes
+ * the trip panel to show the routes; a swap or a new time (`keepTrip`) plans behind it, so editing goes on.
+ */
+const bump = (s: State, delay = 0, keepTrip = false): Pick<State, 'planReq'> => ({
+  planReq: { n: s.planReq.n + 1, delay, keepTrip },
+})
+
 export const useStore = create<State & Actions>()((set, get) => ({
   me: null,
   from: { me: true },
   to: null,
   pickFor: null,
   searchFor: null,
+  tripOpen: false,
+  planReq: { n: 0, delay: 0 },
+  theme: savedTheme(),
   when: { mode: 'now', at: '' },
   snap: 'half',
   selected: [],
@@ -108,21 +140,32 @@ export const useStore = create<State & Actions>()((set, get) => ({
     set({ selectedStopId: stop.id })
     mapApi.ease([stop.lon, stop.lat], Math.max(mapApi.zoom(), 16))
   },
-  setPoint: (end, p) => set({ [end]: p } as Pick<State, End>),
-  swap: () => set((s) => ({ from: s.to, to: s.from })),
+  setPoint: (end, p) => set((s) => ({ [end]: p, ...bump(s) }) as Pick<State, End | 'planReq'>),
+  swap: () => set((s) => ({ from: s.to, to: s.from, ...bump(s, 0, true) })),
   openSearch: (what) => set({ searchFor: what }),
   closeSearch: () => set({ searchFor: null }),
+  setTripOpen: (tripOpen) => set({ tripOpen }),
+  setTheme: (theme) => {
+    try {
+      if (theme === 'system') localStorage.removeItem(THEME_KEY)
+      else localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      // private window: the choice lasts until the page closes
+    }
+    set({ theme })
+  },
   pickOnMap: () => {
-    set((s) => ({ pickFor: s.searchFor === 'line' ? null : s.searchFor, searchFor: null }))
+    // The trip panel closes too: the map has to show to be tapped.
+    set((s) => ({ pickFor: s.searchFor === 'line' ? null : s.searchFor, searchFor: null, tripOpen: false }))
     get().showToast((m) => m.pickOnMapToast)
   },
   pickAt: (p) => {
     const end = get().pickFor
     if (!end) return false
-    set({ [end]: { ...p, label: null }, pickFor: null } as Pick<State, End | 'pickFor'>)
+    set((s) => ({ [end]: { ...p, label: null }, pickFor: null, ...bump(s) }) as Pick<State, End | 'pickFor' | 'planReq'>)
     return !!resolvedEnds(get())
   },
-  setWhen: (when) => set({ when }),
+  setWhen: (when) => set((s) => ({ when, ...bump(s, when.mode === s.when.mode ? 700 : 0, true) })),
 
   toggleSelect: (id) =>
     // Compare takes exactly two: a third pick is refused (the other cards' buttons are disabled) instead of
@@ -151,7 +194,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
     )
   },
 
-  showToast: (text) => set({ toast: { id: ++toastSeq, text } }),
+  showToast: (text, ok) => set({ toast: { id: ++toastSeq, text, ok } }),
   setSnap: (snap) => set({ snap }),
   setOverlay: (patch) => set((s) => ({ overlay: { ...s.overlay, ...patch } })),
 }))

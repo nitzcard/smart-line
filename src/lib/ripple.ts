@@ -1,13 +1,21 @@
 // A touch ripple on everything clickable: one delegated pointerdown listener for the whole app, so no
 // component has to opt in. The ink spreads from where the finger landed, clipped to the element's shape.
+//
+// A quick tap often removes what was tapped (a search result closes the list, a row opens another screen)
+// before the ink has spread, which left only a small circle under the finger. So on release the ink moves
+// to a copy of the element's box on <body> and finishes filling the whole element there, whether or not
+// the element is still on the page.
 
 const CLICKABLE =
   'button, a[href], summary, [role="button"], [role="link"], [role="option"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
 
 function ripple(e: PointerEvent) {
   if (e.button !== 0) return
-  const el = (e.target as Element | null)?.closest<HTMLElement>(CLICKABLE)
-  if (!el || el.matches(':disabled, [aria-disabled="true"], .no-ripple')) return
+  const target = (e.target as Element | null)?.closest<HTMLElement>(CLICKABLE)
+  if (!target || target.matches(':disabled, [aria-disabled="true"], .no-ripple')) return
+  // A button stretched over its card (`data-ripple-on="li"`) ripples over the card it stands for, not its own box.
+  const on = target.dataset.rippleOn
+  const el = (on && target.closest<HTMLElement>(on)) || target
   const box = el.getBoundingClientRect()
   if (!box.width || !box.height) return
   // The clip layer copies the element's corners, so the ink never spills outside a round button.
@@ -23,19 +31,63 @@ function ripple(e: PointerEvent) {
   clip.append(ink)
   if (getComputedStyle(el).position === 'static') el.classList.add('ripple-host')
   el.append(clip)
-  // Fade out once the finger lifts (but not before the spread has had a moment to show).
-  const born = performance.now()
-  const release = () => {
-    window.removeEventListener('pointerup', release)
-    window.removeEventListener('pointercancel', release)
-    setTimeout(() => clip.classList.add('ripple-out'), Math.max(0, 180 - (performance.now() - born)))
-    setTimeout(() => {
-      clip.remove()
-      if (!el.querySelector(':scope > .ripple')) el.classList.remove('ripple-host')
-    }, 700)
+  const cleanUp = () => {
+    clip.remove()
+    if (!el.querySelector(':scope > .ripple')) el.classList.remove('ripple-host')
   }
-  window.addEventListener('pointerup', release)
-  window.addEventListener('pointercancel', release)
+  const born = performance.now()
+  // Capture phase on window: runs before the app's own handlers can remove the element.
+  const release = (up: PointerEvent) => {
+    window.removeEventListener('pointerup', release, true)
+    window.removeEventListener('pointercancel', release, true)
+    if (up.type === 'pointerup' && finish(el, ink)) return cleanUp()
+    // Cancelled (the finger started a scroll or a drag): just fade, no flash.
+    setTimeout(() => clip.classList.add('ripple-out'), Math.max(0, 180 - (performance.now() - born)))
+    setTimeout(cleanUp, 700)
+  }
+  window.addEventListener('pointerup', release, true)
+  window.addEventListener('pointercancel', release, true)
+}
+
+/** The part of `box` not cut off by a scrolling or clipping ancestor (a scrolled list, the sheet). */
+function visibleBox(el: HTMLElement, box: DOMRect) {
+  let { left, top, right, bottom } = box
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const o = getComputedStyle(p)
+    if (o.overflowX === 'visible' && o.overflowY === 'visible') continue
+    const r = p.getBoundingClientRect()
+    left = Math.max(left, r.left)
+    top = Math.max(top, r.top)
+    right = Math.min(right, r.right)
+    bottom = Math.min(bottom, r.bottom)
+  }
+  return right > left && bottom > top ? { left, top, right, bottom } : null
+}
+
+/** Finish the spread over the whole element, on a fixed copy of its box that outlives the element. */
+function finish(el: HTMLElement, ink: HTMLElement) {
+  const box = el.getBoundingClientRect()
+  const vis = visibleBox(el, box)
+  if (!vis) return false
+  const css = getComputedStyle(el)
+  const scale = new DOMMatrixReadOnly(getComputedStyle(ink).transform).a || 0
+  const ghost = document.createElement('span')
+  ghost.className = 'ripple-ghost'
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.style.cssText =
+    `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;` +
+    `border-radius:${css.borderRadius};color:${css.color};` +
+    `clip-path:inset(${vis.top - box.top}px ${box.right - vis.right}px ${box.bottom - vis.bottom}px ${vis.left - box.left}px)`
+  const copy = document.createElement('span')
+  copy.style.cssText = ink.style.cssText
+  copy.style.transform = `scale(${scale})`
+  ghost.append(copy)
+  document.body.append(ghost)
+  void ghost.offsetWidth // lay out the starting size, so the change below is a transition
+  copy.style.transform = 'scale(1)'
+  setTimeout(() => ghost.classList.add('ripple-out'), 160)
+  setTimeout(() => ghost.remove(), 600)
+  return true
 }
 
 export function installRipple() {

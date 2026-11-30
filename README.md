@@ -58,14 +58,14 @@ server/        Node, plain node:http, no framework. Node runs the .ts files dire
   trafficBus.ts / trafficGeo.ts   bus-GPS source, shared path geometry
 src/           React 19 + TypeScript frontend (Vite+)
   router.tsx     TanStack Router: the current screen is the URL (/, /stop/:code, /line?…, /plan?…, /plan/compare?…)
-  App.tsx        shell: map, search card, sheet (the router fills it)
+  App.tsx        shell: map, trip search (side card on desktop, bar + panel on phones), sheet (the router fills it)
   store.ts       UI state only (zustand): trip ends, time, sheet height, selection, map overlays
   i18n/          he/en copy (messages.tsx), provider that sets <html lang dir>
   map/           MapLibre wrapper (layers, markers, long-press) and camera helpers
   views/         home, stop, line, plan (+ loading/error), compare
-  components/    search card + overlay, sheet, chips, map buttons, icons (lucide)
+  components/    trip search + overlay, sheet, chips, map buttons (incl. theme), icons (lucide)
   lib/           queries.ts (TanStack Query: every request, cache key and refresh rate), nav.ts (URL params,
-                 "find routes"), API client, formatting, itinerary logic (+ tests)
+                 planning on every trip change), API client, formatting, itinerary logic (+ tests)
 public/        icon + web manifest (copied as-is)
 scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPORT=1400x900, ORIGIN=…)
 scripts/dev.mjs       runs the API and the Vite+ dev server together

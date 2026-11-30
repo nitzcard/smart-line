@@ -1,6 +1,7 @@
-// Planning a trip frames the whole route on the map, in the part of it that the search card and the sheet leave free.
+// Planning a trip frames the whole route on the map, in the part of it that the sheet (and on desktop the search card) leave free.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { openTrip } from './trip.ts'
 
 // A map style with no tiles: loads at once and offline, so the camera really flies (the offline suite never loads the real style).
 const BARE_STYLE = {
@@ -13,7 +14,7 @@ const BARE_STYLE = {
 async function inFreeMapArea(page: Page, selector: string) {
   return page.evaluate((sel) => {
     const pin = document.querySelector(sel)?.getBoundingClientRect()
-    const top = document.getElementById('search')!.getBoundingClientRect().bottom
+    const top = document.getElementById('search')?.getBoundingClientRect().bottom ?? 0
     const bottom = document.getElementById('sheet')!.getBoundingClientRect().top
     if (!pin || !pin.width) return false
     return pin.top >= top && pin.bottom <= bottom && pin.left >= 0 && pin.right <= window.innerWidth
@@ -24,8 +25,9 @@ test('planning from home frames the route after the map already moved to my loca
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   await page.goto('/')
   // Opening the app moves the map to my location, which leaves the map carrying the sheet's padding.
-  await expect(page.getByRole('button', { name: /^יעד:/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^תכנון נסיעה:/ })).toBeVisible()
   await page.waitForTimeout(900)
+  await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()
   await page.getByRole('searchbox').fill('מנחם בגין 144')
   await page.getByRole('listbox').getByRole('option').first().click()

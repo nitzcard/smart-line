@@ -30,7 +30,8 @@ function settle(h: number, velocity: number): Snap {
   return SNAPS.reduce((a, b) => (Math.abs(hs[a] - h) <= Math.abs(hs[b] - h) ? a : b))
 }
 
-export function Sheet({ children }: { children: ReactNode }) {
+/** `top`: shown under the grip on every screen, above the screen's own content (the trip bar on phones). */
+export function Sheet({ children, top }: { children: ReactNode; top?: ReactNode }) {
   const { m } = useI18n()
   const snap = useStore((s) => s.snap)
   const setSnap = useStore((s) => s.setSnap)
@@ -128,17 +129,19 @@ export function Sheet({ children }: { children: ReactNode }) {
     apply()
     document.body.classList.toggle('sheet-full', snap === 'full')
     const search = document.getElementById('search')
+    const bar = document.getElementById('trip-bar')
     const ro = new ResizeObserver(() => {
       if (search) document.documentElement.style.setProperty('--search-h', `${search.offsetHeight}px`)
       apply()
     })
     if (search) ro.observe(search)
+    if (bar) ro.observe(bar)
     window.addEventListener('resize', apply)
     return () => {
       ro.disconnect()
       window.removeEventListener('resize', apply)
     }
-  }, [snap])
+  }, [snap, top])
 
   const cycle = () => setSnap(snap === 'full' ? 'min' : snap === 'min' ? 'half' : 'full')
 
@@ -186,6 +189,7 @@ export function Sheet({ children }: { children: ReactNode }) {
       >
         <span />
       </div>
+      {top}
       {children}
     </section>
   )

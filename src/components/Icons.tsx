@@ -19,6 +19,10 @@ import {
   TramFront,
   X,
   CircleAlert,
+  CircleCheck,
+  Moon,
+  Sun,
+  SunMoon,
 } from 'lucide-react'
 import { cx } from '../lib/cx'
 import styles from './Icons.module.css'
@@ -43,3 +47,7 @@ export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
 export const CalendarIcon = () => <CalendarDays aria-hidden />
+export const CheckIcon = () => <CircleCheck aria-hidden />
+export const LightIcon = () => <Sun aria-hidden />
+export const DarkIcon = () => <Moon aria-hidden />
+export const AutoThemeIcon = () => <SunMoon aria-hidden />

@@ -5,13 +5,16 @@ import { useStore } from '../store'
 import dialogStyles from './InfoDialog.module.css'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
-import { CloseIcon, InfoIcon, LocateIcon } from './Icons'
+import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from './Icons'
+import { nextTheme } from '../lib/theme'
 
-/** Round map buttons: language switch, my location, map credits and feedback. */
+/** Round map buttons: language switch, theme, my location, map credits and feedback. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
   const zoomedOut = useStore((s) => s.zoomedOut)
+  const theme = useStore((s) => s.theme)
+  const setTheme = useStore((s) => s.setTheme)
   return (
     <>
       {zoomedOut && (
@@ -29,6 +32,15 @@ export function MapControls() {
           onClick={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
           {lang === 'he' ? 'EN' : 'עב'}
+        </button>
+        <button
+          className={cx(styles.fab, styles.theme)}
+          type="button"
+          aria-label={m.themeAria(m.themes[theme])}
+          title={m.themeAria(m.themes[theme])}
+          onClick={() => setTheme(nextTheme(theme))}
+        >
+          {theme === 'light' ? <LightIcon /> : theme === 'dark' ? <DarkIcon /> : <AutoThemeIcon />}
         </button>
         <button
           className={cx(styles.fab, styles.locate)}
@@ -116,6 +128,7 @@ export function Toast() {
   }, [toast])
   return (
     <div className={cx(styles.toast, !toast && styles.toastEmpty)} role="status">
+      {toast?.ok ? <CheckIcon /> : null}
       {toast?.text(m)}
     </div>
   )

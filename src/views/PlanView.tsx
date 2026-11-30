@@ -283,6 +283,7 @@ function ItinCard(props: {
         title={comparing && !pickable ? m.compareMax : undefined}
         onClick={() => (comparing ? toggleSelect(it.id) : setActiveItin(it.id))}
         data-part="when"
+        data-ripple-on="li"
       >
         <span className={styles.times}>
           <span className="sr-only">{m.tripTimes(board, arrive)}</span>
