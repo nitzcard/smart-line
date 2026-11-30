@@ -49,6 +49,7 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 Full explanation of every data source and calculation: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
 How the pieces fit together (processes, modules, API, every outside service): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 Which providers to move to, and how to plan around closures and service changes: **[docs/DATA-PROVIDERS.md](docs/DATA-PROVIDERS.md)**.
+When data is refreshed and how the app covers the hours Stride hasn't published yet: **[docs/SCHEDULE.md](docs/SCHEDULE.md)**.
 
 ## Layout
 
