@@ -175,7 +175,8 @@ Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORK
 ## 8. Generated data (`public/data/`)
 
 ```
- GitHub Action (every push, and 3× a night) ─► npm run data ─► npm run build ─► wrangler deploy
+ GitHub Action (every push; 21:30 Israel for MOT's evening feed; 00:20, 01:20, 06:20 for Stride's new day)
+   ─► npm run data ─► npm run build ─► wrangler deploy
    (public/data/ restored from the last run's cache, so only what's new is fetched)
 
    stops/<date>.json  ◄── Stride /gtfs_stops, each service date of the last 30 days (planning a later day

@@ -42,8 +42,9 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
   - Max 15,000 rows per request.
   - ⚡ Filter vehicle locations by `siri_rides__scheduled_start_time_*`, **not** `recorded_at_time_*`: 0.3s vs 40s+.
   - Some rows have bogus 2038 timestamps, and coverage has gaps (rides that stop reporting, `distance_from_journey_start=0`). Insights treat missing data as "no data", not "no bus".
-- **curlbus.app**: live SIRI StopMonitoring ETAs per stop code. `route_id` == Stride `line_ref`.
-- **OpenFreeMap** vector tiles rendered with **MapLibre GL** (smooth zoom, Hebrew labels), route paths from the **Ministry of Transport GTFS** `shapes.txt`, **Nominatim** for address search.
+- **curlbus.app**: live SIRI StopMonitoring ETAs per stop code. `route_id` == Stride `line_ref`. Through the Worker (curlbus allows no browser calls).
+- **Ministry of Transport GTFS zip** (`gtfs.mot.gov.il`): route shapes (`shapes.txt`) and which way traffic faces at each stop. Its firewall rejects requests from web pages, so the browser never calls it: the GitHub Action downloads it when MOT publishes a new one (evenings) and turns it into small files under `/data/`.
+- **OpenFreeMap** vector tiles rendered with **MapLibre GL** (smooth zoom, Hebrew labels), **Nominatim** for address search (through the Worker).
 
 Full explanation of every data source and calculation: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
 How the pieces fit together (processes, modules, API, every outside service): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.

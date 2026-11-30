@@ -1,6 +1,9 @@
 # Builds the static data (scripts/build-data.ts) and deploys the app to Cloudflare Workers.
-# Runs on every push to main, and a few times a night so each new service date's stops are published soon after
-# Stride has them (it publishes a day just after midnight, Israel time).
+# Runs on every push to main, and on a schedule timed to when the two sources publish (times in UTC; GitHub may
+# start a scheduled run up to ~30 min late):
+#   - MOT publishes a new GTFS zip in the evening (seen at 18:01 UTC, 20:01 in Israel): route shapes and stop
+#     directions are rebuilt only when its Last-Modified changes, so the other runs skip it in a second.
+#   - Stride publishes each new service date's stops just after midnight in Israel.
 # Setup once: repo secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template) and CLOUDFLARE_ACCOUNT_ID.
 name: Deploy
 
@@ -8,8 +11,9 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '20 22,23 * * *' # 00:20 and 01:20 in Israel in winter (01:20, 02:20 in summer)
-    - cron: '20 4 * * *'
+    - cron: '30 19 * * *' # MOT's evening feed: 21:30 in Israel in winter (22:30 in summer)
+    - cron: '20 22,23 * * *' # Stride's new day: 00:20 and 01:20 in Israel in winter (01:20, 02:20 in summer)
+    - cron: '20 4 * * *' # catch-up, in case Stride was late or a run failed: 06:20 (07:20)
   workflow_dispatch:
 
 concurrency:

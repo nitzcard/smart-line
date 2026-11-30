@@ -72,7 +72,42 @@ Gotchas:
 ```
 
 - **We read:** `route_id` (= Stride `line_ref`, the join key), `line_name`, `eta`, `vehicle_ref`, `location`. curlbus adds names from MOT's GTFS (`static_info`).
-- **Limits:** hobby project, no SLA. HTTP 500 for some stops (e.g. Red Line stations) → fall back to the timetable.
+- **Limits:** hobby project, no SLA. HTTP 500 for some stops (e.g. Red Line stations), and HTTP 429 when asked for many stops at once → fall back to the timetable.
+- **Called by the Worker, not the browser:** curlbus doesn't allow browser calls (no CORS header). The engine asks `/api/curlbus/<code>`; the Worker (`worker/index.ts`) fetches curlbus and keeps each answer 15 s in Cloudflare's edge cache, so visitors watching the same stop share one call.
+
+### Ministry of Transport GTFS zip: route shapes and stop directions
+
+`https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip`: the official timetable feed, public, no key, ~170 MB.
+
+Stride already gives us the timetable from this same feed, but without `shapes.txt`. So we read the zip ourselves for exactly two things:
+
+- **Route shapes:** the road a line really drives, instead of straight lines between its stops.
+- **Stop directions:** which way traffic faces at each stop (the arrow on stop signs and on the map).
+
+**Never from the browser.** MOT's firewall answers any request that carries an `Origin` header (every request a web page makes to another site) with a "Request Rejected" page instead of the zip, and the server sends no CORS header either. Even if it allowed it, 170 MB per visitor would be absurd. GitHub's servers download it fine, so the data build does:
+
+```
+ GitHub Action (.github/workflows/deploy.yml)
+   21:30 Israel (MOT publishes in the evening; seen at 20:01), plus every push and the night runs
+     │
+     ▼ HEAD gtfs.mot.gov.il/…/israel-public-transportation.zip
+       Last-Modified same as last time? ──yes──► skip (a second)
+              │ no
+              ▼ stream-unzip (never held whole in memory), ~30 s
+   trips.txt  ──► route_id → shape_id ─┐
+   shapes.txt ──► points ──────────────┼─► /data/shapes/index.json + /data/shapes/<id>.json (6,700 shapes)
+   stop_times.txt + stops.txt ─────────┴─► /data/stop-bearings.json
+     │
+     ▼ deployed with the site; the browser reads a line's few-KB shape file when it draws the line
+       (src/engine/shapes.ts)
+
+   lookup: Stride line_ref == MOT route_id
+   no shape (trains, ~4% of buses) → straight stop-to-stop lines
+```
+
+Code: `src/engine/gtfsImport.ts` and `src/engine/stopBearings.ts` (build time only), run by `scripts/build-data.ts`.
+
+**If MOT is down or blocks GitHub:** the build keeps the last shapes it made (they're cached between runs), and shapes change rarely, so nothing visible breaks for days. A line whose shape is missing is drawn stop to stop.
 
 ### Map, paths and search
 
@@ -83,21 +118,6 @@ Gotchas:
 | **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | route paths, stop arrows    | public, no key. See below                                                           |
 | **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only | low volume, per its usage policy                                                    |
 | **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto    | system font if it fails                                                             |
-
-How the MOT zip becomes paths (`src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts`, run by `scripts/build-data.ts` in the nightly GitHub Action; the browser reads the result through `src/engine/shapes.ts`):
-
-```
- nightly: HEAD gtfs.mot.gov.il/…/israel-public-transportation.zip
-              │ Last-Modified changed?
-              ▼ yes: stream-unzip (never held whole in memory)
-   trips.txt  ──► route_id → shape_id ─┐
-   shapes.txt ──► points ──────────────┼─► /data/shapes/index.json + /data/shapes/<id>.json
-   stop_times.txt + stops.txt ─────────┴─► /data/stop-bearings.json
-                                            (which way traffic faces at each stop
-                                             = the arrow on stop signs)
-   lookup: Stride line_ref == MOT route_id
-   no shape (trains, ~4% of buses) → straight stop-to-stop lines
-```
 
 ---
 
