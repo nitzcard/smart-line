@@ -111,12 +111,12 @@ test('compare mode\'s pick circle takes the "i" button\'s place: nothing on the 
   await ranked(page)
   const card = cards(page).first()
   await expect(card.locator('[data-source=loading]')).toHaveCount(0)
-  // every visible part's box, relative to the card, except the "i" and the circle that replaces it
+  // every visible part's box, relative to the card, except the circle itself
   const layout = () =>
     card.evaluate((li) => {
       const r = li.getBoundingClientRect()
       return [...li.querySelectorAll('*')]
-        .filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('[class*=info], [class*=pickMark]'))
+        .filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('[class*=pickMark]'))
         .map((e) => {
           const b = e.getBoundingClientRect()
           return [b.x - r.x, b.y - r.y, b.width, b.height].map(Math.round).join()
