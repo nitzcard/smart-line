@@ -24,14 +24,13 @@ export function MapControls() {
       )}
       <div className={styles.fabs}>
         <button
-          className={cx(styles.fab, styles.lang)}
+          className={cx(styles.fab, styles.locate)}
           type="button"
-          lang={lang === 'he' ? 'en' : 'he'}
-          aria-label={m.languageAria}
-          title={m.language}
-          onClick={() => setLang(lang === 'he' ? 'en' : 'he')}
+          aria-label={m.myLocation}
+          title={m.myLocation}
+          onClick={() => locate(true)}
         >
-          {lang === 'he' ? 'EN' : 'עב'}
+          <LocateIcon />
         </button>
         <button
           className={cx(styles.fab, styles.theme)}
@@ -42,17 +41,18 @@ export function MapControls() {
         >
           {theme === 'light' ? <LightIcon /> : theme === 'dark' ? <DarkIcon /> : <AutoThemeIcon />}
         </button>
+        <FeedbackButton />
         <button
-          className={cx(styles.fab, styles.locate)}
+          className={cx(styles.fab, styles.lang)}
           type="button"
-          aria-label={m.myLocation}
-          title={m.myLocation}
-          onClick={() => locate(true)}
+          lang={lang === 'he' ? 'en' : 'he'}
+          aria-label={m.languageAria}
+          title={m.language}
+          onClick={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
-          <LocateIcon />
+          {lang === 'he' ? 'EN' : 'עב'}
         </button>
         <MapCredits />
-        <FeedbackButton />
       </div>
     </>
   )

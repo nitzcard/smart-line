@@ -150,10 +150,11 @@
     bottom: 20px;
     z-index: 15;
   }
-  .lang {
+  /* Least to most important, from the corner inwards: credits, language, feedback, theme. */
+  .credits {
     inset-inline-end: 16px;
   }
-  .credits {
+  .lang {
     inset-inline-end: 72px;
   }
   .feedback {
