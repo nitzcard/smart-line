@@ -1,33 +1,31 @@
-// Answers the app's /api calls from recorded responses, and logs every request so tests can assert
-// on exactly what the frontend asked the server for (e.g. the departure time it sent).
-import type { Page, Request, Route } from '@playwright/test'
-import type { Insights, Itinerary, LineOption, LineOptions, Plan } from '../shared/types.ts'
+// Answers the app's Operations from recorded responses, and logs every call so tests can assert on exactly
+// what the screens asked for (e.g. the departure time they sent). Handlers are typed per Operation against
+// shared/engine.ts, so an answer of the wrong shape fails `tsc`.
+import type { Page, Route } from '@playwright/test'
+import type { Args, EngineErrorBody, ErrorCode, Operation, Result } from '../shared/engine.ts'
+import type { Insights, Itinerary, LineOption, LineOptions, NearStop, Plan, SearchResponse } from '../shared/types.ts'
 import insightsFixture from './fixtures/insights.json' with { type: 'json' }
 import nearFixture from './fixtures/near.json' with { type: 'json' }
 import planFixture from './fixtures/plan.json' with { type: 'json' }
 import searchFixture from './fixtures/search.json' with { type: 'json' }
+import { parseViaLine } from '../shared/via.ts'
 import { SOURCE } from './places.ts'
 
 const RECORDED = planFixture as Plan
 const INSIGHTS = insightsFixture as unknown as Record<string, Insights | null>
 
-export interface ApiCall {
-  path: string
-  query: URLSearchParams
-  body: unknown
+export interface Call<O extends Operation = Operation> {
+  op: O
+  args: Args<O>
 }
 
-type Handler = (call: ApiCall) => unknown | Promise<unknown>
+type Handler<O extends Operation> = (args: Args<O>) => Result<O> | Promise<Result<O>>
 
-/** Thrown from a handler to answer with an HTTP error instead of JSON. */
-export class ApiError {
-  readonly status: number
-  readonly error: string
-  readonly code: string | null
-  constructor(status: number, error = 'test error', code: string | null = null) {
-    this.status = status
-    this.error = error
-    this.code = code
+/** Thrown from a handler to fail the Operation with this code. */
+export class OperationError {
+  readonly body: EngineErrorBody
+  constructor(code: ErrorCode, message = 'test error') {
+    this.body = { code, message }
   }
 }
 
@@ -60,7 +58,7 @@ export function planAt(t0: string, extra: Partial<Plan> = {}): Plan {
 export const lineRefOf = (name: string, mode: LineOption['mode'] = 'bus') =>
   (mode === 'lrt' ? 90000 : 0) + Number.parseInt(name, 10) * 100
 
-export function lineOptionsFor(via: string | null, t0: string): LineOptions {
+export function lineOptionsFor(via: string[], t0: string): LineOptions {
   const at = (min: number) => new Date(+new Date(t0) + min * 60_000).toISOString()
   const opt = (
     name: string,
@@ -90,72 +88,70 @@ export function lineOptionsFor(via: string | null, t0: string): LineOptions {
     '26,5': [opt('18', 'בת ים', 'דיזנגוף סנטר', 22, true)],
   }
   // The builder sends each line with its direction ("26~2600"): look the step up by line names.
-  const names = (via ?? '')
-    .split(',')
-    .filter(Boolean)
-    .map((v) => v.split('~')[0])
-    .join(',')
+  const names = via.map((v) => parseViaLine(v).name).join(',')
   return { options: next[names] ?? [] }
 }
 
 export class MockApi {
-  readonly calls: ApiCall[] = []
+  readonly log: Call[] = []
   /** Calls the tests didn't expect: any of these fails the test (see fixtures.ts). */
   readonly unexpected: string[] = []
-  private handlers = new Map<string, Handler>()
+  private handlers = new Map<Operation, Handler<never>>()
   private readonly now: () => string
 
   constructor(now: () => string) {
     this.now = now
-    this.on('GET /api/stops/near', () => nearFixture)
-    this.on('GET /api/stops', () => [])
-    this.on('GET /api/search', () => searchFixture)
-    this.on('GET /api/reverse', () => ({ name: SOURCE.address }))
-    this.on('GET /api/plan', ({ query }) => planAt(query.get('time') || this.now()))
-    this.on('POST /api/insights', ({ body }) => INSIGHTS[(body as { itinerary: Itinerary }).itinerary.id] ?? null)
-    this.on('GET /api/plan/lines', ({ query }) => lineOptionsFor(query.get('via'), query.get('time') || this.now()))
-    this.on('GET /api/ride', () => ({ stops: [], shape: { coords: [], stopIdx: [] } }))
-    this.on('GET /api/line/timetable', () => ({ times: [], live: [] }))
-    this.on('GET /api/line', () => ({ stops: [], vehicles: [], shape: null }))
-    this.on('POST /api/traffic/path', ({ body }) => ({
-      generated: this.now(),
-      paths: (body as { paths: unknown[] }).paths.map(() => []),
-    }))
+    this.on('nearStops', () => nearFixture as NearStop[])
+    this.on('stopsInArea', () => [])
+    this.on('search', () => searchFixture as SearchResponse)
+    this.on('reverse', () => ({ name: SOURCE.address }))
+    this.on('plan', ({ time }) => planAt(time || this.now()))
+    this.on('insights', ({ itinerary }) => {
+      const found = INSIGHTS[itinerary.id]
+      if (!found) throw new OperationError('unavailable', 'no recorded insights')
+      return found
+    })
+    this.on('nextLines', ({ via, time }) => lineOptionsFor(via, time || this.now()))
+    this.on('ride', () => ({ stops: [], shape: { coords: [], stopIdx: [] } }))
+    this.on('timetable', () => ({ times: [], live: [] }))
+    this.on('line', () => ({ stops: [], vehicles: [], shape: null }))
+    this.on('vehicles', () => [])
+    this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
   }
 
-  /** Replace the answer for one endpoint, e.g. `api.on('GET /api/plan', () => { throw new ApiError(502) })`. */
-  on(key: `${'GET' | 'POST'} /api/${string}`, handler: Handler) {
-    this.handlers.set(key, handler)
+  /** Replace the answer to one Operation, e.g. `api.on('plan', () => { throw new OperationError('unavailable') })`. */
+  on<O extends Operation>(op: O, handler: Handler<O>) {
+    this.handlers.set(op, handler as unknown as Handler<never>)
     return this
   }
 
-  /** Every call to an endpoint so far. */
-  callsTo(path: string) {
-    return this.calls.filter((c) => c.path === path)
+  /** The arguments of every call to an Operation so far, in order. */
+  calls<O extends Operation>(op: O): Args<O>[] {
+    return this.log.filter((c): c is Call<O> => c.op === op).map((c) => c.args)
   }
 
   async install(page: Page) {
-    // The app answers its API in a Web Worker; this makes it send every call over the network instead,
-    // where the route below answers it.
+    // The app answers its Operations in a Web Worker; this makes the Engine client send every one over the
+    // network instead, where the route below answers it.
     await page.addInitScript(() => {
-      ;(globalThis as { __apiOverNetwork?: boolean }).__apiOverNetwork = true
+      ;(globalThis as { __engineOverNetwork?: boolean }).__engineOverNetwork = true
     })
-    await page.route('**/api/**', (route) => this.handle(route, route.request()))
+    await page.route('**/__engine/*', (route) => this.answer(route))
   }
 
-  private async handle(route: Route, req: Request) {
-    const url = new URL(req.url())
-    const call: ApiCall = { path: url.pathname, query: url.searchParams, body: req.postDataJSON() as unknown }
-    this.calls.push(call)
-    const handler = this.handlers.get(`${req.method()} ${url.pathname}`)
+  private async answer(route: Route) {
+    const op = new URL(route.request().url()).pathname.split('/').pop() as Operation
+    const args = route.request().postDataJSON() as Args<typeof op>
+    this.log.push({ op, args })
+    const handler = this.handlers.get(op) as Handler<typeof op> | undefined
     if (!handler) {
-      this.unexpected.push(`${req.method()} ${url.pathname}${url.search}`)
-      return route.fulfill({ status: 599, json: { error: 'not mocked', code: null } })
+      this.unexpected.push(`${op} ${JSON.stringify(args)}`)
+      return route.fulfill({ json: { ok: false, error: { code: 'unavailable', message: 'not mocked' } } })
     }
     try {
-      return await route.fulfill({ json: await handler(call) })
+      return await route.fulfill({ json: { ok: true, result: await handler(args) } })
     } catch (e) {
-      if (e instanceof ApiError) return route.fulfill({ status: e.status, json: { error: e.error, code: e.code } })
+      if (e instanceof OperationError) return route.fulfill({ json: { ok: false, error: e.body } })
       throw e
     }
   }

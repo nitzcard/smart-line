@@ -21,7 +21,7 @@ export function Timetable({
 }) {
   const { m, time } = useI18n()
   const { data, error, dataUpdatedAt } = useQuery(
-    queries.timetable({ line_ref: line.line_ref, operator_ref: line.operator_ref, stop }),
+    queries.timetable({ lineRef: line.line_ref, operatorRef: line.operator_ref, stop }),
   )
   const root = useRef<HTMLDivElement>(null)
   // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.

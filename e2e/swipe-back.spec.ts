@@ -6,7 +6,7 @@ test.use({ isMobile: false, hasTouch: false, viewport: { width: 1280, height: 80
 const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
 
 test('swiping right over the panel presses its Back, once per swipe', async ({ page, api }) => {
-  api.on('GET /api/stop', () => ({ stop: STOP, lines: [] }))
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/line?ref=1&op=2&mode=bus&name=24&to=x&stop=25609')
   await expect(page.getByRole('link', { name: 'חזרה' })).toBeVisible()
   const box = (await page.locator('#sheet').boundingBox())!
@@ -20,7 +20,7 @@ test('swiping right over the panel presses its Back, once per swipe', async ({ p
 })
 
 test('the browser’s own swipe is off on screens with a Back, and on at home', async ({ page, api }) => {
-  api.on('GET /api/stop', () => ({ stop: STOP, lines: [] }))
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   const overscroll = () => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorX)
   await page.goto('/stop/25609')
   await expect(page.getByRole('link', { name: 'חזרה' })).toBeVisible()

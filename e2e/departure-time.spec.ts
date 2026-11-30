@@ -39,8 +39,8 @@ async function chooseDestination(page: Page, place = DESTINATION) {
   await page.getByRole('option', { name: place.address }).click()
 }
 
-/** The departure time sent with each /api/plan request so far (null = "now"). */
-const sentTimes = (api: MockApi) => api.callsTo('/api/plan').map((c) => c.query.get('time'))
+/** The departure time sent with each plan Operation so far (null = "now"). */
+const sentTimes = (api: MockApi) => api.calls('plan').map((c) => c.time ?? null)
 /** The `at` the app put in the URL (tolerates JSON-quoted values). */
 const urlAt = (page: Page) => new URL(page.url()).searchParams.get('at')?.replaceAll('"', '') ?? null
 
@@ -49,9 +49,9 @@ test('"my location" shows its street address', { tag: '@critical' }, async ({ pa
   await openTrip(page)
   const start = page.getByRole('button', { name: /^מוצא:/ })
   await expect(start).toHaveText(`המיקום שלי (${SOURCE.address})`)
-  const [reverse] = api.callsTo('/api/reverse')
-  expect(Number(reverse!.query.get('lat'))).toBeCloseTo(SOURCE.lat, 4)
-  expect(Number(reverse!.query.get('lon'))).toBeCloseTo(SOURCE.lon, 4)
+  const [reverse] = api.calls('reverse')
+  expect(reverse!.lat).toBeCloseTo(SOURCE.lat, 4)
+  expect(reverse!.lon).toBeCloseTo(SOURCE.lon, 4)
 
   // choosing "my location" again from the search keeps the address
   await start.click()
@@ -79,9 +79,9 @@ test.describe('choosing a future departure (case 1)', () => {
     expect(sentTimes(api)).toEqual([TOMORROW_0800])
     expect(urlAt(page)).toBe(TOMORROW_0800)
     // from the device's location in Kiryat Ono to the chosen address
-    const [planned] = api.callsTo('/api/plan')
-    expect(planned!.query.get('from')).toBe(ll(SOURCE))
-    expect(planned!.query.get('to')).toBe(ll(DESTINATION))
+    const [planned] = api.calls('plan')
+    expect(ll(planned!.from)).toBe(ll(SOURCE))
+    expect(ll(planned!.to)).toBe(ll(DESTINATION))
     await expect(page.getByText(/יוצאים ב־08:00/)).toBeVisible()
     // the trip, opened again on the results, still has the chosen time
     await openTrip(page)
@@ -143,8 +143,8 @@ test.describe('the time survives re-planning (case 2)', () => {
     await openTrip(page)
     await page.getByRole('button', { name: 'החלפת מוצא ויעד' }).click()
     await expect.poll(() => sentTimes(api)).toEqual([TOMORROW_0800, TOMORROW_0800])
-    const [first, second] = api.callsTo('/api/plan')
-    expect(second!.query.get('from')).toBe(first!.query.get('to'))
+    const [first, second] = api.calls('plan')
+    expect(second!.from).toEqual(first!.to)
   })
 
   test('reloading the page', async ({ page, api }) => {

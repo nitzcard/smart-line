@@ -54,9 +54,10 @@ Which providers to move to, and how to plan around closures and service changes:
 
 ```
 shared/
-  types.ts     API response shapes. The engine is type-checked against them and the UI imports them
-src/engine/    the app's API, run in the browser in a Web Worker (worker.ts); src/lib/api.ts sends it the calls
-  api.ts       routes (/api/stops, /stop?code, /line, /ride, /plan, /insights, /traffic/path, /search), query validation
+  types.ts     data shapes. The engine is type-checked against them and the UI imports them
+  engine.ts    the Operations (plan, insights, stop, line, …): each one's arguments, result and error codes
+src/engine/    the Engine, run in the browser in a Web Worker (worker.ts); src/lib/engine.ts asks it the Operations
+  operations.ts  one function per Operation
   data.ts      where the static data (/data/…) and the Worker's endpoints (/api/geocode, /api/curlbus/…) are
   stride.ts    Stride/curlbus client: cache, request de-dup, concurrency limit; Stride row types
   stops.ts     national stops index (~30k, /data/stops/<date>.json, or Stride for a date not published yet) + grid

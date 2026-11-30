@@ -15,7 +15,7 @@ Run typecheck, lint and tests before reporting a task complete, and paste the ou
 - `src/`: React UI (`pages`, `components`, `ui`, `map`, `lib`, `store.ts`); UI strings live in `src/i18n/messages.tsx` in both languages
 - UI layers, imports point down only (lint enforces it): `pages/<route>/` is one route (`XPage`, filling the sheet; map and search stay mounted) plus parts only it uses → `components/` is app parts used by 2+ pages → `ui/` is generic (no store, domain types, map, or `lib/` except `cx`). A part gaining a second page moves down to `components/`.
 - Native HTML first; react-aria only for widgets HTML lacks (combobox, tabs, time field), lazy-loaded with its screen
-- `src/engine/`: the app's API, run in the browser (Web Worker); `worker/`: the Cloudflare Worker (geocoding, curlbus, feedback); `shared/`: types used by all; `e2e/`: Playwright (answers the API with mocks over the network)
+- `src/engine/`: the Engine, run in the browser (Web Worker), asked through the Engine client `src/lib/engine.ts` with the Operations in `shared/engine.ts`; `worker/`: the Cloudflare Worker (geocoding, curlbus, feedback); `shared/`: types used by all; `e2e/`: Playwright (answers the Operations with typed fakes over the network)
 - `public/data/` and `data/` are generated and gitignored: never edit them
 
 ## Git

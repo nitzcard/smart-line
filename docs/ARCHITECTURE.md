@@ -50,21 +50,21 @@ Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/
 ## 3. Code layout
 
 ```
- shared/types.ts ◄──────── imported everywhere: one source of API shapes
+ shared/types.ts, engine.ts ◄── imported everywhere: data shapes, and the table of Operations
      ▲             ▲                 ▲
  src/engine/     src/               worker/
-  api.ts          router.tsx ─ URL ⇄ screen        index.ts ─ the Cloudflare Worker
+  operations.ts   router.tsx ─ URL ⇄ screen        index.ts ─ the Cloudflare Worker
   worker.ts       App.tsx    ─ map + search + sheet dev.ts   ─ the same, inside Vite
                   pages/, components/, ui/, map/, lib/, i18n/
 
- e2e/ ─ Playwright, API mocked over the network      scripts/ ─ data build, screenshots
+ e2e/ ─ Playwright, Operations faked over the network      scripts/ ─ data build, screenshots
  public/ ─ icon, manifest, _headers                  public/data/, data/ ─ generated, never edit
 ```
 
 ## 4. Engine modules
 
 ```
-                 api.ts  (routes + query validation → 400 on bad input), run by worker.ts
+                 operations.ts  (one function per Operation), run by worker.ts
       ┌─────────┬──────────┼───────────┬────────────┬──────────────┐
       ▼         ▼          ▼           ▼            ▼              ▼
   transit.ts planner.ts myroute.ts insights.ts  traffic.ts     search: addresses
@@ -86,26 +86,30 @@ Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/
   gtfsImport.ts + stopBearings.ts ── MOT GTFS zip → public/data/  (build time, scripts/build-data.ts)
 ```
 
-### API
+### Operations
 
-The UI calls these paths through `src/lib/api.ts`. The engine answers most of them in the browser; the Worker
-answers the last two.
+The screens ask everything through the Engine client (`src/lib/engine.ts`): `ask(operation, args)`, typed by the
+table in `shared/engine.ts`. The client sends Engine Operations to the Web Worker as a message and Edge Operations
+to the Worker over HTTP; in e2e tests it sends all of them to `/__engine/<op>`, which the test answers. A failure
+comes back as an `EngineError` with a code (`bad-input`, `not-found`, `unavailable`, `feedback-off`,
+`rate-limit`) that the screens translate.
 
-| Endpoint                  | Returns                                       | Answered by |
-| ------------------------- | --------------------------------------------- | ----------- |
-| `GET /api/stops`          | stops in a map box                            | engine      |
-| `GET /api/stops/near`     | stops around a point                          | engine      |
-| `GET /api/search`         | lines, stops and addresses matching a text    | engine      |
-| `GET /api/stop`           | lines and next arrivals at a stop             | engine      |
-| `GET /api/line`           | a line's path, stops and live buses           | engine      |
-| `GET /api/line/timetable` | a line's departures from a stop               | engine      |
-| `GET /api/ride`           | one ride's stops and shape                    | engine      |
-| `GET /api/plan`           | trip options between two points               | engine      |
-| `GET /api/plan/lines`     | trips on the user's own lines                 | engine      |
-| `POST /api/insights`      | history, replay, transfer risk, live estimate | engine      |
-| `POST /api/traffic/path`  | traffic pieces along a path                   | engine      |
-| `GET /api/reverse`        | the address at a point                        | Worker      |
-| `POST /api/feedback`      | opens a GitHub issue from the feedback form   | Worker      |
+| Operation     | Returns                                       | Answered by |
+| ------------- | --------------------------------------------- | ----------- |
+| `stopsInArea` | stops in a map box (at most `STOP_CAP`)       | engine      |
+| `nearStops`   | stops around a point                          | engine      |
+| `search`      | lines, stops and addresses matching a text    | engine      |
+| `stop`        | lines and next arrivals at a stop             | engine      |
+| `line`        | a line's path, stops and live buses           | engine      |
+| `vehicles`    | a line's live buses only                      | engine      |
+| `timetable`   | a line's departures from a stop               | engine      |
+| `ride`        | one ride's stops and shape                    | engine      |
+| `plan`        | trip options between two points               | engine      |
+| `nextLines`   | lines that can come next in the user's route  | engine      |
+| `insights`    | history, replay, transfer risk, live estimate | engine      |
+| `trafficPath` | traffic pieces along a path                   | engine      |
+| `reverse`     | the address at a point                        | Worker      |
+| `feedback`    | opens a GitHub issue from the feedback form   | Worker      |
 
 The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) and `GET /api/curlbus/<code>`
 (live ETAs).
@@ -116,10 +120,10 @@ The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) a
  URL  /stop/21378 ──► router.tsx ──► StopPage
                                         │ useQuery
                                         ▼
-                               lib/queries.ts ── cache key + refresh rate
+                               lib/queries.ts ── refresh rate; cache key = [operation, args]
                                         │         (buses 15 s, arrivals 20–30 s)
                                         ▼
-                               lib/api.ts ── message to the engine (or fetch, for the Worker's paths)
+                               lib/engine.ts ── message to the engine (or fetch, for the Worker's Operations)
 
  zustand store.ts ── trip ends, sheet height, selection, overlays (not in URL)
  localStorage     ── language, destinations and lines you go back to
@@ -131,8 +135,8 @@ The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) a
 
 ```
  page              engine (Web Worker)            Stride        Worker ─► curlbus
-    │ /api/stop         │                            │                 │
-    │ ?code=21378       │                            │                 │
+    │ stop              │                            │                 │
+    │ {code: 21378}     │                            │                 │
     │──────────────────►│ stops index: code → stop   │                 │
     │                   │── rides next 2 h ─────────►│                 │
     │                   │── live ETAs ───────────────┼────────────────►│

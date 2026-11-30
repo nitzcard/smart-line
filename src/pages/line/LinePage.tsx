@@ -25,8 +25,8 @@ export function LinePage({ search }: { search: LineSearch }) {
   const stopCode = search.stop
   const { data, error } = useQuery(
     queries.line({
-      line_ref: search.ref,
-      operator_ref: search.op,
+      lineRef: search.ref,
+      operatorRef: search.op,
       mode: search.mode,
       ride: search.ride,
       route: search.route,

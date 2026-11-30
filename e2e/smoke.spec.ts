@@ -6,9 +6,9 @@ test('home screen shows the stops near my location', { tag: '@critical' }, async
   await expect(page.getByText('תחנות קרובות')).toBeVisible()
   await expect(page.getByText('אבן גבירול/ארלוזורוב').first()).toBeVisible()
   // the location fix was used, not some default point
-  const near = api.callsTo('/api/stops/near')[0]!
-  expect(Number(near.query.get('lat'))).toBeCloseTo(SOURCE.lat, 3)
-  expect(Number(near.query.get('lon'))).toBeCloseTo(SOURCE.lon, 3)
+  const near = api.calls('nearStops')[0]!
+  expect(near.lat).toBeCloseTo(SOURCE.lat, 3)
+  expect(near.lon).toBeCloseTo(SOURCE.lon, 3)
 })
 
 test('an unknown address goes back to home', async ({ page }) => {

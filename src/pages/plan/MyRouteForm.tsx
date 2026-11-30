@@ -9,7 +9,7 @@ import { Chip } from '../../components/Chip'
 import { ArrowIcon, BackIcon, CloseIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
-import { parseVia, useSetVia, type PlanSearch } from '../../lib/nav'
+import { parseVia, tripOf, useSetVia, type PlanSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
 import type { LineOption } from '../../types'
 import styles from './MyRouteForm.module.css'
@@ -147,7 +147,7 @@ function NextLine(props: {
   onPick: (o: LineOption) => void
 }) {
   const { m, time } = useI18n()
-  const { data, isPending, isError } = useQuery(queries.lineOptions(props.args, props.via))
+  const { data, isPending, isError } = useQuery(queries.lineOptions(tripOf(props.args), props.via))
   const [text, setText] = useState('')
   const options = data?.options ?? []
   const q = text.trim().toLowerCase()

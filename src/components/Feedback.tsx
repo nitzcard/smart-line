@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
-import { ApiError, postJson } from '../lib/api'
+import { ask, EngineError } from '../lib/engine'
 import { cx } from '../lib/cx'
 import { useStore } from '../store'
 import buttons from '../ui/Buttons.module.css'
@@ -19,7 +19,7 @@ export function FeedbackButton() {
   const [contact, setContact] = useState('')
   const send = useMutation({
     mutationFn: () =>
-      postJson('/api/feedback', {
+      ask('feedback', {
         message,
         contact,
         lang,
@@ -84,9 +84,9 @@ export function FeedbackButton() {
           {send.isError ? (
             <p className={styles.error} role="alert">
               <AlertIcon />
-              {send.error instanceof ApiError && send.error.code === 'feedback-off'
+              {send.error instanceof EngineError && send.error.code === 'feedback-off'
                 ? m.feedback.off
-                : send.error instanceof ApiError && send.error.code === 'rate-limit'
+                : send.error instanceof EngineError && send.error.code === 'rate-limit'
                   ? m.feedback.busy
                   : m.feedback.failed}
             </p>

@@ -14,7 +14,7 @@ import textStyles from '../../styles/text.module.css'
 import styles from './PlanPage.module.css'
 import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../../lib/itinerary'
 import { itinLabel, lineName } from '../../lib/labels'
-import type { PlanSearch } from '../../lib/nav'
+import { parseVia, tripOf, type PlanSearch } from '../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../lib/queries'
 import { useStore } from '../../store'
 import type { Insights, Itinerary, Mode, Plan } from '../../types'
@@ -29,7 +29,7 @@ import { PlanErrorView, PlanningView } from './StatusViews'
 /** /plan: trip options, loading while the planner runs (8–40s cold). */
 export function PlanPage({ args }: { args: PlanSearch }) {
   const { m } = useI18n()
-  const { data: plan, error, refetch } = useQuery(queries.plan(args))
+  const { data: plan, error, refetch } = useQuery(queries.plan(tripOf(args)))
   // One live region that outlives the loading → results switch, so screen readers hear when the plan is ready.
   const announce = error ? m.planFailed : plan ? m.routesN(plan.itineraries.length) : m.planning
   return (
@@ -53,9 +53,9 @@ function PlanResults({ args, plan }: { args: PlanSearch; plan: Plan }) {
   const navigate = useNavigate()
   const basis = useStore((s) => s.basis)
   // The user's own route (if the URL names one) comes first, then the suggestions.
-  const mine = useMyRoute(args)
+  const mine = useMyRoute(tripOf(args), parseVia(args.via))
   const all = [...(mine.data?.itineraries ?? []), ...plan.itineraries]
-  const insights = useInsights(args, all, basis)
+  const insights = useInsights(all, basis)
   const selected = useStore((s) => s.selected)
   const activeItin = useStore((s) => s.activeItin)
   const [editing, setEditing] = useState(false)

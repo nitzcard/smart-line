@@ -17,9 +17,7 @@ function myRoute(): Itinerary {
 }
 
 test('set my own route with two lines, see it first, and compare it', async ({ page, api }) => {
-  api.on('GET /api/plan', ({ query }) =>
-    query.get('via') ? { ...planAt(NOW), itineraries: [myRoute()] } : planAt(NOW),
-  )
+  api.on('plan', ({ via }) => (via ? { ...planAt(NOW), itineraries: [myRoute()] } : planAt(NOW)))
   await page.goto(PLAN)
   await expect(routes(page)).toHaveCount(7)
 
@@ -54,15 +52,11 @@ test('set my own route with two lines, see it first, and compare it', async ({ p
   await expect(routes(page).first()).toHaveAttribute('data-my-route', 'ok')
   await expect(routes(page).first()).toContainText('המסלול שלי')
   // the suggestions were not planned again; the own route was asked for once, with the trimmed lines
-  const calls = api.callsTo('/api/plan')
+  const calls = api.calls('plan')
   expect(calls).toHaveLength(2)
-  expect(calls[1]!.query.get('via')).toBe('26~2600,1~100')
+  expect(calls[1]!.via?.join(',')).toBe('26~2600,1~100')
   // its history is fetched like any other route's
-  await expect
-    .poll(() =>
-      api.callsTo('/api/insights').some((c) => (c.body as { itinerary: Itinerary }).itinerary.id === 'my-9843>34447'),
-    )
-    .toBe(true)
+  await expect.poll(() => api.calls('insights').some((c) => c.itinerary.id === 'my-9843>34447')).toBe(true)
 
   // compare it with a suggestion
   await page.getByRole('button', { name: 'השוואה', exact: true }).click()
@@ -91,9 +85,7 @@ test('more than two lines: pick three, remove the last, and the route is planned
   page,
   api,
 }) => {
-  api.on('GET /api/plan', ({ query }) =>
-    query.get('via') ? { ...planAt(NOW), itineraries: [myRoute()] } : planAt(NOW),
-  )
+  api.on('plan', ({ via }) => (via ? { ...planAt(NOW), itineraries: [myRoute()] } : planAt(NOW)))
   await page.goto(PLAN)
   await page.getByRole('button', { name: 'מסלול משלי' }).click()
   const options = page.getByRole('listbox').getByRole('option')
@@ -115,17 +107,15 @@ test('more than two lines: pick three, remove the last, and the route is planned
   await pick(/ואז קו נוסף/, '5')
   await pick(/ואז קו נוסף/, '18')
   await page.getByRole('button', { name: 'הצגת המסלול' }).click()
-  expect(api.callsTo('/api/plan').at(-1)!.query.get('via')).toBe('26~2600,5~500,18~1800')
+  expect(api.calls('plan').at(-1)!.via?.join(',')).toBe('26~2600,5~500,18~1800')
   // each step asked for the lines that can follow the ones before it
-  expect(api.callsTo('/api/plan/lines').map((c) => c.query.get('via') ?? '')).toEqual(
+  expect(api.calls('nextLines').map((c) => c.via.join(','))).toEqual(
     expect.arrayContaining(['', '26~2600', '26~2600,5~500']),
   )
 })
 
 test('says why my own route is impossible', async ({ page, api }) => {
-  api.on('GET /api/plan', ({ query }) =>
-    query.get('via') ? { t0: NOW, itineraries: [], errorCode: 'via-not-near-origin' } : planAt(NOW),
-  )
+  api.on('plan', ({ via }) => (via ? { t0: NOW, itineraries: [], errorCode: 'via-not-near-origin' } : planAt(NOW)))
   await page.goto(`${PLAN}&via=999`)
   await expect(myCard(page)).toHaveAttribute('data-my-route', 'failed')
   await expect(myCard(page)).toContainText('קו 999 לא יוצא מתחנה קרובה לנקודת היציאה')

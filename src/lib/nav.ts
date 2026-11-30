@@ -3,10 +3,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { mapApi } from '../map/mapApi'
 import { NO_OVERLAY, resolvePoint, resolvedEnds, useStore, type Point } from '../store'
-import type { LatLon, Mode, Route } from '../types'
+import type { Trip } from '../../shared/engine'
+import type { LatLon, Mode, Plan, Route } from '../types'
 import { isoToIsraelWall, israelWallToIso, parseAt } from './format'
 import { useHistory } from './history'
-import { queries, type PlanArgs } from './queries'
+import { queries } from './queries'
 
 // URL search params of the app's screens. Values arrive as strings; these parse them into typed objects.
 
@@ -24,10 +25,25 @@ export function parseLl(s: string): LatLon | null {
 }
 
 /** /plan?from=lat,lon&to=lat,lon[&at=ISO][&fl=label][&tl=label][&via=line,line] */
-export interface PlanSearch extends PlanArgs {
+export interface PlanSearch {
+  from: string
+  to: string
+  /** ISO departure time; absent = now. */
+  at?: string
   fl?: string
   tl?: string
+  /** The user's own route: line tokens in riding order, comma-separated ("18,5"). Planned separately from the suggestions. */
+  via?: string
 }
+
+const NO_POINT: LatLon = { lat: Number.NaN, lon: Number.NaN }
+
+/** The trip a /plan link asks for. An unreadable point stays NaN, which the Engine answers as `bad-input`. */
+export const tripOf = (s: PlanSearch): Trip => ({
+  from: parseLl(s.from) ?? NO_POINT,
+  to: parseLl(s.to) ?? NO_POINT,
+  time: s.at,
+})
 export const parsePlanSearch = (s: Record<string, unknown>): PlanSearch => ({
   from: str(s.from) ?? '',
   to: str(s.to) ?? '',
@@ -124,9 +140,19 @@ export function useRunPlan() {
     // Named destinations count toward "frequent destinations" (a bare map point has no name to show).
     if (s.to && !s.to.me && s.to.label)
       useHistory.getState().record({ lat: s.to.lat, lon: s.to.lon, label: s.to.label })
-    const key = queries.plan(search).queryKey
-    qc.removeQueries({ queryKey: key })
-    qc.removeQueries({ queryKey: ['insights', ...key.slice(1)] })
+    // The plan's key also matches its own-route plans (same trip plus `via`): drop them all, and their insights.
+    const planKey = queries.plan(tripOf(search)).queryKey
+    const ids = new Set(
+      qc
+        .getQueriesData<Plan>({ queryKey: planKey })
+        .flatMap(([, p]) => p?.itineraries ?? [])
+        .map((it) => it.id),
+    )
+    qc.removeQueries({ queryKey: planKey })
+    qc.removeQueries({
+      queryKey: ['insights'],
+      predicate: (q) => ids.has((q.queryKey[1] as { itinerary?: { id: string } } | undefined)?.itinerary?.id ?? ''),
+    })
     useStore.setState({ selected: [], activeItin: null, overlay: NO_OVERLAY, tripOpen: keepTrip && s.tripOpen })
     mapApi.fit(
       [

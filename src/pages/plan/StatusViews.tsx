@@ -2,11 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { BackLink } from '../../ui/BackLink'
 import { SheetBody, SheetHead, HeadRow } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
-import { ApiError } from '../../lib/api'
+import { EngineError } from '../../lib/engine'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
 
-/** While /api/plan runs (8–40s cold): progress copy that moves on every few seconds. */
+/** While the plan Operation runs (8–40s cold): progress copy that moves on every few seconds. */
 export function PlanningView({ back }: { back?: ReactNode }) {
   const { m } = useI18n()
   const [stage, setStage] = useState(0)
@@ -42,7 +42,7 @@ export function PlanningView({ back }: { back?: ReactNode }) {
 
 export function PlanErrorView({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { m } = useI18n()
-  const detail = error instanceof ApiError ? m.serverError(error.status) : error instanceof Error ? error.message : ''
+  const detail = error instanceof EngineError ? m.errorCause[error.code] : error instanceof Error ? error.message : ''
   return (
     <>
       <SheetHead>

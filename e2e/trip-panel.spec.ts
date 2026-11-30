@@ -24,20 +24,20 @@ test('the map has the screen: no search card on top, one trip bar in the sheet',
 test('no search button: a new time plans again, and the panel stays open to go on editing', async ({ page, api }) => {
   await page.goto(PLAN_LINK)
   await expect(page.locator('[data-itin]').first()).toBeVisible()
-  expect(api.callsTo('/api/plan')).toHaveLength(1)
+  expect(api.calls('plan')).toHaveLength(1)
   await openTrip(page)
   await expect(page.getByRole('button', { name: 'מצאו מסלול' })).toHaveCount(0)
 
   await page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button', { name: 'מאוחר יותר' }).click()
-  await expect.poll(() => api.callsTo('/api/plan').length).toBe(2)
+  await expect.poll(() => api.calls('plan').length).toBe(2)
   // typing a time asks once, after the last digit, not once per digit
   const time = page.getByRole('group', { name: 'שעת יציאה' }).getByRole('spinbutton')
   await time.first().click()
   await page.keyboard.type('0915')
-  await expect.poll(() => api.callsTo('/api/plan').length).toBe(3)
+  await expect.poll(() => api.calls('plan').length).toBe(3)
   await page.waitForTimeout(1000)
-  expect(api.callsTo('/api/plan')).toHaveLength(3)
-  expect(api.callsTo('/api/plan')[2]!.query.get('time')).toBe('2026-11-26T07:15:00.000Z')
+  expect(api.calls('plan')).toHaveLength(3)
+  expect(api.calls('plan')[2]!.time).toBe('2026-11-26T07:15:00.000Z')
   await expect(panel(page)).toBeVisible()
   // the bar sums up the trip, time included
   await page.getByRole('button', { name: 'חזרה' }).first().click()
@@ -53,7 +53,7 @@ test('choosing a destination plans the trip and closes the panel on the routes',
   await page.getByRole('listbox').getByRole('option').first().click()
   await expect(page.locator('[data-itin]')).toHaveCount(7)
   await expect(panel(page)).toBeHidden()
-  expect(api.callsTo('/api/plan')).toHaveLength(1)
+  expect(api.calls('plan')).toHaveLength(1)
 })
 
 test('Escape closes the search list first, then the panel', async ({ page }) => {
@@ -70,7 +70,7 @@ test('Escape closes the search list first, then the panel', async ({ page }) => 
 })
 
 test('going back from a stop also closes the start/destination search', async ({ page, api }) => {
-  api.on('GET /api/stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/')
   await page.goto('/stop/25609')
   await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
@@ -84,7 +84,7 @@ test('going back from a stop also closes the start/destination search', async ({
 })
 
 test('the stop screen has no "start here" / "go here" buttons', async ({ page, api }) => {
-  api.on('GET /api/stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/stop/25609')
   await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
   await expect(page.getByRole('button', { name: /יציאה מכאן|יעד לכאן/ })).toHaveCount(0)

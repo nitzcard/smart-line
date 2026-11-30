@@ -1,5 +1,6 @@
 // Stop signs on the map: the highlighted (yellow) one opens its stop like any other, and a trip-end pin replaces the sign it stands on.
 import type { Page } from '@playwright/test'
+import type { StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
 import { SOURCE } from './places.ts'
 import { openTrip } from './trip.ts'
@@ -12,11 +13,13 @@ const STOP = {
   lat: 32.08,
   lon: 34.78,
 }
-const LINE = {
+const LINE: StopLine = {
   line_ref: 987,
   operator_ref: 15,
   mode: 'bus',
   short_name: '68',
+  long_name: 'א<->יפו',
+  route_type: 3,
   headsign: 'יפו',
   agency: 'דן',
   gtfs_route_id: 1,
@@ -70,13 +73,13 @@ async function yellowSign(page: Page) {
 }
 
 test('tapping the highlighted stop opens it again from another screen', async ({ page, api }) => {
-  api.on('GET /api/stops', () => [STOP])
-  api.on('GET /api/stop', () => ({
+  api.on('stopsInArea', () => [STOP])
+  api.on('stop', () => ({
     stop: STOP,
     lines: [LINE],
     live_available: false,
   }))
-  api.on('GET /api/line', () => ({ stops: [], vehicles: [], shape: null }))
+  api.on('line', () => ({ stops: [], vehicles: [], shape: null }))
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   await page.goto('/stop/25609')
   await page.getByRole('link', { name: /יפו/ }).click()
@@ -88,10 +91,10 @@ test('tapping the highlighted stop opens it again from another screen', async ({
 })
 
 test('a destination pin replaces the sign of the stop it stands on', async ({ page, api }) => {
-  api.on('GET /api/stops', () => [STOP])
-  api.on('GET /api/stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  api.on('stopsInArea', () => [STOP])
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
-  api.on('GET /api/search', () => ({ lines: [], stops: [STOP], places: [] }))
+  api.on('search', () => ({ lines: [], stops: [STOP], places: [] }))
   await page.goto('/stop/25609')
   await expect.poll(async () => (await yellowPixels(page)).n).toBeGreaterThan(20)
   // The stop chosen as the destination: the trip plans at once (start: my location).
@@ -106,10 +109,10 @@ test('a destination pin replaces the sign of the stop it stands on', async ({ pa
 test('the tapped stop stays highlighted while its page loads', async ({ page, api }) => {
   // Right by the start position, so its sign is on the map from the first frame.
   const near = { ...STOP, lat: SOURCE.lat + 0.0012, lon: SOURCE.lon - 0.0015, dist: 180 }
-  api.on('GET /api/stops', () => [near])
-  api.on('GET /api/stops/near', () => [near])
+  api.on('stopsInArea', () => [near])
+  api.on('nearStops', () => [near])
   // A slow answer: the stop's page is the one still on show for a while after the tap.
-  api.on('GET /api/stop', async () => {
+  api.on('stop', async () => {
     await new Promise((r) => setTimeout(r, 1200))
     return { stop: near, lines: [], live_available: false }
   })
@@ -117,7 +120,7 @@ test('the tapped stop stays highlighted while its page loads', async ({ page, ap
   await page.goto('/')
   const link = page.getByRole('link', { name: /אבן גבירול/ })
   await expect(link).toBeVisible()
-  await expect.poll(() => api.callsTo('/api/stops').length).toBeGreaterThan(0)
+  await expect.poll(() => api.calls('stopsInArea').length).toBeGreaterThan(0)
   await page.waitForTimeout(500) // the signs are drawn
   await link.click()
   await expect(page).toHaveURL(/\/stop\/25609$/)

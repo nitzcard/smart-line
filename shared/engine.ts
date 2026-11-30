@@ -1,0 +1,132 @@
+// The Operations the screens can ask the Engine client (src/lib/engine.ts), each with its arguments and result.
+// The Engine (src/engine/operations.ts), the client's adapters and the e2e fake (e2e/mock-api.ts) are all typed
+// against this table, so an Operation added or changed in one place and not the others fails `tsc`.
+// Keep this file free of Node and DOM imports: the browser, the Engine's Web Worker and Node all include it.
+import type {
+  Basis,
+  Insights,
+  Itinerary,
+  LatLon,
+  LineOptions,
+  LineResponse,
+  LngLat,
+  Mode,
+  NearStop,
+  PathTrafficResponse,
+  Plan,
+  ReverseResponse,
+  RideResponse,
+  SearchResponse,
+  Stop,
+  StopLinesResponse,
+  TimetableResponse,
+  Vehicle,
+} from './types.ts'
+
+/** Most lines the user's own route may name. */
+export const MAX_VIA = 5
+/** Most stops `stopsInArea` returns: as many as this means the area had more, and a smaller one shows them all. */
+export const STOP_CAP = 800
+/** Most paths, and points per path, one `trafficPath` call may carry. */
+export const MAX_TRAFFIC_PATHS = 6
+export const MAX_TRAFFIC_POINTS = 20_000
+
+/** A trip: its two ends and when it leaves (ISO; absent = now). */
+export interface Trip {
+  from: LatLon
+  to: LatLon
+  time?: string
+}
+
+/** One line in one direction. */
+export interface LineId {
+  lineRef: number
+  operatorRef: number
+}
+
+export interface FeedbackArgs {
+  message: string
+  contact?: string
+  lang?: string
+  page?: string
+  browser?: string
+}
+
+export interface Operations {
+  /** Stops within `radius` metres of a point, nearest first. */
+  nearStops: { args: LatLon & { radius: number }; result: NearStop[] }
+  /** Stops in a box, at most STOP_CAP. */
+  stopsInArea: { args: { s: number; w: number; n: number; e: number }; result: Stop[] }
+  /** `place`: a start or destination (addresses and stops). `line`: a line, or a stop to see its lines. */
+  search: { args: { text: string; kind: 'place' | 'line'; lang: string; near?: LatLon }; result: SearchResponse }
+  /** Lines and next arrivals at a stop. */
+  stop: { args: { code: number }; result: StopLinesResponse }
+  /** A line's path, stops and live vehicles. A ride or route id picks the path; without either, today's route. */
+  line: { args: LineId & { mode: Mode; ride?: number; route?: number }; result: LineResponse }
+  /** A line's live vehicles only. */
+  vehicles: { args: LineId; result: Vehicle[] }
+  /** A line's departures from one stop today, with live estimates. */
+  timetable: { args: LineId & { stop: number }; result: TimetableResponse }
+  /** A ride's stops and road-snapped path. */
+  ride: { args: { id: number }; result: RideResponse }
+  /** Trip options; with `via` (the user's own route, line tokens in riding order), the best trip on those lines. */
+  plan: { args: Trip & { via?: string[] }; result: Plan }
+  /** Lines that can come after `via` in the user's own route (the first line when `via` is empty). */
+  nextLines: { args: Trip & { via: string[] }; result: LineOptions }
+  /** History, replay and live estimate of one itinerary, over the last `n` comparable days. */
+  insights: { args: { itinerary: Itinerary; basis: Basis; n: number }; result: Insights }
+  /** Live traffic along paths (the rides drawn on the map), cut into pieces. */
+  trafficPath: { args: { paths: LngLat[][] }; result: PathTrafficResponse }
+  /** The address at a point (answered by the Edge). */
+  reverse: { args: LatLon & { lang: string }; result: ReverseResponse }
+  /** Sends the user's feedback (answered by the Edge). */
+  feedback: { args: FeedbackArgs; result: { ok: true } }
+}
+
+export type Operation = keyof Operations
+export type Args<O extends Operation> = Operations[O]['args']
+export type Result<O extends Operation> = Operations[O]['result']
+
+/** Operations the Edge answers; the Engine answers the rest. */
+export const EDGE_OPERATIONS = ['reverse', 'feedback'] as const satisfies readonly Operation[]
+export type EdgeOperation = (typeof EDGE_OPERATIONS)[number]
+export type EngineOperation = Exclude<Operation, EdgeOperation>
+export const isEdgeOperation = (op: Operation): op is EdgeOperation =>
+  (EDGE_OPERATIONS as readonly Operation[]).includes(op)
+
+/**
+ * Why an Operation failed, for the screens to translate:
+ * `bad-input` the arguments break a rule (too many lines, an unreadable time); `not-found` no such stop;
+ * `unavailable` the data behind the answer didn't come (Stride, the static files, the Edge);
+ * `feedback-off` feedback isn't set up on this site; `rate-limit` too much feedback just now.
+ */
+export type ErrorCode = 'bad-input' | 'not-found' | 'unavailable' | 'feedback-off' | 'rate-limit'
+
+export interface EngineErrorBody {
+  code: ErrorCode
+  message: string
+}
+
+/** A failed Operation. Crosses the Web Worker (and the e2e fake) as an EngineErrorBody. */
+export class EngineError extends Error {
+  readonly code: ErrorCode
+  constructor(code: ErrorCode, message: string) {
+    super(message)
+    this.name = 'EngineError'
+    this.code = code
+  }
+  toBody(): EngineErrorBody {
+    return { code: this.code, message: this.message }
+  }
+  static from(body: EngineErrorBody) {
+    return new EngineError(body.code, body.message)
+  }
+}
+
+/** One Operation sent to the Engine's Web Worker, and its answer. */
+export interface EngineRequest {
+  id: number
+  op: EngineOperation
+  args: unknown
+}
+export type EngineReply = { id: number; ok: true; result: unknown } | { id: number; ok: false; error: EngineErrorBody }

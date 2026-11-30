@@ -1,6 +1,6 @@
-// Shapes the API returns. The server's functions are typed against these and the UI imports them,
+// Shapes the Operations (engine.ts) return. The Engine's functions are typed against these and the UI imports them,
 // so a change on either side fails `tsc` instead of silently drifting apart.
-// Keep this file free of Node and DOM imports: both the server and the browser build include it.
+// Keep this file free of Node and DOM imports: the browser, the Engine's Web Worker and Node all include it.
 
 export type Mode = 'bus' | 'brt' | 'train' | 'lrt' | 'cable' | 'ondemand'
 export type LngLat = [lon: number, lat: number]
@@ -31,12 +31,12 @@ export interface Stop extends LatLon {
   bearing?: number
 }
 
-/** A stop from /api/stops/near, with its distance in metres. */
+/** A stop from nearStops, with its distance in metres. */
 export interface NearStop extends Stop {
   dist: number
 }
 
-// ---- /api/stop
+// ---- stop
 export interface LiveEta extends LatLon {
   eta: string | null
   vehicle_ref: string
@@ -55,7 +55,7 @@ export interface StopLinesResponse {
   live_available: boolean
 }
 
-// ---- /api/line, /api/ride
+// ---- line, ride
 export interface Vehicle extends LatLon {
   ride_id: number
   vehicle_ref: string
@@ -89,7 +89,7 @@ export interface LineResponse {
   shape: Shape | null
 }
 
-/** /api/line/timetable: one line's departures from one stop over the service day. */
+/** timetable: one line's departures from one stop over the service day. */
 export interface TimetableResponse {
   /** Scheduled departures, ISO, ascending. */
   times: string[]
@@ -102,7 +102,7 @@ export interface RideResponse {
   shape: Shape
 }
 
-// ---- /api/plan
+// ---- plan
 export interface LegStop extends LatLon {
   stop_id: number
   code: number
@@ -150,7 +150,7 @@ export interface Plan {
 /** Why the user's own route (`via` lines) couldn't be planned. */
 export type ViaError = 'via-not-near-origin' | 'via-not-near-destination' | 'via-no-route'
 
-// ---- /api/plan/lines: which lines can come next in the user's own route
+// ---- nextLines: which lines can come next in the user's own route
 export interface LineOption {
   name: string
   mode: Mode
@@ -172,7 +172,7 @@ export interface LineOptions {
   errorCode?: ViaError
 }
 
-// ---- /api/insights
+// ---- insights
 export type Basis = 'weekday' | 'daily'
 export type Congestion = 'heavy' | 'moderate' | 'normal' | 'light' | 'unknown'
 
@@ -245,12 +245,12 @@ export interface Insights {
   } | null
 }
 
-// ---- /api/search
+// ---- search
 export interface Place extends LatLon {
   name: string
 }
 
-/** /api/reverse: the address at a point ("רימון 1, קרית אונו"), null when unknown. */
+/** reverse: the address at a point ("רימון 1, קרית אונו"), null when unknown. */
 export interface ReverseResponse {
   name: string | null
 }
@@ -261,7 +261,7 @@ export interface SearchResponse {
   places: Place[]
 }
 
-// ---- /api/traffic/path: live traffic along given paths (the rides drawn on the map)
+// ---- trafficPath: live traffic along given paths (the rides drawn on the map)
 export type TrafficLevel = 'heavy' | 'mod' | 'ok'
 
 export interface PathTrafficPiece {
@@ -284,7 +284,7 @@ export interface PathTrafficResponse {
   paths: PathTrafficPiece[][]
 }
 
-/** Error body of every failed /api call. `code` is machine-readable (e.g. `zoom-in`) and translated by the UI. */
+/** Error body of a failed Edge call (worker/index.ts). The Engine client turns its `code` into an EngineError. */
 export interface ApiErrorBody {
   error: string
   code: string | null

@@ -18,8 +18,8 @@ const stops = [1, 2, 3].map((i) => ({
 const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
 
 test('tapping a stop shows the line’s timetable there', async ({ page, api }) => {
-  api.on('GET /api/line', () => ({ stops, vehicles: [], shape: null }))
-  api.on('GET /api/line/timetable', () => ({
+  api.on('line', () => ({ stops, vehicles: [], shape: null }))
+  api.on('timetable', () => ({
     times: ['06:50', '07:10', '07:30', '08:05', '23:55', '00:20']
       .map(at)
       .map((t, i) => (i === 5 ? at('00:20').replace('26', '27') : t)),
@@ -29,8 +29,8 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
   await expect(page.getByRole('group', { name: /לוח זמנים/ })).toHaveCount(0)
 
   await page.getByRole('button', { name: /תחנה 2/ }).click()
-  const call = api.callsTo('/api/line/timetable')[0]!
-  expect(Object.fromEntries(call.query)).toEqual({ line_ref: '987', operator_ref: '15', stop: '5002' })
+  const call = api.calls('timetable')[0]!
+  expect(call).toEqual({ lineRef: 987, operatorRef: 15, stop: 5002 })
 
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
   await expect(table).toBeVisible()
@@ -49,7 +49,7 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
 })
 
 test('an empty or failed timetable says so', async ({ page, api }) => {
-  api.on('GET /api/line', () => ({ stops, vehicles: [], shape: null }))
+  api.on('line', () => ({ stops, vehicles: [], shape: null }))
   await page.goto(LINE)
   await page.getByRole('button', { name: /תחנה 1/ }).click()
   await expect(page.getByText('אין יציאות של הקו מהתחנה הזו היום')).toBeVisible()

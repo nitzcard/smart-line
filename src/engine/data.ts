@@ -6,6 +6,3 @@ export const dataUrl = (path: string) => `/data/${path}`
 
 /** One of the Cloudflare Worker's endpoints (worker/index.ts): geocoding, live ETAs, feedback. */
 export const edgeUrl = (path: string) => `/api/${path}`
-
-/** Paths the Cloudflare Worker answers itself: the page calls them over the network, not through the engine. */
-export const EDGE_PATHS = new Set(['/api/reverse', '/api/feedback'])

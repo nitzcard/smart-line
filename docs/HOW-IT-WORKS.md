@@ -191,7 +191,7 @@ The user names up to 5 lines in order. Both the plan and the suggestions walk a 
      ▼  last line: stops near destination + final walk → earliest arrival wins
 ```
 
-Suggestions (`GET /api/plan/lines?via=…`): the chain up to the last chosen line, then every line boardable within 60 min from where it leaves you (same stop or across the street). Lines that also stop near the destination are marked "reaches your destination" and listed first.
+Suggestions (the `nextLines` Operation): the chain up to the last chosen line, then every line boardable within 60 min from where it leaves you (same stop or across the street). Lines that also stop near the destination are marked "reaches your destination" and listed first.
 
 ### 2.4 History: how does this leg really behave at this hour?
 
@@ -291,7 +291,7 @@ Cards are sorted by score (`rankItineraries`), so the recommended route is alway
 
 ### 2.10 Traffic on the line you're viewing (🚦)
 
-Only the ride drawn on the map is read. The client posts its path (`POST /api/traffic/path`) every minute.
+Only the ride drawn on the map is read. The client sends its path (the `trafficPath` Operation) every minute.
 
 ```
  1. cut     ●────┬────┬────┬────┬────┬────●   ~150 m pieces, exact path coordinates

@@ -1,18 +1,7 @@
-// The engine's Web Worker: answers the app's API calls off the main thread (src/lib/api.ts sends them here).
-import { handle } from './api.ts'
-
-export interface EngineRequest {
-  id: number
-  method: string
-  url: string
-  body?: Record<string, unknown>
-}
-
-export interface EngineReply {
-  id: number
-  status: number
-  body: unknown
-}
+// The Engine's Web Worker: answers the screens' Operations off the main thread (the Engine client in
+// src/lib/engine.ts sends them here).
+import type { EngineReply, EngineRequest } from '../../shared/engine.ts'
+import { answer } from './operations.ts'
 
 const scope = self as unknown as {
   addEventListener: (type: 'message', listener: (e: MessageEvent<EngineRequest>) => void) => void
@@ -20,6 +9,6 @@ const scope = self as unknown as {
 }
 
 scope.addEventListener('message', (e) => {
-  const { id, method, url, body } = e.data
-  void handle(method, url, body).then((answer) => scope.postMessage({ id, ...answer }, []))
+  const { id, op, args } = e.data
+  void answer(op, args as never).then((a) => scope.postMessage({ id, ...a }, []))
 })

@@ -7,7 +7,8 @@ import { createRoot } from 'react-dom/client'
 import { lineName } from '../lib/labels'
 import { lineColorValue } from '../lib/lineColor'
 import { useI18n } from '../i18n/useI18n'
-import { api } from '../lib/api'
+import { STOP_CAP } from '../../shared/engine'
+import { ask } from '../lib/engine'
 import { EMPTY, useStore, type Point } from '../store'
 import { isDark, onThemeChange } from '../lib/theme'
 import type { Lang, Stop } from '../types'
@@ -396,8 +397,8 @@ export function MapView() {
         e: b.getEast() + padLon,
       }
       try {
-        const stops = await api<Stop[]>(`/api/stops?s=${next.s}&w=${next.w}&n=${next.n}&e=${next.e}`)
-        box.current = stops.length >= 800 ? null : next // truncated: refetch next time
+        const stops = await ask('stopsInArea', next)
+        box.current = stops.length >= STOP_CAP ? null : next // truncated: refetch next time
         stopsById.current = new Map(stops.map((s) => [s.id, s]))
         drawStops()
       } catch {

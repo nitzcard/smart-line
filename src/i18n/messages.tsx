@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { ErrorCode } from '../../shared/engine'
 import type { Mode } from '../types'
 
 // All UI copy, per language. Functions take already-formatted values (times, percentages)
@@ -152,7 +153,14 @@ const he = {
   noDestinationStops: 'אין תחנות ליד היעד',
   planFailed: 'חישוב המסלול נכשל',
   tryAgain: 'לנסות שוב',
-  serverError: (status: number) => `השרת החזיר שגיאה ${status}`,
+  /** Why an Operation failed. */
+  errorCause: {
+    'bad-input': 'פרטי הנסיעה לא תקינים',
+    'not-found': 'לא נמצא',
+    unavailable: 'נתוני התחבורה לא זמינים כרגע',
+    'feedback-off': 'המשוב לא מוגדר באתר הזה',
+    'rate-limit': 'יותר מדי בקשות כרגע',
+  } satisfies Record<ErrorCode, string>,
   pickTwo: 'בחרו 2 מסלולים להשוואה',
   pickOneMore: 'בחרו עוד מסלול אחד',
   compareTwo: 'השוואה בין 2 המסלולים',
@@ -481,7 +489,13 @@ const en: Messages = {
   noDestinationStops: 'No stops near your destination',
   planFailed: 'Route planning failed',
   tryAgain: 'Try again',
-  serverError: (status) => `The server returned error ${status}`,
+  errorCause: {
+    'bad-input': "The trip details aren't valid",
+    'not-found': 'Not found',
+    unavailable: "Transit data isn't available right now",
+    'feedback-off': "Feedback isn't set up on this site",
+    'rate-limit': 'Too many requests just now',
+  },
   pickTwo: 'Pick 2 routes to compare',
   pickOneMore: 'Pick one more route',
   compareTwo: 'Compare the 2 routes',

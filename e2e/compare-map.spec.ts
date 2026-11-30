@@ -1,6 +1,5 @@
 // Comparing two routes draws both on the map, each in its own colour, and the sheet keys each route to its colour.
 import type { Page } from '@playwright/test'
-import type { LngLat } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
 import { PLAN_LINK } from './places.ts'
 
@@ -8,10 +7,10 @@ const cards = (page: Page) => page.locator('[data-itin]')
 
 test('compare keys each route to its own map colour, with traffic on both', async ({ page, api }) => {
   // Each path comes back as one stretch, heavy and light in turn, so a look at the map shows both levels.
-  api.on('POST /api/traffic/path', ({ body }) => ({
+  api.on('trafficPath', ({ paths }) => ({
     generated: new Date().toISOString(),
-    paths: (body as { paths: LngLat[][] }).paths.map((coords, i) => [
-      { coords, level: i % 2 ? 'ok' : 'heavy', kmh: 20, usual: 30, source: 'bus' },
+    paths: paths.map((coords, i) => [
+      { coords, level: i % 2 ? 'ok' : 'heavy', kmh: 20, usual: 30, samples: 4, source: 'bus' },
     ]),
   }))
   // For a look at the drawn map (SHOT=path), let the basemap through; the suite itself stays offline.
@@ -30,8 +29,8 @@ test('compare keys each route to its own map colour, with traffic on both', asyn
   await expect
     .poll(() =>
       api
-        .callsTo('/api/traffic/path')
-        .map((c) => (c.body as { paths: unknown[] }).paths.length)
+        .calls('trafficPath')
+        .map((c) => c.paths.length)
         .at(-1),
     )
     .toBe(3)

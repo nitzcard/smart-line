@@ -1,7 +1,8 @@
 // Itinerary search: direct rides and one-transfer combinations (bus+bus, train+bus, LRT+bus ...),
 // built only from Stride's GTFS ride-stops (no third-party trip planner needed).
 import type { Itinerary, LatLon, LineOptions, Plan, RideStop } from '../../shared/types.ts'
-import { haversine, HttpError, walkSec } from './geo.ts'
+import { EngineError, MAX_VIA } from '../../shared/engine.ts'
+import { haversine, walkSec } from './geo.ts'
 import {
   BUS_RADIUS,
   fromRow,
@@ -16,7 +17,7 @@ import {
   TRANSFER_RADIUS,
   type Draft,
 } from './legs.ts'
-import { lineOptions, MAX_VIA, viaDrafts } from './myroute.ts'
+import { lineOptions, viaDrafts } from './myroute.ts'
 import { israelDate, nearbyStops, sameClockShift, stopsForDate, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
 import { rideStops, rideStopsAt } from './transit.ts'
@@ -62,6 +63,12 @@ function shiftItinerary(it: Itinerary, by: number): Itinerary {
   }
 }
 
+/** Both ends must be real points (a broken /plan link gives NaN). */
+function checkEnds(from: LatLon, to: LatLon) {
+  if (![from.lat, from.lon, to.lat, to.lon].every(Number.isFinite))
+    throw new EngineError('bad-input', 'bad "from" or "to"')
+}
+
 /**
  * `via`: the user's own route, as line names in riding order (1 to MAX_VIA lines). Then the best trip on exactly
  * those lines is returned (see myroute.ts) instead of the suggestions.
@@ -77,11 +84,12 @@ export async function plan({
   time?: string
   via?: string[]
 }): Promise<Plan> {
+  checkEnds(from, to)
   if (via && (via.length < 1 || via.length > MAX_VIA || via.some((v) => !normLine(v))))
-    throw new HttpError(400, `bad "via": 1 to ${MAX_VIA} line names`)
+    throw new EngineError('bad-input', `bad "via": 1 to ${MAX_VIA} line names`)
   const t0 = time ? new Date(time) : new Date()
   // An unreadable time must not silently become "now".
-  if (Number.isNaN(+t0)) throw new HttpError(400, 'bad "time"')
+  if (Number.isNaN(+t0)) throw new EngineError('bad-input', 'bad "time"')
   const { idx, shift } = await timetableFor(+t0)
   const at = new Date(+t0 - shift)
   const res = via
@@ -107,10 +115,11 @@ export async function nextLines({
   time?: string
   via: string[]
 }): Promise<LineOptions> {
+  checkEnds(from, to)
   if (via.length >= MAX_VIA || via.some((v) => !normLine(v)))
-    throw new HttpError(400, `bad "via": up to ${MAX_VIA - 1} line names`)
+    throw new EngineError('bad-input', `bad "via": up to ${MAX_VIA - 1} line names`)
   const t0 = time ? new Date(time) : new Date()
-  if (Number.isNaN(+t0)) throw new HttpError(400, 'bad "time"')
+  if (Number.isNaN(+t0)) throw new EngineError('bad-input', 'bad "time"')
   const { idx, shift } = await timetableFor(+t0)
   const res = await lineOptions({ from, to, t0: new Date(+t0 - shift), idx: idx ?? undefined, via: via.map(normLine) })
   return { ...res, options: res.options.map((o) => ({ ...o, depart: shiftIso(o.depart, shift) })) }

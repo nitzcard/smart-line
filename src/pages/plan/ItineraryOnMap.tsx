@@ -112,7 +112,7 @@ const vehicleLists = (rs: UseQueryResult<Vehicle[]>[]) => rs.map((r) => r.data ?
 /** Every leg's path of each itinerary (pass a memoized array); null until every ride's stops/path request has finished (failed ones: drawn straight). */
 function useLegPaths(its: Itinerary[]): DrawnLeg[][] | null {
   const rides = useQueries({
-    queries: its.flatMap((it) => it.legs.map((l) => queries.ride(l.gtfs_ride_id, l.route.mode))),
+    queries: its.flatMap((it) => it.legs.map((l) => queries.ride(l.gtfs_ride_id))),
     combine: ridesOrNull,
   })
   return useMemo(() => {

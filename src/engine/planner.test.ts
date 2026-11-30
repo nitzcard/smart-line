@@ -233,7 +233,7 @@ describe('plan: direct rides', () => {
   })
 
   it('rejects an unreadable time instead of planning for now', async () => {
-    await expect(run('tomorrow')).rejects.toMatchObject({ status: 400 })
+    await expect(run('tomorrow')).rejects.toMatchObject({ code: 'bad-input' })
   })
 })
 
@@ -598,6 +598,8 @@ describe('next lines for the route builder', () => {
   })
 
   it('rejects an unreadable time instead of suggesting lines for now', async () => {
-    await expect(nextLines({ from: FROM, to: TO, time: 'tomorrow', via: [] })).rejects.toMatchObject({ status: 400 })
+    await expect(nextLines({ from: FROM, to: TO, time: 'tomorrow', via: [] })).rejects.toMatchObject({
+      code: 'bad-input',
+    })
   })
 })

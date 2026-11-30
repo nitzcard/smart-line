@@ -28,7 +28,6 @@ import { nearbyStops, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
 import { gtfsShortName, rideStops, rideStopsAt, routeInfo } from './transit.ts'
 
-export const MAX_VIA = 5
 /** How long after you can be at a stop we still look for the line's next ride there. */
 const LEG_WINDOW = 90 * MIN
 /** Per leg, at most this many routes (a line number = several routes: directions, operators) are followed. */

@@ -2,10 +2,11 @@
 // and stops (never addresses), and the destination search can hand over to the line search.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import type { Route, SearchResponse } from '../shared/types.ts'
 import type { MockApi } from './mock-api.ts'
 import { openTrip } from './trip.ts'
 
-const line = (n: number) => ({
+const line = (n: number): Route => ({
   gtfs_route_id: n,
   line_ref: n,
   operator_ref: 3,
@@ -16,14 +17,14 @@ const line = (n: number) => ({
   route_type: 3,
   mode: 'bus',
 })
-const mixed = {
+const mixed: SearchResponse = {
   lines: [1, 2, 3, 4, 5].map(line),
   stops: [{ id: 9, code: 21005, name: 'דיזנגוף/פרישמן', city: 'תל אביב יפו', lat: 32.08, lon: 34.774 }],
   places: [{ name: 'דיזנגוף 5, תל אביב', lat: 32.0775, lon: 34.774 }],
 }
 
 const groups = (page: Page) => page.getByRole('listbox').getByRole('group')
-const withMixed = (api: MockApi) => api.on('GET /api/search', () => mixed)
+const withMixed = (api: MockApi) => api.on('search', () => mixed)
 
 test('a destination search lists places and stops, no lines, and asks only for those', async ({ page, api }) => {
   withMixed(api)
@@ -34,7 +35,7 @@ test('a destination search lists places and stops, no lines, and asks only for t
   await expect(groups(page)).toHaveCount(2)
   await expect(groups(page).nth(0)).toContainText('מקומות וכתובות')
   await expect(groups(page).nth(1)).toContainText('תחנות')
-  expect(api.callsTo('/api/search').at(-1)?.query.get('kind')).toBe('place')
+  expect(api.calls('search').at(-1)?.kind).toBe('place')
 })
 
 test('from a destination search, "find a line" switches to the line search with the same text', async ({
@@ -51,7 +52,7 @@ test('from a destination search, "find a line" switches to the line search with 
   await expect(page.getByRole('searchbox')).toBeFocused()
   await expect(groups(page).nth(0)).toContainText('קווים')
   await expect(groups(page).nth(0).getByRole('option')).toHaveCount(5)
-  expect(api.callsTo('/api/search').at(-1)?.query.get('kind')).toBe('line')
+  expect(api.calls('search').at(-1)?.kind).toBe('line')
 })
 
 test('a line search lists lines first, all of them', async ({ page, api }) => {

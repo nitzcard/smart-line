@@ -13,7 +13,7 @@ import { cx } from '../../../lib/cx'
 import { CMP_COLORS, cssColor } from '../../../lib/lineColor'
 import { MIN, ms, pct } from '../../../lib/format'
 import { itinLabel, lineName } from '../../../lib/labels'
-import type { CompareSearch, PlanSearch } from '../../../lib/nav'
+import { parseVia, tripOf, type CompareSearch, type PlanSearch } from '../../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../../lib/queries'
 import { useStore } from '../../../store'
 import type { Basis, Insights, Itinerary, ReplayDay } from '../../../types'
@@ -37,16 +37,16 @@ export function CompareRoute() {
 /** /plan/compare: two chosen itineraries side by side, "now" (live, risk-adjusted) and "past days" (replayed). */
 export function ComparePage({ search }: { search: PlanSearch & CompareSearch }) {
   const { m } = useI18n()
-  const { data: plan } = useQuery(queries.plan(search))
+  const { data: plan } = useQuery(queries.plan(tripOf(search)))
   const basis = useStore((s) => s.basis)
   const tab = useStore((s) => s.cmpTab)
   const setCmpTab = useStore((s) => s.setCmpTab)
-  const mine = useMyRoute(search)
+  const mine = useMyRoute(tripOf(search), parseVia(search.via))
   const its = [...(mine.data?.itineraries ?? []), ...(plan?.itineraries ?? [])]
   const A = its.find((i) => i.id === search.a)
   const B = its.find((i) => i.id === search.b)
   const pair = A && B ? [A, B] : []
-  const insights = useInsights(search, pair, basis)
+  const insights = useInsights(pair, basis)
   const { a, b, ...planSearch } = search
   if (!plan || (search.via && mine.isPending))
     return <PlanningView back={<BackLink to="/plan" search={planSearch} />} />

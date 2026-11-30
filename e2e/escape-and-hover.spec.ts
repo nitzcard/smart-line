@@ -34,9 +34,10 @@ test.describe('Escape goes back', () => {
   })
 
   test('from a line to the stop it was opened from, then home', async ({ page, api }) => {
-    api.on('GET /api/stop', () => ({
+    api.on('stop', () => ({
       stop: { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 },
       lines: [],
+      live_available: false,
     }))
     await page.goto('/line?ref=1&op=2&mode=bus&name=24&to=x&stop=25609')
     await page.keyboard.press('Escape')
@@ -46,9 +47,10 @@ test.describe('Escape goes back', () => {
   })
 
   test('Back is one arrow in the same spot on every screen, and Escape presses it', async ({ page, api }) => {
-    api.on('GET /api/stop', () => ({
+    api.on('stop', () => ({
       stop: { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 },
       lines: [],
+      live_available: false,
     }))
     const back = page.getByRole('link', { name: 'חזרה' })
     // Relative to the sheet (whose height depends on the screen), read in one go: the sheet animates in.

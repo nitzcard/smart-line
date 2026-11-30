@@ -11,7 +11,8 @@ import type {
   TimetableResponse,
   Vehicle,
 } from '../../shared/types.ts'
-import { haversine, HttpError } from './geo.ts'
+import { EngineError } from '../../shared/engine.ts'
+import { haversine } from './geo.ts'
 import { routeShapes } from './shapes.ts'
 import { cityCentroids, israelDate, stopByCode } from './stops.ts'
 import {
@@ -126,7 +127,7 @@ function rideStopsOf(rows: RideStopRow[]): RideStop[] {
 /** Lines serving a stop in the next ~2h, merged with live ETAs. */
 export async function stopLines(code: number): Promise<StopLinesResponse> {
   const stop = await stopByCode(code)
-  if (!stop) throw new HttpError(404, 'stop not found')
+  if (!stop) throw new EngineError('not-found', 'stop not found')
   const now = Date.now()
   const [sched, live] = await Promise.all([
     rideStopsAt([stop.id], now - 2 * MIN, now + 120 * MIN, 60),
@@ -207,7 +208,7 @@ export async function lineTimetable(
   stopCode: number,
 ): Promise<TimetableResponse> {
   const stop = await stopByCode(stopCode)
-  if (!stop) throw new HttpError(404, 'stop not found')
+  if (!stop) throw new EngineError('not-found', 'stop not found')
   const from = israelDayStart(Date.now())
   const [rows, visits] = await Promise.all([
     stride<RideStopRow>(
@@ -271,6 +272,10 @@ export async function liveVehicles(lineRef: number, operatorRef: number, windowM
 
 /** How far back the line view looks for vehicles: Stride's feed runs ~7 min behind, so 6 min showed none. */
 const LINE_VIEW_WINDOW_MIN = 20
+
+/** A line's live vehicles, as the line view and the plan map show them. */
+export const lineVehicles = async (lineRef: number, operatorRef: number) =>
+  (await liveVehicles(lineRef, operatorRef, LINE_VIEW_WINDOW_MIN)).vehicles
 
 export async function lineDetails(q: {
   gtfs_ride_id?: number
