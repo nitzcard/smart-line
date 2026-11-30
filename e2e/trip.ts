@@ -9,4 +9,3 @@ export async function openTrip(page: Page) {
   await panel.waitFor()
   return panel
 }
-

@@ -162,7 +162,9 @@ export const useStore = create<State & Actions>()((set, get) => ({
   pickAt: (p) => {
     const end = get().pickFor
     if (!end) return false
-    set((s) => ({ [end]: { ...p, label: null }, pickFor: null, ...bump(s) }) as Pick<State, End | 'pickFor' | 'planReq'>)
+    set(
+      (s) => ({ [end]: { ...p, label: null }, pickFor: null, ...bump(s) }) as Pick<State, End | 'pickFor' | 'planReq'>,
+    )
     return !!resolvedEnds(get())
   },
   setWhen: (when) => set((s) => ({ when, ...bump(s, when.mode === s.when.mode ? 700 : 0, true) })),
