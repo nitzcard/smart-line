@@ -44,3 +44,31 @@ describe('getStops just after midnight', () => {
     vi.useRealTimers()
   })
 })
+
+describe('strideStops', () => {
+  it("skips a stop Stride can't send instead of losing the whole day", async () => {
+    // Stride answered 2026-11-29 with a 500 for any page holding one row with a NaN coordinate.
+    const rows = Array.from({ length: 40 }, (_, i) => stop(i, 32, 34.7))
+    const bad = 13
+    vi.stubGlobal('fetch', async (url: string) => {
+      const p = new URL(url).searchParams
+      const offset = Number(p.get('offset'))
+      const limit = Number(p.get('limit'))
+      if (offset <= bad && bad < offset + limit)
+        return new Response('{"message":"Out of range float values are not JSON compliant"}', { status: 500 })
+      return Response.json(rows.slice(offset, offset + limit))
+    })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.resetModules()
+    const { strideStops } = await import('./stops.ts')
+    const got = await strideStops('2026-11-29')
+    expect(got.map((s) => s.id)).toEqual(rows.map((s) => s.id).filter((id) => id !== bad))
+  })
+
+  it('still fails on other Stride errors', async () => {
+    vi.stubGlobal('fetch', async () => new Response('down', { status: 503 }))
+    vi.resetModules()
+    const { strideStops } = await import('./stops.ts')
+    await expect(strideStops('2026-11-29')).rejects.toThrow('HTTP 503')
+  })
+})

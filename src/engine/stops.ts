@@ -59,18 +59,40 @@ async function staticStops(date: string): Promise<Stop[]> {
   }
 }
 
+/** Stride's 500 for a row it can't write as JSON (a NaN coordinate): one such stop fails every page holding it. */
+const badRow = (e: unknown) => String((e as Error).message).includes('Out of range float values')
+
+/**
+ * Rows offset..offset+limit of a day's stops. A page failing on a bad row is split in halves down to that row,
+ * which is skipped, so one broken stop costs about 30 small requests instead of the whole day.
+ */
+async function stopRows(date: string, offset: number, limit: number): Promise<{ rows: StopRow[]; skipped: number }> {
+  try {
+    const rows = await stride<StopRow>('/gtfs_stops/list', { date_from: date, date_to: date, limit, offset }, 3600)
+    return { rows, skipped: 0 }
+  } catch (e) {
+    if (!badRow(e)) throw e
+    if (limit === 1) {
+      console.warn(`[stops] ${date}: skipped the stop at row ${offset}: Stride can't send it`)
+      return { rows: [], skipped: 1 }
+    }
+    const half = Math.ceil(limit / 2)
+    const a = await stopRows(date, offset, half)
+    // The first half came back short: the day ends inside it.
+    if (a.rows.length + a.skipped < half) return a
+    const b = await stopRows(date, offset + half, limit - half)
+    return { rows: [...a.rows, ...b.rows], skipped: a.skipped + b.skipped }
+  }
+}
+
 /** Every stop of a service date, straight from Stride (slow: the whole country, in pages). */
 export async function strideStops(date: string): Promise<Stop[]> {
   const pageSize = 15000
   const all: StopRow[] = []
   for (let offset = 0; ; offset += pageSize) {
-    const page = await stride<StopRow>(
-      '/gtfs_stops/list',
-      { date_from: date, date_to: date, limit: pageSize, offset },
-      3600,
-    )
-    all.push(...page)
-    if (page.length < pageSize) break
+    const { rows, skipped } = await stopRows(date, offset, pageSize)
+    all.push(...rows)
+    if (rows.length + skipped < pageSize) break
   }
   return all.map((s) => ({ id: s.id, code: s.code, name: s.name, city: s.city, lat: s.lat, lon: s.lon }))
 }
