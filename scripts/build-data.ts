@@ -1,9 +1,11 @@
 // Builds the static data the app reads in the browser (src/engine/) into public/data/, which the build copies to
-// the site. Run nightly by .github/workflows/deploy.yml, and locally with `npm run data`. Files already there are
+// the site. Run hourly by .github/workflows/deploy.yml, and locally with `npm run data`. Files already there are
 // kept, so a rerun only fetches what's new:
 //   stops/<date>.json, stops/index.json   each service date's stops (Stride), the last DAYS days
 //   shapes/index.json, shapes/<id>.json   route geometry (MOT GTFS), rebuilt when MOT publishes a new feed
 //   stop-bearings.json                    the way traffic faces at each stop (MOT GTFS)
+// Each fetch's outcome goes to the run's annotations and summary on GitHub (`npm run data:log` lists them); a
+// failed fetch fails the run after whatever did succeed is deployed.
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { buildShapes, FEED_URL } from '../src/engine/gtfsImport.ts'
@@ -28,20 +30,24 @@ async function stops() {
   await mkdir(dir, { recursive: true })
   const now = Date.now()
   const wanted = Array.from({ length: DAYS }, (_, i) => israelDate(new Date(now - i * DAY_MS)))
-  for (const date of wanted) {
+  for (const [i, date] of wanted.entries()) {
     const file = path.join(dir, `${date}.json`)
     if (await exists(file)) continue
-    const list = await strideStops(date).catch((e: Error) => {
-      console.warn(`[stops] ${date}: ${e.message}`)
-      return []
-    })
+    let list: Awaited<ReturnType<typeof strideStops>>
+    try {
+      list = await strideStops(date)
+    } catch (e) {
+      report('fail', `Stride stops ${date}: ${(e as Error).message.slice(0, 300)}`)
+      continue
+    }
     if (!list.length) {
-      console.log(`[stops] ${date}: not published yet`)
+      // Today's appears some time after midnight; an older day that never appeared is a gap in the data.
+      report(i === 0 ? 'ok' : 'warn', `Stride stops ${date}: not published${i === 0 ? ' yet' : ''}`)
       continue
     }
     await writeFile(file, JSON.stringify(list))
     changed = true
-    console.log(`[stops] ${date}: ${list.length} stops`)
+    report('ok', `Stride stops ${date}: ${list.length} stops (new)`)
   }
   const keep = new Set(wanted.map((d) => `${d}.json`))
   const dates: string[] = []
@@ -62,7 +68,7 @@ async function shapes() {
     .then((t) => (JSON.parse(t) as ShapeRoutes).feed)
     .catch(() => null)
   if (current === feed && (await exists(path.join(OUT, 'stop-bearings.json')))) {
-    console.log(`[shapes] up to date (${feed})`)
+    report('ok', `MOT feed unchanged (${feed})`)
     return
   }
   console.log(`[shapes] importing MOT GTFS (${feed})…`)
@@ -86,12 +92,40 @@ async function shapes() {
   )
   await writeFile(path.join(OUT, 'stop-bearings.json'), JSON.stringify({ feed, byCode: built.bearings }))
   changed = true
-  console.log(`[shapes] ${ids.length} shapes in ${Math.round((Date.now() - started) / 1000)}s`)
+  report('ok', `MOT feed ${feed}: ${ids.length} shapes (new, ${Math.round((Date.now() - started) / 1000)}s)`)
 }
+
+type Level = 'ok' | 'warn' | 'fail'
+const lines: { level: Level; text: string }[] = []
+function report(level: Level, text: string) {
+  lines.push({ level, text })
+  ;(level === 'ok' ? console.log : console.warn)(`[data] ${level === 'ok' ? '' : `${level}: `}${text}`)
+}
+
+/** A GitHub workflow command's message: newlines and % escaped. */
+const ghEscape = (s: string) => s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
 
 /** Whether this run fetched anything new: the hourly workflow deploys only then. */
 let changed = false
 await mkdir(OUT, { recursive: true })
-await Promise.all([stops(), shapes()])
-console.log(changed ? '[data] new data' : '[data] nothing new')
-if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${changed}\n`)
+await Promise.all([
+  stops().catch((e: Error) => report('fail', `Stride stops: ${e.message}`)),
+  shapes().catch((e: Error) => report('fail', `MOT feed: ${e.message}`)),
+])
+const failed = lines.some((l) => l.level === 'fail')
+const headline = failed ? 'failed' : changed ? 'new data' : 'nothing new'
+console.log(`[data] ${headline}`)
+
+if (process.env.GITHUB_ACTIONS) {
+  // One notice per run holds the whole outcome, so `npm run data:log` reads a run's history in one request.
+  const body = lines.map((l) => `${l.level === 'ok' ? '' : `${l.level.toUpperCase()} `}${l.text}`)
+  console.log(`::notice title=Data::${ghEscape([headline, ...body].join('\n'))}`)
+  for (const l of lines)
+    if (l.level !== 'ok') console.log(`::${l.level === 'fail' ? 'error' : 'warning'}::${ghEscape(l.text)}`)
+}
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const icon = { ok: '✅', warn: '⚠️', fail: '❌' }
+  const rows = lines.map((l) => `| ${icon[l.level]} | ${l.text.replaceAll('|', '\\|').replaceAll('\n', ' ')} |`)
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Data: ${headline}\n\n| | |\n|---|---|\n${rows.join('\n')}\n`)
+}
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${changed}\nfailed=${failed}\n`)

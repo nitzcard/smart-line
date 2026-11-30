@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vp dev",
     "data": "node scripts/build-data.ts",
+    "data:log": "node scripts/data-log.ts",
     "build": "tsc -b && vp build",
     "preview": "npm run build && vp preview",
     "deploy": "npm run build && npx -y wrangler@4 deploy",
