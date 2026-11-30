@@ -10,6 +10,15 @@
   gap: 12px;
   padding: 6px 0;
 }
+.lane::before {
+  content: '';
+  flex: none;
+  align-self: stretch;
+  width: 4px;
+  margin-inline-end: -6px;
+  border-radius: 2px;
+  background: var(--cmp);
+}
 
 .end {
   flex: none;
