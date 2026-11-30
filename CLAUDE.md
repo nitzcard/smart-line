@@ -18,6 +18,11 @@ Run typecheck, lint and tests before reporting a task complete, and paste the ou
 - `src/engine/`: the app's API, run in the browser (Web Worker); `worker/`: the Cloudflare Worker (geocoding, curlbus, feedback); `shared/`: types used by all; `e2e/`: Playwright (answers the API with mocks over the network)
 - `public/data/` and `data/` are generated and gitignored: never edit them
 
+## Git
+
+- Several Claude sessions often share this working tree and its staging area, so commit only your own files: `git commit -m "…" -- <paths>` (commits just those paths, even if others staged more). For a `git mv`, list both the old and the new path.
+- Never `git commit -a`, `git add -A` or `git add .`: they sweep up other sessions' half-done work. Check `git diff --stat -- <paths>` first.
+
 ## Claude hooks (`.claude/`)
 
 - After every edit: `vp check --fix` (format + lint) on that file and only the tests related to it. Silent when green; fix whatever it reports.
