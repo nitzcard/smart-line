@@ -1,22 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { Chip } from '../components/Chip'
-import { BackLink } from '../components/BackLink'
-import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
-import { useI18n } from '../i18n/useI18n'
-import { minsUntil } from '../lib/format'
-import { lineSearch } from '../lib/nav'
-import { queries } from '../lib/queries'
-import { NO_OVERLAY, useStore } from '../store'
-import type { StopLine } from '../types'
-import rows from '../components/Rows.module.css'
-import status from '../components/Status.module.css'
-import { cx } from '../lib/cx'
-import textStyles from '../styles/text.module.css'
-import styles from './StopView.module.css'
+import { Chip } from '../../components/Chip'
+import { BackLink } from '../../ui/BackLink'
+import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
+import { useI18n } from '../../i18n/useI18n'
+import { minsUntil } from '../../lib/format'
+import { lineSearch } from '../../lib/nav'
+import { queries } from '../../lib/queries'
+import { NO_OVERLAY, useStore } from '../../store'
+import type { StopLine } from '../../types'
+import rows from '../../ui/Rows.module.css'
+import status from '../../ui/Status.module.css'
+import { cx } from '../../lib/cx'
+import textStyles from '../../styles/text.module.css'
+import styles from './StopPage.module.css'
 
-export function StopView({ code }: { code: number }) {
+export function StopPage({ code }: { code: number }) {
   const { m } = useI18n()
   const { data, error } = useQuery(queries.stop(code))
   const stop = data?.stop

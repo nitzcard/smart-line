@@ -1,25 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react'
-import { ArrowIcon } from '../components/Icons'
-import { InfoDialog, InfoNote, InfoRows } from '../components/InfoDialog'
-import { BackLink } from '../components/BackLink'
-import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../components/Sheet'
-import type { Messages } from '../i18n/messages'
-import { useI18n } from '../i18n/useI18n'
-import buttons from '../components/Buttons.module.css'
-import status from '../components/Status.module.css'
-import { cx } from '../lib/cx'
-import textStyles from '../styles/text.module.css'
-import styles from './PlanView.module.css'
-import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../lib/itinerary'
-import { itinLabel, lineName } from '../lib/labels'
-import type { PlanSearch } from '../lib/nav'
-import { queries, useInsights, useMyRoute } from '../lib/queries'
-import { useStore } from '../store'
-import type { Insights, Itinerary, Mode, Plan } from '../types'
+import { ArrowIcon } from '../../ui/Icons'
+import { InfoDialog, InfoNote, InfoRows } from '../../ui/InfoDialog'
+import { BackLink } from '../../ui/BackLink'
+import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
+import type { Messages } from '../../i18n/messages'
+import { useI18n } from '../../i18n/useI18n'
+import buttons from '../../ui/Buttons.module.css'
+import status from '../../ui/Status.module.css'
+import { cx } from '../../lib/cx'
+import textStyles from '../../styles/text.module.css'
+import styles from './PlanPage.module.css'
+import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../../lib/itinerary'
+import { itinLabel, lineName } from '../../lib/labels'
+import type { PlanSearch } from '../../lib/nav'
+import { queries, useInsights, useMyRoute } from '../../lib/queries'
+import { useStore } from '../../store'
+import type { Insights, Itinerary, Mode, Plan } from '../../types'
 import { ItineraryOnMap } from './ItineraryOnMap'
-import { Timeline } from '../components/Timeline'
+import { Timeline } from '../../components/Timeline'
 import { MyRouteStatus, RemoveMyRoute } from './MyRoute'
 
 // The route builder pulls in react-aria's combobox: load it only when opened.
@@ -27,7 +27,7 @@ const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default:
 import { PlanErrorView, PlanningView } from './StatusViews'
 
 /** /plan: trip options, loading while the planner runs (8–40s cold). */
-export function PlanView({ args }: { args: PlanSearch }) {
+export function PlanPage({ args }: { args: PlanSearch }) {
   const { m } = useI18n()
   const { data: plan, error, refetch } = useQuery(queries.plan(args))
   // One live region that outlives the loading → results switch, so screen readers hear when the plan is ready.

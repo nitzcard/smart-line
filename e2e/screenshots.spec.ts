@@ -22,7 +22,7 @@ const PROFILES = {
   // a laptop window: the sheet sits beside the map
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
   // a phone: the sheet slides up from the bottom
-  mobile: devices['Pixel 7'],
+  mobile: devices['Pixel 10'],
 } as const
 
 for (const [profile, device] of Object.entries(PROFILES)) {

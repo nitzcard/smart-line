@@ -1,19 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
-import { CloseIcon, HistoryIcon, WalkIcon } from '../components/Icons'
-import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
-import { useI18n } from '../i18n/useI18n'
-import { useFrequentDestinations, useHistory } from '../lib/history'
-import { queries } from '../lib/queries'
-import { mapApi } from '../map/mapApi'
-import { NO_OVERLAY, resolvedEnds, useStore } from '../store'
-import buttons from '../components/Buttons.module.css'
-import rows from '../components/Rows.module.css'
-import { cx } from '../lib/cx'
-import styles from './HomeView.module.css'
+import { CloseIcon, HistoryIcon, WalkIcon } from '../../ui/Icons'
+import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
+import { useI18n } from '../../i18n/useI18n'
+import { useFrequentDestinations, useHistory } from '../../lib/history'
+import { queries } from '../../lib/queries'
+import { mapApi } from '../../map/mapApi'
+import { NO_OVERLAY, resolvedEnds, useStore } from '../../store'
+import buttons from '../../ui/Buttons.module.css'
+import rows from '../../ui/Rows.module.css'
+import { cx } from '../../lib/cx'
+import styles from './HomePage.module.css'
 
-export function HomeView() {
+export function HomePage() {
   const { m } = useI18n()
   // Round to ~10m so GPS jitter doesn't refetch.
   const lat = useStore((s) => (s.me ? Math.round(s.me.lat * 1e4) / 1e4 : null))

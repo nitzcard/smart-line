@@ -1,25 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Chip } from '../components/Chip'
-import { BackLink } from '../components/BackLink'
-import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
-import { useI18n } from '../i18n/useI18n'
-import { signDirection } from '../lib/bearing'
-import { lineKey, useHistory } from '../lib/history'
-import { routeFromSearch, type LineSearch } from '../lib/nav'
-import { queries } from '../lib/queries'
-import { useRouteTraffic } from '../lib/routeTraffic'
-import { mapApi } from '../map/mapApi'
-import { NO_OVERLAY, useStore } from '../store'
-import type { LineResponse, LngLat } from '../types'
-import status from '../components/Status.module.css'
-import { cx } from '../lib/cx'
-import { lineColorValue } from '../lib/lineColor'
-import styles from './LineView.module.css'
+import { Chip } from '../../components/Chip'
+import { BackLink } from '../../ui/BackLink'
+import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
+import { useI18n } from '../../i18n/useI18n'
+import { signDirection } from '../../lib/bearing'
+import { lineKey, useHistory } from '../../lib/history'
+import { routeFromSearch, type LineSearch } from '../../lib/nav'
+import { queries } from '../../lib/queries'
+import { useRouteTraffic } from '../../lib/routeTraffic'
+import { mapApi } from '../../map/mapApi'
+import { NO_OVERLAY, useStore } from '../../store'
+import type { LineResponse, LngLat } from '../../types'
+import status from '../../ui/Status.module.css'
+import { cx } from '../../lib/cx'
+import { lineColorValue } from '../../lib/lineColor'
+import styles from './LinePage.module.css'
 import { Timetable } from './Timetable'
 
 /** A line's path, its live vehicles and its stop list, refreshed every 15s. */
-export function LineView({ search }: { search: LineSearch }) {
+export function LinePage({ search }: { search: LineSearch }) {
   const { m, time } = useI18n()
   const line = routeFromSearch(search)
   const stopCode = search.stop

@@ -5,15 +5,15 @@ import { israelDate, israelWallAhead } from '../lib/format'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
 import { useStore, type Point, type State } from '../store'
-import { BackIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from './Icons'
-import buttons from './Buttons.module.css'
+import { BackIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
+import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
-import { Segmented } from './Segmented'
+import { Segmented } from '../ui/Segmented'
 import styles from './SearchCard.module.css'
-import inputStyles from './TimeInput.module.css'
+import inputStyles from '../ui/TimeInput.module.css'
 
-const TimeInput = lazy(() => import('./TimeInput').then((mod) => ({ default: mod.TimeInput })))
-const DateField = lazy(() => import('./TimeInput').then((mod) => ({ default: mod.DateField })))
+const TimeInput = lazy(() => import('../ui/TimeInput').then((mod) => ({ default: mod.TimeInput })))
+const DateField = lazy(() => import('../ui/TimeInput').then((mod) => ({ default: mod.DateField })))
 
 /** How far ahead a trip can be planned: the published timetable covers about two months. */
 const MAX_DAYS_AHEAD = 60

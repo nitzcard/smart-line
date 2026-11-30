@@ -11,7 +11,7 @@ const TOMORROW_0800 = '2026-11-27T06:00:00.000Z' // Friday 08:00 in Israel; the 
 
 const planLink = (at?: string) => `/plan?from=${FROM}&to=${TO}${at ? `&at=${at}` : ''}`
 
-// Stable hooks from PlanView (class names are hashed CSS modules, so tests never use them).
+// Stable hooks from PlanPage (class names are hashed CSS modules, so tests never use them).
 const routes = (page: Page) => page.locator('[data-itin]')
 const header = (page: Page) => page.getByRole('heading', { name: '7 מסלולים' })
 

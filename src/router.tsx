@@ -10,10 +10,10 @@ import {
 } from '@tanstack/react-router'
 import { App } from './App'
 import { parseCompareSearch, parseLineSearch, parsePlanSearch, useTripFromUrl } from './lib/nav'
-import { HomeView } from './views/HomeView'
-import { LineView } from './views/LineView'
-import { PlanView } from './views/PlanView'
-import { StopView } from './views/StopView'
+import { HomePage } from './pages/home/HomePage'
+import { LinePage } from './pages/line/LinePage'
+import { PlanPage } from './pages/plan/PlanPage'
+import { StopPage } from './pages/stop/StopPage'
 
 // The current screen lives in the URL, so the phone's back button and shared links work:
 //   /                      home
@@ -25,14 +25,14 @@ import { StopView } from './views/StopView'
 
 const rootRoute = createRootRoute({ component: App, notFoundComponent: () => <Navigate to="/" replace /> })
 
-const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomeView })
+const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage })
 
 const stopRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stop/$code',
   params: { parse: (p) => ({ code: Number(p.code) }), stringify: (p) => ({ code: String(p.code) }) },
-  component: function StopPage() {
-    return <StopView code={stopRoute.useParams().code} />
+  component: function StopRoute() {
+    return <StopPage code={stopRoute.useParams().code} />
   },
 })
 
@@ -40,8 +40,8 @@ const lineRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/line',
   validateSearch: parseLineSearch,
-  component: function LinePage() {
-    return <LineView search={lineRoute.useSearch()} />
+  component: function LineRoute() {
+    return <LinePage search={lineRoute.useSearch()} />
   },
 })
 
@@ -58,8 +58,8 @@ const planRoute = createRoute({
 const planIndexRoute = createRoute({
   getParentRoute: () => planRoute,
   path: '/',
-  component: function PlanPage() {
-    return <PlanView args={planRoute.useSearch()} />
+  component: function PlanIndexRoute() {
+    return <PlanPage args={planRoute.useSearch()} />
   },
 })
 
@@ -67,7 +67,7 @@ const compareRoute = createRoute({
   getParentRoute: () => planRoute,
   path: '/compare',
   validateSearch: parseCompareSearch,
-  component: lazyRouteComponent(() => import('./views/CompareView'), 'ComparePage'),
+  component: lazyRouteComponent(() => import('./pages/plan/compare/ComparePage'), 'CompareRoute'),
 })
 
 const routeTree = rootRoute.addChildren([

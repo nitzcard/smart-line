@@ -113,7 +113,7 @@ The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) a
 ## 5. The browser app
 
 ```
- URL  /stop/21378 ──► router.tsx ──► StopView
+ URL  /stop/21378 ──► router.tsx ──► StopPage
                                         │ useQuery
                                         ▼
                                lib/queries.ts ── cache key + refresh rate

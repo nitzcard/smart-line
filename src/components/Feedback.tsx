@@ -4,11 +4,11 @@ import { useI18n } from '../i18n/useI18n'
 import { ApiError, postJson } from '../lib/api'
 import { cx } from '../lib/cx'
 import { useStore } from '../store'
-import buttons from './Buttons.module.css'
+import buttons from '../ui/Buttons.module.css'
 import styles from './Feedback.module.css'
-import dialogStyles from './InfoDialog.module.css'
+import dialogStyles from '../ui/InfoDialog.module.css'
 import mapStyles from './MapControls.module.css'
-import { AlertIcon, CloseIcon, FeedbackIcon } from './Icons'
+import { AlertIcon, CloseIcon, FeedbackIcon } from '../ui/Icons'
 
 /** The speech-bubble map button and a small form. The server turns what's sent into a GitHub issue. */
 export function FeedbackButton() {

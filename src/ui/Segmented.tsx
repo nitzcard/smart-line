@@ -6,7 +6,7 @@ import styles from './Segmented.module.css'
  * with aria-pressed inside a labelled group, so screen readers announce which one is chosen.
  * `chips` is for a secondary choice under other controls: separate rounded pills, so it doesn't read as another row of tabs.
  * `className` is for placement only (margins); looks come from `variant`.
- * Segmented.module.css also has `.tab` for a react-aria TabList styled the same way (see CompareView).
+ * Segmented.module.css also has `.tab` for a react-aria TabList styled the same way (see ComparePage).
  */
 export function Segmented<T extends string>(props: {
   label: string

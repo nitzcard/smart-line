@@ -25,7 +25,7 @@ export default defineConfig({
   expect: { timeout: 7_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    ...devices['Pixel 7'],
+    ...devices['Pixel 10'],
     baseURL: `http://localhost:${PORT}`,
     locale: 'he-IL',
     timezoneId: 'Asia/Jerusalem',

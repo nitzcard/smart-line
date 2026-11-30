@@ -1,13 +1,13 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
-import { signDirection } from '../lib/bearing'
-import { CMP_COLORS, cssColor, lineColorValue } from '../lib/lineColor'
-import { parseLl, type PlanSearch } from '../lib/nav'
-import { queries } from '../lib/queries'
-import { useRouteTraffic } from '../lib/routeTraffic'
-import { mapApi } from '../map/mapApi'
-import { useStore } from '../store'
-import type { Itinerary, LngLat, RideResponse, Vehicle } from '../types'
+import { signDirection } from '../../lib/bearing'
+import { CMP_COLORS, cssColor, lineColorValue } from '../../lib/lineColor'
+import { parseLl, type PlanSearch } from '../../lib/nav'
+import { queries } from '../../lib/queries'
+import { useRouteTraffic } from '../../lib/routeTraffic'
+import { mapApi } from '../../map/mapApi'
+import { useStore } from '../../store'
+import type { Itinerary, LngLat, RideResponse, Vehicle } from '../../types'
 
 type DrawnLeg = {
   coords: LngLat[]

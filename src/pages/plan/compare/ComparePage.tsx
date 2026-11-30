@@ -2,40 +2,40 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
 import type { CSSProperties, ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
-import { AriaLocale } from '../components/AriaLocale'
-import { Chain, Chip } from '../components/Chip'
-import { Segmented } from '../components/Segmented'
-import segmented from '../components/Segmented.module.css'
-import { BackLink } from '../components/BackLink'
-import { HeadRow, SheetBody, SheetHead } from '../components/Sheet'
-import { useI18n } from '../i18n/useI18n'
-import { cx } from '../lib/cx'
-import { CMP_COLORS, cssColor } from '../lib/lineColor'
-import { MIN, ms, pct } from '../lib/format'
-import { itinLabel, lineName } from '../lib/labels'
-import type { CompareSearch, PlanSearch } from '../lib/nav'
-import { queries, useInsights, useMyRoute } from '../lib/queries'
-import { useStore } from '../store'
-import type { Basis, Insights, Itinerary, ReplayDay } from '../types'
+import { AriaLocale } from '../../../ui/AriaLocale'
+import { Chain, Chip } from '../../../components/Chip'
+import { Segmented } from '../../../ui/Segmented'
+import segmented from '../../../ui/Segmented.module.css'
+import { BackLink } from '../../../ui/BackLink'
+import { HeadRow, SheetBody, SheetHead } from '../../../components/Sheet'
+import { useI18n } from '../../../i18n/useI18n'
+import { cx } from '../../../lib/cx'
+import { CMP_COLORS, cssColor } from '../../../lib/lineColor'
+import { MIN, ms, pct } from '../../../lib/format'
+import { itinLabel, lineName } from '../../../lib/labels'
+import type { CompareSearch, PlanSearch } from '../../../lib/nav'
+import { queries, useInsights, useMyRoute } from '../../../lib/queries'
+import { useStore } from '../../../store'
+import type { Basis, Insights, Itinerary, ReplayDay } from '../../../types'
 import { CompareRace } from './CompareRace'
-import { CompareOnMap } from './ItineraryOnMap'
-import styles from './CompareView.module.css'
-import { PlanningView } from './StatusViews'
+import { CompareOnMap } from '../ItineraryOnMap'
+import styles from './ComparePage.module.css'
+import { PlanningView } from '../StatusViews'
 
 const score = (it: Itinerary, ins: Insights | null | undefined) => ins?.score ?? ms(it.arrive)
 const walkSum = (it: Itinerary) => it.walkMeters.reduce((a, b) => a + b, 0)
 
 /** Route component for /plan/compare, loaded lazily (it pulls in react-aria). */
-export function ComparePage() {
+export function CompareRoute() {
   return (
     <AriaLocale>
-      <CompareView search={useSearch({ from: '/plan/compare' })} />
+      <ComparePage search={useSearch({ from: '/plan/compare' })} />
     </AriaLocale>
   )
 }
 
 /** /plan/compare: two chosen itineraries side by side, "now" (live, risk-adjusted) and "past days" (replayed). */
-export function CompareView({ search }: { search: PlanSearch & CompareSearch }) {
+export function ComparePage({ search }: { search: PlanSearch & CompareSearch }) {
   const { m } = useI18n()
   const { data: plan } = useQuery(queries.plan(search))
   const basis = useStore((s) => s.basis)

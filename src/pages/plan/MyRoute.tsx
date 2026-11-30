@@ -1,9 +1,9 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import { useI18n } from '../i18n/useI18n'
-import { parseVia, useSetVia, type PlanSearch } from '../lib/nav'
-import type { Plan } from '../types'
-import { parseViaLine } from '../../shared/via'
-import styles from './PlanView.module.css'
+import { useI18n } from '../../i18n/useI18n'
+import { parseVia, useSetVia, type PlanSearch } from '../../lib/nav'
+import type { Plan } from '../../types'
+import { parseViaLine } from '../../../shared/via'
+import styles from './PlanPage.module.css'
 
 // "My own route": the user picks the lines in riding order (MyRouteForm, any number up to 5) and the planner
 // finds the best trip on exactly those lines. It joins the suggested routes as one more card, with history and compare.

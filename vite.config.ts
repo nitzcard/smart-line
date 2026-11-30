@@ -72,6 +72,39 @@ export default defineConfig({
       'no-underscore-dangle': 'off',
       'vite-plus/prefer-vite-plus-imports': 'error',
     },
+    // UI layers import downward only: pages/ → components/ → ui/ (see CLAUDE.md, Layout).
+    overrides: [
+      {
+        files: ['src/ui/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['**/store', '**/types', '**/engine/**', '**/map/**', '**/components/**', '**/pages/**'],
+                  message:
+                    'ui/ is generic: no app state, domain types, map, or app components. Move it to components/.',
+                },
+                {
+                  group: ['**/lib/*', '!**/lib/cx'],
+                  message: 'ui/ may use lib/cx only; app helpers in lib/ belong to components/ or pages/.',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ['src/components/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            { patterns: [{ group: ['**/pages/**'], message: 'components/ must not import pages/.' }] },
+          ],
+        },
+      },
+    ],
     // Build scripts have their own conventions (console logging etc.).
     ignorePatterns: ['dist', 'coverage', 'data', 'public/data', 'scripts', '.claude', '.agents', 'node_modules'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],

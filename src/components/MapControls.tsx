@@ -2,10 +2,10 @@ import { useEffect, useId, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
 import { useStore } from '../store'
-import dialogStyles from './InfoDialog.module.css'
+import dialogStyles from '../ui/InfoDialog.module.css'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
-import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from './Icons'
+import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
 import { nextTheme } from '../lib/theme'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */

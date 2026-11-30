@@ -7,7 +7,7 @@ import { lineColor } from '../lib/lineColor'
 import textStyles from '../styles/text.module.css'
 import type { Insights, Itinerary } from '../types'
 import { Chip } from './Chip'
-import { WalkIcon } from './Icons'
+import { WalkIcon } from '../ui/Icons'
 import styles from './Timeline.module.css'
 
 /**

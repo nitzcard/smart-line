@@ -4,7 +4,7 @@ import type { Itinerary, Route } from '../types'
 import { cx } from '../lib/cx'
 import { lineColor } from '../lib/lineColor'
 import styles from './Chip.module.css'
-import { ArrowIcon, CableIcon, TrainIcon, TramIcon, WalkIcon } from './Icons'
+import { ArrowIcon, CableIcon, TrainIcon, TramIcon, WalkIcon } from '../ui/Icons'
 
 /** Coloured line badge: the operator's colour for buses, the real systems' colours otherwise. Line numbers always read left-to-right. */
 export function Chip({

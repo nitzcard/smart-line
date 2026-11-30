@@ -1,20 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { Autocomplete, Input, Label, ListBox, ListBoxItem, SearchField } from 'react-aria-components'
-import { formatViaLine, parseViaLine } from '../../shared/via'
-import { AriaLocale } from '../components/AriaLocale'
-import { cx } from '../lib/cx'
-import buttons from '../components/Buttons.module.css'
-import { Chip } from '../components/Chip'
-import { ArrowIcon, BackIcon, CloseIcon } from '../components/Icons'
-import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../components/Sheet'
-import { useI18n } from '../i18n/useI18n'
-import { parseVia, useSetVia, type PlanSearch } from '../lib/nav'
-import { queries } from '../lib/queries'
-import type { LineOption } from '../types'
+import { formatViaLine, parseViaLine } from '../../../shared/via'
+import { AriaLocale } from '../../ui/AriaLocale'
+import { cx } from '../../lib/cx'
+import buttons from '../../ui/Buttons.module.css'
+import { Chip } from '../../components/Chip'
+import { ArrowIcon, BackIcon, CloseIcon } from '../../ui/Icons'
+import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
+import { useI18n } from '../../i18n/useI18n'
+import { parseVia, useSetVia, type PlanSearch } from '../../lib/nav'
+import { queries } from '../../lib/queries'
+import type { LineOption } from '../../types'
 import styles from './MyRouteForm.module.css'
 
-// Loaded on demand (see PlanView): react-aria's autocomplete stays out of the plan screen's first load.
+// Loaded on demand (see PlanPage): react-aria's autocomplete stays out of the plan screen's first load.
 
 const MAX_LINES = 5
 

@@ -15,10 +15,10 @@ import {
   SearchField,
 } from 'react-aria-components'
 import { useI18n } from '../i18n/useI18n'
-import { AriaLocale } from './AriaLocale'
-import buttons from './Buttons.module.css'
+import { AriaLocale } from '../ui/AriaLocale'
+import buttons from '../ui/Buttons.module.css'
 import styles from './SearchOverlay.module.css'
-import status from './Status.module.css'
+import status from '../ui/Status.module.css'
 import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
 import { lineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
@@ -26,7 +26,7 @@ import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
-import { BackIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from './Icons'
+import { BackIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from '../ui/Icons'
 
 type Choice =
   | { kind: 'line'; line: Route }

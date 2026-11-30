@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BackLink } from '../components/BackLink'
-import { SheetBody, SheetHead, HeadRow } from '../components/Sheet'
-import { useI18n } from '../i18n/useI18n'
-import { ApiError } from '../lib/api'
-import buttons from '../components/Buttons.module.css'
-import status from '../components/Status.module.css'
+import { BackLink } from '../../ui/BackLink'
+import { SheetBody, SheetHead, HeadRow } from '../../components/Sheet'
+import { useI18n } from '../../i18n/useI18n'
+import { ApiError } from '../../lib/api'
+import buttons from '../../ui/Buttons.module.css'
+import status from '../../ui/Status.module.css'
 
 /** While /api/plan runs (8–40s cold): progress copy that moves on every few seconds. */
 export function PlanningView({ back }: { back?: ReactNode }) {
