@@ -50,6 +50,13 @@
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
+/* A mouse's scrollbar is drawn over the content on the end side: rows' highlights (which paint --hit past the
+   text) stop short of it instead of running underneath. */
+@media (hover: hover) and (pointer: fine) {
+  .body {
+    padding-inline-end: calc(var(--hit) + 16px);
+  }
+}
 .foot {
   flex: none;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
