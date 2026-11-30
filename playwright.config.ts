@@ -1,4 +1,5 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig } from '@playwright/test'
+import { PHONE } from './e2e/phone.ts'
 import { SOURCE } from './e2e/places.ts'
 
 // End-to-end tests: the real frontend in a real browser, with every /api call answered from recorded
@@ -25,7 +26,7 @@ export default defineConfig({
   expect: { timeout: 7_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    ...devices['Pixel 10'],
+    ...PHONE,
     baseURL: `http://localhost:${PORT}`,
     locale: 'he-IL',
     timezoneId: 'Asia/Jerusalem',

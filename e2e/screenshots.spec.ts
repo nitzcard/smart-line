@@ -7,7 +7,8 @@
 //
 // Privacy: the browser gets no location (no permission, and no geolocation API at all), so the app never learns where
 // the device is. The only places that reach the server are the two ends of the trip below, which are given in the link.
-import { type Browser, devices, expect, test, type TestInfo } from '@playwright/test'
+import { type Browser, expect, test, type TestInfo } from '@playwright/test'
+import { PHONE } from './phone.ts'
 import { ll } from './places.ts'
 
 const URL = process.env.SCREENSHOTS_URL
@@ -22,7 +23,7 @@ const PROFILES = {
   // a laptop window: the sheet sits beside the map
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
   // a phone: the sheet slides up from the bottom
-  mobile: devices['Pixel 10'],
+  mobile: PHONE,
 } as const
 
 for (const [profile, device] of Object.entries(PROFILES)) {

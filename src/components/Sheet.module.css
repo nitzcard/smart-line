@@ -49,13 +49,10 @@
   /* Vertical overscroll stays inside; sideways is set in global.css (lib/swipeBack.ts). */
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-}
-/* A mouse's scrollbar is drawn over the content on the end side: rows' highlights (which paint --hit past the
-   text) stop short of it instead of running underneath. */
-@media (hover: hover) and (pointer: fine) {
-  .body {
-    padding-inline-end: calc(var(--hit) + 16px);
-  }
+  /* A thin thumb on no track. Styled, it takes its own room, so rows' highlights (which paint --hit past
+     the text) end beside it instead of under it. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
 .foot {
   flex: none;
