@@ -12,6 +12,7 @@ import { useI18n } from '../../../i18n/useI18n'
 import { cx } from '../../../lib/cx'
 import { CMP_COLORS, cssColor } from '../../../lib/lineColor'
 import { MIN, ms, pct } from '../../../lib/format'
+import { rankItineraries } from '../../../lib/itinerary'
 import { itinLabel, lineName } from '../../../lib/labels'
 import { parseVia, tripOf, type CompareSearch, type PlanSearch } from '../../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../../lib/queries'
@@ -22,7 +23,6 @@ import { CompareOnMap } from '../ItineraryOnMap'
 import styles from './ComparePage.module.css'
 import { PlanningView } from '../StatusViews'
 
-const score = (it: Itinerary, ins: Insights | null | undefined) => ins?.score ?? ms(it.arrive)
 const walkSum = (it: Itinerary) => it.walkMeters.reduce((a, b) => a + b, 0)
 
 /** Route component for /plan/compare, loaded lazily (it pulls in react-aria). */
@@ -142,10 +142,11 @@ function Row({ name, a, b, better }: { name: string; a: Cell; b: Cell; better?: 
 
 function LiveCompare({ A, B, ia, ib, loading }: CmpProps) {
   const { m, time } = useI18n()
-  const sa = score(A, ia)
-  const sb = score(B, ib)
-  const [W, Wi, Li] = sa <= sb ? [A, ia, ib] : [B, ib, ia]
-  const diff = Math.round(Math.abs(sa - sb) / MIN)
+  // The same ranking as the plan screen: by risk score, a route whose insights failed goes last.
+  const aWins = rankItineraries([A, B], { [A.id]: ia, [B.id]: ib })[0] === A
+  const [W, Wi, Li] = aWins ? [A, ia, ib] : [B, ib, ia]
+  // Minutes between them: by score when both have one, else by the timetable's arrivals.
+  const diff = Math.round(Math.abs(ia && ib ? ia.score - ib.score : ms(A.arrive) - ms(B.arrive)) / MIN)
   // The server only estimates live arrival for trips leaving around now.
   const hasLive = !!(ia?.liveEstimate || ib?.liveEstimate)
   // Only reasons the table below can't show at a glance; arrival and trip times are rows there.

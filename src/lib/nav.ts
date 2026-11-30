@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { mapApi } from '../map/mapApi'
 import { NO_OVERLAY, resolvePoint, resolvedEnds, useStore, type Point } from '../store'
 import type { Trip } from '../../shared/engine'
+import { MODES } from '../../shared/types'
 import type { LatLon, Mode, Plan, Route } from '../types'
 import { isoToIsraelWall, israelWallToIso, parseAt } from './format'
 import { useHistory } from './history'
@@ -16,7 +17,6 @@ const int = (v: unknown) => {
   const n = Number(v)
   return v == null || v === '' || !Number.isFinite(n) ? undefined : n
 }
-const MODES: readonly Mode[] = ['bus', 'brt', 'train', 'lrt', 'cable', 'ondemand']
 
 export const llString = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
 export function parseLl(s: string): LatLon | null {

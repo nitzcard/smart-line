@@ -4,8 +4,6 @@ import { UA } from '../../shared/ua.ts'
 import { edgeUrl } from './data.ts'
 
 const STRIDE = 'https://open-bus-stride-api.hasadna.org.il'
-/** Still exported here for scripts/build-data.ts. */
-export { UA }
 /** Browsers send their own User-Agent, and a custom one would cost every request a CORS preflight. */
 const headers: Record<string, string> =
   'process' in globalThis ? { 'User-Agent': UA, Accept: 'application/json' } : { Accept: 'application/json' }

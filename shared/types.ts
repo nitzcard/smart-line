@@ -2,7 +2,8 @@
 // so a change on either side fails `tsc` instead of silently drifting apart.
 // Keep this file free of Node and DOM imports: the browser, the Engine's Web Worker and Node all include it.
 
-export type Mode = 'bus' | 'brt' | 'train' | 'lrt' | 'cable' | 'ondemand'
+export const MODES = ['bus', 'brt', 'train', 'lrt', 'cable', 'ondemand'] as const
+export type Mode = (typeof MODES)[number]
 export type LngLat = [lon: number, lat: number]
 export interface LatLon {
   lat: number

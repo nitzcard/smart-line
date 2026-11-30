@@ -11,7 +11,7 @@ import path from 'node:path'
 import { buildShapes, FEED_URL } from '../src/engine/gtfsImport.ts'
 import { encodeShape, type ShapeRoutes } from '../src/engine/shapes.ts'
 import { israelDate, strideStops } from '../src/engine/stops.ts'
-import { UA } from '../src/engine/stride.ts'
+import { UA } from '../shared/ua.ts'
 import type { LngLat } from '../shared/types.ts'
 
 const OUT = path.resolve(import.meta.dirname, '..', 'public', 'data')
