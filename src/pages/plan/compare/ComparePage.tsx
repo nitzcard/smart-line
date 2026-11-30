@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { AriaLocale } from '../../../ui/AriaLocale'
 import { Chain, Chip } from '../../../components/Chip'
@@ -97,7 +97,7 @@ interface CmpProps {
 function CmpTable({ A, B, best, children }: { A: Itinerary; B: Itinerary; best?: 'a' | 'b'; children: ReactNode }) {
   const { m } = useI18n()
   const col = (it: Itinerary, k: 'a' | 'b') => (
-    <th scope="col" className={styles.colHead} style={{ '--cmp': CMP_COLORS[k === 'a' ? 0 : 1] } as CSSProperties}>
+    <th scope="col" className={styles.colHead}>
       {best === k ? <span className={styles.bestBadge}>{m.recommended}</span> : null}
       <Chain it={it} withWalk={false} centered />
     </th>

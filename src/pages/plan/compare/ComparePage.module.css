@@ -96,16 +96,6 @@
   border-radius: var(--r-ctl);
   font-weight: 600;
 }
-/* The route's colour on the map, as a bar under its lines */
-.colHead::after {
-  content: '';
-  position: absolute;
-  inset-inline: 22%;
-  bottom: 3px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cmp);
-}
 .bestBadge {
   display: block;
   width: fit-content;
