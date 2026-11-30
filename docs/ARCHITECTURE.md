@@ -55,7 +55,7 @@ Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/
  src/engine/     src/               worker/
   api.ts          router.tsx ─ URL ⇄ screen        index.ts ─ the Cloudflare Worker
   worker.ts       App.tsx    ─ map + search + sheet dev.ts   ─ the same, inside Vite
-                  views/, components/, map/, lib/, i18n/
+                  pages/, components/, ui/, map/, lib/, i18n/
 
  e2e/ ─ Playwright, API mocked over the network      scripts/ ─ data build, screenshots
  public/ ─ icon, manifest, _headers                  public/data/, data/ ─ generated, never edit
