@@ -264,11 +264,8 @@ function ItinCard(props: {
       data-my-route={mine ? 'ok' : undefined}
       data-picked={comparing && picked ? '' : undefined}
       data-unpickable={comparing && !pickable ? '' : undefined}
-      data-comparing={comparing ? '' : undefined}
       style={picked ? ({ '--cmp': CMP_COLORS[pick] } as CSSProperties) : undefined}
     >
-      {/* Compare mode: an empty circle on each card; a picked one fills with its colour on the map and in the comparison. */}
-      {comparing ? <span className={styles.pickMark} aria-hidden="true" /> : null}
       {reco || mine ? (
         <p className={styles.reco}>
           {mine ? <span className={styles.myBadge}>{m.myRoute.badge}</span> : null}
@@ -278,7 +275,7 @@ function ItinCard(props: {
       ) : null}
       <div className={styles.top}>
         <Timeline it={it} ins={ins} />
-        <Duration it={it} ins={ins} />
+        <Duration it={it} ins={ins} comparing={comparing} />
       </div>
       <button
         className={styles.show}
@@ -318,8 +315,11 @@ function ItinCard(props: {
   )
 }
 
-/** Trip time from measured data: live estimate now, else the usual time on past days. The timetable only as a last resort. */
-function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined }) {
+/**
+ * Trip time from measured data: live estimate now, else the usual time on past days. The timetable only as a last
+ * resort. In compare mode the pick circle stands where the "i" was.
+ */
+function Duration({ it, ins, comparing }: { it: Itinerary; ins: Insights | null | undefined; comparing: boolean }) {
   const { m } = useI18n()
   const t = measuredTrip(it, ins)
   return (
@@ -327,7 +327,11 @@ function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined
       <span className={styles.minutesRow}>
         <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
         <span className={styles.unit}>{m.minutes}</span>
-        {t.source === 'loading' ? null : (
+        {/* Compare mode: the pick circle takes the "i" button's place, so nothing on the card moves. A picked
+            circle fills with the route's colour on the map and in the comparison. */}
+        {comparing ? (
+          <span className={styles.pickMark} aria-hidden="true" />
+        ) : t.source === 'loading' ? null : (
           <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
             <Details it={it} ins={ins ?? null} />
           </InfoDialog>

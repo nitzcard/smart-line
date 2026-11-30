@@ -106,6 +106,33 @@ test('in compare mode, pressing anywhere on a card picks it', async ({ page }) =
   await expect(card).not.toHaveAttribute('data-picked')
 })
 
+test('compare mode\'s pick circle takes the "i" button\'s place: nothing on the card moves', async ({ page }) => {
+  await page.goto(PLAN)
+  await ranked(page)
+  const card = cards(page).first()
+  await expect(card.locator('[data-source=loading]')).toHaveCount(0)
+  // every visible part's box, relative to the card, except the "i" and the circle that replaces it
+  const layout = () =>
+    card.evaluate((li) => {
+      const r = li.getBoundingClientRect()
+      return [...li.querySelectorAll('*')]
+        .filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('[class*=info], [class*=pickMark]'))
+        .map((e) => {
+          const b = e.getBoundingClientRect()
+          return [b.x - r.x, b.y - r.y, b.width, b.height].map(Math.round).join()
+        })
+        .concat(`${Math.round(r.width)},${Math.round(r.height)}`)
+    })
+  const before = await layout()
+  await page.getByRole('button', { name: 'השוואה', exact: true }).click()
+  await expect(card.locator('[class*=pickMark]')).toBeVisible()
+  expect(await layout()).toEqual(before)
+  // a tap on the circle picks the card
+  const mark = (await card.locator('[class*=pickMark]').boundingBox())!
+  await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2)
+  await expect(card).toHaveAttribute('data-picked', '')
+})
+
 test("compare takes exactly two routes: the other cards can't be picked until one is unpicked", async ({ page }) => {
   await page.goto(PLAN)
   await ranked(page)
