@@ -96,6 +96,20 @@
   border-radius: var(--r-ctl);
   font-weight: 600;
 }
+/* Which option is which (A, B), as on the rows of the race */
+.tag {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 0 4px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-3);
+  color: var(--ink-2);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 700;
+}
 .bestBadge {
   display: block;
   width: fit-content;
