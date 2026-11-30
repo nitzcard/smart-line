@@ -1,44 +1,15 @@
-// Official route geometry and stop directions, read from the static files the nightly data job publishes
-// (scripts/build-data.ts):
-//   /data/shapes/index.json       { feed, routes: { route_id: [shape_id] } }
-//   /data/shapes/<shape_id>.json  [lon0, lat0, dlon1, dlat1, ...] in 1e-5 degrees, each point a step from the last
-//   /data/stop-bearings.json      { feed, byCode: { stop_code: degrees } }, the way traffic faces at each stop
+// Official route geometry and stop directions, read from the static files the nightly data job publishes.
+// Their paths and formats are defined in dataFormat.ts.
 import type { LngLat } from '../../shared/types.ts'
+import {
+  decodeShape,
+  SHAPES_INDEX,
+  shapeFile,
+  STOP_BEARINGS,
+  type ShapeRoutes,
+  type StopBearings,
+} from './dataFormat.ts'
 import { dataUrl } from './data.ts'
-
-export const SHAPE_SCALE = 1e5
-
-export interface ShapeRoutes {
-  feed: string
-  routes: Record<string, string[]>
-}
-
-/** Delta-encodes a shape for its static file (see the header). */
-export function encodeShape(points: Iterable<LngLat>): number[] {
-  const out: number[] = []
-  let lon = 0
-  let lat = 0
-  for (const [x, y] of points) {
-    const ix = Math.round(x * SHAPE_SCALE)
-    const iy = Math.round(y * SHAPE_SCALE)
-    out.push(ix - lon, iy - lat)
-    lon = ix
-    lat = iy
-  }
-  return out
-}
-
-export function decodeShape(deltas: number[]): LngLat[] {
-  const out: LngLat[] = []
-  let lon = 0
-  let lat = 0
-  for (let i = 0; i + 1 < deltas.length; i += 2) {
-    lon += deltas[i]!
-    lat += deltas[i + 1]!
-    out.push([lon / SHAPE_SCALE, lat / SHAPE_SCALE])
-  }
-  return out
-}
 
 async function json<T>(path: string): Promise<T> {
   const res = await fetch(dataUrl(path))
@@ -48,7 +19,7 @@ async function json<T>(path: string): Promise<T> {
 
 let routes: Promise<ShapeRoutes | null> | null = null
 const loadRoutes = () =>
-  (routes ??= json<ShapeRoutes>('shapes/index.json').catch(() => {
+  (routes ??= json<ShapeRoutes>(SHAPES_INDEX).catch(() => {
     routes = null // try again next time
     return null
   }))
@@ -58,7 +29,7 @@ const cache = new Map<string, Promise<LngLat[] | null>>()
 function readShape(id: string): Promise<LngLat[] | null> {
   let hit = cache.get(id)
   if (!hit) {
-    hit = json<number[]>(`shapes/${encodeURIComponent(id)}.json`)
+    hit = json<number[]>(shapeFile(id))
       .then(decodeShape)
       .catch(() => {
         cache.delete(id)
@@ -82,7 +53,7 @@ let bearingsLoad: Promise<void> | null = null
 
 /** Loads the stop directions once; stopBearing answers from them afterwards. Never rejects. */
 export const loadBearings = () =>
-  (bearingsLoad ??= json<{ byCode: Record<string, number> }>('stop-bearings.json').then(
+  (bearingsLoad ??= json<StopBearings>(STOP_BEARINGS).then(
     (b) => void (bearings = b.byCode),
     () => void (bearingsLoad = null),
   ))

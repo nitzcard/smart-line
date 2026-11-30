@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vite-plus/test'
-import { buildShapes } from './gtfsImport.ts'
+import { importMot } from './gtfsImport.ts'
 import { bearingAlong, dominantBearing, stopBearingCollector } from './stopBearings.ts'
 
 const E6 = 1e6
@@ -102,7 +102,7 @@ describe('stopBearingCollector', () => {
   })
 })
 
-describe('buildShapes with stop directions', () => {
+describe('importMot with stop directions', () => {
   const zip = zipSync({
     // The real feed lists stop_times.txt before trips.txt.
     'shapes.txt': strToU8(
@@ -126,7 +126,7 @@ describe('buildShapes with stop directions', () => {
   }
 
   it('maps each stop code to the direction of its trip', async () => {
-    const { bearings } = await buildShapes(chunks(zip), 'f')
+    const { bearings } = await importMot(chunks(zip))
     expect(bearings).toEqual({ '5001': 0, '5002': 0, '5003': 180 })
   })
 })

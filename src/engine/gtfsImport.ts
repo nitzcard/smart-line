@@ -2,18 +2,11 @@
 // Build time only: scripts/build-data.ts runs it in the nightly data job and writes the static files that
 // shapes.ts reads in the browser. Stride's copy of GTFS has no shapes; Stride's `line_ref` is MOT's `route_id`.
 import { Unzip, UnzipInflate } from 'fflate'
+import { encodeShape, type MotImport } from './dataFormat.ts'
 import { stopBearingCollector } from './stopBearings.ts'
 
 export const FEED_URL = 'https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip'
 const E6 = 1e6
-
-export interface ShapeIndex {
-  /** The feed's Last-Modified header: a new value means a new feed to import. */
-  feed: string
-  routes: Record<string, string[]>
-  /** [offset, count] in points into shapes.bin. */
-  shapes: Record<string, [number, number]>
-}
 
 /** Splits one CSV line, honouring double-quoted fields ("a,b" and "" escapes). */
 export function splitCsv(line: string): string[] {
@@ -63,11 +56,16 @@ function csvReader(row: (cols: string[], col: (name: string) => number) => void)
   }
 }
 
-/** Reads trips, shapes, stop_times and stops out of a GTFS zip stream. Everything else in the zip is skipped unread. */
-export async function buildShapes(zip: AsyncIterable<Uint8Array>, feed: string) {
+/**
+ * Reads trips, shapes, stop_times and stops out of a GTFS zip stream (everything else in the zip is skipped
+ * unread) into what the data files hold (dataFormat.ts: motFiles). Points are packed into one Int32Array while
+ * reading, so the whole country's shapes fit in memory for working out the stop directions.
+ */
+export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImport> {
   const bearings = stopBearingCollector()
   const routes = new Map<string, Set<string>>()
-  const shapes: ShapeIndex['shapes'] = {}
+  /** [offset, count] of each shape's points in `bin`. */
+  const shapes: Record<string, [number, number]> = {}
   let bin = new Int32Array(1 << 22)
   let n = 0 // points written
   let cur: string | null = null
@@ -145,15 +143,22 @@ export async function buildShapes(zip: AsyncIterable<Uint8Array>, feed: string) 
   flush()
   // The stop directions are a bonus: a zip without stop_times or stops still gives its shapes.
   for (const f of ['trips.txt', 'shapes.txt']) if (!done.has(f)) throw new Error(`GTFS zip has no ${f}`)
-  const index: ShapeIndex = {
-    feed,
-    routes: Object.fromEntries([...routes].map(([r, s]) => [r, [...s].filter((id) => shapes[id])])),
-    shapes,
-  }
   const packed = bin.subarray(0, n * 2)
   const byCode =
     done.has('stop_times.txt') && done.has('stops.txt') ? bearings.finish((id) => shapePoints(packed, shapes[id])) : {}
-  return { index, bin: packed, bearings: byCode }
+  const encoded: Record<string, number[]> = {}
+  for (const [id, at] of Object.entries(shapes)) {
+    const xy = shapePoints(packed, at)!
+    const lngLats = function* () {
+      for (let i = 0; i < xy.length; i += 2) yield [xy[i]! / E6, xy[i + 1]! / E6] as [number, number]
+    }
+    encoded[id] = encodeShape(lngLats())
+  }
+  return {
+    routes: Object.fromEntries([...routes].map(([r, s]) => [r, [...s].filter((id) => shapes[id])])),
+    shapes: encoded,
+    bearings: byCode,
+  }
 }
 
 const shapePoints = (bin: Int32Array, at: [number, number] | undefined) =>

@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vite-plus/test'
-import { buildShapes, splitCsv } from './gtfsImport.ts'
+import { decodeShape, motFiles, SHAPES_INDEX, shapeFile } from './dataFormat.ts'
+import { importMot, splitCsv } from './gtfsImport.ts'
 
 async function* chunks(bytes: Uint8Array, size = 7) {
   for (let i = 0; i < bytes.length; i += size) yield bytes.subarray(i, i + size)
@@ -13,7 +14,7 @@ describe('splitCsv', () => {
   })
 })
 
-describe('buildShapes', () => {
+describe('importMot', () => {
   const zip = zipSync({
     'agency.txt': strToU8('agency_id\n1\n'),
     'trips.txt': strToU8(
@@ -30,18 +31,23 @@ describe('buildShapes', () => {
     ),
   })
 
-  it('indexes routes to shapes and packs points in sequence order', async () => {
-    const { index, bin } = await buildShapes(chunks(zip), 'feed-1')
-    expect(index.feed).toBe('feed-1')
-    expect(index.routes).toEqual({ '10': ['500'], '11': ['600'] })
-    expect(index.shapes).toEqual({ '500': [0, 2], '600': [2, 2] })
-    expect([...bin]).toEqual([
-      34_800_000, 32_100_000, 34_900_000, 32_200_000, 35_000_000, 31_400_000, 35_100_000, 31_500_000,
+  it('writes files the Engine reads back: routes to shapes, points in sequence order', async () => {
+    const files = motFiles('feed-1', await importMot(chunks(zip)))
+    // Through JSON, as the files are written and fetched.
+    const read = (file: string) => JSON.parse(JSON.stringify(files[file])) as unknown
+    expect(read(SHAPES_INDEX)).toEqual({ feed: 'feed-1', routes: { '10': ['500'], '11': ['600'] } })
+    expect(decodeShape(read(shapeFile('500')) as number[])).toEqual([
+      [34.8, 32.1],
+      [34.9, 32.2],
+    ])
+    expect(decodeShape(read(shapeFile('600')) as number[])).toEqual([
+      [35.0, 31.4],
+      [35.1, 31.5],
     ])
   })
 
   it('fails when shapes.txt is missing', async () => {
     const noShapes = zipSync({ 'trips.txt': strToU8('route_id,trip_id,shape_id\n1,t,2\n') })
-    await expect(buildShapes(chunks(noShapes), 'f')).rejects.toThrow('shapes.txt')
+    await expect(importMot(chunks(noShapes))).rejects.toThrow('shapes.txt')
   })
 })

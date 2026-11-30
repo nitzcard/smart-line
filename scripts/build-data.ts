@@ -8,11 +8,10 @@
 // failed fetch fails the run after whatever did succeed is deployed.
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { buildShapes, FEED_URL } from '../src/engine/gtfsImport.ts'
-import { encodeShape, type ShapeRoutes } from '../src/engine/shapes.ts'
+import { motFiles, SHAPES_INDEX, STOP_BEARINGS, type ShapeRoutes } from '../src/engine/dataFormat.ts'
+import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
 import { israelDate, strideStops } from '../src/engine/stops.ts'
 import { UA } from '../shared/ua.ts'
-import type { LngLat } from '../shared/types.ts'
 
 const OUT = path.resolve(import.meta.dirname, '..', 'public', 'data')
 /** Planning a later day uses the same weekday up to 4 weeks back (planner.ts), so keep a little over 4 weeks. */
@@ -64,10 +63,10 @@ async function shapes() {
   const head = await fetch(FEED_URL, { method: 'HEAD', headers: { 'User-Agent': UA } })
   if (!head.ok) throw new Error(`MOT GTFS HEAD ${head.status}`)
   const feed = head.headers.get('last-modified') ?? new Date().toISOString().slice(0, 10)
-  const current = await readFile(path.join(dir, 'index.json'), 'utf8')
+  const current = await readFile(path.join(OUT, SHAPES_INDEX), 'utf8')
     .then((t) => (JSON.parse(t) as ShapeRoutes).feed)
     .catch(() => null)
-  if (current === feed && (await exists(path.join(OUT, 'stop-bearings.json')))) {
+  if (current === feed && (await exists(path.join(OUT, STOP_BEARINGS)))) {
     report('ok', `MOT feed unchanged (${feed})`)
     return
   }
@@ -75,22 +74,13 @@ async function shapes() {
   const started = Date.now()
   const res = await fetch(FEED_URL, { headers: { 'User-Agent': UA } })
   if (!res.ok || !res.body) throw new Error(`MOT GTFS ${res.status}`)
-  const built = await buildShapes(res.body, feed)
-  const ids = Object.keys(built.index.shapes)
+  const mot = await importMot(res.body)
+  const ids = Object.keys(mot.shapes)
   if (!ids.length) throw new Error('MOT GTFS has no shapes')
   await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
-  for (const id of ids) {
-    const [offset, count] = built.index.shapes[id]!
-    const points: LngLat[] = []
-    for (let i = offset; i < offset + count; i++) points.push([built.bin[i * 2]! / 1e6, built.bin[i * 2 + 1]! / 1e6])
-    await writeFile(path.join(dir, `${encodeURIComponent(id)}.json`), JSON.stringify(encodeShape(points)))
-  }
-  await writeFile(
-    path.join(dir, 'index.json'),
-    JSON.stringify({ feed, routes: built.index.routes } satisfies ShapeRoutes),
-  )
-  await writeFile(path.join(OUT, 'stop-bearings.json'), JSON.stringify({ feed, byCode: built.bearings }))
+  for (const [file, body] of Object.entries(motFiles(feed, mot)))
+    await writeFile(path.join(OUT, file), JSON.stringify(body))
   changed = true
   report('ok', `MOT feed ${feed}: ${ids.length} shapes (new, ${Math.round((Date.now() - started) / 1000)}s)`)
 }
