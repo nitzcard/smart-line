@@ -1,6 +1,6 @@
 # קו חכם (Smart Line): prototype
 
-**Live: https://smart-line.scion-legible-tusk.workers.dev** (deployed from `main` by `.github/workflows/deploy.yml`)
+**Live: https://smart.kav.workers.dev** (deployed from `main` by `.github/workflows/deploy.yml`)
 
 A mobile-first Israeli public-transport app that picks the best way to your destination using **what actually happens on the road**, not just the timetable.
 

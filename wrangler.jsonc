@@ -1,7 +1,7 @@
 // Cloudflare Workers: the built app and /data/ as static assets, plus worker/index.ts for the few /api calls a
 // browser can't make itself. Deploy: `npm run deploy` (or .github/workflows/deploy.yml on every push and nightly).
 {
-  "name": "smart-line",
+  "name": "smart",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {

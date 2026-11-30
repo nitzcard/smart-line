@@ -16,7 +16,7 @@ There is no app server. The app answers its own API in the browser, from static 
          │ direct from browser                       │ direct        │ same origin
          ▼                                           ▼               ▼
  ┌─────────────────────────┐                 ┌──────────────┐ ┌──────────────────────────────┐
- │ OpenFreeMap tiles+styles│                 │ Stride       │ │ Cloudflare (smart-line)      │
+ │ OpenFreeMap tiles+styles│                 │ Stride       │ │ Cloudflare (smart)      │
  │ unpkg   Hebrew labels   │                 │ times, GPS   │ │  static: the app + /data/    │
  │ Google Fonts            │                 └──────────────┘ │  Worker (worker/): /api/…    │
  └─────────────────────────┘                                  │   geocode, reverse ─► Nominatim
@@ -40,7 +40,7 @@ token is a secret.
 
  npm run dev / npm run preview                     production (Cloudflare Workers)
  ─────────────────────────────                     ───────────────────────────────
- browser ─► :5173 Vite+ server                     browser ─► smart-line.<account>.workers.dev
+ browser ─► :5173 Vite+ server                     browser ─► smart.kav.workers.dev
               ├─ app (hot reload) + public/data/              ├─ /api/*  → worker/index.ts
               └─ /api/* → worker/index.ts (dev.ts)            └─ else   → dist/ (app + data)
 ```
