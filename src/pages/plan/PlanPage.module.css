@@ -207,13 +207,46 @@
   }
 }
 
-/* Compare mode: a picked card is ringed and tinted; once two are picked, the rest fade. */
-.card[data-picked] .show::after {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  box-shadow: inset 0 0 0 2px var(--ink);
+/* Compare mode: each card gets a circle at its inline start, like a photo picker. A picked card's circle fills
+   with its compare colour (A/B, the same on the map and in the comparison) and shows a check; once two are
+   picked, the rest fade. */
+.card[data-comparing] {
+  padding-inline-start: 36px;
 }
-.card[data-unpickable] {
-  opacity: 0.45;
+.pickMark {
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-3);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.card[data-picked] .pickMark {
+  border-color: var(--cmp);
+  background: var(--cmp);
+}
+/* The check: two borders of a box, turned */
+.card[data-picked] .pickMark::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 2.5px;
+  width: 6px;
+  height: 11px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.card[data-unpickable] > :not(.pickMark) {
+  opacity: 0.5;
+}
+.card[data-unpickable] .pickMark {
+  opacity: 0.3;
 }
 .card[data-unpickable] .show {
   cursor: default;

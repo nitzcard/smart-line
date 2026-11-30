@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type CSSProperties } from 'react'
 import { ArrowIcon } from '../../ui/Icons'
 import { InfoDialog, InfoNote, InfoRows } from '../../ui/InfoDialog'
 import { BackLink } from '../../ui/BackLink'
@@ -10,6 +10,7 @@ import { useI18n } from '../../i18n/useI18n'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
+import { CMP_COLORS } from '../../lib/lineColor'
 import textStyles from '../../styles/text.module.css'
 import styles from './PlanPage.module.css'
 import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../../lib/itinerary'
@@ -182,7 +183,7 @@ function PlanResults({ args, plan }: { args: PlanSearch; plan: Plan }) {
               active={it.id === active?.id}
               reco={it.id === reco?.id ? reco.why : null}
               comparing={comparing}
-              picked={selected.includes(it.id)}
+              pick={selected.indexOf(it.id)}
               pickable={selected.includes(it.id) || selected.length < 2}
             />
           ))}
@@ -240,11 +241,13 @@ function ItinCard(props: {
   reco: RecoWhy[] | null
   /** Compare mode: pressing the card picks it, and a picked card is styled as picked. */
   comparing: boolean
-  picked: boolean
+  /** Its place among the picks (0 = A, 1 = B), -1 when not picked: the pick wears that route's compare colour. */
+  pick: number
   /** False once two other routes are picked: compare takes exactly two. */
   pickable: boolean
 }) {
-  const { args, it, ins, active, reco, comparing, picked, pickable } = props
+  const { args, it, ins, active, reco, comparing, pick, pickable } = props
+  const picked = pick >= 0
   const mine = it.id.startsWith('my-')
   const { m, time } = useI18n()
   const setActiveItin = useStore((s) => s.setActiveItin)
@@ -261,7 +264,11 @@ function ItinCard(props: {
       data-my-route={mine ? 'ok' : undefined}
       data-picked={comparing && picked ? '' : undefined}
       data-unpickable={comparing && !pickable ? '' : undefined}
+      data-comparing={comparing ? '' : undefined}
+      style={picked ? ({ '--cmp': CMP_COLORS[pick] } as CSSProperties) : undefined}
     >
+      {/* Compare mode: an empty circle on each card; a picked one fills with its colour on the map and in the comparison. */}
+      {comparing ? <span className={styles.pickMark} aria-hidden="true" /> : null}
       {reco || mine ? (
         <p className={styles.reco}>
           {mine ? <span className={styles.myBadge}>{m.myRoute.badge}</span> : null}
