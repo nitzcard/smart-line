@@ -13,3 +13,4 @@ playwright-report/
 .env
 
 .claude/fix-mode
+.env.ci
