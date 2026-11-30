@@ -26,10 +26,10 @@
   --m-ondemand: #8a6d3b;
   --m-walk: #8b97a6;
 
-  /* The two compared routes (A, B): on the map and as their swatches in the sheet. Pink and cyan, hues no big
+  /* The two compared routes (A, B): on the map and as their swatches in the sheet. Muted pink and teal, hues no big
      operator uses, so a route's key never looks like a line colour (Dan blue, Metropoline orange, Egged green). */
-  --cmp-a: #e0127a;
-  --cmp-b: #0596b8;
+  --cmp-a: #b0587f;
+  --cmp-b: #3d8aa0;
 
   --jam-heavy: #d9442e;
   --jam-mod: #f2a30f;
@@ -67,8 +67,8 @@
     --m-bus: #267b73;
     --m-train: #3f73cc;
     --m-brt: #c4338f;
-    --cmp-a: #ff4fa3;
-    --cmp-b: #2cc3e6;
+    --cmp-a: #b97898;
+    --cmp-b: #6aa9bb;
     --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
   }
@@ -84,8 +84,8 @@
   --m-bus: #267b73;
   --m-train: #3f73cc;
   --m-brt: #c4338f;
-  --cmp-a: #ff4fa3;
-  --cmp-b: #2cc3e6;
+  --cmp-a: #b97898;
+  --cmp-b: #6aa9bb;
   color-scheme: dark;
 }
 
