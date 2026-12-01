@@ -76,6 +76,8 @@ interface Actions {
   swap: () => void
   openSearch: (what: SearchFor) => void
   closeSearch: () => void
+  /** Back to the start: no destination, starting from here, leaving now, nothing open or picked. */
+  resetTrip: () => void
   setTripOpen: (open: boolean) => void
   setTheme: (theme: Theme) => void
   pickOnMap: () => void
@@ -150,6 +152,18 @@ export const useStore = create<State & Actions>()((set, get) => ({
   swap: () => set((s) => ({ from: s.to, to: s.from, ...bump(s, 0, true) })),
   openSearch: (what) => set({ searchFor: what }),
   closeSearch: () => set({ searchFor: null }),
+  // No plan request: with no destination there is nothing to plan.
+  resetTrip: () =>
+    set((s) => ({
+      from: { me: true },
+      to: null,
+      when: { mode: 'now', at: s.when.at },
+      searchFor: null,
+      tripOpen: false,
+      pickFor: null,
+      selected: [],
+      activeItin: null,
+    })),
   setTripOpen: (tripOpen) => set({ tripOpen }),
   setTheme: (theme) => {
     try {

@@ -1,4 +1,4 @@
-// Escape goes back one screen, and hover and focus on tappable rows leave room around their content.
+// Escape clears the search and goes home, and hover and focus on tappable rows leave room around their content.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { favoriteLine, rideStop } from './favorites.ts'
@@ -6,15 +6,16 @@ import { PLAN_LINK, SOURCE } from './places.ts'
 
 const cards = (page: Page) => page.locator('[data-itin]')
 
-test.describe('Escape goes back', () => {
-  test('from the options to home', async ({ page }) => {
+test.describe('Escape clears the search and goes home', () => {
+  test('from the options: home, with no destination left', async ({ page }) => {
     await page.goto(PLAN_LINK)
     await expect(cards(page)).toHaveCount(7)
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('button', { name: /לאן נוסעים\?/ })).toBeVisible()
   })
 
-  test('from comparing to the options, keeping the trip', async ({ page }) => {
+  test('from comparing, straight home', async ({ page }) => {
     await page.goto(PLAN_LINK)
     await expect(cards(page).first()).toHaveAttribute('data-itin', '2-22826')
     await page.getByRole('button', { name: 'השוואה', exact: true }).click()
@@ -30,21 +31,16 @@ test.describe('Escape goes back', () => {
     await expect(page).toHaveURL(/\/plan\/compare\?/)
     await expect(page.getByRole('tab', { name: 'עכשיו' })).toBeVisible() // the screen itself, not the one it replaces
     await page.keyboard.press('Escape')
-    await expect(page).toHaveURL(/\/plan\?from=.*&to=/)
-    await expect(page).not.toHaveURL(/compare|[?&]a=/)
+    await expect(page).toHaveURL(/\/$/)
   })
 
-  test('from a line to the stop it was opened from, then home', async ({ page, api }) => {
+  test('from a line opened at a stop, straight home', async ({ page, api }) => {
     api.on('stop', () => ({
       stop: { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 },
       lines: [],
       live_available: false,
     }))
     await page.goto('/line?ref=1&op=2&mode=bus&name=24&to=x&stop=25609')
-    // Escape presses the screen's Back, which exists once the screen has rendered.
-    await expect(page.getByRole('link', { name: 'חזרה' })).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page).toHaveURL(/\/stop\/25609$/)
     await expect(page.getByRole('link', { name: 'חזרה' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/$/)

@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { israelDate, israelWallAhead } from '../lib/format'
+import { parseLineSearch, routeFromSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
 import { useStore, type Point, type State } from '../store'
@@ -9,6 +11,7 @@ import { BackIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icon
 import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
 import { Segmented } from '../ui/Segmented'
+import { Chip } from './Chip'
 import styles from './SearchCard.module.css'
 
 /** How far ahead a trip can be planned: the published timetable covers about two months. */
@@ -42,6 +45,13 @@ function usePointLabel(usesMe: boolean) {
     p?.me ? myLocation : p ? (p.label ?? m.pointOnMap) : end === 'from' ? m.fromPlaceholder : m.toPlaceholder
 }
 
+/** The line on show (the /line screen), if any: line search shows it in place of its placeholder. */
+function useOpenLine() {
+  return useRouterState({
+    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
+  })
+}
+
 /** Start, destination and departure time. `lineButton`: also the way into line search (desktop). */
 function TripFields({ lineButton }: { lineButton?: boolean }) {
   const { m } = useI18n()
@@ -52,6 +62,7 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
   const openSearch = useStore((s) => s.openSearch)
   const swap = useStore((s) => s.swap)
   const setWhen = useStore((s) => s.setWhen)
+  const openLine = useOpenLine()
   // "Later" opens the date-and-time field; the time it holds is only a draft until OK (`when` is what is planned).
   // `when.at` and the draft are Israel wall-clock time, `YYYY-MM-DDTHH:mm`.
   const [editing, setEditing] = useState(false)
@@ -120,11 +131,20 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
             className={styles.line}
             type="button"
             onClick={() => openSearch('line')}
-            aria-label={m.searchLine}
+            aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
             title={m.searchLineHint}
           >
-            <LineIcon />
-            <span>{m.lineOrStop}</span>
+            {openLine ? (
+              <>
+                <Chip route={routeFromSearch(openLine)} small />
+                <span className={styles.lineTo}>{m.toward(openLine.to)}</span>
+              </>
+            ) : (
+              <>
+                <LineIcon />
+                <span>{m.lineOrStop}</span>
+              </>
+            )}
           </button>
         ) : null}
         {later ? (
@@ -241,6 +261,7 @@ export function TripBar() {
   const label = usePointLabel(!!to?.me)
   const openSearch = useStore((s) => s.openSearch)
   const setTripOpen = useStore((s) => s.setTripOpen)
+  const openLine = useOpenLine()
   const summary = [
     to ? m.tripTo(label(to, 'to')) : m.toPlaceholder,
     when.mode === 'at' ? `${fmtDay(when.at.slice(0, 10))} ${when.at.slice(11, 16)}` : null,
@@ -263,10 +284,10 @@ export function TripBar() {
         className={styles.barLine}
         type="button"
         onClick={() => openSearch('line')}
-        aria-label={m.searchLine}
+        aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
         title={m.searchLineHint}
       >
-        <LineIcon />
+        {openLine ? <Chip route={routeFromSearch(openLine)} small /> : <LineIcon />}
       </button>
     </div>
   )

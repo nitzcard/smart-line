@@ -162,6 +162,12 @@
   width: 16px;
   height: 16px;
 }
+/* The open line's direction, cut short: the button shares its row with "now / later". */
+.lineTo {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .brand {
   display: none;
 }
@@ -235,7 +241,8 @@
 }
 .barLine {
   flex: none;
-  width: 46px;
+  min-width: 46px;
+  padding: 0 6px;
   height: 46px;
   display: grid;
   place-items: center;

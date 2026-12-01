@@ -1,4 +1,4 @@
-import { Outlet, useLocation, useRouterState } from '@tanstack/react-router'
+import { Outlet, useLocation, useNavigate, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
 import { SearchCard, TripBar } from './components/SearchCard'
@@ -43,12 +43,12 @@ function useFocusScreenTitle(href: string) {
 }
 
 /**
- * Escape presses the screen's "Back" (the arrow at the start of its title row), so it always leads to the same
- * place: line → the stop it came from (or home), stop → home, compare → the options, options → home.
- * Anything that handles Escape itself (a dialog, an open list, the search overlay, the route builder) goes
- * first and marks the key as handled.
+ * Escape clears the search and goes back to the start: home, no destination, starting from here, leaving now.
+ * (Back, the arrow at the start of the title row, still goes one screen back.) Anything that handles Escape
+ * itself (a dialog, an open list, the search overlay, the route builder) goes first and marks the key as handled.
  */
-function useEscapeBack() {
+function useEscapeReset() {
+  const navigate = useNavigate()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
@@ -60,14 +60,16 @@ function useEscapeBack() {
         )
       )
         return
-      const back = document.querySelector<HTMLElement>('[data-back]')
-      if (!back) return
+      const s = useStore.getState()
+      const initial = !s.to && !!s.from?.me && s.when.mode === 'now' && !s.pickFor
+      if (initial && window.location.pathname === '/') return
       e.preventDefault()
-      back.click()
+      void navigate({ to: '/' })
+      s.resetTrip()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [])
+  }, [navigate])
 }
 
 /**
@@ -105,7 +107,7 @@ export function App() {
   useCloseSearchOnNavigate(pathname)
   useLayoutForScreen(pathname)
   useFocusScreenTitle(href)
-  useEscapeBack()
+  useEscapeReset()
   useSwipeBack(pathname !== '/')
   useEffect(() => useStore.getState().locate(true, true), [])
   return (

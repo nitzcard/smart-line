@@ -6,7 +6,8 @@ import { BackIcon } from './Icons'
 
 /**
  * The one "Back" of every screen below home: an arrow at the start of the title row, always in the same
- * spot. Escape presses it (see `useEscapeBack`), so wherever it leads is where Escape leads.
+ * spot. A sideways trackpad swipe presses it (see `useSwipeBack`); Escape instead clears the search and goes
+ * home (see `useEscapeReset`).
  */
 export function BackLink(props: Pick<LinkProps, 'to' | 'params' | 'search'>) {
   const { m } = useI18n()

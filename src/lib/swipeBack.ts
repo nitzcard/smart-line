@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useStore } from '../store'
 
 // A sideways two-finger swipe on a trackpad over the panel (sheet or search card) presses the panel's Back,
-// the same `[data-back]` arrow Escape presses, instead of the browser going back a page.
+// the `[data-back]` arrow, instead of the browser going back a page.
 //
 // Keeping the browser out: Chromium hands a whole gesture to its own back/forward swipe on the first wheel
 // event and makes the rest uncancelable, so preventDefault alone is unreliable. `overscroll-behavior-x: none`

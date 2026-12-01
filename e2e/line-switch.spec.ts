@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test'
 import type { LineResponse, LngLat, Route, Vehicle } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
+import { PLAN_LINK } from './places.ts'
 
 // A map style with no tiles: loads at once and offline, so the camera really flies.
 const BARE_STYLE = {
@@ -132,4 +133,24 @@ test('the stop list shows at once while the vehicles are still coming, and the v
   sendVehicles()
   await expect(page.getByText('מאתר את הרכבים של הקו…')).toHaveCount(0)
   await expect.poll(() => vehicleInView(page, 1), { timeout: 5000 }).toBe(true)
+})
+
+test('picking a line after planning a trip drops the destination and the line search shows the line', async ({
+  page,
+  api,
+}) => {
+  api.on('search', () => ({ lines: [route(2)], stops: [], places: [] }))
+  // The plan asks for its own lines' vehicles too: only line 2 has any.
+  api.on('line', () => details(2))
+  api.on('vehicles', ({ lineRef }) => (lineRef === 2 ? vehiclesOf(2) : []))
+  await page.goto(PLAN_LINK)
+  await expect(page.locator('[data-itin]').first()).toBeVisible()
+
+  await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
+  await page.getByRole('searchbox').fill('115')
+  await page.getByRole('listbox').getByRole('option').first().click()
+
+  await expect(page.getByText('תחנה 2-0')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'חיפוש קו או תחנה: קו 115 לכיוון יעד 2' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /לאן נוסעים\?/ })).toBeVisible()
 })

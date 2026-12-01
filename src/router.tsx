@@ -14,6 +14,7 @@ import { HomePage } from './pages/home/HomePage'
 import { LinePage } from './pages/line/LinePage'
 import { PlanPage } from './pages/plan/PlanPage'
 import { StopPage } from './pages/stop/StopPage'
+import { useStore } from './store'
 
 // The current screen lives in the URL, so the phone's back button and shared links work:
 //   /                      home
@@ -40,6 +41,12 @@ const lineRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/line',
   validateSearch: parseLineSearch,
+  // A line is shown instead of a trip: the trip's destination goes, so the search shows the line, not an old
+  // trip. (Browser Back to the plan brings it back from the address.) No re-plan: with no destination there is
+  // nothing to plan.
+  onEnter: () => {
+    if (useStore.getState().to) useStore.setState({ to: null })
+  },
   component: function LineRoute() {
     return <LinePage search={lineRoute.useSearch()} />
   },
