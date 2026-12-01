@@ -390,6 +390,34 @@ describe('plan: which timetable', () => {
     expect(p.itineraries[0]!.legs[0]!.board.time).toBe(at('08:05'))
   })
 
+  it('plans a day weeks ahead on a past week, not on the future weeks before it', async () => {
+    // Today is 1 Dec 2026 (Israel). Sun 17 Jan 2027 is 47 days ahead: its last four weeks back (10 Jan, 3 Jan,
+    // 27 Dec, 20 Dec) are all still in the future, and Stride has no timetable for a future day. The newest
+    // Sunday that exists is 29 Nov, seven weeks back.
+    vi.useFakeTimers({ now: new Date('2026-12-01T08:00:00Z'), toFake: ['Date'] })
+    try {
+      vi.mocked(stopsForDate).mockImplementation(async (date) => {
+        if (date > '2026-12-01') throw new Error(`no GTFS for ${date}`)
+        return { date } as never
+      })
+      ride(
+        1000,
+        { id: 10, line: 10 },
+        [
+          ['O1', '08:05'],
+          ['D1', '08:20'],
+        ],
+        '2026-11-29',
+      )
+      const p = await run(at('08:00', '2027-01-17'))
+      expect(p.timetableDate).toBe('2026-11-29')
+      expect(lines(p)).toEqual(['10'])
+      expect(p.itineraries[0]!.legs[0]!.board.time).toBe(at('08:05', '2027-01-17'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps the wall-clock time across a DST change', async () => {
     // 2026-04-01 is summer time (+03:00); a week earlier was winter time (+02:00)
     unpublished('2026-04-01')

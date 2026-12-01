@@ -29,11 +29,17 @@ const WEEK = 7 * 24 * HOUR
 
 /**
  * Which timetable to plan against. Stride only publishes the GTFS of a service day once it starts (and stop ids
- * change every day), so a trip on a later day is planned on the same weekday 1–4 weeks back, at the same local clock
- * time, and shifted forward. Rides after midnight belong to the previous service day, hence the 3h offset.
+ * change every day), so a trip on a later day is planned on the same weekday a week or more back, at the same local
+ * clock time, and shifted forward. Only days that have started can have a timetable, so the search starts at the
+ * first week back whose day is not after today (Israel time), then tries four weeks from there. Rides after
+ * midnight belong to the previous service day, hence the 3h offset.
  */
 export async function timetableFor(t0: number): Promise<{ idx: Index | null; shift: number }> {
-  for (let k = 0; k <= 4; k++) {
+  const today = israelDate()
+  const dayOf = (back: number) => israelDate(new Date(t0 - sameClockShift(t0, back) - 3 * HOUR))
+  let k = 0
+  while (k < 200 && dayOf(k * WEEK) > today) k++
+  for (let tries = 0; tries <= 4; tries++, k++) {
     const shift = sameClockShift(t0, k * WEEK)
     try {
       return { idx: await stopsForDate(israelDate(new Date(t0 - shift - 3 * HOUR))), shift }

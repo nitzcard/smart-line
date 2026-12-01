@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { pastDays } from './insights.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 
@@ -21,6 +21,17 @@ describe('Israel time helpers', () => {
   it('sameClockShift is a plain offset when no DST change is crossed', () => {
     expect(sameClockShift(Date.parse('2026-11-26T05:00:00Z'), 7 * DAY)).toBe(7 * DAY)
     expect(sameClockShift(Date.parse('2026-11-26T05:00:00Z'), 0)).toBe(0)
+  })
+
+  it('pastDays for a trip weeks ahead only compares with days that have happened', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T08:00:00Z'), toFake: ['Date'] })
+    try {
+      const at = Date.parse('2027-01-17T06:00:00Z') // Sunday 08:00 in Israel
+      const days = pastDays(at, 'weekday', 4).map((s) => israelDate(new Date(at - s)))
+      expect(days).toEqual(['2026-11-29', '2026-11-22', '2026-11-15', '2026-11-08'])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('pastDays "daily" picks days of the same kind by Israel weekday', () => {

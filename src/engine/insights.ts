@@ -35,12 +35,21 @@ export function pastDays(at: number, basis: Basis = 'weekday', n = 4) {
   const out: number[] = []
   const dow = (ms: number) => new Date(`${dayOf(ms)}T12:00:00Z`).getUTCDay() // Israel local weekday, DST-safe
   const weekend = (d: number) => d === 5 || d === 6
+  // Only days that have happened can have GPS history: for a trip weeks ahead, the comparison days are the
+  // matching days before today, not the future ones between.
+  const happened = (back: number) => at - back < Date.now()
   if (basis === 'weekday') {
-    for (let k = 1; k <= n; k++) out.push(sameClockShift(at, k * 7 * DAY))
+    for (let k = 1; out.length < n && k < 200; k++) {
+      const back = sameClockShift(at, k * 7 * DAY)
+      if (happened(back)) out.push(back)
+    }
   } else {
     const targetWeekend = weekend(dow(at))
-    for (let k = 1; out.length < n && k < 30; k++)
-      if (weekend(dow(at - k * DAY)) === targetWeekend) out.push(sameClockShift(at, k * DAY))
+    for (let k = 1; out.length < n && k < 200; k++) {
+      if (weekend(dow(at - k * DAY)) !== targetWeekend) continue
+      const back = sameClockShift(at, k * DAY)
+      if (happened(back)) out.push(back)
+    }
   }
   return out
 }
