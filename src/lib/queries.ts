@@ -1,5 +1,5 @@
 import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import type { Args, Operation, Trip } from '../../shared/engine'
+import type { Args, Operation, SearchPart, Trip } from '../../shared/engine'
 import type { Basis, Itinerary, LngLat } from '../types'
 import { ask } from './engine'
 import type { InsightsById } from './itinerary'
@@ -32,16 +32,19 @@ export const queries = {
   reverse: (lat: number, lon: number, lang: string) =>
     queryOptions({ ...operation('reverse', { lat, lon, lang }), staleTime: Infinity, retry: false }),
 
-  /** `place`: a start or destination (addresses and stops). `line`: a line or a stop to see its lines. */
-  /** `near` (rounded by the caller) puts the matching lines closest to it first. */
-  search: (text: string, lang: string, kind: 'place' | 'line', near?: { lat: number; lon: number }) =>
-    queryOptions({ ...operation('search', { text, kind, lang, near }), staleTime: 5 * 60_000, retry: false }),
+  /**
+   * One part of a search (stops, places or lines), each its own query so each shows when it comes. `place`: a
+   * start or destination; `line`: a line or a stop. `near` (rounded by the caller) puts the closest lines first.
+   */
+  search: (text: string, lang: string, kind: 'place' | 'line', part: SearchPart, near?: { lat: number; lon: number }) =>
+    queryOptions({ ...operation('search', { text, kind, part, lang, near }), staleTime: 5 * 60_000, retry: false }),
 
-  /** Lines and next arrivals at a stop. Live ETAs: refreshed every 30s. */
+  /** A stop's lines from the timetable (merge with stopLive: mergeStopLines). Refreshed every 30s. */
   stop: (code: number) => queryOptions({ ...operation('stop', { code }), refetchInterval: 30_000 }),
 
-  /** A stop's lines from live ETAs alone, shown until `stop` (which waits for Stride's timetable) arrives. */
-  stopLive: (code: number) => queryOptions({ ...operation('stopLive', { code }), retry: false }),
+  /** A stop's lines from its live arrivals alone. Refreshed every 30s. */
+  stopLive: (code: number) =>
+    queryOptions({ ...operation('stopLive', { code }), refetchInterval: 30_000, retry: false }),
 
   /** A line's stops and path. A ride's stops don't change: asked again only while the list isn't published. */
   line: (args: Args<'line'>) =>

@@ -12,6 +12,7 @@ import type {
   Vehicle,
 } from '../../shared/types.ts'
 import { EngineError } from '../../shared/engine.ts'
+import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from './geo.ts'
 import { routeShapes } from './shapes.ts'
 import { cityCentroids, israelDate, stopByCode } from './stops.ts'
@@ -124,19 +125,13 @@ function rideStopsOf(rows: RideStopRow[]): RideStop[] {
     .toSorted((a, b) => a.seq - b.seq)
 }
 
-/**
- * Lines serving a stop in the next ~2h, merged with live ETAs. Without `schedule`, the lines of the live ETAs
- * alone: Stride can take half a minute to send the timetable, curlbus answers in about a second.
- */
-export async function stopLines(code: number, schedule = true): Promise<StopLinesResponse> {
+/** A stop's lines in the next ~2h from the timetable (Stride), without live data: see mergeStopLines. */
+export async function stopSchedule(code: number): Promise<StopLinesResponse> {
   const stop = await stopByCode(code)
   if (!stop) throw new EngineError('not-found', 'stop not found')
   const now = Date.now()
-  const [sched, live] = await Promise.all([
-    schedule ? rideStopsAt([stop.id], now - 2 * MIN, now + 120 * MIN, 60) : [],
-    curlbusStop(stop.code),
-  ])
-  const lines = new Map<number | string, StopLine>()
+  const sched = await rideStopsAt([stop.id], now - 2 * MIN, now + 120 * MIN, 60)
+  const lines = new Map<number, StopLine>()
   for (const r of sched) {
     if (r.pickup_type === 1) continue // drop-off only
     const key = r.gtfs_ride__gtfs_route_id
@@ -147,39 +142,46 @@ export async function stopLines(code: number, schedule = true): Promise<StopLine
     }
     line.scheduled.push({ time: r.departure_time, gtfs_ride_id: r.gtfs_ride_id, seq: r.stop_sequence })
   }
-  for (const v of live) {
+  for (const l of lines.values()) {
+    l.scheduled.sort((a, b) => a.time.localeCompare(b.time))
+    l.next = l.scheduled.find((s) => +new Date(s.time) >= now - MIN)?.time ?? null
+  }
+  const out = [...lines.values()].toSorted((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9'))
+  return { stop, lines: out, live_available: false }
+}
+
+/** A stop's lines from its live arrivals alone (curlbus), one per line_ref: see mergeStopLines. */
+export async function stopLive(code: number): Promise<StopLinesResponse> {
+  const stop = await stopByCode(code)
+  if (!stop) throw new EngineError('not-found', 'stop not found')
+  const visits = await curlbusStop(stop.code)
+  const lines = new Map<number, StopLine>()
+  for (const v of visits) {
     const lr = Number(v.route_id ?? v.line_id)
-    const line = [...lines.values()].find((l) => l.line_ref === lr)
     const eta = v.eta ? new Date(parseCurlbusTime(v.eta)).toISOString() : null
     const entry = { eta, vehicle_ref: v.vehicle_ref, lat: Number(v.location?.lat), lon: Number(v.location?.lon) }
-    if (line) line.live.push(entry)
-    else if (eta) {
-      const dest = v.static_info?.route?.destination?.name?.HE ?? ''
-      lines.set(`live-${lr}`, {
-        line_ref: lr,
-        operator_ref: Number(v.operator_id),
-        short_name: v.line_name,
-        long_name: dest,
-        headsign: dest,
-        agency: '',
-        route_type: 3,
-        mode: modeOf(3, dest),
-        scheduled: [],
-        live: [entry],
-        next: null,
-        sample_ride_id: null,
-      })
+    const known = lines.get(lr)
+    if (known) {
+      known.live.push(entry)
+      continue
     }
+    const dest = v.static_info?.route?.destination?.name?.HE ?? ''
+    lines.set(lr, {
+      line_ref: lr,
+      operator_ref: Number(v.operator_id),
+      short_name: v.line_name,
+      long_name: dest,
+      headsign: dest,
+      agency: '',
+      route_type: 3,
+      mode: modeOf(3, dest),
+      scheduled: [],
+      live: [entry],
+      next: null,
+      sample_ride_id: null,
+    })
   }
-  const out = [...lines.values()].map((l) => {
-    l.scheduled.sort((a, b) => a.time.localeCompare(b.time))
-    l.live.sort((a, b) => (a.eta ?? '').localeCompare(b.eta ?? ''))
-    l.next = l.live[0]?.eta ?? l.scheduled.find((s) => +new Date(s.time) >= now - MIN)?.time ?? null
-    l.sample_ride_id ??= l.scheduled[0]?.gtfs_ride_id ?? null
-    return l
-  })
-  out.sort((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9'))
-  return { stop, lines: out, live_available: live.length > 0 }
+  return mergeStopLines(undefined, { stop, lines: [...lines.values()], live_available: visits.length > 0 }, Date.now())!
 }
 
 /** Start of the Israel service day containing `at` (epoch ms). */
@@ -202,8 +204,9 @@ export function israelDayStart(at: number) {
 const SERVICE_DAY_END_H = 28
 
 /**
- * Every departure of a line from one stop today (rides after midnight included), plus the live estimates
- * for it. Matches on `line_ref`, so the line's alternatives that call at the stop are all in the table.
+ * Every departure of a line from one stop today (rides after midnight included). Matches on `line_ref`, so the
+ * line's alternatives that call at the stop are all in the table. Live estimates are the stop's stopLive: the
+ * table doesn't wait for curlbus.
  */
 export async function lineTimetable(
   lineRef: number,
@@ -213,27 +216,19 @@ export async function lineTimetable(
   const stop = await stopByCode(stopCode)
   if (!stop) throw new EngineError('not-found', 'stop not found')
   const from = israelDayStart(Date.now())
-  const [rows, visits] = await Promise.all([
-    stride<RideStopRow>(
-      '/gtfs_ride_stops/list',
-      {
-        gtfs_stop_ids: stop.id,
-        gtfs_route__line_refs: lineRef,
-        gtfs_route__operator_refs: operatorRef,
-        arrival_time_from: iso(from),
-        arrival_time_to: iso(from + SERVICE_DAY_END_H * 3600_000),
-        limit: 2000,
-      },
-      300,
-    ),
-    curlbusStop(stop.code),
-  ])
-  const times = [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted()
-  const live = visits
-    .filter((v) => Number(v.route_id ?? v.line_id) === lineRef && v.eta)
-    .map((v) => new Date(parseCurlbusTime(v.eta!)).toISOString())
-    .toSorted()
-  return { times, live }
+  const rows = await stride<RideStopRow>(
+    '/gtfs_ride_stops/list',
+    {
+      gtfs_stop_ids: stop.id,
+      gtfs_route__line_refs: lineRef,
+      gtfs_route__operator_refs: operatorRef,
+      arrival_time_from: iso(from),
+      arrival_time_to: iso(from + SERVICE_DAY_END_H * 3600_000),
+      limit: 2000,
+    },
+    300,
+  )
+  return { times: [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted() }
 }
 
 /**

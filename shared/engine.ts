@@ -57,22 +57,32 @@ export interface FeedbackArgs {
   screenshot?: string
 }
 
+/** The parts of a search, each its own answer (see the search Operation). */
+export type SearchPart = 'stops' | 'places' | 'lines'
+
 export interface Operations {
   /** Stops within `radius` metres of a point, nearest first. */
   nearStops: { args: LatLon & { radius: number }; result: NearStop[] }
   /** Stops in a box, at most STOP_CAP. */
   stopsInArea: { args: { s: number; w: number; n: number; e: number }; result: Stop[] }
-  /** `place`: a start or destination (addresses and stops). `line`: a line, or a stop to see its lines. */
-  search: { args: { text: string; kind: 'place' | 'line'; lang: string; near?: LatLon }; result: SearchResponse }
-  /** Lines and next arrivals at a stop. */
+  /**
+   * One part of a search, answered on its own so the fast part doesn't wait for a slow one: `stops` (our files),
+   * `places` (address search, only for kind `place`) or `lines` (Stride, only for kind `line`). `place`: a start
+   * or destination; `line`: a line, or a stop to see its lines. The answer fills only the part asked.
+   */
+  search: {
+    args: { text: string; kind: 'place' | 'line'; part: SearchPart; lang: string; near?: LatLon }
+    result: SearchResponse
+  }
+  /** A stop's lines in the next ~2h from the timetable (Stride, slow at times). Merge with stopLive: mergeStopLines. */
   stop: { args: { code: number }; result: StopLinesResponse }
-  /** The same from live arrivals alone: back in a second, to show while Stride's timetable is still coming. */
+  /** A stop's lines from its live arrivals alone (curlbus, about a second). */
   stopLive: { args: { code: number }; result: StopLinesResponse }
   /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */
   line: { args: LineId & { mode: Mode; ride?: number; route?: number }; result: LineResponse }
   /** A line's live vehicles only. */
   vehicles: { args: LineId; result: Vehicle[] }
-  /** A line's departures from one stop today, with live estimates. */
+  /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */
   timetable: { args: LineId & { stop: number }; result: TimetableResponse }
   /** A ride's stops and road-snapped path. */
   ride: { args: { id: number }; result: RideResponse }

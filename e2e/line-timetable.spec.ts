@@ -23,7 +23,27 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
     times: ['06:50', '07:10', '07:30', '08:05', '23:55', '00:20']
       .map(at)
       .map((t, i) => (i === 5 ? at('00:20').replace('26', '27') : t)),
-    live: [at('07:12')],
+  }))
+  // The live estimate comes from the stop's live arrivals, a separate answer.
+  api.on('stopLive', () => ({
+    stop: { id: 102, code: 5002, name: 'תחנה 2', city: 'תל אביב', lat: 32.082, lon: 34.78 },
+    lines: [
+      {
+        mode: 'bus',
+        line_ref: 987,
+        operator_ref: 15,
+        short_name: '68',
+        long_name: 'יפו',
+        headsign: 'יפו',
+        agency: '',
+        route_type: 3,
+        scheduled: [],
+        live: [{ eta: at('07:12'), vehicle_ref: 'v', lat: 0, lon: 0 }],
+        next: at('07:12'),
+        sample_ride_id: null,
+      },
+    ],
+    live_available: true,
   }))
   await page.goto(LINE)
   await expect(page.getByRole('group', { name: /לוח זמנים/ })).toHaveCount(0)

@@ -28,7 +28,7 @@ test('a stop shows its live lines before the timetable arrives @critical', async
   api.on('stopLive', () => ({ stop: STOP, lines: [line('24', 'רמת אביב', 4)], live_available: true }))
   api.on('stop', async () => {
     await timetable // Stride is having a slow minute
-    return { stop: STOP, lines: [line('24', 'רמת אביב', 4), line('25', 'בת ים', null)], live_available: true }
+    return { stop: STOP, lines: [line('24', 'רמת אביב', null), line('25', 'בת ים', null)], live_available: false }
   })
   await page.goto('/stop/25609')
 

@@ -19,7 +19,16 @@ import { insights } from './insights.ts'
 import { nextLines, plan } from './planner.ts'
 import { nearbyStops, searchStops, stopsInBbox } from './stops.ts'
 import { pathTraffic } from './traffic.ts'
-import { lineDetails, lineTimetable, lineVehicles, rideShape, rideStops, searchLines, stopLines } from './transit.ts'
+import {
+  lineDetails,
+  lineTimetable,
+  lineVehicles,
+  rideShape,
+  rideStops,
+  searchLines,
+  stopLive,
+  stopSchedule,
+} from './transit.ts'
 
 const geocode = (text: string, lang: string): Promise<Place[]> =>
   tracked('places', 'places', async () => {
@@ -36,17 +45,18 @@ type Answers = { [O in EngineOperation]: (args: Args<O>) => Result<O> | Promise<
 const answers: Answers = {
   nearStops: ({ lat, lon, radius }) => nearbyStops(lat, lon, radius, 20),
   stopsInArea: ({ s, w, n, e }) => stopsInBbox(s, w, n, e, STOP_CAP),
-  search: async ({ text, kind, lang, near }) => {
-    // kind=place: a start or destination (no lines). kind=line: a line or stop (no addresses).
-    const [stops, places, lines] = await Promise.all([
-      searchStops(text),
-      kind === 'place' && text.length > 2 && !/^\d+$/.test(text) ? geocode(text, lang).catch(() => []) : [],
-      kind === 'line' ? searchLines(text, near).catch(() => []) : [],
-    ])
-    return { lines, stops, places }
-  },
-  stop: ({ code }) => stopLines(code),
-  stopLive: ({ code }) => stopLines(code, false),
+  // Each part on its own: our stops file answers at once, address search and Stride can take seconds.
+  // kind=place: a start or destination (no lines). kind=line: a line or stop (no addresses).
+  search: async ({ text, kind, part, lang, near }) => ({
+    stops: part === 'stops' ? await searchStops(text) : [],
+    places:
+      part === 'places' && kind === 'place' && text.length > 2 && !/^\d+$/.test(text)
+        ? await geocode(text, lang).catch(() => [])
+        : [],
+    lines: part === 'lines' && kind === 'line' ? await searchLines(text, near).catch(() => []) : [],
+  }),
+  stop: ({ code }) => stopSchedule(code),
+  stopLive: ({ code }) => stopLive(code),
   line: ({ lineRef, operatorRef, mode, ride, route }) =>
     lineDetails({
       gtfs_ride_id: ride,

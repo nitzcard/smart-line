@@ -113,11 +113,9 @@ export class MockApi {
     })
     this.on('nextLines', ({ via, time }) => lineOptionsFor(via, time || this.now()))
     this.on('ride', () => ({ stops: [], shape: { coords: [], stopIdx: [] } }))
-    // A stop's page shows the `stop` answer; its live-only preview isn't there unless a spec gives one.
-    this.on('stopLive', () => {
-      throw new OperationError('unavailable')
-    })
-    this.on('timetable', () => ({ times: [], live: [] }))
+    // Live arrivals: none, at whatever stop the spec's `stop` answer names (a spec can give its own).
+    this.on('stopLive', async (args) => ({ ...(await this.answerOf('stop', args)), lines: [], live_available: false }))
+    this.on('timetable', () => ({ times: [] }))
     this.on('line', () => ({ stops: [], shape: null }))
     this.on('vehicles', () => [])
     this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
@@ -127,6 +125,13 @@ export class MockApi {
   on<O extends Operation>(op: O, handler: Handler<O>) {
     this.handlers.set(op, handler as unknown as Handler<never>)
     return this
+  }
+
+  /** What the handler registered for `op` answers to `args` (it throws when the spec made it fail). */
+  async answerOf<O extends Operation>(op: O, args: Args<O>): Promise<Result<O>> {
+    const handler = this.handlers.get(op) as Handler<O> | undefined
+    if (!handler) throw new OperationError('unavailable', `${op} not mocked`)
+    return handler(args)
   }
 
   /** The arguments of every call to an Operation so far, in order. */

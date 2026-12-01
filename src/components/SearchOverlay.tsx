@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -24,6 +24,7 @@ import { lineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
+import type { SearchPart } from '../../shared/engine'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
 import { BackIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from '../ui/Icons'
@@ -78,7 +79,20 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const query = useDebounced(q.trim(), 280)
   const [near] = useState(searchNear)
   const kind = end === 'line' ? 'line' : 'place'
-  const { data } = useQuery({ ...queries.search(query, lang, kind, near), enabled: !!query })
+  // Each part is its own answer, shown as soon as it comes: stops (our files, at once), places (address search)
+  // or lines (Stride), which can take seconds.
+  const parts: SearchPart[] = kind === 'line' ? ['stops', 'lines'] : ['stops', 'places']
+  const answers = useQueries({
+    queries: parts.map((part) => ({ ...queries.search(query, lang, kind, part, near), enabled: !!query })),
+  })
+  const settled = answers.every((a) => !a.isPending)
+  let data: SearchResponse | undefined
+  answers.forEach((a, i) => {
+    const part = parts[i]!
+    if (!a.data) return
+    data ??= { lines: [], stops: [], places: [] }
+    Object.assign(data, { [part]: a.data[part] }) // each answer fills only its own part
+  })
   const openSearch = useStore((s) => s.openSearch)
   const closeSearch = useStore((s) => s.closeSearch)
   const setPoint = useStore((s) => s.setPoint)
@@ -105,8 +119,11 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const fetched = q.trim() && query === q.trim() ? data : undefined
   // Two separate searches: a start or destination is an address or a stop (a line isn't somewhere to go),
   // a line search is lines and stops (an address isn't a line). The server already answers only those.
-  const current = fetched && (end === 'line' ? { ...fetched, places: [] } : { ...fetched, lines: [] })
-  const empty = current && !current.lines.length && !current.places.length && !current.stops.length
+  const found = fetched && (end === 'line' ? { ...fetched, places: [] } : { ...fetched, lines: [] })
+  const nothing = found && !found.lines.length && !found.places.length && !found.stops.length
+  // Nothing yet while a part is still coming isn't "no results": keep waiting for it.
+  const current = found && (!nothing || settled) ? found : undefined
+  const empty = current && nothing
 
   // Each result with the action it triggers; ListBox reports the chosen key.
   const choices = new Map<string, Choice>()

@@ -91,10 +91,8 @@ export interface LineResponse {
 
 /** timetable: one line's departures from one stop over the service day. */
 export interface TimetableResponse {
-  /** Scheduled departures, ISO, ascending. */
+  /** Scheduled departures, ISO, ascending. Live estimates come separately (the stop's stopLive). */
   times: string[]
-  /** Live arrival estimates at this stop, ISO, ascending (empty when there is no live data). */
-  live: string[]
 }
 
 export interface RideResponse {

@@ -23,15 +23,26 @@ export function Timetable({
   const { data, error, dataUpdatedAt } = useQuery(
     queries.timetable({ lineRef: line.line_ref, operatorRef: line.operator_ref, stop }),
   )
+  // Live estimates come from the stop's live arrivals, a separate (fast) source: the times don't wait for them,
+  // and they're put on the times when they come.
+  const { data: stopLive } = useQuery(queries.stopLive(stop))
+  const liveTimes = useMemo(
+    () =>
+      (stopLive?.lines ?? [])
+        .filter((l) => l.line_ref === line.line_ref)
+        .flatMap((l) => l.live.flatMap((v) => (v.eta ? [v.eta] : [])))
+        .toSorted(),
+    [stopLive, line.line_ref],
+  )
   const root = useRef<HTMLDivElement>(null)
   // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
   const now = dataUpdatedAt
 
   // A departure with a live estimate shows the real time; it counts as gone or next by that time, not the scheduled one.
   const rows = useMemo(() => {
-    const live = matchLive(data?.times ?? [], data?.live ?? [])
+    const live = matchLive(data?.times ?? [], liveTimes)
     return (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched }))
-  }, [data])
+  }, [data, liveTimes])
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
 
   // Opening the table brings the next departure into view; the 30s refreshes leave the scroll alone.
