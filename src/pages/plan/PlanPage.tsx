@@ -361,11 +361,10 @@ function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined
       <span className={styles.minutesRow}>
         <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
         <span className={styles.unit}>{m.minutes}</span>
-        {t.source === 'loading' ? null : (
-          <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
-            <Details it={it} ins={ins ?? null} />
-          </InfoDialog>
-        )}
+        {/* Always there: while past days' times are still coming, it says so and explains the rest. */}
+        <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
+          <Details it={it} ins={ins ?? null} loading={ins === undefined} />
+        </InfoDialog>
       </span>
       {t.source === 'loading' ? <span className={styles.source}>{m.durSource.loading}</span> : null}
     </span>
@@ -373,7 +372,7 @@ function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined
 }
 
 /** What the trip time is made of, and how it was measured. Shown in the card's "i" dialog. */
-function Details({ it, ins }: { it: Itinerary; ins: Insights | null }) {
+function Details({ it, ins, loading = false }: { it: Itinerary; ins: Insights | null; loading?: boolean }) {
   const { m, time } = useI18n()
   const s = ins?.summary
   const name = (l: { mode: Mode; line: string }) => lineName(m, l.mode, l.line)
@@ -390,7 +389,7 @@ function Details({ it, ins }: { it: Itinerary; ins: Insights | null }) {
           {(ins!.basis === 'weekday' ? m.details.basisWeekday : m.details.basisDaily)(days, time(it.leave))}
         </InfoNote>
       ) : (
-        <InfoNote label={m.details.pastHead}>{m.details.noData}</InfoNote>
+        <InfoNote label={m.details.pastHead}>{loading ? m.details.checking : m.details.noData}</InfoNote>
       )}
       <InfoRows
         rows={[

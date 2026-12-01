@@ -60,3 +60,63 @@
   width: 15px;
   height: 15px;
 }
+
+/*
+ * A row with its own buttons (a star at the start, "forget" at the end): the whole row is one surface. The <li> is
+ * the box: it reaches --hit past the text on both sides, and hover, focus and the touch ripple (data-ripple-on="li"
+ * on the row's link) all fill that same box, the buttons' area included. The row's link stretches over the box
+ * (::after) so a tap anywhere outside the buttons opens it; the buttons sit above it and ripple on their own.
+ * Use: <li className={rows.actions}> <button …/> <a className={rows.row} data-ripple-on="li">…</a> </li>
+ */
+.list > li.actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-inline: calc(-1 * var(--hit));
+  padding-inline: var(--hit);
+  border-radius: 10px;
+  /* The divider stays under the text, not under the --hit margins. */
+  border-bottom: 0;
+  background: linear-gradient(var(--rule), var(--rule)) bottom center / calc(100% - 2 * var(--hit)) 1px no-repeat;
+}
+.actions > .row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 4px 0;
+  border-radius: 0;
+}
+.actions > .row:first-child {
+  padding-inline-start: 0;
+}
+.actions > .row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.actions > button:not(.row) {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+/* A leading button (the star) lines its icon up with the other rows' badges, not --hit further in. */
+.actions > button:first-child:not(.row) {
+  margin-inline-start: calc(-1 * var(--hit));
+}
+@media (hover: hover) {
+  .actions > .row:hover {
+    background: none;
+  }
+  .list > li.actions:hover {
+    background-color: var(--hover);
+  }
+}
+.actions > .row:focus-visible {
+  outline: none;
+}
+.actions:has(> .row:focus-visible) {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}

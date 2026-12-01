@@ -78,9 +78,9 @@ export function StopPage({ code }: { code: number }) {
             </p>
             <ul className={rows.list}>
               {data.lines.map((l) => (
-                <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={styles.lineRow}>
+                <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
                   <FavoriteButton line={lineSearch(l)} />
-                  <Link className={rows.row} to="/line" search={lineSearch(l, code)}>
+                  <Link className={rows.row} data-ripple-on="li" to="/line" search={lineSearch(l, code)}>
                     <Chip route={l} />
                     <span className={rows.main}>
                       <span className={rows.title}>{m.toward(l.headsign)}</span>
@@ -110,9 +110,9 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
       <p className={styles.sectionHint}>{m.inactiveLinesHint}</p>
       <ul className={rows.list}>
         {lines.map((l) => (
-          <li key={`${l.gtfs_route_id ?? 'r'}-${l.line_ref}`} className={cx(styles.lineRow, styles.inactive)}>
+          <li key={`${l.gtfs_route_id ?? 'r'}-${l.line_ref}`} className={cx(rows.actions, styles.inactive)}>
             <FavoriteButton line={lineSearch(l)} />
-            <Link className={rows.row} to="/line" search={lineSearch(l, code)}>
+            <Link className={rows.row} data-ripple-on="li" to="/line" search={lineSearch(l, code)}>
               <Chip route={l} />
               <span className={rows.main}>
                 <span className={rows.title}>{m.toward(l.headsign)}</span>

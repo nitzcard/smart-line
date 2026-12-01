@@ -52,6 +52,6 @@ export const CheckIcon = () => <CircleCheck aria-hidden />
 export const LightIcon = () => <Sun aria-hidden />
 export const DarkIcon = () => <Moon aria-hidden />
 /** Filled when `on` (a favorite). */
-/** Always a filled star: muted when off, coloured when on (the button's colour says which). */
-export const StarIcon = () => <Star aria-hidden fill="currentColor" />
+/** The star's look (outline, or gold and filled) comes from its button: FavoriteButton.module.css. */
+export const StarIcon = () => <Star aria-hidden />
 export const AutoThemeIcon = () => <SunMoon aria-hidden />

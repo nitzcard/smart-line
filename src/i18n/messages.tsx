@@ -337,6 +337,7 @@ const he = {
     basisDaily: (days: number, time: string) =>
       `נסיעות אמיתיות (GPS) מ${days === 1 ? 'היום האחרון' : `־${days} הימים האחרונים`}, בסביבות ${time}.`,
     noData: 'אין מספיק נסיעות מתועדות בשעה הזאת, לכן הזמן לפי הלו״ז.',
+    checking: 'עדיין בודקים כמה זמן לקחה הנסיעה הזו בימים קודמים…',
     usual: 'בדרך כלל',
     badDay: 'ביום עמוס',
     best: 'במקרה הטוב',
@@ -766,6 +767,7 @@ const en: Messages = {
     basisDaily: (days, time) =>
       `Real rides (GPS) from the last ${days === 1 ? 'day' : `${days} days`}, around ${time}.`,
     noData: 'Not enough recorded rides at this hour, so this uses the timetable.',
+    checking: 'Still checking how long this trip took on past days…',
     usual: 'Usually',
     badDay: 'On a busy day',
     best: 'At best',

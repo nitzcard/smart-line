@@ -2,6 +2,7 @@ import { useQueries } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Chip } from '../../components/Chip'
+import { FavoriteButton } from '../../components/FavoriteButton'
 import { CloseIcon, HistoryIcon, WalkIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
@@ -45,8 +46,8 @@ export function HomePage() {
             <h3 className={styles.sectionTitle}>{m.frequentDestinations}</h3>
             <ul className={rows.list}>
               {frequent.map((d) => (
-                <li key={`${d.lat},${d.lon}`} className={styles.frequent}>
-                  <button type="button" className={rows.row} onClick={() => goTo(d)}>
+                <li key={`${d.lat},${d.lon}`} className={rows.actions}>
+                  <button type="button" className={rows.row} data-ripple-on="li" onClick={() => goTo(d)}>
                     <span className={rows.lead}>
                       <HistoryIcon />
                     </span>
@@ -128,8 +129,9 @@ function FavoriteLines() {
             </Link>
             <ul className={rows.list}>
               {g.lines.map((l) => (
-                <li key={lineKey(l)}>
-                  <Link className={rows.row} to="/line" search={{ ...l, stop: g.stop.code }}>
+                <li key={lineKey(l)} className={rows.actions}>
+                  <FavoriteButton line={l} />
+                  <Link className={rows.row} data-ripple-on="li" to="/line" search={{ ...l, stop: g.stop.code }}>
                     <Chip route={routeFromSearch(l)} />
                     <span className={rows.main}>
                       <span className={rows.title}>{m.toward(l.to)}</span>

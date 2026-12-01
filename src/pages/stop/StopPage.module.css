@@ -22,22 +22,6 @@
   color: var(--ink-3);
 }
 
-/* A line: the star at the start of its row (under the thumb in one-handed use), then the row. */
-.lineRow {
-  display: flex;
-  align-items: center;
-}
-.lineRow > button {
-  flex: none;
-  margin-inline-start: calc(-1 * var(--hit));
-}
-.lineRow > a {
-  flex: 1;
-  width: auto;
-  margin-inline-start: 0;
-  padding-inline-start: 4px;
-}
-
 /* Lines that stop here today, but not in the next two hours. */
 .sectionTitle {
   margin: 20px 0 0;
