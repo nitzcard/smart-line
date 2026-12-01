@@ -48,7 +48,7 @@ test('a new version prompts the user, and Update switches to it', async ({ page 
   expect(waiting, 'the new version has taken over').toBeNull()
 })
 
-test('"Later" hides the prompt', async ({ page }) => {
+test('"Later" hides the prompt, and leaves no ripple where it was', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   await deployNewVersion(page)
@@ -56,4 +56,7 @@ test('"Later" hides the prompt', async ({ page }) => {
   await expect(prompt).toBeVisible()
   await prompt.getByRole('button', { name: 'אחר כך' }).click()
   await expect(prompt).toHaveCount(0)
+  // The button is gone with its card, so its ink must not linger over the map. Read once, without retrying:
+  // a lingering ghost would only fade away on its own a moment later.
+  expect(await page.locator('.ripple-ghost').count()).toBe(0)
 })

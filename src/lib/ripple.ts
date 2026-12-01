@@ -4,7 +4,8 @@
 // A quick tap often removes what was tapped (a search result closes the list, a row opens another screen)
 // before the ink has spread, which left only a small circle under the finger. So on release the ink moves
 // to a copy of the element's box on <body> and finishes filling the whole element there, whether or not
-// the element is still on the page.
+// the element is still on the page. Inside a floating card (`data-ripple-local`, e.g. a Banner) it
+// does not: there is nothing behind a dismissed card, so ink left there would hang over the empty map.
 
 const CLICKABLE =
   'button, a[href], summary, [role="button"], [role="link"], [role="option"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="switch"]'
@@ -70,6 +71,7 @@ function visibleBox(el: HTMLElement, box: DOMRect) {
  * and the ink has to stay on the button, not stay where the button was on release.
  */
 function finish(el: HTMLElement, ink: HTMLElement) {
+  if (el.closest('[data-ripple-local]')) return false
   let box = el.getBoundingClientRect()
   let vis = visibleBox(el, box)
   if (!vis) return false
