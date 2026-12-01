@@ -13,9 +13,25 @@ import {
   Popover,
   TimeField,
 } from 'react-aria-components'
+import { useSyncExternalStore } from 'react'
 import { AriaLocale } from './AriaLocale'
 import { BackIcon, CalendarIcon } from './Icons'
+import { cx } from '../lib/cx'
 import styles from './TimeInput.module.css'
+
+const COARSE = '(pointer: coarse)'
+/** Touch screens: the phone's own time and date pickers beat typing into small segments. */
+function useTouch() {
+  return useSyncExternalStore(
+    (cb) => {
+      const q = window.matchMedia(COARSE)
+      q.addEventListener('change', cb)
+      return () => q.removeEventListener('change', cb)
+    },
+    () => window.matchMedia(COARSE).matches,
+    () => false,
+  )
+}
 
 // Loaded on demand (see SearchCard) so react-aria's date code isn't in the first page load.
 
@@ -32,6 +48,18 @@ export function TimeInput({
   label: string
 }) {
   const [h, m] = value.split(':').map(Number)
+  const touch = useTouch()
+  if (touch)
+    return (
+      <input
+        className={cx(styles.input, styles.native)}
+        type="time"
+        aria-label={label}
+        value={value}
+        required
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+      />
+    )
   return (
     <AriaLocale>
       <TimeField
@@ -63,6 +91,20 @@ export function DateField(props: {
   calendarLabel: string
 }) {
   const toYmd = (d: CalendarDate) => d.toString()
+  const touch = useTouch()
+  if (touch)
+    return (
+      <input
+        className={cx(styles.input, styles.native)}
+        type="date"
+        aria-label={props.label}
+        value={props.value}
+        min={props.min}
+        max={props.max}
+        required
+        onChange={(e) => e.target.value && props.onChange(e.target.value)}
+      />
+    )
   return (
     <AriaLocale>
       <DatePicker

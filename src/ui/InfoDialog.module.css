@@ -119,3 +119,17 @@
   font-weight: 600;
   text-align: end;
 }
+
+/* Phones: a sheet at the bottom of the screen, where the thumb is, rather than a box in the middle. */
+@media (max-width: 899.98px) {
+  .dialog {
+    width: 100%;
+    max-width: 640px;
+    margin: auto auto 0;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 48px);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  }
+  .inner {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
