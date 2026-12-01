@@ -56,7 +56,12 @@ const he = {
     busy: 'הגיע הרבה משוב בשעה האחרונה. אפשר לנסות שוב מאוחר יותר.',
   },
   mapCredits: 'קרדיטים למפה',
-  appUpdate: { ready: 'גרסה חדשה של קו חכם מוכנה', action: 'עדכון', later: 'אחר כך' },
+  appUpdate: {
+    ready: 'גרסה חדשה של קו חכם מוכנה',
+    hint: 'העדכון טוען את האפליקציה מחדש',
+    action: 'עדכון',
+    later: 'אחר כך',
+  },
   slow: {
     title: (what: string) => `עדיין טוען ${what}…`,
     seconds: (n: number) => `${n} שנ׳`,
@@ -113,8 +118,16 @@ const he = {
     never: 'עדיין לא',
     unavailable: 'אי אפשר לטעון את מצב הנתונים כרגע',
     live: 'מיקומי אוטובוסים וזמני הגעה נקראים בזמן אמת, לא לפי לוח זמנים.',
-    sources: { 'stride-stops': 'תחנות ולוח זמנים (Stride)', 'mot-feed': 'מסלולי קווים (משרד התחבורה)' },
-    results: { new: 'נתונים חדשים', unchanged: 'ללא שינוי', warn: 'הערה', failed: 'נכשל' },
+    sources: {
+      'stride-stops': 'תחנות ולוח זמנים (Stride)',
+      'mot-feed': 'מסלולי קווים (משרד התחבורה)',
+    },
+    results: {
+      new: 'נתונים חדשים',
+      unchanged: 'ללא שינוי',
+      warn: 'הערה',
+      failed: 'נכשל',
+    },
   },
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
   installApp: 'התקנה',
@@ -302,7 +315,12 @@ const he = {
     walk: (min: number) => `הליכה ${min} דק׳`,
     ride: (line: string, min: number) => `${line}, ${min} דק׳`,
   },
-  durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
+  durSource: {
+    live: 'לפי המצב עכשיו',
+    usual: 'בדרך כלל',
+    timetable: 'לפי הלו״ז',
+    loading: 'בודק…',
+  },
   keyFact: {
     jam: (line: string) => `${line} תקוע בפקק עכשיו`,
     slow: (line: string) => `${line} איטי מהרגיל עכשיו`,
@@ -469,7 +487,12 @@ const en: Messages = {
     busy: 'A lot of feedback came in this hour. You can try again later.',
   },
   mapCredits: 'Map credits',
-  appUpdate: { ready: 'A new version of Smart Line is ready', action: 'Update', later: 'Later' },
+  appUpdate: {
+    ready: 'A new version of Smart Line is ready',
+    hint: 'Updating reloads the app',
+    action: 'Update',
+    later: 'Later',
+  },
   slow: {
     title: (what) => `Still loading ${what}…`,
     seconds: (n) => `${n}s`,
@@ -527,8 +550,16 @@ const en: Messages = {
     never: 'Not yet',
     unavailable: 'Couldn’t load the data status just now',
     live: 'Bus positions and arrival times are read in real time, not on a schedule.',
-    sources: { 'stride-stops': 'Stops and timetable (Stride)', 'mot-feed': 'Route paths (Ministry of Transport)' },
-    results: { new: 'New data', unchanged: 'No change', warn: 'Note', failed: 'Failed' },
+    sources: {
+      'stride-stops': 'Stops and timetable (Stride)',
+      'mot-feed': 'Route paths (Ministry of Transport)',
+    },
+    results: {
+      new: 'New data',
+      unchanged: 'No change',
+      warn: 'Note',
+      failed: 'Failed',
+    },
   },
   zoomForStops: 'Zoom in to see stops',
   installApp: 'Install',
@@ -716,7 +747,12 @@ const en: Messages = {
     walk: (min) => `${min} min walk`,
     ride: (line, min) => `${line}, ${min} min`,
   },
-  durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
+  durSource: {
+    live: 'with traffic now',
+    usual: 'usually',
+    timetable: 'timetable',
+    loading: 'checking…',
+  },
   keyFact: {
     jam: (line) => `${line} is stuck in traffic now`,
     slow: (line) => `${line} is slower than usual now`,

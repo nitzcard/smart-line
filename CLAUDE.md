@@ -22,6 +22,7 @@ Run typecheck, lint and tests before reporting a task complete, and paste the ou
 
 ## Git
 
+- Always commit and push straight to `main` when a task is done (`git push origin HEAD:main`), including in cloud sessions that start on a `claude/…` branch: the owner has authorised this. No pull requests unless asked.
 - Several Claude sessions often share this working tree and its staging area, so commit only your own files: `git commit -m "…" -- <paths>` (commits just those paths, even if others staged more). For a `git mv`, list both the old and the new path.
 - Never `git commit -a`, `git add -A` or `git add .`: they sweep up other sessions' half-done work. Check `git diff --stat -- <paths>` first.
 

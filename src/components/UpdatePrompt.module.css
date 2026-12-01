@@ -1,67 +1,111 @@
-/* "A new version is ready": the same card as the map's toast, at the top, with its two buttons. */
+/* "A new version is ready": a snackbar, as Android apps show an update. At the bottom, in the inverse colours in
+   both themes (light on dark, dark on light), so it never reads as one more card stacked on the search card. */
 .update {
   position: fixed;
   z-index: 61;
-  top: calc(env(safe-area-inset-top) + 14px);
+  /* Phones: just above the trip bar at the foot of the sheet (SearchCard's .bar), which it must not hide. */
+  bottom: calc(env(safe-area-inset-bottom) + 80px);
   inset-inline: 16px;
-  max-width: 420px;
+  max-width: 460px;
   margin-inline: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-inline-start: 16px;
-  padding-inline-end: 8px;
-  border-radius: var(--r-ctl);
+  gap: 12px;
+  padding: 10px;
+  padding-inline-start: 12px;
+  border-radius: 16px;
   background: var(--ink);
   color: var(--panel);
   box-shadow: var(--lift);
   font-size: 0.875rem;
-  animation: update-in 0.25s cubic-bezier(0.2, 0, 0, 1);
+  line-height: 1.3;
+  animation: update-in 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.4;
 }
 .text {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.text b {
+  font-weight: 600;
+}
+.hint {
+  font-size: 0.8125rem;
+  opacity: 0.72;
 }
 .update button {
-  min-height: 40px;
-  padding: 0 14px;
+  flex: none;
   border: 0;
-  border-radius: var(--r-ctl);
   font: inherit;
-  font-weight: 600;
   cursor: pointer;
 }
+.action {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 700 !important;
+}
+.action:hover {
+  filter: brightness(1.05);
+}
 .later {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: -4px;
+  padding: 0;
+  border-radius: 50%;
   background: transparent;
   color: inherit;
-  opacity: 0.8;
+  opacity: 0.7;
 }
-.action {
-  background: var(--panel);
-  color: var(--ink);
+.later:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--panel) 12%, transparent);
+}
+.later svg {
+  width: 18px;
+  height: 18px;
+}
+.update button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 @keyframes update-in {
   from {
     opacity: 0;
-    translate: 0 -12px;
+    translate: 0 16px;
   }
 }
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme='light'])) .update {
-    background: var(--wash);
-    color: var(--ink);
-    border: 1px solid var(--rule);
-  }
-  :global(:root:not([data-theme='light'])) .action {
-    background: var(--ink);
-    color: var(--panel);
+@media (prefers-reduced-motion: reduce) {
+  .update {
+    animation-duration: 0.01s;
   }
 }
-:global(:root[data-theme='dark']) .update {
-  background: var(--wash);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-}
-:global(:root[data-theme='dark']) .action {
-  background: var(--ink);
-  color: var(--panel);
+/* Desktop: the side panel holds the inline start, so the bar sits centred over the map beside it. */
+@media (min-width: 900px) {
+  .update {
+    bottom: 24px;
+    inset-inline-start: calc(400px + 32px);
+  }
 }
