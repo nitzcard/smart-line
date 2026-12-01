@@ -1,8 +1,46 @@
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig, lazyPlugins } from 'vite-plus'
+import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus'
 import { edgeDev } from './worker/dev.ts'
 
 const WEB_PORT = Number(process.env.WEB_PORT ?? 5173)
+
+/**
+ * Fills public/sw.js in the built output: the list of every built file (the app shell) and a version that changes
+ * whenever any of them does, so an installed app picks up a new build. The timetable under /data/ is not precached
+ * (it is large and fetched network-first at run time).
+ */
+function precacheServiceWorker(): Plugin {
+  let outDir = ''
+  return {
+    name: 'precache-service-worker',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      const swPath = path.join(outDir, 'sw.js')
+      const files = readdirSync(outDir, { recursive: true })
+        .map((f) => f.toString().split(path.sep).join('/'))
+        .filter((f) => statSync(path.join(outDir, f)).isFile())
+        .filter((f) => f !== 'sw.js' && f !== '_headers' && !f.startsWith('data/'))
+        .toSorted()
+      const hash = createHash('sha256')
+      for (const f of files) hash.update(f).update(readFileSync(path.join(outDir, f)))
+      const version = hash.digest('hex').slice(0, 16)
+      const precache = ['/', ...files.map((f) => `/${f}`)]
+
+      const template = readFileSync(swPath, 'utf8')
+      const filled = template
+        .replace("const VERSION = 'dev'", `const VERSION = '${version}'`)
+        .replace('const PRECACHE_URLS = []', `const PRECACHE_URLS = ${JSON.stringify(precache)}`)
+      if (filled === template) throw new Error('precacheServiceWorker: public/sw.js placeholders not found')
+      writeFileSync(swPath, filled)
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -111,5 +149,5 @@ export default defineConfig({
     ignorePatterns: ['dist', 'coverage', 'data', 'public/data', 'scripts', '.claude', '.agents', 'node_modules'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
   },
-  plugins: lazyPlugins(() => [react(), edgeDev()]),
+  plugins: lazyPlugins(() => [react(), edgeDev(), precacheServiceWorker()]),
 })

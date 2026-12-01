@@ -27,3 +27,16 @@ test('the app is installable as a PWA', async ({ page }) => {
   expect(url).toMatch(/\/manifest\.webmanifest$/)
   expect(errors).toEqual([])
 })
+
+test('once visited, the app opens offline', async ({ page, context }) => {
+  await page.goto('/')
+  // The first visit installs the service worker; the reload below is the one it controls.
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await page.reload()
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+
+  await context.setOffline(true)
+  await page.goto('/plan')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'he')
+  await expect(page.locator('#root')).not.toBeEmpty()
+})
