@@ -25,8 +25,6 @@ export const operation = <O extends Operation>(op: O, args: Args<O>, keyArgs: un
 
 /** Every query the UI makes, with its refresh rate in one place. */
 export const queries = {
-  near: (lat: number, lon: number) =>
-    queryOptions({ ...operation('nearStops', { lat, lon, radius: 500 }), staleTime: 60_000 }),
 
   /** The address at a point (the caller rounds it, so a jittery location fix doesn't refetch). */
   reverse: (lat: number, lon: number, lang: string) =>
