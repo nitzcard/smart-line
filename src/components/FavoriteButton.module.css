@@ -1,6 +1,11 @@
 .star {
-  color: var(--ink-3);
+  /* Off: a filled star, faint. On: the same star in amber. */
+  color: color-mix(in srgb, var(--ink-3) 40%, transparent);
 }
 .star[aria-pressed='true'] {
   color: var(--warn);
+}
+/* The global `svg { fill: none }` (global.css) beats the icon's own fill attribute: fill it here. */
+.star svg {
+  fill: currentColor;
 }

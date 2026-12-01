@@ -18,7 +18,7 @@ export function FavoriteButton({ line, className }: { line: SavedLine; className
       aria-label={m.favoriteLine(line.name, line.to)}
       onClick={() => useFavorites.getState().toggle(line)}
     >
-      <StarIcon on={on} />
+      <StarIcon />
     </button>
   )
 }

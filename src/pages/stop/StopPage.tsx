@@ -79,6 +79,7 @@ export function StopPage({ code }: { code: number }) {
             <ul className={rows.list}>
               {data.lines.map((l) => (
                 <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={styles.lineRow}>
+                  <FavoriteButton line={lineSearch(l)} />
                   <Link className={rows.row} to="/line" search={lineSearch(l, code)}>
                     <Chip route={l} />
                     <span className={rows.main}>
@@ -87,7 +88,6 @@ export function StopPage({ code }: { code: number }) {
                     </span>
                     <Eta line={l} />
                   </Link>
-                  <FavoriteButton line={lineSearch(l)} />
                 </li>
               ))}
             </ul>
@@ -111,6 +111,7 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
       <ul className={rows.list}>
         {lines.map((l) => (
           <li key={`${l.gtfs_route_id ?? 'r'}-${l.line_ref}`} className={cx(styles.lineRow, styles.inactive)}>
+            <FavoriteButton line={lineSearch(l)} />
             <Link className={rows.row} to="/line" search={lineSearch(l, code)}>
               <Chip route={l} />
               <span className={rows.main}>
@@ -119,7 +120,6 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
               </span>
               <span className={styles.eta}>—</span>
             </Link>
-            <FavoriteButton line={lineSearch(l)} />
           </li>
         ))}
       </ul>
