@@ -12,6 +12,7 @@ import { motFiles, SHAPES_INDEX, STOP_BEARINGS, type ShapeRoutes } from '../src/
 import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
 import { israelDate, strideStops } from '../src/engine/stops.ts'
 import { UA } from '../shared/ua.ts'
+import { type DataSource, type DataStatus, SOURCES, STATUS_FILE, type SourceStatus } from '../shared/dataStatus.ts'
 
 const OUT = path.resolve(import.meta.dirname, '..', 'public', 'data')
 /** Planning a later day uses the same weekday up to 4 weeks back (planner.ts), so keep a little over 4 weeks. */
@@ -25,6 +26,7 @@ const exists = (file: string) =>
   )
 
 async function stops() {
+  const rep = (level: Level, text: string) => report(level, text, 'stride-stops')
   const dir = path.join(OUT, 'stops')
   await mkdir(dir, { recursive: true })
   const now = Date.now()
@@ -36,17 +38,17 @@ async function stops() {
     try {
       list = await strideStops(date)
     } catch (e) {
-      report('fail', `Stride stops ${date}: ${(e as Error).message.slice(0, 300)}`)
+      rep('fail', `Stride stops ${date}: ${(e as Error).message.slice(0, 300)}`)
       continue
     }
     if (!list.length) {
       // Today's appears some time after midnight; an older day that never appeared is a gap in the data.
-      report(i === 0 ? 'ok' : 'warn', `Stride stops ${date}: not published${i === 0 ? ' yet' : ''}`)
+      rep(i === 0 ? 'ok' : 'warn', `Stride stops ${date}: not published${i === 0 ? ' yet' : ''}`)
       continue
     }
     await writeFile(file, JSON.stringify(list))
-    changed = true
-    report('ok', `Stride stops ${date}: ${list.length} stops (new)`)
+    fresh.add('stride-stops')
+    rep('ok', `Stride stops ${date}: ${list.length} stops (new)`)
   }
   const keep = new Set(wanted.map((d) => `${d}.json`))
   const dates: string[] = []
@@ -59,6 +61,7 @@ async function stops() {
 }
 
 async function shapes() {
+  const rep = (level: Level, text: string) => report(level, text, 'mot-feed')
   const dir = path.join(OUT, 'shapes')
   const head = await fetch(FEED_URL, { method: 'HEAD', headers: { 'User-Agent': UA } })
   if (!head.ok) throw new Error(`MOT GTFS HEAD ${head.status}`)
@@ -67,7 +70,7 @@ async function shapes() {
     .then((t) => (JSON.parse(t) as ShapeRoutes).feed)
     .catch(() => null)
   if (current === feed && (await exists(path.join(OUT, STOP_BEARINGS)))) {
-    report('ok', `MOT feed unchanged (${feed})`)
+    rep('ok', `MOT feed unchanged (${feed})`)
     return
   }
   console.log(`[shapes] importing MOT GTFS (${feed})…`)
@@ -81,30 +84,55 @@ async function shapes() {
   await mkdir(dir, { recursive: true })
   for (const [file, body] of Object.entries(motFiles(feed, mot)))
     await writeFile(path.join(OUT, file), JSON.stringify(body))
-  changed = true
-  report('ok', `MOT feed ${feed}: ${ids.length} shapes (new, ${Math.round((Date.now() - started) / 1000)}s)`)
+  fresh.add('mot-feed')
+  rep('ok', `MOT feed ${feed}: ${ids.length} shapes (new, ${Math.round((Date.now() - started) / 1000)}s)`)
 }
 
 type Level = 'ok' | 'warn' | 'fail'
-const lines: { level: Level; text: string }[] = []
-function report(level: Level, text: string) {
-  lines.push({ level, text })
+const lines: { level: Level; text: string; source: DataSource }[] = []
+function report(level: Level, text: string, source: DataSource) {
+  lines.push({ level, text, source })
   ;(level === 'ok' ? console.log : console.warn)(`[data] ${level === 'ok' ? '' : `${level}: `}${text}`)
 }
 
 /** A GitHub workflow command's message: newlines and % escaped. */
 const ghEscape = (s: string) => s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
 
-/** Whether this run fetched anything new: the hourly workflow deploys only then. */
-let changed = false
+/** The sources that fetched something new in this run. */
+const fresh = new Set<DataSource>()
 await mkdir(OUT, { recursive: true })
 await Promise.all([
-  stops().catch((e: Error) => report('fail', `Stride stops: ${e.message}`)),
-  shapes().catch((e: Error) => report('fail', `MOT feed: ${e.message}`)),
+  stops().catch((e: Error) => report('fail', `Stride stops: ${e.message}`, 'stride-stops')),
+  shapes().catch((e: Error) => report('fail', `MOT feed: ${e.message}`, 'mot-feed')),
 ])
+const changed = fresh.size > 0
 const failed = lines.some((l) => l.level === 'fail')
 const headline = failed ? 'failed' : changed ? 'new data' : 'nothing new'
 console.log(`[data] ${headline}`)
+
+// The status the map's info dialog shows: per source, when it was last checked and what came of it, and when it last
+// brought new data (kept from the previous run, which the workflow's cache carries over).
+const previous = await readFile(path.join(OUT, STATUS_FILE), 'utf8')
+  .then((t) => JSON.parse(t) as Partial<DataStatus>)
+  .catch(() => ({}) as Partial<DataStatus>)
+const now = new Date().toISOString()
+const sources = {} as DataStatus['sources']
+for (const source of SOURCES) {
+  const mine = lines.filter((l) => l.source === source)
+  const result: SourceStatus['result'] = mine.some((l) => l.level === 'fail')
+    ? 'failed'
+    : mine.some((l) => l.level === 'warn')
+      ? 'warn'
+      : fresh.has(source)
+        ? 'new'
+        : 'unchanged'
+  sources[source] = {
+    checked: now,
+    result,
+    updated: fresh.has(source) ? now : (previous.sources?.[source]?.updated ?? null),
+  }
+}
+await writeFile(path.join(OUT, STATUS_FILE), JSON.stringify({ sources } satisfies DataStatus))
 
 if (process.env.GITHUB_ACTIONS) {
   // One notice per run holds the whole outcome, so `npm run data:log` reads a run's history in one request.

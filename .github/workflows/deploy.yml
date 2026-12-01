@@ -1,6 +1,7 @@
 # Builds the static data (scripts/build-data.ts) and deploys the app to Cloudflare Workers.
 # Every push deploys. Every hour the data is checked: a new service day's stops (Stride) or a new MOT feed is
-# fetched and deployed; when nothing is new the run ends after the check (~1 min), so data is at most ~1 h old.
+# fetched; every run deploys, so the site always shows when each source was last checked (public/data/status.json,
+# the map's info dialog), and the data is at most ~1 h old.
 # History of every fetch: `npm run data:log`.
 # Setup once: repo secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template) and CLOUDFLARE_ACCOUNT_ID.
 name: Deploy
@@ -40,17 +41,14 @@ jobs:
       - id: data
         run: npm run data
 
-      - if: steps.data.outputs.changed == 'true'
-        uses: actions/cache/save@v6
+      - uses: actions/cache/save@v6
         with:
           path: public/data
           key: data-${{ github.run_id }}
 
-      - if: github.event_name != 'schedule' || steps.data.outputs.changed == 'true'
-        run: npm run build
+      - run: npm run build
 
       - name: Deploy to Cloudflare
-        if: github.event_name != 'schedule' || steps.data.outputs.changed == 'true'
         run: npx -y wrangler@4 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

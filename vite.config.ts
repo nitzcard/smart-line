@@ -6,6 +6,8 @@ const WEB_PORT = Number(process.env.WEB_PORT ?? 5173)
 
 // https://vite.dev/config/
 export default defineConfig({
+  // When this build was made: the map's info dialog shows it as the deployment time (src/lib/dataStatus.ts).
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   server: {
     port: WEB_PORT,
     strictPort: true,

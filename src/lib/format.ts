@@ -23,6 +23,19 @@ export function fmtTime(iso: string | null | undefined, lang: Lang) {
   return f.format(new Date(iso))
 }
 
+/** A date and time in Israel time, e.g. `2.12 08:05` (he) or `2/12 08:05` (en). */
+export function fmtDateTime(iso: string | null | undefined, lang: Lang) {
+  if (!iso) return '—'
+  return new Intl.DateTimeFormat(LOCALE[lang], {
+    timeZone: TZ,
+    day: 'numeric',
+    month: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(iso))
+}
+
 /** `2026-11-25` → short weekday + day/month in the given language. */
 export function fmtDay(ymd: string, lang: Lang) {
   let f = dayFmt.get(lang)

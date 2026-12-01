@@ -45,4 +45,26 @@ test.describe('desktop map buttons', () => {
     await dialog.getByRole('button', { name: 'סגירה' }).click()
     await expect(dialog).toBeHidden()
   })
+
+  test('the info dialog says when the site was deployed and when each source was last checked', async ({ page }) => {
+    await stubStyle(page)
+    await page.route('**/data/status.json', (r) =>
+      r.fulfill({
+        json: {
+          sources: {
+            'stride-stops': { checked: '2026-12-01T10:07:00Z', result: 'unchanged', updated: '2026-11-30T10:07:00Z' },
+            'mot-feed': { checked: '2026-12-01T10:07:00Z', result: 'failed', updated: null },
+          },
+        },
+      }),
+    )
+    await page.goto('/')
+    await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('פורסם לאחרונה')).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'תחנות ולוח זמנים (Stride)' })).toBeVisible()
+    await expect(dialog.getByText('ללא שינוי')).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'מסלולי קווים (משרד התחבורה)' })).toBeVisible()
+    await expect(dialog.getByText('נכשל')).toBeVisible()
+  })
 })

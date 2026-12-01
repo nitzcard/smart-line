@@ -172,3 +172,23 @@
     bottom: 20px;
   }
 }
+
+/* The data status in the credits dialog: the deployment time, then each scheduled source. */
+.dataTitle {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+.dataNote {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+.source {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.source h5 {
+  margin: 0 0 2px;
+  font-size: 13px;
+}
