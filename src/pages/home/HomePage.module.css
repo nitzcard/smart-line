@@ -19,3 +19,25 @@
   align-self: stretch;
   color: var(--ink-3);
 }
+
+/* A favorite lines' stop: its name and walking distance, over its lines. */
+.group + .group {
+  margin-top: 10px;
+}
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 13px;
+}
+.stopName {
+  flex: 1;
+  font-weight: 600;
+  color: var(--ink);
+}
+.stopDist {
+  color: var(--ink-3);
+}

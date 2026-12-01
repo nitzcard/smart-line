@@ -23,6 +23,7 @@ import {
   Moon,
   Sun,
   SunMoon,
+  Star,
 } from 'lucide-react'
 import { cx } from '../lib/cx'
 import styles from './Icons.module.css'
@@ -50,4 +51,6 @@ export const CalendarIcon = () => <CalendarDays aria-hidden />
 export const CheckIcon = () => <CircleCheck aria-hidden />
 export const LightIcon = () => <Sun aria-hidden />
 export const DarkIcon = () => <Moon aria-hidden />
+/** Filled when `on` (a favorite). */
+export const StarIcon = ({ on }: { on: boolean }) => <Star aria-hidden fill={on ? 'currentColor' : 'none'} />
 export const AutoThemeIcon = () => <SunMoon aria-hidden />

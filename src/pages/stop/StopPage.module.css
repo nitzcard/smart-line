@@ -21,3 +21,14 @@
   font-size: 11px;
   color: var(--ink-3);
 }
+
+/* A line: its row, plus the star beside it. */
+.lineRow {
+  display: flex;
+  align-items: center;
+}
+.lineRow > :first-child {
+  flex: 1;
+  width: auto;
+  margin-inline-end: 0;
+}

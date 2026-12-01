@@ -1,7 +1,8 @@
 // Escape goes back one screen, and hover and focus on tappable rows leave room around their content.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { PLAN_LINK } from './places.ts'
+import { favoriteLine, rideStop } from './favorites.ts'
+import { PLAN_LINK, SOURCE } from './places.ts'
 
 const cards = (page: Page) => page.locator('[data-itin]')
 
@@ -110,9 +111,11 @@ test.describe('Escape goes back', () => {
 test.describe('hover and focus have room around the content', () => {
   test.use({ hasTouch: false, isMobile: false })
 
-  test('a list row highlights past its text on both sides', async ({ page }) => {
+  test('a list row highlights past its text on both sides', async ({ page, api }) => {
+    const stop = { id: 1, code: 25609, name: 'רימון', city: '', lat: SOURCE.lat + 0.001, lon: SOURCE.lon }
+    await favoriteLine(page, api, [rideStop(stop, 1), rideStop({ ...stop, id: 2, code: 2, lat: 32 }, 2)])
     await page.goto('/')
-    const row = page.locator('a[href^="/stop/"]').first()
+    const row = page.locator('#sheet a[href^="/line"]').first()
     await expect(row).toBeVisible()
     await row.hover()
     const m = await row.evaluate((el) => {

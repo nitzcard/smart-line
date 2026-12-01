@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
+import { favoriteLine, rideStop } from './favorites.ts'
 import { SOURCE } from './places.ts'
 import { openTrip } from './trip.ts'
 
@@ -110,7 +111,7 @@ test('the tapped stop stays highlighted while its page loads', async ({ page, ap
   // Right by the start position, so its sign is on the map from the first frame.
   const near = { ...STOP, lat: SOURCE.lat + 0.0012, lon: SOURCE.lon - 0.0015, dist: 180 }
   api.on('stopsInArea', () => [near])
-  api.on('nearStops', () => [near])
+  await favoriteLine(page, api, [rideStop(near, 1), rideStop(STOP, 2)])
   // A slow answer: the stop's page is the one still on show for a while after the tap.
   api.on('stop', async () => {
     await new Promise((r) => setTimeout(r, 1200))
@@ -118,7 +119,7 @@ test('the tapped stop stays highlighted while its page loads', async ({ page, ap
   })
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   await page.goto('/')
-  const link = page.getByRole('link', { name: /אבן גבירול/ })
+  const link = page.getByRole('link', { name: /אבן גבירול/ }).first()
   await expect(link).toBeVisible()
   await expect.poll(() => api.calls('stopsInArea').length).toBeGreaterThan(0)
   await page.waitForTimeout(500) // the signs are drawn

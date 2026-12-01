@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chip } from '../../components/Chip'
+import { FavoriteButton } from '../../components/FavoriteButton'
 import { BackLink } from '../../ui/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
@@ -120,6 +121,7 @@ export function LinePage({ search }: { search: LineSearch }) {
           title={m.toward(line.headsign)}
           subtitle={line.agency || m.modes[line.mode]}
           back={stopCode ? <BackLink to="/stop/$code" params={{ code: stopCode }} /> : <BackLink to="/" />}
+          actions={<FavoriteButton line={search} />}
         />
         <p className={status.statusLine}>
           {!vehicles ? (
