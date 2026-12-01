@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SOURCES } from '../../shared/dataStatus'
 import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
@@ -12,7 +12,6 @@ import { useInstall } from '../lib/install'
 import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
-import { InfoRows } from '../ui/InfoDialog'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
 export function MapControls() {
@@ -96,7 +95,6 @@ export function MapControls() {
 function MapCredits() {
   const { m, lang } = useI18n()
   const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
   // The data status is read only while the dialog is open, fresh each time it opens.
   const [opened, setOpened] = useState(false)
   const status = useQuery({
@@ -125,48 +123,44 @@ function MapCredits() {
       <dialog
         ref={dialog}
         className={dialogStyles.dialog}
-        aria-labelledby={titleId}
+        aria-label={m.mapCredits}
         onClose={() => setOpened(false)}
         // A click on the backdrop lands on the <dialog> itself; clicks on its content land on children.
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       >
-        <div className={dialogStyles.inner}>
-          <div className={dialogStyles.head}>
-            <h3 id={titleId} className={dialogStyles.title}>
-              {m.mapCredits}
-            </h3>
-            <button
-              type="button"
-              className={dialogStyles.close}
-              aria-label={m.close}
-              onClick={() => dialog.current?.close()}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-          <InfoRows rows={[[m.dataStatus.deployed, fmtDateTime(BUILT_AT, lang)]]} />
-          <h4 className={styles.dataTitle}>{m.dataStatus.title}</h4>
-          <p className={styles.dataNote}>{m.dataStatus.schedule}</p>
+        <div className={cx(dialogStyles.inner, styles.creditsBody)}>
+          <button
+            type="button"
+            className={cx(dialogStyles.close, styles.creditsClose)}
+            aria-label={m.close}
+            onClick={() => dialog.current?.close()}
+          >
+            <CloseIcon />
+          </button>
           {status.data ? (
             SOURCES.map((source) => {
               const s = status.data!.sources[source]
               return (
                 <section key={source} className={styles.source}>
-                  <h5>{m.dataStatus.sources[source]}</h5>
-                  <InfoRows
-                    rows={[
-                      [m.dataStatus.lastCheck, fmtDateTime(s.checked, lang)],
-                      [m.dataStatus.result, m.dataStatus.results[s.result]],
-                      [m.dataStatus.lastNew, s.updated ? fmtDateTime(s.updated, lang) : m.dataStatus.never],
-                    ]}
-                  />
+                  <h5>
+                    {m.dataStatus.sources[source]}
+                    <span className={cx(styles.result, s.result === 'failed' && styles.failed)}>
+                      {m.dataStatus.results[s.result]}
+                    </span>
+                  </h5>
+                  <p className={styles.sourceMeta}>
+                    {m.dataStatus.lastCheck} {fmtDateTime(s.checked, lang)} · {m.dataStatus.lastNew}{' '}
+                    {s.updated ? fmtDateTime(s.updated, lang) : m.dataStatus.never}
+                  </p>
                 </section>
               )
             })
           ) : (
             <p className={styles.dataNote}>{status.isError || status.isFetched ? m.dataStatus.unavailable : '…'}</p>
           )}
-          <p className={styles.dataNote}>{m.dataStatus.live}</p>
+          <p className={styles.dataNote}>
+            {m.dataStatus.schedule} · {m.dataStatus.deployed} {fmtDateTime(BUILT_AT, lang)}. {m.dataStatus.live}
+          </p>
           <div className={styles.sources}>
             <p>
               <a href="https://openfreemap.org" target="_blank" rel="noopener">
