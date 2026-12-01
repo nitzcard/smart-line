@@ -282,7 +282,12 @@ function ItinCard(props: {
         aria-label={comparing ? m.compareThis(itinLabel(m, it)) : undefined}
         disabled={comparing && !pickable}
         title={comparing && !pickable ? m.compareMax : undefined}
-        onClick={() => (comparing ? toggleSelect(it.id) : setActiveItin(it.id))}
+        onClick={() => {
+          if (comparing) return toggleSelect(it.id)
+          setActiveItin(it.id)
+          // Showing a route on the map: shrink the sheet so the map is visible.
+          useStore.getState().setSnap('min')
+        }}
         data-part="when"
         data-ripple-on="li"
       >

@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Autocomplete,
@@ -20,14 +20,15 @@ import buttons from '../ui/Buttons.module.css'
 import styles from './SearchOverlay.module.css'
 import status from '../ui/Status.module.css'
 import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
-import { lineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
+import { lineSearch, parseLineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
+import { useKeyboardInset } from '../lib/keyboardInset'
 import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
 import type { SearchPart } from '../../shared/engine'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
-import { BackIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from '../ui/Icons'
+import { BackIcon, CheckIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from '../ui/Icons'
 
 type Choice =
   | { kind: 'line'; line: Route }
@@ -35,9 +36,16 @@ type Choice =
   | { kind: 'point'; lat: number; lon: number; label: string }
   | { kind: 'stop'; stop: Stop }
 
-/** Top-anchored search: for a start point or destination (places, stops), or for a line (lines, stops). Loaded on first open (see App). */
+/**
+ * Search for a start point or destination (places, stops), or for a line (lines, stops). Loaded on first open
+ * (see App). Phones: anchored to the bottom for one-handed use, the field at the very bottom (just above the
+ * keyboard) and the results growing upwards from it, best match nearest the thumb. Desktop: under the top edge,
+ * by the trip fields it opens from. Only the drawing is flipped: the list stays best-first, which is what typing
+ * highlights, Enter picks and a screen reader reads, and react-aria's arrows already follow the drawn order.
+ */
 export function SearchOverlay({ end }: { end: SearchFor }) {
   const { m } = useI18n()
+  useKeyboardInset()
   const closeSearch = useStore((s) => s.closeSearch)
   const label = end === 'from' ? m.searchFrom : end === 'to' ? m.searchTo : m.searchLinePlaceholder
   return (
@@ -101,6 +109,23 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const frequent = useFrequentDestinations(5)
   const frequentLines = useFrequentLines(6)
 
+  // What is already chosen (the open line, or this end's point), so its row can say so.
+  const openLine = useRouterState({
+    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
+  })
+  const current_ = useStore((s) => (end === 'line' ? null : s[end]))
+  const isCurrent = (c: Choice) => {
+    if (c.kind === 'line' || c.kind === 'saved') {
+      const l = c.kind === 'line' ? lineSearch(c.line) : c.line
+      return (
+        !!openLine && openLine.ref === l.ref && openLine.op === l.op && openLine.name === l.name && openLine.to === l.to
+      )
+    }
+    if (c.kind === 'point' && current_ && !current_.me)
+      return Math.abs(current_.lat - c.lat) < 1e-4 && Math.abs(current_.lon - c.lon) < 1e-4
+    return false
+  }
+
   const choose = (c: Choice) => {
     closeSearch()
     if (c.kind === 'line') return void navigate({ to: '/line', search: lineSearch(c.line) })
@@ -129,9 +154,18 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const choices = new Map<string, Choice>()
   const item = (key: string, choice: Choice, text: string, children: ReactNode) => {
     choices.set(key, choice)
+    const chosen = isCurrent(choice)
     return (
-      <ListBoxItem key={key} id={key} textValue={text} className={styles.result}>
+      <ListBoxItem
+        key={key}
+        id={key}
+        textValue={text}
+        className={styles.result}
+        data-chosen={chosen ? '' : undefined}
+        aria-current={chosen ? 'true' : undefined}
+      >
         {children}
+        {chosen ? <CheckIcon /> : null}
       </ListBoxItem>
     )
   }

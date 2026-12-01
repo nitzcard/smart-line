@@ -33,6 +33,20 @@
   border-radius: 3px;
   background: var(--rule);
 }
+.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* With a bar under the screen (phones), the bar takes the bottom safe area instead of the screen. */
+.withBottom .body {
+  padding-bottom: 12px;
+}
+.withBottom .foot {
+  padding-bottom: 8px;
+}
 .head {
   flex: none;
   padding: 0 12px;

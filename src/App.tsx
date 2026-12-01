@@ -111,7 +111,7 @@ export function App() {
       <MapView />
       <SearchCard />
       <MapControls />
-      <Sheet top={desktop ? null : <TripBar />}>
+      <Sheet bottom={desktop ? null : <TripBar />}>
         {/* A new screen starts fresh (scroll position, local state). */}
         <Outlet key={screenKey} />
       </Sheet>

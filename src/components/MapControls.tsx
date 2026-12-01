@@ -8,6 +8,7 @@ import dialogStyles from '../ui/InfoDialog.module.css'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
 import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
+import { useInstall } from '../lib/install'
 import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
@@ -20,8 +21,35 @@ export function MapControls() {
   const zoomedOut = useStore((s) => s.zoomedOut)
   const theme = useStore((s) => s.theme)
   const setTheme = useStore((s) => s.setTheme)
+  const install = useInstall()
+  const [later, setLater] = useState(() => {
+    try {
+      return localStorage.getItem('fb.install-later') === '1'
+    } catch {
+      return false
+    }
+  })
   return (
     <>
+      {install && !later && (
+        <div className={styles.installBar}>
+          <button type="button" className={styles.installYes} onClick={install}>
+            {m.installApp}
+          </button>
+          <button
+            type="button"
+            className={styles.installNo}
+            onClick={() => {
+              setLater(true)
+              try {
+                localStorage.setItem('fb.install-later', '1')
+              } catch {}
+            }}
+          >
+            {m.installLater}
+          </button>
+        </div>
+      )}
       {zoomedOut && (
         <div className={styles.zoomHint} role="status">
           {m.zoomForStops}
@@ -55,7 +83,7 @@ export function MapControls() {
           title={m.language}
           onClick={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
-          {lang === 'he' ? 'EN' : 'עב'}
+          {lang === 'he' ? 'עב' : 'EN'}
         </button>
         <MapCredits />
       </div>

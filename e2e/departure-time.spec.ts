@@ -12,23 +12,22 @@ const TOMORROW_0800 = '2026-11-27T06:00:00.000Z' // Friday 08:00 in Israel (UTC+
 // ---- Driving the search card, as a user would (roles and labels only).
 const whenGroup = (page: Page) => page.getByRole('group', { name: 'מתי יוצאים' })
 const mode = (page: Page, name: 'עכשיו' | 'מאוחר יותר') => whenGroup(page).getByRole('button', { name, exact: true })
-const timeParts = (page: Page) => page.getByRole('group', { name: 'שעת יציאה' }).getByRole('spinbutton')
-const dateParts = (page: Page) => page.getByRole('group', { name: 'תאריך יציאה' }).getByRole('spinbutton')
+// Phones use the device's own time and date pickers (native inputs): they are filled and read as values.
+const timeField = (page: Page) => page.getByLabel('שעת יציאה')
+const dateField = (page: Page) => page.getByLabel('תאריך יציאה')
 
 /** "Later", on Israel's tomorrow (Friday 27/11/2026). */
 async function chooseTomorrow(page: Page) {
   await openTrip(page)
   await mode(page, 'מאוחר יותר').click()
-  await dateParts(page).first().click()
-  await page.keyboard.type('27112026')
-  await expect(dateParts(page)).toHaveText(['27', '11', '2026'])
+  await dateField(page).fill('2026-11-27')
+  await expect(dateField(page)).toHaveValue('2026-11-27')
 }
 const routesHeading = (page: Page) => page.getByRole('heading', { name: '7 מסלולים' })
 
 async function setTime(page: Page, hhmm: string) {
-  await timeParts(page).first().click()
-  await page.keyboard.type(hhmm.replace(':', ''))
-  await expect(timeParts(page)).toHaveText(hhmm.split(':'))
+  await timeField(page).fill(hhmm)
+  await expect(timeField(page)).toHaveValue(hhmm)
 }
 
 /** Choose a destination from the search results; with "my location" as the start, this plans right away. */
@@ -86,8 +85,8 @@ test.describe('choosing a future departure (case 1)', () => {
     // the trip, opened again on the results, still has the chosen time
     await openTrip(page)
     await expect(mode(page, 'מאוחר יותר')).toHaveAttribute('aria-pressed', 'true')
-    await expect(timeParts(page)).toHaveText(['08', '00'])
-    await expect(dateParts(page)).toHaveText(['27', '11', '2026'])
+    await expect(timeField(page)).toHaveValue('08:00')
+    await expect(dateField(page)).toHaveValue('2026-11-27')
     await expect(page.locator('[data-itin]').first().locator('[data-part=when]')).toContainText('08:06')
     // a trip for tomorrow can't have anything live on it
     await expect(page.locator('[data-source=live]')).toHaveCount(0)
@@ -114,7 +113,7 @@ test.describe('choosing a future departure (case 1)', () => {
     await page.goto('/')
     await openTrip(page)
     await mode(page, 'מאוחר יותר').click()
-    await expect(dateParts(page)).toHaveText(['26', '11', '2026'])
+    await expect(dateField(page)).toHaveValue('2026-11-26')
     await setTime(page, '18:45')
     await chooseDestination(page)
     await expect(routesHeading(page)).toBeVisible()
@@ -155,7 +154,7 @@ test.describe('the time survives re-planning (case 2)', () => {
     // and the trip panel shows the restored time, not the default
     await openTrip(page)
     await expect(mode(page, 'מאוחר יותר')).toHaveAttribute('aria-pressed', 'true')
-    await expect(timeParts(page)).toHaveText(['08', '00'])
+    await expect(timeField(page)).toHaveValue('08:00')
   })
 })
 
@@ -176,7 +175,7 @@ test.describe('a device that is not on Israel time (case 4)', () => {
     await page.goto(`${PLAN_LINK}&at=${TOMORROW_0800}`)
     await expect(routesHeading(page)).toBeVisible()
     await openTrip(page)
-    await expect(timeParts(page)).toHaveText(['08', '00'])
+    await expect(timeField(page)).toHaveValue('08:00')
   })
 
   test.describe('just after midnight in Israel, while it is still the previous day in New York', () => {

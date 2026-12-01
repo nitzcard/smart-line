@@ -1,5 +1,5 @@
 // On phones the trip (start, destination, time) is set in a panel that opens from the single trip bar at the
-// top of the bottom sheet. Tests that touch those fields open it first.
+// foot of the bottom sheet. Tests that touch those fields open it first.
 import type { Page } from '@playwright/test'
 
 /** The trip panel, opened from the bar if it isn't open yet. */
