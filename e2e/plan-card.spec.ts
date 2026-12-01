@@ -159,27 +159,18 @@ test('"find a line or stop" beside the trip bar opens a line search', async ({ p
   await expect(page.getByRole('button', { name: 'בחירה על המפה' })).toHaveCount(0)
 })
 
-// The calendar is for mouse and keyboard; touch screens get the device's own date picker.
+// The same one field on a desktop: the browser's own date-and-time field, from today on.
 test.describe('on a desktop', () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 } })
 
-  test('"later" picks a date from the calendar, by keyboard', async ({ page }) => {
+  test('"later" is one date-and-time field, limited to today onwards', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: 'מאוחר יותר' }).click()
-    // starts today (tests run Thursday 26.11)
-    const date = page.getByRole('group', { name: 'תאריך יציאה' })
-    await expect(date.getByRole('spinbutton')).toHaveText(['26', '11', '2026'])
-    await page.getByRole('button', { name: 'בחירת תאריך מלוח שנה' }).click()
-    const grid = page.getByRole('grid')
-    await expect(grid).toBeVisible()
-    // days before today can't be chosen
-    await expect(grid.getByRole('button', { name: /25 בנובמבר/ })).toHaveAttribute('aria-disabled', 'true')
-    // keyboard inside the calendar: one week on = Thursday 3.12
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
-    await expect(grid).toBeHidden()
-    await expect(date.getByRole('spinbutton')).toHaveText(['03', '12', '2026'])
-    await expect(page.getByRole('group', { name: 'שעת יציאה' })).toBeVisible()
+    const field = page.getByLabel('מועד יציאה')
+    // starts half an hour from now (tests run Thursday 26.11, 07:00)
+    await expect(field).toHaveValue('2026-11-26T07:30')
+    await expect(field).toHaveAttribute('min', '2026-11-26T00:00')
+    await expect(page.getByRole('button', { name: 'אישור', exact: true })).toBeEnabled()
   })
 })
 

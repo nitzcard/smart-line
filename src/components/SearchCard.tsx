@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { israelDate, israelWallAhead } from '../lib/format'
 import { queries } from '../lib/queries'
@@ -10,10 +10,6 @@ import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
 import { Segmented } from '../ui/Segmented'
 import styles from './SearchCard.module.css'
-import inputStyles from '../ui/TimeInput.module.css'
-
-const TimeInput = lazy(() => import('../ui/TimeInput').then((mod) => ({ default: mod.TimeInput })))
-const DateField = lazy(() => import('../ui/TimeInput').then((mod) => ({ default: mod.DateField })))
 
 /** How far ahead a trip can be planned: the published timetable covers about two months. */
 const MAX_DAYS_AHEAD = 60
@@ -23,7 +19,8 @@ const MAX_DAYS_AHEAD = 60
 //   search stays under the thumb at the bottom edge, at any sheet height. Tapping it opens `TripPanel` over the
 //   page, with start, destination and time gathered at the bottom. Everything is reachable with one hand.
 // - From 900px: the same fields always show at the top of the side panel (`SearchCard`).
-// There is no search button: any change plans the trip again once both ends are known (lib/nav useAutoPlan).
+// Choosing an end or "now" plans the trip again at once (lib/nav useAutoPlan). A later departure is one date-and-time
+// field with its own OK button: nothing is planned while it is being edited, only when OK is pressed.
 
 /** The street address of the device location, once known ("הרצל 1, תל אביב"). */
 function useMyAddress(enabled: boolean) {
@@ -55,16 +52,17 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
   const openSearch = useStore((s) => s.openSearch)
   const swap = useStore((s) => s.swap)
   const setWhen = useStore((s) => s.setWhen)
-  const { day: fmtDay } = useI18n()
-
-  // `when.at` is Israel wall-clock time.
-  const atDate = when.at.slice(0, 10)
-  const atTime = when.at.slice(11, 16)
+  // "Later" opens the date-and-time field; the time it holds is only a draft until OK (`when` is what is planned).
+  // `when.at` and the draft are Israel wall-clock time, `YYYY-MM-DDTHH:mm`.
+  const [editing, setEditing] = useState(false)
+  const later = when.mode === 'at' || editing
   const setMode = (mode: State['when']['mode']) => {
-    if (mode === when.mode) return
-    if (mode === 'now') return setWhen({ mode, at: when.at })
-    // "Later" starts half an hour from now, or at the time chosen before if it hasn't passed its day.
-    setWhen({ mode, at: when.at && atDate >= israelDate(0) ? when.at : israelWallAhead(30) })
+    if (mode === 'now') {
+      setEditing(false)
+      if (when.mode !== 'now') setWhen({ mode, at: when.at })
+      return
+    }
+    setEditing(true)
   }
   const fromText = label(from, 'from')
   const toText = label(to, 'to')
@@ -110,7 +108,7 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
         <Segmented
           variant="compact"
           label={m.whenAria}
-          value={when.mode}
+          value={later ? 'at' : 'now'}
           onChange={setMode}
           options={[
             { value: 'now', label: m.whenNow },
@@ -129,29 +127,55 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
             <span>{m.lineOrStop}</span>
           </button>
         ) : null}
-        {when.mode === 'at' ? (
-          <span className={styles.time}>
-            <Suspense fallback={<span className={inputStyles.input}>{fmtDay(atDate)}</span>}>
-              <DateField
-                label={m.dateAria}
-                calendarLabel={m.pickDateAria}
-                value={atDate}
-                min={israelDate(0)}
-                max={israelDate(MAX_DAYS_AHEAD)}
-                onChange={(d) => setWhen({ mode: 'at', at: `${d}T${atTime}` })}
-              />
-            </Suspense>
-            <Suspense fallback={<span className={inputStyles.input}>{atTime}</span>}>
-              <TimeInput
-                label={m.departAria}
-                value={atTime}
-                onChange={(t) => setWhen({ mode: 'at', at: `${atDate}T${t}` })}
-              />
-            </Suspense>
-          </span>
+        {later ? (
+          <DepartureField
+            applied={when.mode === 'at' ? when.at : null}
+            onApply={(at) => {
+              setEditing(false)
+              setWhen({ mode: 'at', at })
+            }}
+          />
         ) : null}
       </div>
     </>
+  )
+}
+
+/**
+ * A later departure: one field for the date and time (the browser's own: the phone's picker on touch screens), and
+ * OK, which plans the trip for it. Until OK nothing is planned, so editing a digit never starts a search.
+ */
+function DepartureField({ applied, onApply }: { applied: string | null; onApply: (at: string) => void }) {
+  const { m } = useI18n()
+  // Starts at the planned time, or half an hour from now if none is set (or it has passed).
+  const start = applied && applied >= israelWallAhead(0).slice(0, 16) ? applied : israelWallAhead(30).slice(0, 16)
+  const [draft, setDraft] = useState(start)
+  const min = `${israelDate(0)}T00:00`
+  const max = `${israelDate(MAX_DAYS_AHEAD)}T23:59`
+  const valid = draft.length >= 16 && draft >= min && draft <= max
+  return (
+    <form
+      className={styles.time}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (valid) onApply(draft.slice(0, 16))
+      }}
+    >
+      <input
+        className={styles.datetime}
+        type="datetime-local"
+        aria-label={m.departAria}
+        value={draft}
+        min={min}
+        max={max}
+        step={300}
+        required
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <button className={styles.apply} type="submit" disabled={!valid || draft.slice(0, 16) === applied}>
+        {m.applyTime}
+      </button>
+    </form>
   )
 }
 

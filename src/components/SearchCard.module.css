@@ -98,9 +98,50 @@
 }
 .time {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   flex-basis: 100%;
+}
+/* The later departure: one date-and-time field (the browser's own), then OK. */
+.datetime {
+  flex: 1;
+  min-width: 0;
+  /* The browser's own look adds its own box and height (mobile Chrome): one plain field, as tall as OK. */
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  height: 44px;
+  margin: 0;
+  color: var(--ink);
+  text-align: start;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--field);
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-weight: 600;
+  /* Digits of one width: picking another hour never changes the field's size. */
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.datetime::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+.apply {
+  flex: none;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.apply:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 /* Find a line or stop: next to the trip fields, since it's the other way to start. */
 .line {

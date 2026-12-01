@@ -114,8 +114,8 @@ function savedTheme(): Theme {
   }
 }
 /**
- * A trip change: plan again after `delay` ms (typing a time waits for the last digit). Choosing an end closes
- * the trip panel to show the routes; a swap or a new time (`keepTrip`) plans behind it, so editing goes on.
+ * A trip change: plan again after `delay` ms. Choosing an end or a time closes the trip panel to show the routes;
+ * a swap (`keepTrip`) plans behind it, so editing goes on.
  */
 const bump = (s: State, delay = 0, keepTrip = false): Pick<State, 'planReq'> => ({
   planReq: { n: s.planReq.n + 1, delay, keepTrip },
@@ -173,7 +173,8 @@ export const useStore = create<State & Actions>()((set, get) => ({
     )
     return !!resolvedEnds(get())
   },
-  setWhen: (when) => set((s) => ({ when, ...bump(s, when.mode === s.when.mode ? 700 : 0, true) })),
+  // A time is set with its own OK (or by choosing "now"): plan at once and show the routes.
+  setWhen: (when) => set((s) => ({ when, ...bump(s) })),
 
   toggleSelect: (id) =>
     // Compare takes exactly two: a third pick is refused (the other cards' buttons are disabled) instead of

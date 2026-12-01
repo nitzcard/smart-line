@@ -21,25 +21,24 @@ test('the map has the screen: no search card on top, one trip bar in the sheet',
   await expect(panel(page).getByRole('button', { name: /^יעד:/ })).toBeVisible()
 })
 
-test('no search button: a new time plans again, and the panel stays open to go on editing', async ({ page, api }) => {
+test('a later time plans only when OK is pressed, then shows the routes', async ({ page, api }) => {
   await page.goto(PLAN_LINK)
   await expect(page.locator('[data-itin]').first()).toBeVisible()
   expect(api.calls('plan')).toHaveLength(1)
   await openTrip(page)
   await expect(page.getByRole('button', { name: 'מצאו מסלול' })).toHaveCount(0)
 
+  // "later" and editing the time plan nothing...
   await page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button', { name: 'מאוחר יותר' }).click()
-  await expect.poll(() => api.calls('plan').length).toBe(2)
-  // typing a time asks once, after the last digit, not once per digit
-  await page.getByLabel('שעת יציאה').fill('09:15')
-  await expect.poll(() => api.calls('plan').length).toBe(3)
+  await page.getByLabel('מועד יציאה').fill('2026-11-26T09:15')
   await page.waitForTimeout(1000)
-  expect(api.calls('plan')).toHaveLength(3)
-  expect(api.calls('plan')[2]!.time).toBe('2026-11-26T07:15:00.000Z')
-  await expect(panel(page)).toBeVisible()
-  // the bar sums up the trip, time included
-  await page.getByRole('button', { name: 'חזרה' }).first().click()
+  expect(api.calls('plan')).toHaveLength(1)
+  // ...OK plans once, for that time, and shows the routes
+  await page.getByRole('button', { name: 'אישור', exact: true }).click()
+  await expect.poll(() => api.calls('plan').length).toBe(2)
+  expect(api.calls('plan')[1]!.time).toBe('2026-11-26T07:15:00.000Z')
   await expect(panel(page)).toBeHidden()
+  // the bar sums up the trip, time included
   await expect(page.getByRole('button', { name: /^תכנון נסיעה:/ })).toContainText('09:15')
 })
 

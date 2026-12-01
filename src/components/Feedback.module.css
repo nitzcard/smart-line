@@ -60,9 +60,10 @@
   margin-top: 1px;
   color: var(--late);
 }
-form button[type='submit'] {
+/* Scoped to this form: a bare `form button` here styled every form's button in the app. */
+.send {
   margin-top: 12px;
 }
-form button[type='submit']:disabled {
+.send:disabled {
   opacity: 0.5;
 }

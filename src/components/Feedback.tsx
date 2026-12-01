@@ -131,7 +131,11 @@ export function FeedbackButton() {
           ) : (
             <p className={styles.note}>{m.feedback.attached}</p>
           )}
-          <button className={buttons.primary} type="submit" disabled={send.isPending || !message.trim()}>
+          <button
+            className={cx(buttons.primary, styles.send)}
+            type="submit"
+            disabled={send.isPending || !message.trim()}
+          >
             {send.isPending ? m.feedback.sending : m.feedback.send}
           </button>
         </form>

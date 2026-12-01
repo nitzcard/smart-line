@@ -73,8 +73,7 @@ test.describe('a link for a day other than today or tomorrow', () => {
     await expect(dayButtons(page)).toHaveCount(2)
     await expect(dayButtons(page).nth(0)).toHaveAttribute('aria-pressed', 'false')
     await expect(dayButtons(page).nth(1)).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByLabel('תאריך יציאה')).toHaveValue('2026-12-02')
-    await expect(page.getByLabel('שעת יציאה')).toHaveValue('08:00')
+    await expect(page.getByLabel('מועד יציאה')).toHaveValue('2026-12-02T08:00')
   })
 
   // The user's decision: an old link (dated before today) means "leave now".
@@ -109,8 +108,7 @@ test.describe('a hand-written link with no timezone, on a device in New York', (
     // the request, the card and the URL all agree on 08:00 Israel time
     expect(api.calls('plan')[0]!.time).toBe(WED_0800)
     await openTrip(page)
-    await expect(page.getByLabel('תאריך יציאה')).toHaveValue('2026-12-02')
-    await expect(page.getByLabel('שעת יציאה')).toHaveValue('08:00')
+    await expect(page.getByLabel('מועד יציאה')).toHaveValue('2026-12-02T08:00')
     await expect.poll(() => new URL(page.url()).searchParams.get('at')?.replaceAll('"', '')).toBe(WED_0800)
   })
 })
