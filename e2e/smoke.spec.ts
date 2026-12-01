@@ -1,14 +1,53 @@
 import { expect, test } from './fixtures.ts'
+import { favoriteLine, rideStop } from './favorites.ts'
 import { SOURCE } from './places.ts'
 
-test('home screen shows the stops near my location', { tag: '@critical' }, async ({ page, api }) => {
+const near = { id: 1, code: 25609, name: 'רימון', city: 'קריית אונו', lat: SOURCE.lat + 0.002, lon: SOURCE.lon }
+const nearer = { id: 2, code: 25610, name: 'לוי אשכול', city: 'קריית אונו', lat: SOURCE.lat + 0.001, lon: SOURCE.lon }
+const far = { id: 3, code: 25611, name: 'יפו', city: 'תל אביב', lat: 32.05, lon: 34.76 }
+
+test('home shows my favorite lines under the stop nearest me', { tag: '@critical' }, async ({ page, api }) => {
+  await favoriteLine(page, api, [rideStop(near, 1), rideStop(nearer, 2), rideStop(far, 3)])
   await page.goto('/')
-  await expect(page.getByText('תחנות קרובות')).toBeVisible()
-  await expect(page.getByText('אבן גבירול/ארלוזורוב').first()).toBeVisible()
-  // the location fix was used, not some default point
-  const near = api.calls('nearStops')[0]!
-  expect(near.lat).toBeCloseTo(SOURCE.lat, 3)
-  expect(near.lon).toBeCloseTo(SOURCE.lon, 3)
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  const group = page.getByRole('region', { name: 'לוי אשכול' })
+  await expect(group.getByRole('link', { name: /יפו/ })).toHaveAttribute('href', /stop=25610/)
+  await expect(page.getByRole('region', { name: 'רימון' })).toHaveCount(0)
+  // No stops to choose from: the nearby-stops list is gone.
+  expect(api.calls('nearStops')).toEqual([])
+})
+
+test('a line starred at its stop, one direction only, shows on home', async ({ page, api }) => {
+  const line = (line_ref: number, headsign: string) => ({
+    line_ref,
+    operator_ref: 15,
+    mode: 'bus' as const,
+    short_name: '68',
+    long_name: '',
+    route_type: 3,
+    headsign,
+    agency: 'דן',
+    live: [],
+    scheduled: [],
+    next: null,
+    sample_ride_id: null,
+  })
+  api.on('stop', () => ({ stop: nearer, lines: [line(987, 'יפו'), line(988, 'רמת אביב')], live_available: false }))
+  api.on('line', () => ({ stops: [rideStop(nearer, 1), rideStop(far, 2)], shape: null }))
+  await page.goto('/stop/25610')
+  const star = page.getByRole('button', { name: /קו 68 לכיוון יפו/ })
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /לכיוון רמת אביב/ })).toHaveAttribute('aria-pressed', 'false')
+  await page.goto('/')
+  const group = page.getByRole('region', { name: 'לוי אשכול' })
+  await expect(group.getByRole('link', { name: /יפו/ })).toBeVisible()
+  await expect(group.getByRole('link', { name: /רמת אביב/ })).toHaveCount(0)
+})
+
+test('home with no favorite lines says how to get some', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('סמנו קו בכוכב')).toBeVisible()
 })
 
 test('an unknown address goes back to home', async ({ page }) => {

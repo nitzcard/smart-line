@@ -1,16 +1,14 @@
-/* "Still loading…": a card in the sheet, under the screen's title, with what the app is waiting for. The map
-   stays clear. `order: 1` puts it between the sheet's head and its body (Sheet.module.css). */
+/* "Still loading…": the notices' card (ui/Banner), but in the sheet under the screen's title, over the part that
+   is loading: the map stays clear. `order: 1` puts it between the sheet's head and its body (Sheet.module.css). */
 .slow {
   order: 1;
   flex: none;
   margin: 4px var(--gutter) 8px;
+  border: 1px solid var(--rule);
+  box-shadow: none;
   padding: 12px 16px;
-  border-radius: var(--r-ctl);
-  background: var(--ink);
-  color: var(--panel);
   font-size: 0.875rem;
   line-height: 1.4;
-  animation: slow-in 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .slow[hidden] {
   display: none;
@@ -58,26 +56,8 @@
     rotate: 1turn;
   }
 }
-@keyframes slow-in {
-  from {
-    opacity: 0;
-    translate: 0 -6px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation-duration: 2.4s;
   }
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme='light'])) .slow {
-    background: var(--wash);
-    color: var(--ink);
-    border: 1px solid var(--rule);
-  }
-}
-:global(:root[data-theme='dark']) .slow {
-  background: var(--wash);
-  color: var(--ink);
-  border: 1px solid var(--rule);
 }

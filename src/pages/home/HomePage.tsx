@@ -1,26 +1,25 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
+import { Chip } from '../../components/Chip'
 import { CloseIcon, HistoryIcon, WalkIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
-import { useFrequentDestinations, useHistory } from '../../lib/history'
+import { useFavorites } from '../../lib/favorites'
+import { lineKey, useFrequentDestinations, useHistory } from '../../lib/history'
+import { routeFromSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
 import { mapApi } from '../../map/mapApi'
 import { NO_OVERLAY, resolvedEnds, useStore } from '../../store'
 import buttons from '../../ui/Buttons.module.css'
 import rows from '../../ui/Rows.module.css'
 import { cx } from '../../lib/cx'
+import status from '../../ui/Status.module.css'
+import { groupByNearestStop } from './favorites'
 import styles from './HomePage.module.css'
 
 export function HomePage() {
   const { m } = useI18n()
-  // Round to ~10m so GPS jitter doesn't refetch.
-  const lat = useStore((s) => (s.me ? Math.round(s.me.lat * 1e4) / 1e4 : null))
-  const lon = useStore((s) => (s.me ? Math.round(s.me.lon * 1e4) / 1e4 : null))
-  const { data } = useQuery({ ...queries.near(lat ?? 0, lon ?? 0), enabled: lat != null && lon != null })
-  const near = data?.slice(0, 8) ?? []
-  const focusStop = useStore((s) => s.focusStop)
   const frequent = useFrequentDestinations(4)
   const forget = useHistory((s) => s.forget)
   const goTo = (d: (typeof frequent)[number]) => {
@@ -70,29 +69,82 @@ export function HomePage() {
             </ul>
           </>
         ) : null}
-        {near.length ? (
-          <>
-            <h3 className={styles.sectionTitle}>{m.nearbyStops}</h3>
+        <FavoriteLines />
+      </SheetBody>
+    </>
+  )
+}
+
+/**
+ * The user's starred lines (each one direction), grouped under the stop nearest them that
+ * each line serves, nearest stop first. Each line's stops are their own query, so a line shows as soon as its stops
+ * come.
+ */
+function FavoriteLines() {
+  const { m } = useI18n()
+  // Round to ~10m so GPS jitter doesn't regroup.
+  const lat = useStore((s) => (s.me ? Math.round(s.me.lat * 1e4) / 1e4 : null))
+  const lon = useStore((s) => (s.me ? Math.round(s.me.lon * 1e4) / 1e4 : null))
+  const favorites = useFavorites((s) => s.lines)
+  const stops = useQueries({
+    queries: favorites.map((l) => ({
+      ...queries.line({ lineRef: l.ref, operatorRef: l.op, mode: l.mode, ride: l.ride, route: l.route }),
+      enabled: lat != null,
+    })),
+  })
+  const settled = stops.every((q) => !q.isPending)
+  const groups =
+    lat == null || lon == null
+      ? []
+      : groupByNearestStop(
+          { lat, lon },
+          favorites.map((line, i) => ({ line, stops: stops[i]?.data?.stops })),
+        )
+
+  return (
+    <>
+      <h3 className={styles.sectionTitle}>{m.favoriteLines}</h3>
+      {!favorites.length ? (
+        <p className={status.empty}>{m.favoriteLinesEmpty}</p>
+      ) : lat == null ? (
+        <p className={status.empty}>{m.favoriteLinesNoLocation}</p>
+      ) : groups.length ? (
+        groups.map((g) => (
+          <section key={g.stop.code} className={styles.group} aria-label={g.stop.name}>
+            <Link
+              className={styles.stop}
+              to="/stop/$code"
+              params={{ code: g.stop.code }}
+              onClick={() => useStore.getState().focusStop({ ...g.stop, id: g.stop.stop_id })}
+            >
+              <WalkIcon />
+              <span className={styles.stopName}>{g.stop.name}</span>
+              <span className={styles.stopDist}>{m.meters(Math.round(g.dist))}</span>
+            </Link>
             <ul className={rows.list}>
-              {near.map((s) => (
-                <li key={s.id}>
-                  <Link className={rows.row} to="/stop/$code" params={{ code: s.code }} onClick={() => focusStop(s)}>
-                    <span className={rows.lead}>
-                      <WalkIcon />
-                      {m.meters(s.dist ?? 0)}
-                    </span>
+              {g.lines.map((l) => (
+                <li key={lineKey(l)}>
+                  <Link className={rows.row} to="/line" search={{ ...l, stop: g.stop.code }}>
+                    <Chip route={routeFromSearch(l)} />
                     <span className={rows.main}>
-                      <span className={rows.title}>{s.name}</span>
-                      <span className={rows.meta}>{m.stopMeta(s.city ?? '', s.code)}</span>
+                      <span className={rows.title}>{m.toward(l.to)}</span>
+                      {l.agency ? <span className={rows.meta}>{l.agency}</span> : null}
                     </span>
                     <span />
                   </Link>
                 </li>
               ))}
             </ul>
-          </>
-        ) : null}
-      </SheetBody>
+          </section>
+        ))
+      ) : settled ? (
+        <p className={status.empty}>{m.favoriteLinesFar}</p>
+      ) : (
+        <div role="status">
+          <span className="sr-only">{m.loading}</span>
+          <div className={status.loadingLine} aria-hidden="true" />
+        </div>
+      )}
     </>
   )
 }

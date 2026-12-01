@@ -1,0 +1,6 @@
+.star {
+  color: var(--ink-3);
+}
+.star[aria-pressed='true'] {
+  color: var(--warn);
+}

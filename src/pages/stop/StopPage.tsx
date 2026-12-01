@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Chip } from '../../components/Chip'
+import { FavoriteButton } from '../../components/FavoriteButton'
 import { BackLink } from '../../ui/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
@@ -72,7 +73,7 @@ export function StopPage({ code }: { code: number }) {
             </p>
             <ul className={rows.list}>
               {data.lines.map((l) => (
-                <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`}>
+                <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={styles.lineRow}>
                   <Link className={rows.row} to="/line" search={lineSearch(l, code)}>
                     <Chip route={l} />
                     <span className={rows.main}>
@@ -81,6 +82,7 @@ export function StopPage({ code }: { code: number }) {
                     </span>
                     <Eta line={l} />
                   </Link>
+                  <FavoriteButton line={lineSearch(l)} />
                 </li>
               ))}
             </ul>

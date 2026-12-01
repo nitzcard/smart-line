@@ -1,4 +1,4 @@
-// Home and search: nearby stops, and each part of a search (stops, places, lines) shows as soon as its own
+// Search: each part of a search (stops, places, lines) shows as soon as its own
 // source answers, whichever other source is slow.
 import type { Page } from '@playwright/test'
 import { openTrip } from '../../trip.ts'
@@ -9,7 +9,6 @@ const PLACE = 'דיזנגוף'
 /** A line number that is also the start of stop codes in Tel Aviv (Dizengoff Center is 25609): both parts answer. */
 const LINE = '25'
 
-const nearby = (page: Page) => page.locator('#sheet a[href^="/stop/"]')
 /** A results section by its exact title (a line's name can contain "תחנות" too). */
 const section = (page: Page, title: string) =>
   page
@@ -35,7 +34,6 @@ test('baseline: every part soon, every source answering at once (records)', asyn
   test.setTimeout(240_000)
   await outside(RECORDING_NAME)
   await page.goto('/')
-  await stopwatch.shows('home: nearby stops', nearby(page))
   await searchDestination(page, stopwatch)
   // Parts of one screen are timed side by side: each its own time, not the time of the slower one before it.
   await Promise.all([
