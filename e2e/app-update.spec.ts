@@ -30,7 +30,7 @@ test.afterEach(() => {
 test('a new version prompts the user, and Update switches to it', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
-  const prompt = page.getByRole('status').filter({ hasText: 'גרסה חדשה של קו חכם מוכנה' })
+  const prompt = page.getByRole('status').filter({ hasText: 'גרסה חדשה מוכנה' })
   await expect(prompt).toHaveCount(0) // the first install takes over quietly
 
   const before = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)
@@ -52,7 +52,7 @@ test('"Later" hides the prompt', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   await deployNewVersion(page)
-  const prompt = page.getByRole('status').filter({ hasText: 'גרסה חדשה של קו חכם מוכנה' })
+  const prompt = page.getByRole('status').filter({ hasText: 'גרסה חדשה מוכנה' })
   await expect(prompt).toBeVisible()
   await prompt.getByRole('button', { name: 'אחר כך' }).click()
   await expect(prompt).toHaveCount(0)

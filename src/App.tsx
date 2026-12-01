@@ -4,6 +4,8 @@ import { MapControls, Toast } from './components/MapControls'
 import { SearchCard, TripBar } from './components/SearchCard'
 import { SlowLoading } from './components/SlowLoading'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { InstallPrompt } from './components/InstallPrompt'
+import { Notices } from './ui/Banner'
 import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
 import { useBreakpointSync, useIsDesktop } from './lib/sheetLayout'
@@ -121,9 +123,12 @@ export function App() {
           <SearchOverlay end={searchFor} />
         </Suspense>
       ) : null}
-      <Toast />
-      <SlowLoading />
-      <UpdatePrompt />
+      <Notices>
+        <Toast />
+        <SlowLoading />
+        <UpdatePrompt />
+        <InstallPrompt />
+      </Notices>
     </>
   )
 }

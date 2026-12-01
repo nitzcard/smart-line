@@ -61,7 +61,7 @@ const he = {
   },
   mapCredits: 'קרדיטים למפה',
   appUpdate: {
-    ready: 'גרסה חדשה של קו חכם מוכנה',
+    ready: 'גרסה חדשה מוכנה',
     hint: 'העדכון טוען את האפליקציה מחדש',
     action: 'עדכון',
     later: 'אחר כך',
@@ -483,7 +483,7 @@ const en: Messages = {
   },
   mapCredits: 'Map credits',
   appUpdate: {
-    ready: 'A new version of Smart Line is ready',
+    ready: 'A new version is ready',
     hint: 'Updating reloads the app',
     action: 'Update',
     later: 'Later',

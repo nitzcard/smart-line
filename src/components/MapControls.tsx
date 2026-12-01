@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { SOURCES } from '../../shared/dataStatus'
 import { useI18n } from '../i18n/useI18n'
+import { Notice } from '../ui/Banner'
 import { cx } from '../lib/cx'
 import { useStore } from '../store'
 import dialogStyles from '../ui/InfoDialog.module.css'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
 import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
-import { useInstall } from '../lib/install'
 import { nextTheme } from '../lib/theme'
 import { fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
@@ -20,42 +20,8 @@ export function MapControls() {
   const zoomedOut = useStore((s) => s.zoomedOut)
   const theme = useStore((s) => s.theme)
   const setTheme = useStore((s) => s.setTheme)
-  const install = useInstall()
-  const [later, setLater] = useState(() => {
-    try {
-      return localStorage.getItem('fb.install-later') === '1'
-    } catch {
-      return false
-    }
-  })
   return (
     <>
-      {install && !later && (
-        <aside className={styles.installBar} aria-label={m.installApp}>
-          <img className={styles.installIcon} src="/icons/icon-192.png" alt="" width={40} height={40} />
-          <p className={styles.installText}>
-            <b>{m.appName}</b>
-            <span>{m.installWhy}</span>
-          </p>
-          <button type="button" className={styles.installYes} onClick={install}>
-            {m.installApp}
-          </button>
-          <button
-            type="button"
-            className={styles.installNo}
-            aria-label={m.installLater}
-            title={m.installLater}
-            onClick={() => {
-              setLater(true)
-              try {
-                localStorage.setItem('fb.install-later', '1')
-              } catch {}
-            }}
-          >
-            <CloseIcon />
-          </button>
-        </aside>
-      )}
       {zoomedOut && (
         <div className={styles.zoomHint} role="status">
           {m.zoomForStops}
@@ -197,9 +163,9 @@ export function Toast() {
     return () => clearTimeout(h)
   }, [toast])
   return (
-    <div className={cx(styles.toast, !toast && styles.toastEmpty)} role="status">
+    <Notice className={cx(styles.toast, !toast && styles.toastEmpty)} role="status">
       {toast?.ok ? <CheckIcon /> : null}
       {toast?.text(m)}
-    </div>
+    </Notice>
   )
 }
