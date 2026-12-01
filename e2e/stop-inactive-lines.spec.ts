@@ -28,7 +28,7 @@ test('lines not running now are listed under the running ones, and open', async 
   api.on('stopDayLines', () => [route('24', 'רמת אביב'), route('189', 'אוניברסיטה')])
   await page.goto('/stop/25609')
 
-  const more = page.getByRole('region', { name: 'קווים נוספים בתחנה' })
+  const more = page.getByRole('region', { name: 'קווים לא פעילים' })
   await expect(more).toBeVisible()
   await expect(more.getByRole('link', { name: /אוניברסיטה/ })).toBeVisible()
   // A running line is not listed twice.

@@ -181,7 +181,9 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     filter: ['==', ['get', 'kind'], 'ride'],
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
+      // The white edge lifts the line off the light map; on the dark map it only glares.
       'line-color': '#ffffff',
+      'line-opacity': isDark() ? 0 : 1,
       'line-width': CASING_W,
       'line-offset': SIDE_OFFSET,
     },

@@ -107,7 +107,6 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
       <h3 id="inactive-lines" className={styles.sectionTitle}>
         {m.inactiveLines}
       </h3>
-      <p className={styles.sectionHint}>{m.inactiveLinesHint}</p>
       <ul className={rows.list}>
         {lines.map((l) => (
           <li key={`${l.gtfs_route_id ?? 'r'}-${l.line_ref}`} className={cx(rows.actions, styles.inactive)}>
