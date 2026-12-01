@@ -101,7 +101,6 @@ const he = {
   },
   dataStatus: {
     title: 'מצב הנתונים',
-    deployed: 'פורסם לאחרונה',
     schedule: 'הנתונים נבדקים בכל שעה',
     lastCheck: 'בדיקה אחרונה',
     result: 'תוצאה',
@@ -508,7 +507,6 @@ const en: Messages = {
   },
   dataStatus: {
     title: 'Data status',
-    deployed: 'Deployed',
     schedule: 'Data is checked every hour',
     lastCheck: 'Last check',
     result: 'Result',
