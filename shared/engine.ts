@@ -85,8 +85,11 @@ export interface Operations {
   vehicles: { args: LineId; result: Vehicle[] }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */
   timetable: { args: LineId & { stop: number }; result: TimetableResponse }
-  /** A ride's stops and road-snapped path. */
-  ride: { args: { id: number }; result: RideResponse }
+  /**
+   * A ride's stops and road-snapped path. `at`: one of its calls (a planned leg's boarding), so the stops can come
+   * from the line's stops in our files instead of Stride.
+   */
+  ride: { args: { id: number; at?: { line: number; stop: number; seq: number; time: string } }; result: RideResponse }
   /** Trip options; with `via` (the user's own route, line tokens in riding order), the best trip on those lines. */
   plan: { args: Trip & { via?: string[] }; result: Plan }
   /** The trip options with no transfer: quick, shown while `plan` still looks for routes with a transfer. */

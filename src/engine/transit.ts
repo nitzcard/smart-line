@@ -156,8 +156,10 @@ async function rideStopsLocal(r: RideCall, idx?: Index): Promise<RideStop[] | nu
   const stops = idx ?? (await getStops())
   const out: RideStop[] = []
   for (const s of found) {
+    // A stop the day's list doesn't have (Stride leaves out stops it can't place) can't be boarded or left at:
+    // the rest of the ride still can.
     const stop = stops.byCode.get(s.code)
-    if (!stop) return null // a stop the day's list doesn't have: let Stride say
+    if (!stop) continue
     const time = new Date(at + s.after * 1000).toISOString()
     out.push({
       seq: s.seq,
@@ -172,7 +174,8 @@ async function rideStopsLocal(r: RideCall, idx?: Index): Promise<RideStop[] | nu
       dist: null,
     })
   }
-  return out
+  // Not even the stop the ride was seen at: something doesn't add up, let Stride say.
+  return out.some((s) => s.seq === r.stop_sequence) ? out : null
 }
 
 const rideStopRows = (gtfsRideId: number) =>
@@ -567,22 +570,34 @@ export function rideShape(gtfsRideId: number): Promise<Shape> {
   if (hit) return hit
   const p = (async (): Promise<Shape> => {
     const rows = await rideStopRows(gtfsRideId)
-    const stops = rideStopsOf(rows)
-    const straight = stops.map((s): LngLat => [s.lon, s.lat])
-    const asIs = { coords: straight, stopIdx: straight.map((_, i) => i) }
-    if (stops.length < 2) return asIs
-    const routeId = rows[0]?.gtfs_route__line_ref
-    if (routeId != null) {
-      const candidates = await routeShapes(routeId)
-      const fits = candidates.map((c) => fitShape(c, stops)).filter((f) => f != null)
-      const best = fits.toSorted((a, b) => a.worst - b.worst)[0]
-      if (best) return best.shape
-      if (candidates.length)
-        console.warn(`[shapes] no MOT shape fits route ${routeId} (ride ${gtfsRideId}); drawing stop-to-stop`)
-    }
-    return asIs
+    return shapeAlong(rideStopsOf(rows), rows[0]?.gtfs_route__line_ref, gtfsRideId)
   })()
   shapeCache.set(gtfsRideId, p)
   if (shapeCache.size > 3000) shapeCache.delete(shapeCache.keys().next().value!)
   return p
+}
+
+/**
+ * A ride's stops and path from one of its calls (a planned leg's boarding): from our files when they know the
+ * line (see rideStopsFrom), with no Stride query for the stops; the path is the line's MOT shape that fits them.
+ */
+export async function rideFrom(call: RideCall): Promise<{ stops: RideStop[]; shape: Shape }> {
+  const stops = await rideStopsFrom(call)
+  return { stops, shape: await shapeAlong(stops, call.gtfs_route__line_ref, call.gtfs_ride_id) }
+}
+
+/** The line's MOT shape that fits the ride's stops, else straight from stop to stop. */
+async function shapeAlong(stops: RideStop[], routeId: number | undefined, gtfsRideId: number): Promise<Shape> {
+  const straight = stops.map((s): LngLat => [s.lon, s.lat])
+  const asIs = { coords: straight, stopIdx: straight.map((_, i) => i) }
+  if (stops.length < 2) return asIs
+  if (routeId != null) {
+    const candidates = await routeShapes(routeId)
+    const fits = candidates.map((c) => fitShape(c, stops)).filter((f) => f != null)
+    const best = fits.toSorted((a, b) => a.worst - b.worst)[0]
+    if (best) return best.shape
+    if (candidates.length)
+      console.warn(`[shapes] no MOT shape fits route ${routeId} (ride ${gtfsRideId}); drawing stop-to-stop`)
+  }
+  return asIs
 }

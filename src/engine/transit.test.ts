@@ -159,6 +159,12 @@ describe("a ride's stops from one of its timetable rows", () => {
     expect(asked.some((u) => u.includes('stride'))).toBe(false)
   })
 
+  it("leaves out a stop the day's list doesn't have, and keeps the rest of the ride", async () => {
+    const { got, asked } = await withFiles({ '23919': [{ c: [25608, 25609, 11111], t: [[0, 240, 60]] }] })
+    expect(got.map((s) => s.seq)).toEqual([1, 2])
+    expect(asked.some((u) => u.includes('stride'))).toBe(false)
+  })
+
   it('asks Stride for a line our files don’t know', async () => {
     const { asked } = await withFiles({})
     expect(asked.some((u) => u.includes('gtfs_ride_ids=9'))).toBe(true)

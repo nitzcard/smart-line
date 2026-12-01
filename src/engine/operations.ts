@@ -23,6 +23,7 @@ import {
   lineDetails,
   lineTimetable,
   lineVehicles,
+  rideFrom,
   rideShape,
   rideStops,
   searchLines,
@@ -68,7 +69,15 @@ const answers: Answers = {
     }),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
   timetable: ({ lineRef, operatorRef, stop }) => lineTimetable(lineRef, operatorRef, stop),
-  ride: async ({ id }) => {
+  ride: async ({ id, at }) => {
+    if (at)
+      return rideFrom({
+        gtfs_ride_id: id,
+        gtfs_route__line_ref: at.line,
+        gtfs_stop__code: at.stop,
+        stop_sequence: at.seq,
+        departure_time: at.time,
+      })
     const [stops, shape] = await Promise.all([rideStops(id), rideShape(id)])
     return { stops, shape }
   },

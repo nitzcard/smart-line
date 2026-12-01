@@ -72,7 +72,8 @@ export const queries = {
     }),
 
   /** A ride's stops and road-snapped path. Timetables don't change during the day. */
-  ride: (id: number) => queryOptions({ ...operation('ride', { id }), staleTime: Infinity }),
+  ride: (id: number, at?: Args<'ride'>['at']) =>
+    queryOptions({ ...operation('ride', at ? { id, at } : { id }), staleTime: Infinity }),
 
   /** Trip options. Slow (8–40s cold) and tied to the moment it was asked, so never refetched on its own. */
   plan: (trip: Trip) => queryOptions({ ...operation('plan', trip), staleTime: Infinity, retry: false }),

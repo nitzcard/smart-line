@@ -10,6 +10,8 @@ test('plans a trip and shows each route with its measured time', async ({ page, 
 
   const cards = page.locator('[data-itin]')
   await expect(cards.first()).toBeVisible({ timeout: WAIT })
+  // The direct routes may show first; the full plan, transfers included, takes their place.
+  await expect(page.getByText('מחפש גם מסלולים עם החלפה…')).toHaveCount(0, { timeout: WAIT })
   expect(await cards.count()).toBeGreaterThan(1)
   // Each card names its lines and the time it leaves.
   await expect(cards.first().getByRole('img')).toHaveAccessibleName(/\d+/)
