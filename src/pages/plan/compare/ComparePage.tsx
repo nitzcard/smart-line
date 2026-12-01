@@ -67,7 +67,7 @@ export function ComparePage({ search }: { search: PlanSearch & CompareSearch }) 
         <HeadRow
           title={m.compareTitle}
           back={<BackLink to="/plan" search={planSearch} />}
-          subtitle={
+          titleInfo={
             <InfoDialog label={m.howCompare.button} title={m.howCompare.title}>
               {m.howCompare.body.map((t) => (
                 <p key={t}>{t}</p>
