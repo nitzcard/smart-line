@@ -12,14 +12,17 @@ import { queries } from '../../lib/queries'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { NO_OVERLAY, useStore } from '../../store'
-import type { LineResponse, LngLat, Vehicle } from '../../types'
+import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
 import styles from './LinePage.module.css'
 import { Timetable } from './Timetable'
 
-/** A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. */
+/**
+ * A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. The
+ * stops and path from our files show at once; the ride's own (with times, from Stride) replace them when they come.
+ */
 export function LinePage({ search }: { search: LineSearch }) {
   const { m, time } = useI18n()
   const line = routeFromSearch(search)
@@ -34,15 +37,21 @@ export function LinePage({ search }: { search: LineSearch }) {
       stop: search.stop,
     }),
   )
+  const { data: local } = useQuery(
+    queries.lineLocal({ lineRef: search.ref, operatorRef: search.op, stop: search.stop }),
+  )
+  // The ride's stops once Stride has them; until then the line's stops from our files.
+  const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
   const { data: vehicles } = useQuery(queries.vehicles(search.ref, search.op))
   // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice).
   const [focusSeq, setFocusSeq] = useState<number | null>(null)
-  const drawn = useRef(false)
+  // What the map has: nothing, the line from our files, or the ride from Stride (then it stays).
+  const drawn = useRef<false | 'local' | 'ride'>(false)
   const fitted = useRef(false)
   const scroller = useRef<HTMLDivElement>(null)
   const color = lineColorValue(line)
-  // `data.shape` keeps its identity across the 15s refreshes, so this only changes with the path.
-  const shape = data?.shape?.coords
+  // `shape` keeps its identity across the 15s refreshes, so this only changes with the path.
+  const shape = shown?.shape?.coords
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
@@ -60,12 +69,14 @@ export function LinePage({ search }: { search: LineSearch }) {
     if (vehicles) drawVehicles(vehicles)
   }, [vehicles])
 
-  // The path and stops go to the map once (then the camera fits them, with the vehicles known by then).
-  const draw = useEffectEvent((d: LineResponse) => {
-    if (drawn.current) return
+  // The path and stops go to the map as soon as they come (then the camera fits them, with the vehicles known by
+  // then); the ride's own replace the line's from our files once, without moving the camera again.
+  const draw = useEffectEvent((d: LineResponse | LineSketch, from: 'local' | 'ride') => {
+    if (drawn.current === 'ride' || drawn.current === from) return
     const coords: LngLat[] = d.shape?.coords ?? d.stops.map((s) => [s.lon, s.lat])
     if (coords.length < 2) return // no path yet: it can come with a later refresh
-    drawn.current = true
+    const first = !drawn.current
+    drawn.current = from
     useStore.getState().setOverlay({
       route: {
         type: 'FeatureCollection',
@@ -86,12 +97,12 @@ export function LinePage({ search }: { search: LineSearch }) {
         })),
       },
     })
-    mapApi.fit([...coords, ...(vehicles ?? []).map((v): LngLat => [v.lon, v.lat])], 15.5)
+    if (first) mapApi.fit([...coords, ...(vehicles ?? []).map((v): LngLat => [v.lon, v.lat])], 15.5)
   })
-  // `data` keeps its identity until a refresh actually brings something new (TanStack structural sharing).
+  // `shown` keeps its identity until a refresh actually brings something new (TanStack structural sharing).
   useEffect(() => {
-    if (data) draw(data)
-  }, [data])
+    if (shown) draw(shown, shown === data ? 'ride' : 'local')
+  }, [shown, data])
 
   // Each opening of a line counts toward the line search's frequent lines. Keyed by the line alone,
   // so moving between its stops doesn't count again.
@@ -135,19 +146,19 @@ export function LinePage({ search }: { search: LineSearch }) {
         </p>
       </SheetHead>
       <SheetBody ref={scroller}>
-        {error && !data ? (
+        {error && !shown?.stops.length ? (
           <p className={status.note}>{error instanceof EngineError ? m.errorCause[error.code] : error.message}</p>
         ) : null}
-        {!data && !error ? (
+        {!shown && !error ? (
           <div role="status">
             <span className="sr-only">{m.loading}</span>
             <div className={status.loadingLine} aria-hidden="true" />
             <div className={status.loadingLine} aria-hidden="true" style={{ width: '70%' }} />
           </div>
         ) : null}
-        {data && !data.stops.length ? <p className={status.note}>{m.noStopList}</p> : null}
+        {shown && !shown.stops.length ? <p className={status.note}>{m.noStopList}</p> : null}
         <ul className={styles.timeline} style={{ '--line-color': color } as CSSProperties}>
-          {data?.stops.map((s) => {
+          {shown?.stops.map((s) => {
             const busNear = (vehicles ?? []).some(
               (v) => Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 94_000) < 250,
             )
@@ -169,7 +180,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     {s.code === stopCode ? <span className="sr-only">, {m.yourStop}</span> : null}
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}
                   </span>
-                  <span className={styles.time}>{time(s.departure)}</span>
+                  <span className={styles.time}>{'departure' in s ? time(s.departure as string) : null}</span>
                 </button>
                 {s.seq === focusSeq ? (
                   <Timetable line={{ line_ref: search.ref, operator_ref: search.op }} stop={s.code} stopName={s.name} />

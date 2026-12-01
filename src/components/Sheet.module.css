@@ -55,6 +55,7 @@
   display: none;
 }
 .body {
+  order: 2; /* after the head and the "still loading" card (SlowLoading.module.css) */
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -69,6 +70,7 @@
   scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
 .foot {
+  order: 2;
   flex: none;
   padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);

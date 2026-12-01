@@ -1,4 +1,4 @@
-// A screen whose answer takes more than 5 seconds says what it's still loading, and for how long.
+// A screen whose answer takes more than 5 seconds says, in the sheet, what it's still loading and for how long.
 import { expect, test } from './fixtures.ts'
 
 const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
@@ -12,7 +12,8 @@ test('a slow stop says it is still loading its lines, then goes away with the an
     return { stop: STOP, lines: [], live_available: false }
   })
   await page.goto('/stop/25609')
-  const notice = page.getByRole('status').filter({ hasText: 'עדיין טוען' })
+  // In the sheet, over what is loading: the map stays clear.
+  const notice = page.locator('#sheet').getByRole('status').filter({ hasText: 'עדיין טוען' })
   await page.waitForTimeout(3000)
   await expect(notice, 'not before 5 seconds').toHaveCount(0)
   await expect(notice).toContainText('עדיין טוען את הקווים בתחנה', { timeout: 5000 })

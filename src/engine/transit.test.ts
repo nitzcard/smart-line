@@ -170,3 +170,58 @@ describe("a ride's stops from one of its timetable rows", () => {
     expect(asked.some((u) => u.includes('gtfs_ride_ids=9'))).toBe(true)
   })
 })
+
+describe("a line's stops from our files alone (lineSketch)", () => {
+  const stops = [
+    { id: 1, code: 100, name: 'א', city: 'תל אביב', lat: 32.06, lon: 34.77 },
+    { id: 2, code: 200, name: 'ב', city: 'תל אביב', lat: 32.07, lon: 34.77 },
+    { id: 3, code: 300, name: 'ג', city: 'תל אביב', lat: 32.08, lon: 34.77 },
+  ]
+
+  async function sketch(lineStops: unknown, stop?: number) {
+    const { vi } = await import('vite-plus/test')
+    vi.useFakeTimers({ now: new Date('2026-12-01T13:00:00Z'), toFake: ['Date'] })
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
+      if (url === '/data/stops/2026-12-01.json') return Response.json(stops)
+      if (url === `/data/line-stops/${23919 % 256}.json`) return Response.json(lineStops)
+      if (url === '/data/shapes/index.json') return Response.json({ feed: 'x', routes: {} })
+      return new Response('{}', { status: 404 })
+    })
+    vi.resetModules()
+    const { lineSketch } = await import('./transit.ts')
+    const got = await lineSketch(23919, stop)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    return { got, asked }
+  }
+
+  it('takes the stop sequence through the stop it was opened from, and asks Stride nothing', async () => {
+    const files = {
+      '23919': [
+        { c: [100, 200], t: [[0, 60]] },
+        { c: [100, 300], q: [1, 5], t: [[0, 60]] },
+      ],
+    }
+    const { got, asked } = await sketch(files, 300)
+    expect(got.stops.map((s) => [s.seq, s.name])).toEqual([
+      [1, 'א'],
+      [5, 'ג'],
+    ])
+    expect(got.shape?.coords).toHaveLength(2) // no MOT shape: straight from stop to stop
+    expect(asked.some((u) => u.includes('stride'))).toBe(false)
+  })
+
+  it("takes the line's most common sequence without a stop, and nothing for a line our files don't know", async () => {
+    const files = {
+      '23919': [
+        { c: [100, 200], t: [[0, 60]] },
+        { c: [100, 300], t: [[0, 60]] },
+      ],
+    }
+    expect((await sketch(files)).got.stops.map((s) => s.code)).toEqual([100, 200])
+    expect((await sketch({})).got).toEqual({ stops: [], shape: null })
+  })
+})

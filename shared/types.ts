@@ -89,6 +89,15 @@ export interface LineResponse {
   shape: Shape | null
 }
 
+/** A stop of a line before its ride is known: where it calls, not when. */
+export type LineStop = Omit<RideStop, 'arrival' | 'departure' | 'dist'>
+
+/** lineLocal: a line's stops and path from our files (MOT), shown while Stride finds the ride and its times. */
+export interface LineSketch {
+  stops: LineStop[]
+  shape: Shape | null
+}
+
 /** timetable: one line's departures from one stop over the service day. */
 export interface TimetableResponse {
   /** Scheduled departures, ISO, ascending. Live estimates come separately (the stop's stopLive). */

@@ -67,6 +67,18 @@ test('line: slow bus GPS (Stride) leaves the stop list on time', async ({ page, 
   await stopwatch.shows('line: stop list (after the tap)', lineStops(page))
 })
 
+test("line: a slow ride's stops (Stride) leave the line's stops from our files on time", async ({
+  page,
+  outside,
+  stopwatch,
+}) => {
+  replayOnly()
+  await outside(RECORDING_NAME, { delay: slow('stride-ride-stops') })
+  await page.goto(`/stop/${DIZENGOFF_CENTER_STOP}`)
+  await openLine(page, stopwatch)
+  await stopwatch.shows('line: stop list from our files (after the tap)', lineStops(page))
+})
+
 test("line: a slow ride's stops (Stride) leave the vehicles on time", async ({ page, outside, stopwatch }) => {
   replayOnly()
   await outside(RECORDING_NAME, { delay: slow('stride-ride-stops') })

@@ -1,6 +1,7 @@
 // Schedule + live lookups: lines at a stop, a ride's stop sequence, live vehicles of a line.
 import type {
   LineResponse,
+  LineSketch,
   LngLat,
   Mode,
   Route,
@@ -390,6 +391,33 @@ export async function lineDetails(q: {
   return { stops, shape }
 }
 
+/**
+ * A line's stops and path from our files alone (see the lineLocal Operation): the line's stop sequence through
+ * `stopCode` (else its most common one) and the MOT shape that fits it. No Stride query, so no times.
+ */
+export async function lineSketch(lineRef: number, stopCode?: number): Promise<LineSketch> {
+  const patterns = (await lineFile(lineStopsFile(lineRef)))?.[String(lineRef)]
+  if (!patterns?.length) return { stops: [], shape: null }
+  const pattern = (stopCode != null && patterns.find((p) => p.c.includes(stopCode))) || patterns[0]!
+  const idx = await getStops()
+  const stops: LineSketch['stops'] = []
+  pattern.c.forEach((code, i) => {
+    const stop = idx.byCode.get(code)
+    if (stop)
+      stops.push({
+        seq: pattern.q ? pattern.q[i]! : i + 1,
+        stop_id: stop.id,
+        code,
+        name: stop.name,
+        city: stop.city,
+        lat: stop.lat,
+        lon: stop.lon,
+      })
+  })
+  if (stops.length < 2) return { stops, shape: null }
+  return { stops, shape: await shapeAlong(stops, lineRef, `line ${lineRef}`) }
+}
+
 /** Today's GTFS route id of a line (yesterday's just after midnight, before Stride publishes today's). */
 async function routeOf(lineRef: number, operatorRef: number) {
   const filter = { line_refs: lineRef, operator_refs: operatorRef, limit: 1 }
@@ -522,6 +550,9 @@ const SHAPE_FIT_M = 250
 /** How far from its shape_dist_traveled a stop may snap, so loops and out-and-back roads snap to the right pass. */
 const SHAPE_WINDOW_M = 400
 
+/** A stop as a shape is fitted to it: its distance along the route only when Stride gave one. */
+type ShapeStop = Pick<RideStop, 'lat' | 'lon'> & { dist?: number | null }
+
 /** Meters between two points; flat-earth is plenty at stop-to-shape distances. */
 const flatM = (a: LngLat, b: LngLat) =>
   Math.hypot((a[0] - b[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110_574)
@@ -531,7 +562,7 @@ const flatM = (a: LngLat, b: LngLat) =>
  * that distance along the shape; without it, it takes the nearest vertex at or after the previous stop's.
  * Returns null when a stop is more than SHAPE_FIT_M from the shape.
  */
-export function fitShape(coords: LngLat[], stops: Pick<RideStop, 'lat' | 'lon' | 'dist'>[]) {
+export function fitShape(coords: LngLat[], stops: ShapeStop[]) {
   if (coords.length < 2 || !stops.length) return null
   const cum = [0]
   for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1]! + flatM(coords[i - 1]!, coords[i]!))
@@ -570,7 +601,7 @@ export function rideShape(gtfsRideId: number): Promise<Shape> {
   if (hit) return hit
   const p = (async (): Promise<Shape> => {
     const rows = await rideStopRows(gtfsRideId)
-    return shapeAlong(rideStopsOf(rows), rows[0]?.gtfs_route__line_ref, gtfsRideId)
+    return shapeAlong(rideStopsOf(rows), rows[0]?.gtfs_route__line_ref, `ride ${gtfsRideId}`)
   })()
   shapeCache.set(gtfsRideId, p)
   if (shapeCache.size > 3000) shapeCache.delete(shapeCache.keys().next().value!)
@@ -583,11 +614,11 @@ export function rideShape(gtfsRideId: number): Promise<Shape> {
  */
 export async function rideFrom(call: RideCall): Promise<{ stops: RideStop[]; shape: Shape }> {
   const stops = await rideStopsFrom(call)
-  return { stops, shape: await shapeAlong(stops, call.gtfs_route__line_ref, call.gtfs_ride_id) }
+  return { stops, shape: await shapeAlong(stops, call.gtfs_route__line_ref, `ride ${call.gtfs_ride_id}`) }
 }
 
 /** The line's MOT shape that fits the ride's stops, else straight from stop to stop. */
-async function shapeAlong(stops: RideStop[], routeId: number | undefined, gtfsRideId: number): Promise<Shape> {
+async function shapeAlong(stops: ShapeStop[], routeId: number | undefined, what: string): Promise<Shape> {
   const straight = stops.map((s): LngLat => [s.lon, s.lat])
   const asIs = { coords: straight, stopIdx: straight.map((_, i) => i) }
   if (stops.length < 2) return asIs
@@ -596,8 +627,7 @@ async function shapeAlong(stops: RideStop[], routeId: number | undefined, gtfsRi
     const fits = candidates.map((c) => fitShape(c, stops)).filter((f) => f != null)
     const best = fits.toSorted((a, b) => a.worst - b.worst)[0]
     if (best) return best.shape
-    if (candidates.length)
-      console.warn(`[shapes] no MOT shape fits route ${routeId} (ride ${gtfsRideId}); drawing stop-to-stop`)
+    if (candidates.length) console.warn(`[shapes] no MOT shape fits route ${routeId} (${what}); drawing stop-to-stop`)
   }
   return asIs
 }

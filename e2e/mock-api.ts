@@ -122,6 +122,7 @@ export class MockApi {
     this.on('stopLive', async (args) => ({ ...(await this.answerOf('stop', args)), lines: [], live_available: false }))
     this.on('timetable', () => ({ times: [] }))
     this.on('line', () => ({ stops: [], shape: null }))
+    this.on('lineLocal', () => ({ stops: [], shape: null }))
     this.on('vehicles', () => [])
     this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
   }

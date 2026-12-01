@@ -2,7 +2,6 @@ import { Outlet, useLocation, useRouterState } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
 import { SearchCard, TripBar } from './components/SearchCard'
-import { SlowLoading } from './components/SlowLoading'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
@@ -122,7 +121,6 @@ export function App() {
         </Suspense>
       ) : null}
       <Toast />
-      <SlowLoading />
       <UpdatePrompt />
     </>
   )

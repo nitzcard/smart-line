@@ -9,6 +9,7 @@ import type {
   LatLon,
   LineOptions,
   LineResponse,
+  LineSketch,
   LngLat,
   Mode,
   NearStop,
@@ -81,6 +82,12 @@ export interface Operations {
   /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */
   /** `stop`: the stop it was opened from; without a ride or route id, the line's ride there nearest to now. */
   line: { args: LineId & { mode: Mode; ride?: number; route?: number; stop?: number }; result: LineResponse }
+  /**
+   * A line's stops and path from our files alone (MOT's line-stops and shapes, no Stride): at once, with no times,
+   * while `line` waits for Stride. `stop`: the stop it was opened from, so the stop sequence through it is chosen.
+   * Empty when our files don't know the line.
+   */
+  lineLocal: { args: LineId & { stop?: number }; result: LineSketch }
   /** A line's live vehicles only. */
   vehicles: { args: LineId; result: Vehicle[] }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */

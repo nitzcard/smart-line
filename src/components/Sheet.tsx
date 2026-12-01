@@ -5,6 +5,7 @@ import { titleRef } from '../lib/screenFocus'
 import { sheetHeights as heights, setSheetHeight } from '../lib/sheetLayout'
 import { useStore, type Snap } from '../store'
 import styles from './Sheet.module.css'
+import { SlowLoading } from './SlowLoading'
 
 // The results panel. On phones it is a bottom sheet with three snap heights; from 900px it is a
 // side panel at the inline start: the right edge in Hebrew, the left edge in English.
@@ -198,7 +199,11 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
         <span />
       </div>
       {/* The screen gives way first when the sheet is low: the bar under it always shows in full. */}
-      <div className={styles.content}>{children}</div>
+      <div className={styles.content}>
+        {/* "Still loading…" sits under the screen's title (CSS order), over the part that is loading. */}
+        <SlowLoading />
+        {children}
+      </div>
       {bottom}
     </section>
   )

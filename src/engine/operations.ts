@@ -21,6 +21,7 @@ import { nearbyStops, searchStops, stopsInBbox } from './stops.ts'
 import { pathTraffic } from './traffic.ts'
 import {
   lineDetails,
+  lineSketch,
   lineTimetable,
   lineVehicles,
   rideFrom,
@@ -67,6 +68,7 @@ const answers: Answers = {
       mode,
       stop_code: stop,
     }),
+  lineLocal: ({ lineRef, stop }) => lineSketch(lineRef, stop),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
   timetable: ({ lineRef, operatorRef, stop }) => lineTimetable(lineRef, operatorRef, stop),
   ride: async ({ id, at }) => {

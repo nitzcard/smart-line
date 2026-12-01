@@ -54,6 +54,10 @@ export const queries = {
       refetchInterval: (q) => (q.state.data?.stops.length ? false : 15_000),
     }),
 
+  /** A line's stops and path from our files: shown at once, until `line` brings the ride's. They don't change. */
+  lineLocal: (args: Args<'lineLocal'>) =>
+    queryOptions({ ...operation('lineLocal', args), staleTime: Infinity, retry: false }),
+
   /** A line's departures from one stop today. Live estimates ride along: refreshed every 30s. */
   timetable: (args: Args<'timetable'>) => queryOptions({ ...operation('timetable', args), refetchInterval: 30_000 }),
 
