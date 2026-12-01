@@ -55,8 +55,8 @@
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--tonal);
+  color: var(--tonal-ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -73,7 +73,7 @@
 }
 @media (hover: hover) {
   .action:hover {
-    background: color-mix(in srgb, var(--ink) 88%, var(--panel));
+    background: color-mix(in srgb, var(--tonal-ink) 10%, var(--tonal));
   }
   .close:hover {
     background: var(--hover);

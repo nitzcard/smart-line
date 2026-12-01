@@ -36,7 +36,7 @@ export function useApplyTheme() {
       const root = document.documentElement
       if (theme === 'system') delete root.dataset.theme
       else root.dataset.theme = theme
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark(theme) ? '#0F1A28' : '#13233A')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark(theme) ? '#0F1A28' : '#F4F6F5')
     }
     apply()
     darkMq.addEventListener('change', apply)

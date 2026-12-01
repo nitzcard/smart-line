@@ -49,10 +49,16 @@
   /* The sheet's side margin: wider than --hit, so a highlight keeps a gap to the sheet's edge too. */
   --gutter: 16px;
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
-  /* Filled actions (send, compare, a picked chip): dark ink on light paper. In dark mode ink is near-white, which
-     made those buttons the only bright shapes on the screen, so the dark themes give them a deep blue instead. */
-  --accent: var(--ink);
+  /* Actions come in two weights, each tuned per theme so no control is the opposite of its surface (no black
+     buttons on white paper, no white ones on the night sheet):
+     - accent: the one main action of a screen (send, OK, the full-width button) and the chosen route's mark. A
+       transit blue, the same hue in both themes.
+     - tonal: everything picked or secondary (a selected chip, a banner's action): the accent's hue, washed into the
+       surface, with text in a deep shade of it. */
+  --accent: #2563c9;
   --accent-ink: #ffffff;
+  --tonal: #dce7fa;
+  --tonal-ink: #123a78;
 
   --r-sheet: 22px;
   --r-ctl: 12px;
@@ -78,8 +84,10 @@
     --m-brt: #c4338f;
     --cmp-a: #b97898;
     --cmp-b: #6aa9bb;
-    --accent: #2f6fd0;
+    --accent: #3370d4;
     --accent-ink: #ffffff;
+    --tonal: #22395c;
+    --tonal-ink: #d4e3ff;
     --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
   }
@@ -98,8 +106,10 @@
   --m-brt: #c4338f;
   --cmp-a: #b97898;
   --cmp-b: #6aa9bb;
-  --accent: #2f6fd0;
+  --accent: #3370d4;
   --accent-ink: #ffffff;
+  --tonal: #22395c;
+  --tonal-ink: #d4e3ff;
   --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }

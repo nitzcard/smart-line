@@ -87,3 +87,40 @@ test('the install banner offers installing while the browser does, and "not now"
   await offer()
   await expect(page.getByRole('complementary', { name: 'התקנה' })).toHaveCount(0)
 })
+
+test('once the app is installed, the browser offering it again shows no banner (no duplicate icon)', async ({
+  page,
+}) => {
+  const offer = (outcome: 'accepted' | 'dismissed') =>
+    page.evaluate((choice) => {
+      const e = Object.assign(new Event('beforeinstallprompt'), {
+        prompt: async () => {},
+        userChoice: Promise.resolve({ outcome: choice }),
+      })
+      window.dispatchEvent(e)
+    }, outcome)
+  await page.goto('/')
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  await offer('accepted')
+  const banner = page.getByRole('complementary', { name: 'התקנה' })
+  await banner.getByRole('button', { name: 'התקנה' }).click()
+  await expect(banner).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  await offer('accepted')
+  await expect(banner).toHaveCount(0)
+})
+
+test('opened as the installed app, it never offers installing', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (q: string) =>
+      q === '(display-mode: standalone)' ? ({ ...real(q), matches: true } as MediaQueryList) : real(q)
+  })
+  await page.goto('/')
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  await page.evaluate(() =>
+    window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {} })),
+  )
+  await expect(page.getByRole('complementary', { name: 'התקנה' })).toHaveCount(0)
+})

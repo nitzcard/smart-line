@@ -67,8 +67,9 @@
   font-size: 13px;
 }
 .chips .option[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: transparent;
+  background: var(--tonal);
+  color: var(--tonal-ink);
+  font-weight: 600;
   box-shadow: none;
 }
