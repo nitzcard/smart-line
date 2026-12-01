@@ -294,6 +294,19 @@ describe('plan: one transfer', () => {
     expect((await run(at('08:00'))).itineraries).toEqual([])
   })
 
+  it('asked for direct rides only, answers without asking for any line’s stops', async () => {
+    lineA()
+    lineB()
+    ride(4000, { id: 40, line: 40 }, [
+      ['O1', '08:06'],
+      ['D1', '08:35'],
+    ])
+    const p = await plan({ from: FROM, to: TO, time: at('08:00'), direct: true })
+    expect(lines(p)).toEqual(['40'])
+    expect(rideStops).not.toHaveBeenCalled()
+    expect(lines(await run(at('08:00')))).toEqual(['20>30', '40'])
+  })
+
   it('finds nothing when the last connection has left', async () => {
     lineA()
     ride(3001, { id: 30, line: 30 }, [

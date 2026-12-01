@@ -70,6 +70,7 @@ const he = {
       timetable: 'את לוח הזמנים',
       ride: 'את מסלול הנסיעה',
       plan: 'מסלולים',
+      planDirect: 'מסלולים ישירים',
       nextLines: 'קווים להמשך הדרך',
       insights: 'זמני נסיעה מימים קודמים',
       trafficPath: 'את מצב התנועה',
@@ -94,7 +95,11 @@ const he = {
       places: 'כתובות',
       other: 'נתונים',
     } satisfies Record<Topic, string>,
-    counts: (running: number, queued: number) => (queued ? `${running} בדרך, ${queued} בתור` : `${running} בדרך`),
+    counts: (running: number, queued: number) => {
+      if (!running) return queued === 1 ? 'בקשה אחת ממתינה' : `${queued} בקשות ממתינות`
+      const busy = running === 1 ? 'בקשה אחת בטיפול' : `${running} בקשות בטיפול`
+      return queued ? `${busy}, ${queued === 1 ? 'עוד אחת ממתינה' : `עוד ${queued} ממתינות`}` : busy
+    },
     strideSlow: 'Stride עונה לפעמים לאט, בדרך כלל תוך חצי דקה. הנתונים יופיעו כשיגיעו.',
     working: 'האפליקציה עדיין מחשבת את התשובה.',
   },
@@ -112,7 +117,8 @@ const he = {
     results: { new: 'נתונים חדשים', unchanged: 'ללא שינוי', warn: 'הערה', failed: 'נכשל' },
   },
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
-  installApp: 'התקנת האפליקציה',
+  installApp: 'התקנה',
+  installWhy: 'ממסך הבית, גם בלי רשת',
   installLater: 'לא עכשיו',
   resizeSheet: 'שינוי גובה החלונית',
   back: 'חזרה',
@@ -194,6 +200,7 @@ const he = {
   updatedAgo: (s: number) => (s < 90 ? `עודכן לפני ${s} שניות` : `עודכן לפני ${Math.round(s / 60)} דק׳`),
 
   planning: 'מחפש מסלולים',
+  planningTransfers: 'מחפש גם מסלולים עם החלפה…',
   planStages: ['מאתר תחנות קרובות', 'בודק קווים', 'מחשב החלפות', 'ממיין לפי שעת הגעה'],
   routesN: (n: number) => (n === 1 ? 'מסלול אחד' : `${n} מסלולים`),
   planSub: (time: string) => `יוצאים ב־${time}`,
@@ -476,6 +483,7 @@ const en: Messages = {
       timetable: 'the timetable',
       ride: 'the ride’s path',
       plan: 'routes',
+      planDirect: 'direct routes',
       nextLines: 'lines to continue with',
       insights: 'trip times from past days',
       trafficPath: 'traffic',
@@ -500,7 +508,12 @@ const en: Messages = {
       places: 'addresses',
       other: 'data',
     },
-    counts: (running, queued) => (queued ? `${running} in progress, ${queued} queued` : `${running} in progress`),
+    counts: (running, queued) => {
+      const req = (n: number) => `${n} ${n === 1 ? 'request' : 'requests'}`
+      if (!running) return `${req(queued)} waiting`
+      const busy = `${req(running)} in progress`
+      return queued ? `${busy}, ${queued} more waiting` : busy
+    },
     strideSlow: 'Stride is slow at times, usually answering within half a minute. Results show as soon as they arrive.',
     working: 'The app is still working out the answer.',
   },
@@ -518,7 +531,8 @@ const en: Messages = {
     results: { new: 'New data', unchanged: 'No change', warn: 'Note', failed: 'Failed' },
   },
   zoomForStops: 'Zoom in to see stops',
-  installApp: 'Install the app',
+  installApp: 'Install',
+  installWhy: 'From your home screen, even offline',
   installLater: 'Not now',
   resizeSheet: 'Resize panel',
   back: 'Back',
@@ -600,6 +614,7 @@ const en: Messages = {
   updatedAgo: (s) => (s < 90 ? `Updated ${s} s ago` : `Updated ${Math.round(s / 60)} min ago`),
 
   planning: 'Finding routes',
+  planningTransfers: 'Still looking for routes with a transfer…',
   planStages: ['Finding nearby stops', 'Checking lines', 'Working out transfers', 'Sorting by arrival'],
   routesN: (n) => (n === 1 ? '1 route' : `${n} routes`),
   planSub: (time) => `Leaving at ${time}`,

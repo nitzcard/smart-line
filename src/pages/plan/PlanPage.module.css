@@ -6,14 +6,14 @@
 }
 .card {
   position: relative;
-  padding: 10px 0 8px;
+  padding: 14px 0 12px;
   border-bottom: 1px solid var(--rule);
 }
 /* The card whose route is on the map: a bar at the inline start edge. */
 .active::before {
   content: '';
   position: absolute;
-  inset-inline-start: -12px;
+  inset-inline-start: calc(-1 * var(--gutter));
   top: 8px;
   bottom: 8px;
   width: 4px;

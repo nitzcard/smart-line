@@ -106,6 +106,11 @@ export class MockApi {
     this.on('search', () => searchFixture as SearchResponse)
     this.on('reverse', () => ({ name: SOURCE.address }))
     this.on('plan', ({ time }) => planAt(time || this.now()))
+    // The routes with no transfer, out of whatever the spec's `plan` answers.
+    this.on('planDirect', async (args) => {
+      const plan = await this.answerOf('plan', args)
+      return { ...plan, itineraries: plan.itineraries.filter((it) => it.transfers === 0) }
+    })
     this.on('insights', ({ itinerary }) => {
       const found = INSIGHTS[itinerary.id]
       if (!found) throw new OperationError('unavailable', 'no recorded insights')

@@ -73,6 +73,7 @@ const answers: Answers = {
     return { stops, shape }
   },
   plan: (args) => plan(args),
+  planDirect: (args) => plan({ ...args, direct: true }),
   nextLines: (args) => nextLines(args),
   insights: ({ itinerary, basis, n }) => insights(itinerary, { basis, n }),
   trafficPath: ({ paths }) => {

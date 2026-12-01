@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowIcon } from '../../ui/Icons'
 import { InfoDialog, InfoNote, InfoRows } from '../../ui/InfoDialog'
 import { BackLink } from '../../ui/BackLink'
@@ -26,10 +26,19 @@ import { MyRouteStatus, RemoveMyRoute } from './MyRoute'
 const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default: mod.MyRouteForm })))
 import { PlanErrorView, PlanningView } from './StatusViews'
 
-/** /plan: trip options, loading while the planner runs (8–40s cold). */
+/**
+ * /plan: trip options, loading while the planner runs (8–40s cold). The routes with no transfer come first and
+ * show while the planner still looks for routes with one; the full plan then takes their place.
+ */
 export function PlanPage({ args }: { args: PlanSearch }) {
   const { m } = useI18n()
-  const { data: plan, error, refetch } = useQuery(queries.plan(tripOf(args)))
+  const trip = tripOf(args)
+  const { data: full, error, refetch } = useQuery(queries.plan(trip))
+  const { data: direct } = useQuery({ ...queries.planDirect(trip), enabled: !full && !error })
+  // A quick full plan replaces nothing: the direct routes show only once it has kept the rider waiting.
+  const waited = useWaited(DIRECT_AFTER_MS, JSON.stringify(trip))
+  // No direct route yet says nothing: the transfers may still bring some, so keep "planning" until then.
+  const plan = full ?? (waited && direct?.itineraries.length ? direct : undefined)
   // One live region that outlives the loading → results switch, so screen readers hear when the plan is ready.
   const announce = error ? m.planFailed : plan ? m.routesN(plan.itineraries.length) : m.planning
   return (
@@ -40,7 +49,7 @@ export function PlanPage({ args }: { args: PlanSearch }) {
       {error ? (
         <PlanErrorView error={error} onRetry={() => void refetch()} />
       ) : plan ? (
-        <PlanResults args={args} plan={plan} />
+        <PlanResults args={args} plan={plan} complete={!!full} />
       ) : (
         <PlanningView />
       )}
@@ -48,7 +57,20 @@ export function PlanPage({ args }: { args: PlanSearch }) {
   )
 }
 
-function PlanResults({ args, plan }: { args: PlanSearch; plan: Plan }) {
+/** How long the full plan may take before the routes with no transfer show on their own. */
+const DIRECT_AFTER_MS = 1000
+
+/** True once `ms` have passed since `key` last changed. */
+function useWaited(ms: number, key: string) {
+  const [done, setDone] = useState<string | null>(null)
+  useEffect(() => {
+    const h = setTimeout(() => setDone(key), ms)
+    return () => clearTimeout(h)
+  }, [ms, key])
+  return done === key
+}
+
+function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; complete: boolean }) {
   const { m, time, day } = useI18n()
   const navigate = useNavigate()
   const basis = useStore((s) => s.basis)
@@ -65,7 +87,8 @@ function PlanResults({ args, plan }: { args: PlanSearch; plan: Plan }) {
   // The user's own route stays pinned on top; the suggestions go best first.
   const own = mine.data?.itineraries ?? []
   const ranked = [...own, ...rankItineraries(plan.itineraries, insights)]
-  const active = all.find((i) => i.id === activeItin) ?? ranked[0]
+  // The full plan numbers its routes anew, so a route picked from the direct ones is found again by its lines.
+  const active = all.find((i) => i.id === activeItin) ?? all.find((i) => sameLines(i.id, activeItin)) ?? ranked[0]
 
   const openCompare = () => {
     const [a, b] = useStore.getState().selected
@@ -187,12 +210,22 @@ function PlanResults({ args, plan }: { args: PlanSearch; plan: Plan }) {
             />
           ))}
         </ul>
+        {complete ? null : (
+          <>
+            <p className={status.note}>{m.planningTransfers}</p>
+            <div className={status.loadingLine} aria-hidden="true" />
+          </>
+        )}
       </SheetBody>
-      {foot(all.length >= 2)}
+      {/* Comparing picks routes by id, and the full plan renumbers them: wait for it. */}
+      {foot(complete && all.length >= 2)}
       {active ? <ItineraryOnMap it={active} args={args} /> : null}
     </>
   )
 }
+
+/** Whether two suggestion ids (`<rank>-<lines>`, see planner.ts) name the same lines. */
+const sameLines = (a: string, b: string | null) => !!b && a.slice(a.indexOf('-')) === b.slice(b.indexOf('-'))
 
 /**
  * The strongest reason a route is recommended, plus "close call" when the runner-up is nearly as good.

@@ -31,13 +31,20 @@ export function MapControls() {
   return (
     <>
       {install && !later && (
-        <div className={styles.installBar}>
+        <aside className={styles.installBar} aria-label={m.installApp}>
+          <img className={styles.installIcon} src="/icons/icon-192.png" alt="" width={40} height={40} />
+          <p className={styles.installText}>
+            <b>{m.appName}</b>
+            <span>{m.installWhy}</span>
+          </p>
           <button type="button" className={styles.installYes} onClick={install}>
             {m.installApp}
           </button>
           <button
             type="button"
             className={styles.installNo}
+            aria-label={m.installLater}
+            title={m.installLater}
             onClick={() => {
               setLater(true)
               try {
@@ -45,9 +52,9 @@ export function MapControls() {
               } catch {}
             }}
           >
-            {m.installLater}
+            <CloseIcon />
           </button>
-        </div>
+        </aside>
       )}
       {zoomedOut && (
         <div className={styles.zoomHint} role="status">

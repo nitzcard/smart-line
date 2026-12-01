@@ -89,6 +89,8 @@ export interface Operations {
   ride: { args: { id: number }; result: RideResponse }
   /** Trip options; with `via` (the user's own route, line tokens in riding order), the best trip on those lines. */
   plan: { args: Trip & { via?: string[] }; result: Plan }
+  /** The trip options with no transfer: quick, shown while `plan` still looks for routes with a transfer. */
+  planDirect: { args: Trip; result: Plan }
   /** Lines that can come after `via` in the user's own route (the first line when `via` is empty). */
   nextLines: { args: Trip & { via: string[] }; result: LineOptions }
   /** History, replay and live estimate of one itinerary, over the last `n` comparable days. */

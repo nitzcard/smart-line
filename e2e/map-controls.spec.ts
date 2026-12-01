@@ -68,3 +68,22 @@ test.describe('desktop map buttons', () => {
     await expect(dialog.getByText('נכשל')).toBeVisible()
   })
 })
+
+test('the install banner offers installing while the browser does, and "not now" keeps it away', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('תחנות קרובות')).toBeVisible() // the app is up and listening
+  const offer = () =>
+    page.evaluate(() => {
+      const e = Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {} })
+      window.dispatchEvent(e)
+    })
+  await offer()
+  const banner = page.getByRole('complementary', { name: 'התקנה' })
+  await expect(banner).toContainText('קו חכם')
+  await expect(banner.getByRole('button', { name: 'התקנה' })).toBeVisible()
+  await banner.getByRole('button', { name: 'לא עכשיו' }).click()
+  await expect(banner).toHaveCount(0)
+  await page.reload()
+  await offer()
+  await expect(page.getByRole('complementary', { name: 'התקנה' })).toHaveCount(0)
+})

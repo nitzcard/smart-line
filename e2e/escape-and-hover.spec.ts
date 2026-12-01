@@ -125,8 +125,8 @@ test.describe('hover and focus have room around the content', () => {
       }
     })
     expect(m.bg).not.toBe('rgba(0, 0, 0, 0)')
-    expect(m.left).toBeGreaterThanOrEqual(8)
-    expect(m.right).toBeGreaterThanOrEqual(8)
+    expect(m.left).toBeGreaterThanOrEqual(12)
+    expect(m.right).toBeGreaterThanOrEqual(12)
   })
 
   test("a route card's highlight reaches past its content, and focus draws inside the same box", async ({ page }) => {
@@ -140,7 +140,7 @@ test.describe('hover and focus have room around the content', () => {
         const after = getComputedStyle(el, '::after')
         return { extra: parseFloat(after.width) - li.width, bg: after.backgroundColor, outline: after.outlineStyle }
       })
-    expect((await box()).extra).toBe(16)
+    expect((await box()).extra).toBe(24)
     await show.hover()
     expect((await box()).bg).not.toBe('rgba(0, 0, 0, 0)')
     await page.mouse.move(0, 0)

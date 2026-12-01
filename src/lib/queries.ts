@@ -77,6 +77,9 @@ export const queries = {
   /** Trip options. Slow (8–40s cold) and tied to the moment it was asked, so never refetched on its own. */
   plan: (trip: Trip) => queryOptions({ ...operation('plan', trip), staleTime: Infinity, retry: false }),
 
+  /** The plan's routes with no transfer: they come long before the full plan, which then replaces them. */
+  planDirect: (trip: Trip) => queryOptions({ ...operation('planDirect', trip), staleTime: Infinity, retry: false }),
+
   /** The user's own route (`via` lines) for the same trip. Its itinerary ids start with `my-`. */
   myRoute: (trip: Trip, via: string[]) =>
     queryOptions({ ...operation('plan', { ...trip, via }), staleTime: Infinity, retry: false }),

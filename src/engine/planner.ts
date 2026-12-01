@@ -78,17 +78,22 @@ function checkEnds(from: LatLon, to: LatLon) {
 /**
  * `via`: the user's own route, as line names in riding order (1 to MAX_VIA lines). Then the best trip on exactly
  * those lines is returned (see myroute.ts) instead of the suggestions.
+ * `direct`: only the rides with no transfer. They come from the first few timetable queries, while finding
+ * transfers then asks Stride for every candidate line's stops (up to 2 × MAX_ROUTES_EACH_SIDE more queries), so
+ * the plan screen asks for these first and shows them meanwhile. The queries are shared through the cache.
  */
 export async function plan({
   from,
   to,
   time,
   via,
+  direct,
 }: {
   from: LatLon
   to: LatLon
   time?: string
   via?: string[]
+  direct?: boolean
 }): Promise<Plan> {
   checkEnds(from, to)
   if (via && (via.length < 1 || via.length > MAX_VIA || via.some((v) => !normLine(v))))
@@ -100,7 +105,7 @@ export async function plan({
   const at = new Date(+t0 - shift)
   const res = via
     ? await planVia(from, to, at, idx ?? undefined, via.map(normLine))
-    : await planOn({ from, to, t0: at, idx: idx ?? undefined })
+    : await planOn({ from, to, t0: at, idx: idx ?? undefined, direct })
   return {
     ...res,
     t0: t0.toISOString(),
@@ -137,7 +142,19 @@ async function planVia(from: LatLon, to: LatLon, t0: Date, idx: Index | undefine
   return finish(t0, res, via)
 }
 
-async function planOn({ from, to, t0, idx }: { from: LatLon; to: LatLon; t0: Date; idx?: Index }): Promise<Plan> {
+async function planOn({
+  from,
+  to,
+  t0,
+  idx,
+  direct,
+}: {
+  from: LatLon
+  to: LatLon
+  t0: Date
+  idx?: Index
+  direct?: boolean
+}): Promise<Plan> {
   // Bus stops: nearest 25 within 700m. Rail / light-rail: any station within 1.2km (queried by route type,
   // because in dense areas the nearest ~40 stops are all bus stops and stations would never be reached).
   const [oAll, dAll] = await Promise.all([
@@ -215,6 +232,7 @@ async function planOn({ from, to, t0, idx }: { from: LatLon; to: LatLon; t0: Dat
     })
   }
   itineraries.push(...bestDirect.values())
+  if (direct) return finish(t0, itineraries)
 
   // ---- One transfer
   // Origin-side candidates: earliest feasible ride per route.

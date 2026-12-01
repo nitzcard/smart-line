@@ -45,7 +45,9 @@
   --font-num: 'Roboto', 'Noto Sans Hebrew', sans-serif;
 
   /* Tappable rows reach this far past their text on each side, so hover and focus never touch the content. */
-  --hit: 8px;
+  --hit: 12px;
+  /* The sheet's side margin: wider than --hit, so a highlight keeps a gap to the sheet's edge too. */
+  --gutter: 16px;
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
 
   --r-sheet: 22px;
