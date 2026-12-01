@@ -76,6 +76,8 @@ test('set my own route with two lines, see it first, and compare it', async ({ p
   // back on the list, remove it
   await page.goBack()
   await expect(routes(page)).toHaveCount(8)
+  // coming back keeps the picks and compare mode: leave it to reach the card's own buttons
+  await page.getByRole('button', { name: 'ביטול' }).click()
   await page.getByRole('button', { name: 'הסרת המסלול שלי' }).click()
   await expect(routes(page)).toHaveCount(7)
   await expect(page).not.toHaveURL(/via=/)

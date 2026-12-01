@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Autocomplete,
@@ -20,13 +20,13 @@ import buttons from '../ui/Buttons.module.css'
 import styles from './SearchOverlay.module.css'
 import status from '../ui/Status.module.css'
 import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
-import { lineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
+import { lineSearch, parseLineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
-import { BackIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from '../ui/Icons'
+import { BackIcon, CheckIcon, HistoryIcon, HoldIcon, LineIcon, LocateIcon } from '../ui/Icons'
 
 type Choice =
   | { kind: 'line'; line: Route }
@@ -87,6 +87,23 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const frequent = useFrequentDestinations(5)
   const frequentLines = useFrequentLines(6)
 
+  // What is already chosen (the open line, or this end's point), so its row can say so.
+  const openLine = useRouterState({
+    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
+  })
+  const current_ = useStore((s) => (end === 'line' ? null : s[end]))
+  const isCurrent = (c: Choice) => {
+    if (c.kind === 'line' || c.kind === 'saved') {
+      const l = c.kind === 'line' ? lineSearch(c.line) : c.line
+      return (
+        !!openLine && openLine.ref === l.ref && openLine.op === l.op && openLine.name === l.name && openLine.to === l.to
+      )
+    }
+    if (c.kind === 'point' && current_ && !current_.me)
+      return Math.abs(current_.lat - c.lat) < 1e-4 && Math.abs(current_.lon - c.lon) < 1e-4
+    return false
+  }
+
   const choose = (c: Choice) => {
     closeSearch()
     if (c.kind === 'line') return void navigate({ to: '/line', search: lineSearch(c.line) })
@@ -112,9 +129,18 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const choices = new Map<string, Choice>()
   const item = (key: string, choice: Choice, text: string, children: ReactNode) => {
     choices.set(key, choice)
+    const chosen = isCurrent(choice)
     return (
-      <ListBoxItem key={key} id={key} textValue={text} className={styles.result}>
+      <ListBoxItem
+        key={key}
+        id={key}
+        textValue={text}
+        className={styles.result}
+        data-chosen={chosen ? '' : undefined}
+        aria-current={chosen ? 'true' : undefined}
+      >
         {children}
+        {chosen ? <CheckIcon /> : null}
       </ListBoxItem>
     )
   }

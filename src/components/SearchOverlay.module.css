@@ -135,3 +135,14 @@
 .main small {
   color: var(--ink-3);
 }
+/* The result that is already chosen: tinted, with a check at the far end. */
+.result[data-chosen] {
+  background: var(--wash);
+  font-weight: 600;
+}
+.result[data-chosen] .main {
+  flex: 1;
+}
+.result[data-chosen] > svg:last-child {
+  color: var(--signal);
+}

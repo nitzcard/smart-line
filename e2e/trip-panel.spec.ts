@@ -31,9 +31,7 @@ test('no search button: a new time plans again, and the panel stays open to go o
   await page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button', { name: 'מאוחר יותר' }).click()
   await expect.poll(() => api.calls('plan').length).toBe(2)
   // typing a time asks once, after the last digit, not once per digit
-  const time = page.getByRole('group', { name: 'שעת יציאה' }).getByRole('spinbutton')
-  await time.first().click()
-  await page.keyboard.type('0915')
+  await page.getByLabel('שעת יציאה').fill('09:15')
   await expect.poll(() => api.calls('plan').length).toBe(3)
   await page.waitForTimeout(1000)
   expect(api.calls('plan')).toHaveLength(3)

@@ -2,7 +2,6 @@
 // Also the two ways in that used to be hidden: looking up a line, and planning for any date.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { openTrip } from './trip.ts'
 import { PLAN_LINK } from './places.ts'
 
 const PLAN = PLAN_LINK
@@ -158,24 +157,28 @@ test('"find a line or stop" beside the trip bar opens a line search', async ({ p
   await expect(page.getByRole('button', { name: 'בחירה על המפה' })).toHaveCount(0)
 })
 
-test('"later" picks a date from the calendar, by keyboard', async ({ page }) => {
-  await page.goto('/')
-  await openTrip(page)
-  await page.getByRole('button', { name: 'מאוחר יותר' }).click()
-  // starts today (tests run Thursday 26.11)
-  const date = page.getByRole('group', { name: 'תאריך יציאה' })
-  await expect(date.getByRole('spinbutton')).toHaveText(['26', '11', '2026'])
-  await page.getByRole('button', { name: 'בחירת תאריך מלוח שנה' }).click()
-  const grid = page.getByRole('grid')
-  await expect(grid).toBeVisible()
-  // days before today can't be chosen
-  await expect(grid.getByRole('button', { name: /25 בנובמבר/ })).toHaveAttribute('aria-disabled', 'true')
-  // keyboard inside the calendar: one week on = Thursday 3.12
-  await page.keyboard.press('ArrowDown')
-  await page.keyboard.press('Enter')
-  await expect(grid).toBeHidden()
-  await expect(date.getByRole('spinbutton')).toHaveText(['03', '12', '2026'])
-  await expect(page.getByRole('group', { name: 'שעת יציאה' })).toBeVisible()
+// The calendar is for mouse and keyboard; touch screens get the device's own date picker.
+test.describe('on a desktop', () => {
+  test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 } })
+
+  test('"later" picks a date from the calendar, by keyboard', async ({ page }) => {
+    await page.goto('/')
+      await page.getByRole('button', { name: 'מאוחר יותר' }).click()
+    // starts today (tests run Thursday 26.11)
+    const date = page.getByRole('group', { name: 'תאריך יציאה' })
+    await expect(date.getByRole('spinbutton')).toHaveText(['26', '11', '2026'])
+    await page.getByRole('button', { name: 'בחירת תאריך מלוח שנה' }).click()
+    const grid = page.getByRole('grid')
+    await expect(grid).toBeVisible()
+    // days before today can't be chosen
+    await expect(grid.getByRole('button', { name: /25 בנובמבר/ })).toHaveAttribute('aria-disabled', 'true')
+    // keyboard inside the calendar: one week on = Thursday 3.12
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(grid).toBeHidden()
+    await expect(date.getByRole('spinbutton')).toHaveText(['03', '12', '2026'])
+    await expect(page.getByRole('group', { name: 'שעת יציאה' })).toBeVisible()
+  })
 })
 
 test('routes are sorted best first: the recommended one heads the list', async ({ page }) => {

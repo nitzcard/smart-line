@@ -192,3 +192,40 @@
   margin: 0 0 2px;
   font-size: 13px;
 }
+
+/* Install prompt: a pill above the sheet, shown only while the browser offers installing. */
+.installBar {
+  position: fixed;
+  z-index: 15;
+  inset-inline: 0;
+  margin-inline: auto;
+  bottom: calc(var(--sheet-h) + 120px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+:global(body.sheet-full) .installBar {
+  display: none;
+}
+.installYes,
+.installNo {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.installYes {
+  background: var(--ink);
+  color: var(--panel);
+  font-weight: 600;
+}
+.installNo {
+  background: none;
+  color: var(--ink-2);
+}

@@ -70,6 +70,8 @@ const he = {
     results: { new: 'נתונים חדשים', unchanged: 'ללא שינוי', warn: 'הערה', failed: 'נכשל' },
   },
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
+  installApp: 'התקנת האפליקציה',
+  installLater: 'לא עכשיו',
   resizeSheet: 'שינוי גובה החלונית',
   back: 'חזרה',
 
@@ -154,6 +156,15 @@ const he = {
   routesN: (n: number) => (n === 1 ? 'מסלול אחד' : `${n} מסלולים`),
   planSub: (time: string) => `יוצאים ב־${time}`,
   timetableFrom: (day: string) => `הלו״ז של היום הזה עוד לא פורסם, לכן המסלולים לפי ${day}`,
+  howCompare: {
+    button: 'לפי אילו תנאים משווים',
+    title: 'איך ההשוואה עובדת?',
+    body: [
+      'שני המסלולים מושווים באותה שעת יציאה, על אותו קטע דרך, לפי מדידות GPS אמיתיות של האוטובוסים.',
+      '״עכשיו״ משווה את זמני ההגעה בזמן אמת. ״ימים קודמים״ מראה מה היה קורה בכל אחד מהימים האחרונים אילו יצאתם באותה שעה.',
+      'אפשר לבחור להשוות רק ימים באותו יום בשבוע, או את כל הימים. ימים שעדיין לא היו לא נכללים.',
+    ],
+  },
   howTimes: {
     button: 'איך מחשבים את הזמנים',
     title: 'מאיפה הזמנים?',
@@ -422,6 +433,8 @@ const en: Messages = {
     results: { new: 'New data', unchanged: 'No change', warn: 'Note', failed: 'Failed' },
   },
   zoomForStops: 'Zoom in to see stops',
+  installApp: 'Install the app',
+  installLater: 'Not now',
   resizeSheet: 'Resize panel',
   back: 'Back',
 
@@ -506,6 +519,15 @@ const en: Messages = {
   routesN: (n) => (n === 1 ? '1 route' : `${n} routes`),
   planSub: (time) => `Leaving at ${time}`,
   timetableFrom: (day) => `This day’s timetable isn’t out yet, so routes follow ${day}`,
+  howCompare: {
+    button: 'What the comparison is based on',
+    title: 'How does the comparison work?',
+    body: [
+      'Both routes are compared for the same departure time and the same trip, using real bus GPS measurements.',
+      '“Now” compares live arrival times. “Past days” shows what would have happened on each recent day had you left at that time.',
+      'You can compare only days of the same weekday, or all days. Days that haven’t happened yet are left out.',
+    ],
+  },
   howTimes: {
     button: 'How trip times are worked out',
     title: 'Where do the times come from?',

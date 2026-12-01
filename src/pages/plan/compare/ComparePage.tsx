@@ -6,6 +6,7 @@ import { AriaLocale } from '../../../ui/AriaLocale'
 import { Chain, Chip } from '../../../components/Chip'
 import { Segmented } from '../../../ui/Segmented'
 import segmented from '../../../ui/Segmented.module.css'
+import { InfoDialog } from '../../../ui/InfoDialog'
 import { BackLink } from '../../../ui/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../../components/Sheet'
 import { useI18n } from '../../../i18n/useI18n'
@@ -63,7 +64,17 @@ export function ComparePage({ search }: { search: PlanSearch & CompareSearch }) 
     >
       <CompareOnMap A={A} B={B} args={planSearch} />
       <SheetHead>
-        <HeadRow title={m.compareTitle} back={<BackLink to="/plan" search={planSearch} />} />
+        <HeadRow
+          title={m.compareTitle}
+          back={<BackLink to="/plan" search={planSearch} />}
+          subtitle={
+            <InfoDialog label={m.howCompare.button} title={m.howCompare.title}>
+              {m.howCompare.body.map((t) => (
+                <p key={t}>{t}</p>
+              ))}
+            </InfoDialog>
+          }
+        />
         <TabList className={cx(segmented.group, styles.tabList)} aria-label={m.compareKind}>
           <Tab id="live" className={segmented.tab}>
             {m.tabNow}
