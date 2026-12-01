@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { signDirection } from '../../lib/bearing'
 import { lineKey, useHistory } from '../../lib/history'
 import { routeFromSearch, type LineSearch } from '../../lib/nav'
+import { EngineError } from '../../lib/engine'
 import { queries } from '../../lib/queries'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
@@ -134,7 +135,9 @@ export function LinePage({ search }: { search: LineSearch }) {
         </p>
       </SheetHead>
       <SheetBody ref={scroller}>
-        {error && !data ? <p className={status.note}>{error.message}</p> : null}
+        {error && !data ? (
+          <p className={status.note}>{error instanceof EngineError ? m.errorCause[error.code] : error.message}</p>
+        ) : null}
         {!data && !error ? (
           <div role="status">
             <span className="sr-only">{m.loading}</span>

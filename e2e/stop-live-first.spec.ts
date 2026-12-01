@@ -1,6 +1,7 @@
 // A stop's live arrivals show at once; the full list (which waits for Stride's timetable) replaces them later.
 import type { StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
+import { OperationError } from './mock-api.ts'
 
 const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
 
@@ -39,4 +40,14 @@ test('a stop shows its live lines before the timetable arrives @critical', async
   releaseTimetable()
   await expect(page.getByRole('link', { name: /בת ים/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /רמת אביב/ })).toBeVisible()
+})
+
+test('when Stride is down and there are no live arrivals, the stop says so in plain words', async ({ page, api }) => {
+  api.on('stop', () => {
+    throw new OperationError('stride')
+  })
+  api.on('stopLive', () => ({ stop: STOP, lines: [], live_available: false }))
+  await page.goto('/stop/25609')
+  await expect(page.getByText('Stride, מאגר התחבורה הפתוח, לא ענה')).toBeVisible()
+  await expect(page.getByText('Failed to fetch')).toHaveCount(0)
 })

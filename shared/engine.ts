@@ -115,10 +115,11 @@ export const isEdgeOperation = (op: Operation): op is EdgeOperation =>
 /**
  * Why an Operation failed, for the screens to translate:
  * `bad-input` the arguments break a rule (too many lines, an unreadable time); `not-found` no such stop;
- * `unavailable` the data behind the answer didn't come (Stride, the static files, the Edge);
+ * `unavailable` the data behind the answer didn't come (the static files, the Edge); `stride` Stride didn't answer
+ * (overloaded: it cancels slow queries after about a minute, with an answer the browser can't read);
  * `feedback-off` feedback isn't set up on this site; `rate-limit` too much feedback just now.
  */
-export type ErrorCode = 'bad-input' | 'not-found' | 'unavailable' | 'feedback-off' | 'rate-limit'
+export type ErrorCode = 'bad-input' | 'not-found' | 'unavailable' | 'stride' | 'feedback-off' | 'rate-limit'
 
 export interface EngineErrorBody {
   code: ErrorCode

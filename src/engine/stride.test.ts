@@ -72,3 +72,34 @@ describe('stride lanes', () => {
     expect(asked.at(-1)).toBe('/api/curlbus/25609')
   })
 })
+
+describe('when Stride fails', () => {
+  it('says Stride didn\'t answer (not the browser\'s "Failed to fetch"), after one more try', async () => {
+    let calls = 0
+    vi.stubGlobal('fetch', () => {
+      calls++
+      // Overloaded, Stride answers 500 without its CORS header: the browser only says this.
+      return Promise.reject(new TypeError('Failed to fetch'))
+    })
+    const { stride } = await import('./stride.ts')
+    const { EngineError } = await import('../../shared/engine.ts')
+    const err = await stride('/gtfs_routes/list', { line_refs: 1 }).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(EngineError)
+    expect((err as InstanceType<typeof EngineError>).code).toBe('stride')
+    expect(calls).toBe(2)
+  })
+
+  it('neither retries nor relabels an answer no retry changes (a client error)', async () => {
+    let calls = 0
+    vi.stubGlobal('fetch', async () => {
+      calls++
+      return new Response('{"detail":"invalid date format"}', { status: 422 })
+    })
+    const { stride } = await import('./stride.ts')
+    const { EngineError } = await import('../../shared/engine.ts')
+    const err = await stride('/gtfs_routes/list', { date_from: 'x' }).catch((e: unknown) => e)
+    expect(err).not.toBeInstanceOf(EngineError)
+    expect(String((err as Error).message)).toContain('HTTP 422')
+    expect(calls).toBe(1)
+  })
+})

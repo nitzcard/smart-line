@@ -7,6 +7,7 @@ import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { minsUntil } from '../../lib/format'
 import { lineSearch } from '../../lib/nav'
+import { EngineError } from '../../lib/engine'
 import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
@@ -25,8 +26,9 @@ export function StopPage({ code }: { code: number }) {
   const live = useQuery(queries.stopLive(code))
   const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
   const settled = !schedule.isPending && !live.isPending
-  // An empty list proves nothing until both have answered: keep the loading lines till then.
-  const data = merged && (merged.lines.length || settled) ? merged : undefined
+  // An empty list proves nothing until both have answered (keep the loading lines till then), and nothing when the
+  // timetable failed (say why, not "no rides soon").
+  const data = merged && (merged.lines.length || (settled && !schedule.error)) ? merged : undefined
   const error = schedule.error
   const stop = merged?.stop
 
@@ -49,7 +51,7 @@ export function StopPage({ code }: { code: number }) {
         {error && !data && settled ? (
           <div className={status.empty}>
             <b>{m.linesFailed}</b>
-            {error.message}
+            {error instanceof EngineError ? m.errorCause[error.code] : error.message}
           </div>
         ) : !data ? (
           <div role="status">

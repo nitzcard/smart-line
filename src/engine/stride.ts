@@ -1,7 +1,7 @@
 // Thin client for the public data sources, with in-memory caching, request de-duplication and two queues with a
 // concurrency limit (Stride is slow-ish: 1-10s/query).
 import { UA } from '../../shared/ua.ts'
-import type { Topic } from '../../shared/engine.ts'
+import { EngineError, type Topic } from '../../shared/engine.ts'
 import { strideTopic, track, tracked } from './activity.ts'
 import { edgeUrl } from './data.ts'
 
@@ -164,9 +164,19 @@ function schedule<T>(fn: () => Promise<T>, lane: Lane, topic: Topic): { promise:
 
 const cache = new Map<string, { exp: number; promise: Promise<unknown>; promote?: () => void }>()
 
+/** Between a failed try and the next: Stride's overload comes in waves, so an instant retry mostly fails too. */
+const RETRY_PAUSE_MS = 1500
+
+/**
+ * An answer no retry changes: a client error, or Stride's 500 for a row it can't write as JSON (a NaN coordinate,
+ * see stops.ts). Overload, timeouts and dropped connections are worth another try.
+ */
+const permanent = (e: unknown) => /HTTP 4|Out of range float values/.test(String((e as Error).message))
+
 async function fetchJson(url: string, timeoutMs = 90_000, attempts = 2): Promise<unknown> {
   let lastErr: unknown
   for (let i = 0; i < attempts; i++) {
+    if (i) await new Promise((r) => setTimeout(r, RETRY_PAUSE_MS))
     try {
       const res = await fetch(url, {
         headers,
@@ -179,9 +189,13 @@ async function fetchJson(url: string, timeoutMs = 90_000, attempts = 2): Promise
       return await res.json()
     } catch (e) {
       lastErr = e
-      if (String((e as Error).message).includes('HTTP 4')) break // don't retry client errors
+      if (permanent(e)) break
     }
   }
+  // Overloaded, Stride cancels a query after about a minute and answers 500 without its CORS header, so a browser
+  // sees only "Failed to fetch" (and a CORS error in the console). Say what it is; the message keeps the cause.
+  if (url.startsWith(STRIDE) && !permanent(lastErr))
+    throw new EngineError('stride', `Stride didn't answer: ${(lastErr as Error).message}`)
   throw lastErr
 }
 
