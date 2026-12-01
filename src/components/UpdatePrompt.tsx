@@ -10,7 +10,7 @@ export function UpdatePrompt() {
   const [later, setLater] = useState(false)
   if (!ready || later) return null
   return (
-    <div className={styles.update} role="status">
+    <div className={styles.update} role="status" data-ripple-local>
       <span className={styles.text}>{m.appUpdate.ready}</span>
       <button type="button" className={styles.later} onClick={() => setLater(true)}>
         {m.appUpdate.later}
