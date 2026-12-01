@@ -23,6 +23,8 @@
     "e2e:screenshots": "SCREENSHOTS_URL=${SCREENSHOTS_URL:-http://localhost:5173} playwright test e2e/screenshots.spec.ts",
     "e2e:critical": "playwright test --grep @critical --reporter=dot",
     "e2e:record": "node scripts/e2e-record.ts",
+    "e2e:perf": "playwright test e2e/engine/perf --reporter=list",
+    "e2e:perf:live": "E2E_LIVE=1 playwright test e2e/engine/perf --reporter=list --workers=1",
     "check": "tsc -b && vp lint --deny-warnings && vp test run && vp build && npm run e2e:critical"
   },
   "dependencies": {

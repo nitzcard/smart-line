@@ -1,14 +1,19 @@
 // Setup for the engine specs: the real Engine in its Web Worker, with only the outside world recorded.
 // Stride, the static /data/ files and the Edge's /api/* answers are replayed from one gzipped HAR per spec
-// (e2e/fixtures/engine/<spec>.har.gz), with the clock frozen at the moment they were recorded.
-// `npm run e2e:record` records them again against the real services (see scripts/e2e-record.ts).
+// (e2e/fixtures/engine/<spec>.har.gz), with the clock frozen at the moment they were recorded. A spec can slow
+// chosen sources down (`delay`) to check that the screen doesn't wait for them (e2e/engine/perf/).
+//   E2E_RECORD=1  records the HARs again against the real services (`npm run e2e:record`, scripts/e2e-record.ts)
+//   E2E_LIVE=1    runs against the real services, recording nothing (`npm run e2e:perf:live`)
+// E2E_DATA_ORIGIN (e.g. the live site) serves /data/ when it isn't built locally (`npm run data`).
 // The UI specs (e2e/*.spec.ts) fake the Engine instead; these check that its answers reach the screen.
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { test as base, expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page, type Route } from '@playwright/test'
 
 export const RECORDING = process.env.E2E_RECORD === '1'
+export const LIVE = process.env.E2E_LIVE === '1'
+const DATA_ORIGIN = process.env.E2E_DATA_ORIGIN
 const DIR = path.resolve(import.meta.dirname, '..', 'fixtures', 'engine')
 
 /** What the Engine fetches from outside: replayed from the HAR (and recorded into it). */
@@ -22,7 +27,7 @@ interface HarEntry {
   response: {
     status: number
     headers: { name: string; value: string }[]
-    content: { text?: string; mimeType?: string }
+    content: { text?: string; mimeType?: string; size?: number }
   }
 }
 
@@ -45,39 +50,119 @@ const workerClock = (now: number) => `{
 }
 `
 
-/** Replays (or records) the outside world for this spec; returns the frozen "now" (epoch ms). */
-async function useOutside(page: Page, name: string): Promise<number> {
-  const meta = path.join(DIR, `${name}.json`)
-  const now = RECORDING ? Date.now() : (JSON.parse(readFileSync(meta, 'utf8')) as { now: number }).now
-  if (RECORDING) writeFileSync(meta, `${JSON.stringify({ now, recorded: new Date(now).toISOString() }, null, 2)}\n`)
-  await page.clock.setFixedTime(now)
-  await page.route('**/assets/worker-*.js', async (route) => {
-    const res = await route.fetch()
-    await route.fulfill({ response: res, body: workerClock(now) + (await res.text()) })
+/**
+ * Fetches one outside request for real, from this (Node) process: unlike the browser's own fetch it can serve
+ * /data/ from E2E_DATA_ORIGIN, and it uses the machine's HTTPS proxy when NODE_USE_ENV_PROXY=1.
+ */
+async function fetchReal(route: Route): Promise<HarEntry['response']> {
+  const url = route.request().url()
+  const target = DATA_ORIGIN && keyOf(url).startsWith('/data/') ? DATA_ORIGIN + keyOf(url) : url
+  const res = await fetch(target, { headers: { Accept: 'application/json' } })
+  const mimeType = res.headers.get('content-type') ?? 'application/json'
+  const text = await res.text()
+  return {
+    status: res.status,
+    headers: [{ name: 'content-type', value: mimeType }],
+    content: { text, mimeType, size: text.length },
+  }
+}
+
+const fulfill = (route: Route, res: HarEntry['response']) =>
+  route.fulfill({
+    status: res.status,
+    contentType: res.headers.find((h) => h.name.toLowerCase() === 'content-type')?.value ?? res.content.mimeType,
+    body: res.content.text ?? '',
   })
+
+/** Outside requests still unanswered, per page (see outsideIdle). */
+const inFlight = new WeakMap<Page, { n: number }>()
+
+/** Counts the request in flight until `answer` settles. */
+async function counted(page: Page, answer: () => Promise<unknown>) {
+  const c = inFlight.get(page) ?? { n: 0 }
+  inFlight.set(page, c)
+  c.n++
+  try {
+    await answer()
+  } finally {
+    c.n--
+  }
+}
+
+/**
+ * Resolves once no outside request has been in flight for `quietMs`: everything the screen asked for has come
+ * back. A spec waits for this before its next tap, so it taps on the same list each run.
+ */
+export async function outsideIdle(page: Page, quietMs = 500) {
+  let quietSince = performance.now()
+  for (;;) {
+    if ((inFlight.get(page)?.n ?? 0) > 0) quietSince = performance.now()
+    else if (performance.now() - quietSince >= quietMs) return
+    await new Promise((r) => setTimeout(r, 50))
+  }
+}
+
+export interface OutsideOptions {
+  /** Milliseconds to hold each answer back (by its URL), as a slow source would. Not applied when LIVE. */
+  delay?: (url: string) => number
+}
+
+interface Outside {
+  now: number
+  /** Answers recorded so far (RECORDING only), written as <name>.har when the test ends. */
+  entries: HarEntry[]
+  name: string
+}
+
+/** Replays (or records, or passes through) the outside world for this spec; returns "now" (epoch ms). */
+async function useOutside(page: Page, name: string, opts: OutsideOptions, seen: Outside[]): Promise<number> {
+  const meta = path.join(DIR, `${name}.json`)
+  const real = RECORDING || LIVE
+  const now = real ? Date.now() : (JSON.parse(readFileSync(meta, 'utf8')) as { now: number }).now
+  if (RECORDING) writeFileSync(meta, `${JSON.stringify({ now, recorded: new Date(now).toISOString() }, null, 2)}\n`)
+  const outside: Outside = { now, entries: [], name }
+  seen.push(outside)
+  if (!LIVE) {
+    await page.clock.setFixedTime(now)
+    await page.route('**/assets/worker-*.js', async (route) => {
+      const res = await route.fetch()
+      await route.fulfill({ response: res, body: workerClock(now) + (await res.text()) })
+    })
+  }
   // Map tiles and fonts are not part of what is tested.
   await page.route(/^https?:\/\/(?!localhost)(?!open-bus-stride)/, (r) => r.abort())
-  if (RECORDING) {
-    // Written when the page closes; scripts/e2e-record.ts trims it into <name>.har.gz.
-    await page.routeFromHAR(path.join(DIR, `${name}.har`), {
-      url: OUTSIDE,
-      update: true,
-      updateContent: 'embed',
-      updateMode: 'minimal',
-    })
+  if (real) {
+    await page.route(OUTSIDE, (route) =>
+      counted(page, async () => {
+        let res: HarEntry['response']
+        try {
+          res = await fetchReal(route)
+        } catch {
+          return route.abort()
+        }
+        if (RECORDING) outside.entries.push({ request: { url: route.request().url() }, response: res })
+        return fulfill(route, res).catch(() => {}) // the page may have moved on
+      }),
+    )
     return now
   }
   const recorded = loadHar(path.join(DIR, `${name}.har.gz`))
-  await page.route(OUTSIDE, (route) => {
-    const res = recorded.get(keyOf(route.request().url()))
-    if (!res) return route.abort()
-    const type = res.headers.find((h) => h.name.toLowerCase() === 'content-type')?.value ?? res.content.mimeType
-    return route.fulfill({ status: res.status, contentType: type, body: res.content.text ?? '' })
-  })
+  await page.route(OUTSIDE, (route) =>
+    counted(page, async () => {
+      const res = recorded.get(keyOf(route.request().url()))
+      if (!res) return route.abort()
+      const wait = opts.delay?.(route.request().url()) ?? 0
+      if (wait) await new Promise((r) => setTimeout(r, wait))
+      return fulfill(route, res).catch(() => {}) // the page may have moved on while the answer was held back
+    }),
+  )
   return now
 }
 
-export const test = base.extend<{ outside: (name: string) => Promise<number>; pageErrors: string[] }>({
+export const test = base.extend<{
+  outside: (name: string, opts?: OutsideOptions) => Promise<number>
+  pageErrors: string[]
+}>({
   // auto: a script error on the page fails every engine spec.
   pageErrors: [
     async ({ page }, provide) => {
@@ -90,14 +175,18 @@ export const test = base.extend<{ outside: (name: string) => Promise<number>; pa
   ],
   /** Call first in each spec, with the spec's recording name. */
   outside: async ({ page }, provide) => {
-    await provide((name) => useOutside(page, name))
+    const seen: Outside[] = []
+    await provide((name, opts = {}) => useOutside(page, name, opts, seen))
+    // Written when the test ends; scripts/e2e-record.ts trims it into <name>.har.gz.
+    for (const o of seen)
+      if (RECORDING) writeFileSync(path.join(DIR, `${o.name}.har`), JSON.stringify({ log: { entries: o.entries } }))
   },
 })
 
 export { expect }
-/** The real Engine is slow on a cold start when recording (8–40 s a plan); replays answer at once. */
-export const TIMEOUT = RECORDING ? 180_000 : 30_000
-export const WAIT = RECORDING ? 120_000 : 10_000
+/** The real Engine is slow on a cold start against the real services (8–40 s a plan); replays answer at once. */
+export const TIMEOUT = RECORDING || LIVE ? 180_000 : 30_000
+export const WAIT = RECORDING || LIVE ? 120_000 : 10_000
 
 /** ISO time of 08:00 in Israel on the day after `now`: a busy hour, whenever the recording was made. */
 export function tomorrowAt8(now: number) {

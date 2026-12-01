@@ -7,6 +7,7 @@ Mobile-first Israeli public-transport app that ranks routes by what actually hap
 - Data: `npm run data` (once, builds `public/data/`) · Dev: `npm run dev` (:5173) · Deploy: `npm run deploy`
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
 - Unit tests: `npm test` · E2E: `npm run e2e:critical` · Engine specs' recordings: `npm run e2e:record` (at a busy hour) · Everything: `npm run check`
+- Performance: `npm run e2e:perf` (replayed sources, one held back per scenario, with budgets) · `npm run e2e:perf:live` (real sources, timings only)
 
 Run typecheck, lint and tests before reporting a task complete, and paste the output. If a test fails, fix the code, not the test.
 
@@ -15,6 +16,7 @@ Run typecheck, lint and tests before reporting a task complete, and paste the ou
 - `src/`: React UI (`pages`, `components`, `ui`, `map`, `lib`, `store.ts`); UI strings live in `src/i18n/messages.tsx` in both languages
 - UI layers, imports point down only (lint enforces it): `pages/<route>/` is one route (`XPage`, filling the sheet; map and search stay mounted) plus parts only it uses → `components/` is app parts used by 2+ pages → `ui/` is generic (no store, domain types, map, or `lib/` except `cx`). A part gaining a second page moves down to `components/`.
 - Native HTML first; react-aria only for widgets HTML lacks (combobox, tabs, time field), lazy-loaded with its screen
+- Show each source's part as soon as it comes: one Operation per source (Stride, curlbus, address search, our files), never one answer that waits for all of them; the screen merges what has come. A new part fed by a source gets a scenario in `e2e/engine/perf/` that holds the other sources back
 - `src/engine/`: the Engine, run in the browser (Web Worker), asked through the Engine client `src/lib/engine.ts` with the Operations in `shared/engine.ts`; `worker/`: the Cloudflare Worker (geocoding, curlbus, feedback); `shared/`: types used by all; `e2e/`: Playwright (answers the Operations with typed fakes over the network)
 - `public/data/` and `data/` are generated and gitignored: never edit them
 
