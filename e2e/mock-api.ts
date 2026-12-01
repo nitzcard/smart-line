@@ -123,6 +123,7 @@ export class MockApi {
     this.on('timetable', () => ({ times: [] }))
     this.on('line', () => ({ stops: [], shape: null }))
     this.on('lineLocal', () => ({ stops: [], shape: null }))
+    this.on('lineStops', () => [])
     this.on('vehicles', () => [])
     this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
   }

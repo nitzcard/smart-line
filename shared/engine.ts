@@ -10,6 +10,7 @@ import type {
   LineOptions,
   LineResponse,
   LineSketch,
+  LineStop,
   LngLat,
   Mode,
   NearStop,
@@ -88,6 +89,8 @@ export interface Operations {
    * Empty when our files don't know the line.
    */
   lineLocal: { args: LineId & { stop?: number }; result: LineSketch }
+  /** A line's stops from our files alone (no path, no Stride): at once. Empty when our files don't know the line. */
+  lineStops: { args: { lineRef: number }; result: LineStop[] }
   /** A line's live vehicles only. */
   vehicles: { args: LineId; result: Vehicle[] }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */

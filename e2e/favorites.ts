@@ -1,4 +1,4 @@
-// A favorite line for Home: saved as if the user had starred it, with its stops for the `line` Operation.
+// A favorite line for Home: saved as if the user had starred it, with its stops for the `lineStops` Operation (our files).
 import type { Page } from '@playwright/test'
 import type { RideStop } from '../shared/types.ts'
 import type { MockApi } from './mock-api.ts'
@@ -26,5 +26,5 @@ export async function favoriteLine(page: Page, api: MockApi, stops: RideStop[]) 
   await page.addInitScript((line) => {
     localStorage.setItem('future-bus:favorite-lines', JSON.stringify([line]))
   }, FAVORITE)
-  api.on('line', () => ({ stops, shape: null }))
+  api.on('lineStops', () => stops)
 }

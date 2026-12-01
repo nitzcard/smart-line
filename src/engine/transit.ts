@@ -2,6 +2,7 @@
 import type {
   LineResponse,
   LineSketch,
+  LineStop,
   LngLat,
   Mode,
   Route,
@@ -396,11 +397,18 @@ export async function lineDetails(q: {
  * `stopCode` (else its most common one) and the MOT shape that fits it. No Stride query, so no times.
  */
 export async function lineSketch(lineRef: number, stopCode?: number): Promise<LineSketch> {
+  const stops = await lineStopsLocal(lineRef, stopCode)
+  if (stops.length < 2) return { stops, shape: null }
+  return { stops, shape: await shapeAlong(stops, lineRef, `line ${lineRef}`) }
+}
+
+/** A line's stops from our files (MOT's line-stops); through `stopCode` when given. Empty when they don't know it. */
+export async function lineStopsLocal(lineRef: number, stopCode?: number): Promise<LineStop[]> {
   const patterns = (await lineFile(lineStopsFile(lineRef)))?.[String(lineRef)]
-  if (!patterns?.length) return { stops: [], shape: null }
+  if (!patterns?.length) return []
   const pattern = (stopCode != null && patterns.find((p) => p.c.includes(stopCode))) || patterns[0]!
   const idx = await getStops()
-  const stops: LineSketch['stops'] = []
+  const stops: LineStop[] = []
   pattern.c.forEach((code, i) => {
     const stop = idx.byCode.get(code)
     if (stop)
@@ -414,8 +422,7 @@ export async function lineSketch(lineRef: number, stopCode?: number): Promise<Li
         lon: stop.lon,
       })
   })
-  if (stops.length < 2) return { stops, shape: null }
-  return { stops, shape: await shapeAlong(stops, lineRef, `line ${lineRef}`) }
+  return stops
 }
 
 /** Today's GTFS route id of a line (yesterday's just after midnight, before Stride publishes today's). */

@@ -77,8 +77,8 @@ export function HomePage() {
 
 /**
  * The user's starred lines (each one direction), grouped under the stop nearest them that
- * each line serves, nearest stop first. Each line's stops are their own query, so a line shows as soon as its stops
- * come.
+ * each line serves, nearest stop first. Each line's stops come from our files on their own (at once, no path); only a
+ * line our files don't know asks Stride (`line`).
  */
 function FavoriteLines() {
   const { m } = useI18n()
@@ -86,19 +86,24 @@ function FavoriteLines() {
   const lat = useStore((s) => (s.me ? Math.round(s.me.lat * 1e4) / 1e4 : null))
   const lon = useStore((s) => (s.me ? Math.round(s.me.lon * 1e4) / 1e4 : null))
   const favorites = useFavorites((s) => s.lines)
-  const stops = useQueries({
-    queries: favorites.map((l) => ({
-      ...queries.line({ lineRef: l.ref, operatorRef: l.op, mode: l.mode, ride: l.ride, route: l.route }),
-      enabled: lat != null,
+  const local = useQueries({
+    queries: favorites.map((l) => ({ ...queries.lineStops(l.ref), enabled: lat != null })),
+  })
+  const unknown = (i: number) => local[i]?.isSuccess === true && !local[i].data.length
+  const stride = useQueries({
+    queries: favorites.map((l, i) => ({
+      ...queries.line({ lineRef: l.ref, operatorRef: l.op, mode: l.mode, route: l.route }),
+      enabled: lat != null && unknown(i),
     })),
   })
-  const settled = stops.every((q) => !q.isPending)
+  const stopsOf = (i: number) => (unknown(i) ? stride[i]?.data?.stops : local[i]?.data)
+  const settled = favorites.every((_, i) => stopsOf(i) || local[i]?.isError || stride[i]?.isError)
   const groups =
     lat == null || lon == null
       ? []
       : groupByNearestStop(
           { lat, lon },
-          favorites.map((line, i) => ({ line, stops: stops[i]?.data?.stops })),
+          favorites.map((line, i) => ({ line, stops: stopsOf(i) })),
         )
 
   return (

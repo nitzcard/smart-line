@@ -13,8 +13,16 @@ test('home shows my favorite lines under the stop nearest me', { tag: '@critical
   const group = page.getByRole('region', { name: 'לוי אשכול' })
   await expect(group.getByRole('link', { name: /יפו/ })).toHaveAttribute('href', /stop=25610/)
   await expect(page.getByRole('region', { name: 'רימון' })).toHaveCount(0)
-  // No stops to choose from: the nearby-stops list is gone.
+  // No stops to choose from: the nearby-stops list is gone. Our files knew the line: Stride wasn't asked.
   expect(api.calls('nearStops')).toEqual([])
+  expect(api.calls('line')).toEqual([])
+})
+
+test("a starred line our files don't know comes from Stride", async ({ page, api }) => {
+  await favoriteLine(page, api, [])
+  api.on('line', () => ({ stops: [rideStop(nearer, 1), rideStop(far, 2)], shape: null }))
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'לוי אשכול' }).getByRole('link', { name: /יפו/ })).toBeVisible()
 })
 
 test('a line starred at its stop, one direction only, shows on home', async ({ page, api }) => {
@@ -33,7 +41,7 @@ test('a line starred at its stop, one direction only, shows on home', async ({ p
     sample_ride_id: null,
   })
   api.on('stop', () => ({ stop: nearer, lines: [line(987, 'יפו'), line(988, 'רמת אביב')], live_available: false }))
-  api.on('line', () => ({ stops: [rideStop(nearer, 1), rideStop(far, 2)], shape: null }))
+  api.on('lineStops', () => [rideStop(nearer, 1), rideStop(far, 2)])
   await page.goto('/stop/25610')
   const star = page.getByRole('button', { name: /קו 68 לכיוון יפו/ })
   await star.click()

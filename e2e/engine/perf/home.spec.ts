@@ -1,5 +1,5 @@
-// Home: the starred lines show under their nearest stop as soon as their own sources answer (Stride's routes,
-// rides and ride stops, our files), whichever other source is slow.
+// Home: the starred lines show under their nearest stop as soon as their own source answers (our files: the
+// line's stops), whichever other source is slow.
 // `npm run e2e:perf` (replayed, with budgets), `npm run e2e:perf:live` (real).
 import type { Page } from '@playwright/test'
 import { DIZENGOFF_CENTER } from '../fixtures.ts'
@@ -32,6 +32,22 @@ test('baseline: the starred line soon, every source answering at once (records)'
   await stopwatch.shows('home: starred lines by their stop', favorites(page))
   await expect(favorites(page).first()).toHaveAttribute('href', /ref=2259/)
   await outsideIdle(page) // recording: keep the map's requests too
+})
+
+test('home: a slow Stride leaves the starred lines on time', async ({ page, outside, stopwatch }) => {
+  replayOnly()
+  await outside(RECORDING_NAME, {
+    delay: slow(
+      'stride-routes',
+      'stride-rides',
+      'stride-ride-stops',
+      'stride-stop-times',
+      'stride-gps',
+      'stride-stops',
+    ),
+  })
+  await openHome(page)
+  await stopwatch.shows('home: starred lines by their stop', favorites(page))
 })
 
 test('home: slow address search (places) leaves the starred lines on time', async ({ page, outside, stopwatch }) => {

@@ -1,4 +1,4 @@
-import type { LatLon, RideStop } from '../../types'
+import type { LatLon, LineStop } from '../../types'
 import type { SavedLine } from '../../lib/history'
 
 /** Farthest a favorite line's stop can be from the user and still show on Home, in metres. */
@@ -14,7 +14,7 @@ export function metersBetween(a: LatLon, b: LatLon) {
 }
 
 export interface FavoriteStopGroup {
-  stop: RideStop
+  stop: LineStop
   /** Metres from the user. */
   dist: number
   lines: SavedLine[]
@@ -27,12 +27,12 @@ export interface FavoriteStopGroup {
  */
 export function groupByNearestStop(
   me: LatLon,
-  favorites: { line: SavedLine; stops: RideStop[] | undefined }[],
+  favorites: { line: SavedLine; stops: LineStop[] | undefined }[],
   range = FAVORITE_RANGE_M,
 ): FavoriteStopGroup[] {
   const groups = new Map<number, FavoriteStopGroup>()
   for (const { line, stops } of favorites) {
-    let best: { stop: RideStop; dist: number } | undefined
+    let best: { stop: LineStop; dist: number } | undefined
     for (const stop of stops?.slice(0, -1) ?? []) {
       const dist = metersBetween(me, stop)
       if (dist <= range && (!best || dist < best.dist)) best = { stop, dist }

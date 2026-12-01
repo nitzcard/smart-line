@@ -25,7 +25,6 @@ export const operation = <O extends Operation>(op: O, args: Args<O>, keyArgs: un
 
 /** Every query the UI makes, with its refresh rate in one place. */
 export const queries = {
-
   /** The address at a point (the caller rounds it, so a jittery location fix doesn't refetch). */
   reverse: (lat: number, lon: number, lang: string) =>
     queryOptions({ ...operation('reverse', { lat, lon, lang }), staleTime: Infinity, retry: false }),
@@ -55,6 +54,10 @@ export const queries = {
   /** A line's stops and path from our files: shown at once, until `line` brings the ride's. They don't change. */
   lineLocal: (args: Args<'lineLocal'>) =>
     queryOptions({ ...operation('lineLocal', args), staleTime: Infinity, retry: false }),
+
+  /** A line's stops from our files alone (Home's starred lines). They don't change. */
+  lineStops: (lineRef: number) =>
+    queryOptions({ ...operation('lineStops', { lineRef }), staleTime: Infinity, retry: false }),
 
   /** A line's departures from one stop today. Live estimates ride along: refreshed every 30s. */
   timetable: (args: Args<'timetable'>) => queryOptions({ ...operation('timetable', args), refetchInterval: 30_000 }),
