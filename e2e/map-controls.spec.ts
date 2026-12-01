@@ -46,7 +46,7 @@ test.describe('desktop map buttons', () => {
     await expect(dialog).toBeHidden()
   })
 
-  test('the info dialog says when the site was deployed and when each source was last checked', async ({ page }) => {
+  test('the info dialog says which app version this is and when each source was last checked', async ({ page }) => {
     await stubStyle(page)
     await page.route('**/data/status.json', (r) =>
       r.fulfill({
@@ -61,7 +61,7 @@ test.describe('desktop map buttons', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText('פורסם לאחרונה')).toBeVisible()
+    await expect(dialog.getByText(/גרסת האפליקציה מתאריך \d/)).toBeVisible() // the code's own date, not the hourly data deploy
     await expect(dialog.getByRole('heading', { name: 'תחנות ולוח זמנים (Stride)' })).toBeVisible()
     await expect(dialog.getByText('ללא שינוי')).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'מסלולי קווים (משרד התחבורה)' })).toBeVisible()

@@ -29,6 +29,7 @@ import {
   rideShape,
   rideStops,
   searchLines,
+  stopDayLines,
   stopLive,
   stopSchedule,
 } from './transit.ts'
@@ -59,6 +60,7 @@ const answers: Answers = {
     lines: part === 'lines' && kind === 'line' ? await searchLines(text, near).catch(() => []) : [],
   }),
   stop: ({ code }) => stopSchedule(code),
+  stopDayLines: ({ code }) => stopDayLines(code),
   stopLive: ({ code }) => stopLive(code),
   line: ({ lineRef, operatorRef, mode, ride, route, stop }) =>
     lineDetails({

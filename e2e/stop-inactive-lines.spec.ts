@@ -1,0 +1,40 @@
+// A stop lists the lines that call there today but not in the next two hours, under the running ones (#23).
+import type { Route, StopLine } from '../shared/types.ts'
+import { expect, test } from './fixtures.ts'
+
+const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
+
+const route = (short: string, headsign: string): Route => ({
+  mode: 'bus',
+  line_ref: Number(short),
+  operator_ref: 3,
+  short_name: short,
+  long_name: headsign,
+  headsign,
+  agency: 'דן',
+  route_type: 3,
+  gtfs_route_id: 1000 + Number(short),
+})
+const running = (short: string, headsign: string, inMin: number): StopLine => ({
+  ...route(short, headsign),
+  scheduled: [{ time: new Date(Date.now() + inMin * 60_000).toISOString(), gtfs_ride_id: 1, seq: 3 }],
+  live: [],
+  next: null,
+  sample_ride_id: 1,
+})
+
+test('lines not running now are listed under the running ones, and open', async ({ page, api }) => {
+  api.on('stop', () => ({ stop: STOP, lines: [running('24', 'רמת אביב', 5)], live_available: false }))
+  api.on('stopDayLines', () => [route('24', 'רמת אביב'), route('189', 'אוניברסיטה')])
+  await page.goto('/stop/25609')
+
+  const more = page.getByRole('region', { name: 'קווים נוספים בתחנה' })
+  await expect(more).toBeVisible()
+  await expect(more.getByRole('link', { name: /אוניברסיטה/ })).toBeVisible()
+  // A running line is not listed twice.
+  await expect(more.getByRole('link', { name: /רמת אביב/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /רמת אביב/ })).toHaveCount(1)
+
+  await more.getByRole('link', { name: /אוניברסיטה/ }).click()
+  await expect(page).toHaveURL(/\/line\?ref=189/)
+})

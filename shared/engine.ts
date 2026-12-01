@@ -17,6 +17,7 @@ import type {
   PathTrafficResponse,
   Plan,
   ReverseResponse,
+  Route,
   RideResponse,
   SearchResponse,
   Stop,
@@ -78,6 +79,8 @@ export interface Operations {
   }
   /** A stop's lines in the next ~2h from the timetable (Stride, slow at times). Merge with stopLive: mergeStopLines. */
   stop: { args: { code: number }; result: StopLinesResponse }
+  /** Every line that picks up at a stop today, without times (Stride): the stop screen's lines not running now. */
+  stopDayLines: { args: { code: number }; result: Route[] }
   /** A stop's lines from its live arrivals alone (curlbus, about a second). */
   stopLive: { args: { code: number }; result: StopLinesResponse }
   /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */

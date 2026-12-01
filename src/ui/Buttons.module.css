@@ -28,13 +28,13 @@
   min-height: 48px;
   border: 0;
   border-radius: var(--r-ctl);
-  background: var(--ink);
-  color: var(--panel);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 @media (hover: hover) {
   .primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ink) 88%, var(--panel));
+    background: color-mix(in srgb, var(--accent) 88%, var(--panel));
   }
   .secondary:hover {
     background: var(--wash);

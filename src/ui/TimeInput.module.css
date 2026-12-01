@@ -41,8 +41,8 @@
   color: var(--ink-3);
 }
 .segment[data-focused] {
-  background: var(--ink);
-  color: var(--panel);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Date: segments + calendar button in one field */
@@ -151,8 +151,8 @@
   background: var(--wash);
 }
 .cell[data-selected] {
-  background: var(--ink);
-  color: var(--panel);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 700;
 }
 .cell[data-disabled],

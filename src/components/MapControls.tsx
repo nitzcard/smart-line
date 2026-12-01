@@ -10,7 +10,7 @@ import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
 import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
 import { nextTheme } from '../lib/theme'
-import { fetchDataStatus } from '../lib/dataStatus'
+import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
@@ -133,6 +133,9 @@ function MapCredits() {
           )}
           <p className={styles.dataNote}>
             {m.dataStatus.schedule} · {m.dataStatus.live}
+          </p>
+          <p className={styles.dataNote}>
+            {m.dataStatus.built} {fmtDateTime(BUILT_AT, lang)}
           </p>
           <div className={styles.sources}>
             <p>

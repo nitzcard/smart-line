@@ -12,7 +12,7 @@ import { EngineError } from '../../lib/engine'
 import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
-import type { StopLine } from '../../types'
+import type { Route, StopLine } from '../../types'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
@@ -32,6 +32,11 @@ export function StopPage({ code }: { code: number }) {
   const data = merged && (merged.lines.length || (settled && !schedule.error)) ? merged : undefined
   const error = schedule.error
   const stop = merged?.stop
+  // Lines that stop here today but have no ride in the next two hours: listed under the running ones (Stride, its
+  // own query: the running lines never wait for it).
+  const dayLines = useQuery(queries.stopDayLines(code))
+  const running = new Set(merged?.lines.map((l) => l.line_ref))
+  const inactive = data ? (dayLines.data ?? []).filter((l) => !running.has(l.line_ref)) : []
 
   useEffect(() => useStore.getState().setOverlay(NO_OVERLAY), [])
   // Opened from a link rather than the map: highlight the stop once we know where it is.
@@ -88,8 +93,37 @@ export function StopPage({ code }: { code: number }) {
             </ul>
           </>
         )}
+        {inactive.length ? <InactiveLines lines={inactive} code={code} /> : null}
       </SheetBody>
     </>
+  )
+}
+
+/** Lines that call here today but not in the next two hours: still openable (path, stops, timetable) and starrable. */
+function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
+  const { m } = useI18n()
+  return (
+    <section aria-labelledby="inactive-lines">
+      <h3 id="inactive-lines" className={styles.sectionTitle}>
+        {m.inactiveLines}
+      </h3>
+      <p className={styles.sectionHint}>{m.inactiveLinesHint}</p>
+      <ul className={rows.list}>
+        {lines.map((l) => (
+          <li key={`${l.gtfs_route_id ?? 'r'}-${l.line_ref}`} className={cx(styles.lineRow, styles.inactive)}>
+            <Link className={rows.row} to="/line" search={lineSearch(l, code)}>
+              <Chip route={l} />
+              <span className={rows.main}>
+                <span className={rows.title}>{m.toward(l.headsign)}</span>
+                <span className={rows.meta}>{l.agency || m.modes[l.mode]}</span>
+              </span>
+              <span className={styles.eta}>—</span>
+            </Link>
+            <FavoriteButton line={lineSearch(l)} />
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

@@ -39,6 +39,9 @@ export const queries = {
   /** A stop's lines from the timetable (merge with stopLive: mergeStopLines). Refreshed every 30s. */
   stop: (code: number) => queryOptions({ ...operation('stop', { code }), refetchInterval: 30_000 }),
 
+  /** Every line that picks up at a stop today (no times). The day's lines don't change. */
+  stopDayLines: (code: number) =>
+    queryOptions({ ...operation('stopDayLines', { code }), staleTime: 3600_000, retry: false }),
   /** A stop's lines from its live arrivals alone. Refreshed every 30s. */
   stopLive: (code: number) =>
     queryOptions({ ...operation('stopLive', { code }), refetchInterval: 30_000, retry: false }),

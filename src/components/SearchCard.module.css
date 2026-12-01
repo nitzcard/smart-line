@@ -26,9 +26,10 @@
   min-width: 0;
   padding: 0 12px;
   text-align: start;
-  border: 0;
+  /* A text field: white with a hairline in light mode (--field), so it reads as a place to type. */
+  border: 1px solid var(--rule);
   border-radius: var(--r-ctl);
-  background: var(--wash);
+  background: var(--field);
 }
 .label {
   overflow: hidden;
@@ -47,7 +48,7 @@
 .dotFrom {
   background: var(--ink);
   box-shadow:
-    0 0 0 3px var(--wash),
+    0 0 0 3px var(--field),
     0 0 0 4.5px var(--ink);
   width: 7px;
   height: 7px;
@@ -178,9 +179,9 @@
   gap: 10px;
   min-height: 46px;
   padding: 0 14px;
-  border: 0;
+  border: 1px solid var(--rule);
   border-radius: var(--r-ctl);
-  background: var(--wash);
+  background: var(--field);
   text-align: start;
   font-size: 16px;
 }

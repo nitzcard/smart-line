@@ -225,6 +225,33 @@ export async function stopSchedule(code: number): Promise<StopLinesResponse> {
   return { stop, lines: out, live_available: false }
 }
 
+/**
+ * Every line that picks up at a stop over today's service day, without times: the stop screen lists the ones with no
+ * ride in the next two hours (not running now) under the ones that are. One Stride query, kept for an hour.
+ */
+export async function stopDayLines(code: number): Promise<Route[]> {
+  const stop = await stopByCode(code)
+  if (!stop) throw new EngineError('not-found', 'stop not found')
+  const from = israelDayStart(Date.now())
+  const rows = await stride<RideStopRow>(
+    '/gtfs_ride_stops/list',
+    {
+      gtfs_stop_ids: stop.id,
+      arrival_time_from: iso(from),
+      arrival_time_to: iso(from + SERVICE_DAY_END_H * 3600_000),
+      limit: 15000,
+    },
+    3600,
+    'soon',
+  )
+  const lines = new Map<number, Route>()
+  for (const r of rows)
+    if (r.pickup_type !== 1 && !lines.has(r.gtfs_route__line_ref)) lines.set(r.gtfs_route__line_ref, routeInfo(r))
+  return [...lines.values()].toSorted(
+    (a, b) => a.short_name.localeCompare(b.short_name, 'he', { numeric: true }) || a.headsign.localeCompare(b.headsign),
+  )
+}
+
 /** A stop's lines from its live arrivals alone (curlbus), one per line_ref: see mergeStopLines. */
 export async function stopLive(code: number): Promise<StopLinesResponse> {
   const stop = await stopByCode(code)

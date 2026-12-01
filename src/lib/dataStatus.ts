@@ -1,6 +1,6 @@
 import type { DataStatus } from '../../shared/dataStatus'
 
-/** When this build was made (vite.config.ts), i.e. when the site was deployed. */
+/** When the app's code last changed (vite.config.ts): the version shown in the map's info dialog. */
 export const BUILT_AT = __BUILT_AT__
 
 /** The data job's status (public/data/status.json). Null when it can't be read; always fetched fresh. */

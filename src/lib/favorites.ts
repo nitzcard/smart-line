@@ -19,10 +19,22 @@ function load(): SavedLine[] {
   }
 }
 
-/** `line` added (at the end) if it isn't in `list`, removed if it is. Exported for tests. */
+type LineId = Pick<SavedLine, 'op' | 'ref'> & Partial<Pick<SavedLine, 'mode' | 'name' | 'to'>>
+
+/**
+ * The same line in the same direction, wherever it was starred. One direction can run as several route variants
+ * (each its own line_ref, e.g. a variant that skips a stretch), so a star given at one stop has to show at every
+ * stop of that line and direction: same operator, mode, number and destination counts as the same line.
+ */
+export function sameLine(a: LineId, b: LineId) {
+  if (lineKey(a) === lineKey(b)) return true
+  const to = (l: LineId) => l.to?.trim()
+  return !!a.name && a.op === b.op && a.mode === b.mode && a.name === b.name && !!to(a) && to(a) === to(b)
+}
+
+/** `line` added (at the end) if it isn't in `list`, removed (with its other variants) if it is. Exported for tests. */
 export function toggleLine(list: SavedLine[], line: SavedLine): SavedLine[] {
-  const k = lineKey(line)
-  return list.some((l) => lineKey(l) === k) ? list.filter((l) => lineKey(l) !== k) : [...list, line]
+  return list.some((l) => sameLine(l, line)) ? list.filter((l) => !sameLine(l, line)) : [...list, line]
 }
 
 interface FavoritesState {
@@ -45,6 +57,5 @@ export const useFavorites = create<FavoritesState>()((set, get) => ({
   },
 }))
 
-/** Whether this direction of a line is starred. */
-export const useIsFavorite = (line: Pick<SavedLine, 'op' | 'ref'>) =>
-  useFavorites((s) => s.lines.some((l) => lineKey(l) === lineKey(line)))
+/** Whether this direction of a line is starred (at any stop, in any of its route variants). */
+export const useIsFavorite = (line: LineId) => useFavorites((s) => s.lines.some((l) => sameLine(l, line)))

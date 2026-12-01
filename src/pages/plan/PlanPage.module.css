@@ -19,7 +19,11 @@
   width: 4px;
   border-start-end-radius: 3px;
   border-end-end-radius: 3px;
-  background: var(--ink);
+  background: var(--accent);
+}
+/* ...and a tint over the card, in the same box as the hover, so the chosen route stands out in the list. */
+.active .show::after {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
 /* The whole card is a target ("show this route on the map"): the button's ::after stretches over the card.
    The "i" and compare buttons are lifted above it so they stay clickable. */
@@ -53,6 +57,9 @@
 @media (hover: hover) {
   .card:hover .show::after {
     background: var(--hover);
+  }
+  .active:hover .show::after {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
 }
 .top .duration,

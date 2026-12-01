@@ -21,6 +21,17 @@
   background: var(--panel);
   color: var(--ink);
   box-shadow: var(--lift);
+  position: relative;
+  /* A finger that drifts a little while pressing would otherwise start a map pan and swallow the tap. */
+  touch-action: none;
+}
+/* A round button only answers inside its circle: the touch area reaches past it, into the gaps between buttons,
+   so a tap near the edge of the icon still counts. */
+.fab::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
 }
 .fab svg {
   width: 22px;

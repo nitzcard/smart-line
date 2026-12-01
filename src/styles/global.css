@@ -49,6 +49,10 @@
   /* The sheet's side margin: wider than --hit, so a highlight keeps a gap to the sheet's edge too. */
   --gutter: 16px;
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  /* Filled actions (send, compare, a picked chip): dark ink on light paper. In dark mode ink is near-white, which
+     made those buttons the only bright shapes on the screen, so the dark themes give them a deep blue instead. */
+  --accent: var(--ink);
+  --accent-ink: #ffffff;
 
   --r-sheet: 22px;
   --r-ctl: 12px;
@@ -74,6 +78,8 @@
     --m-brt: #c4338f;
     --cmp-a: #b97898;
     --cmp-b: #6aa9bb;
+    --accent: #2f6fd0;
+    --accent-ink: #ffffff;
     --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
   }
@@ -92,6 +98,9 @@
   --m-brt: #c4338f;
   --cmp-a: #b97898;
   --cmp-b: #6aa9bb;
+  --accent: #2f6fd0;
+  --accent-ink: #ffffff;
+  --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
 }
 

@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -6,6 +7,18 @@ import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus'
 import { edgeDev } from './worker/dev.ts'
 
 const WEB_PORT = Number(process.env.WEB_PORT ?? 5173)
+
+/**
+ * When the app's code last changed: the time of the commit being built. Not the build's own time: the site is
+ * rebuilt every hour with fresh data, which would make the version (and the service worker) change hourly.
+ */
+function versionTime() {
+  try {
+    return execSync('git log -1 --format=%cI', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return new Date().toISOString()
+  }
+}
 
 /**
  * Fills public/sw.js in the built output: the list of every built file (the app shell) and a version that changes
@@ -44,8 +57,8 @@ function precacheServiceWorker(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  // When this build was made: the map's info dialog shows it as the deployment time (src/lib/dataStatus.ts).
-  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
+  // The app version's time: the map's info dialog shows it (src/lib/dataStatus.ts).
+  define: { __BUILT_AT__: JSON.stringify(versionTime() || new Date().toISOString()) },
   server: {
     port: WEB_PORT,
     strictPort: true,

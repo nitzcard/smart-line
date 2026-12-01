@@ -120,6 +120,8 @@ export class MockApi {
     this.on('ride', () => ({ stops: [], shape: { coords: [], stopIdx: [] } }))
     // Live arrivals: none, at whatever stop the spec's `stop` answer names (a spec can give its own).
     this.on('stopLive', async (args) => ({ ...(await this.answerOf('stop', args)), lines: [], live_available: false }))
+    // Lines not running now: none, unless a spec gives some.
+    this.on('stopDayLines', () => [])
     this.on('timetable', () => ({ times: [] }))
     this.on('line', () => ({ stops: [], shape: null }))
     this.on('lineLocal', () => ({ stops: [], shape: null }))
