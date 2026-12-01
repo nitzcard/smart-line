@@ -56,6 +56,7 @@ const he = {
     busy: 'הגיע הרבה משוב בשעה האחרונה. אפשר לנסות שוב מאוחר יותר.',
   },
   mapCredits: 'קרדיטים למפה',
+  appUpdate: { ready: 'גרסה חדשה של קו חכם מוכנה', action: 'עדכון', later: 'אחר כך' },
   slow: {
     title: (what: string) => `עדיין טוען ${what}…`,
     seconds: (n: number) => `${n} שנ׳`,
@@ -105,7 +106,6 @@ const he = {
   },
   dataStatus: {
     title: 'מצב הנתונים',
-    deployed: 'פורסם לאחרונה',
     schedule: 'הנתונים נבדקים בכל שעה',
     lastCheck: 'בדיקה אחרונה',
     result: 'תוצאה',
@@ -469,6 +469,7 @@ const en: Messages = {
     busy: 'A lot of feedback came in this hour. You can try again later.',
   },
   mapCredits: 'Map credits',
+  appUpdate: { ready: 'A new version of Smart Line is ready', action: 'Update', later: 'Later' },
   slow: {
     title: (what) => `Still loading ${what}…`,
     seconds: (n) => `${n}s`,
@@ -519,7 +520,6 @@ const en: Messages = {
   },
   dataStatus: {
     title: 'Data status',
-    deployed: 'Deployed',
     schedule: 'Data is checked every hour',
     lastCheck: 'Last check',
     result: 'Result',

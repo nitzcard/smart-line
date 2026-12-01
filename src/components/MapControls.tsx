@@ -10,7 +10,7 @@ import { FeedbackButton } from './Feedback'
 import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
 import { useInstall } from '../lib/install'
 import { nextTheme } from '../lib/theme'
-import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
+import { fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
@@ -166,7 +166,7 @@ function MapCredits() {
             <p className={styles.dataNote}>{status.isError || status.isFetched ? m.dataStatus.unavailable : '…'}</p>
           )}
           <p className={styles.dataNote}>
-            {m.dataStatus.schedule} · {m.dataStatus.deployed} {fmtDateTime(BUILT_AT, lang)}. {m.dataStatus.live}
+            {m.dataStatus.schedule} · {m.dataStatus.live}
           </p>
           <div className={styles.sources}>
             <p>

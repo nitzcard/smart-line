@@ -284,12 +284,7 @@
   }
 }
 
-/* Leaves room for the close button in the first row. */
-.source:first-of-type h5 {
-  padding-inline-end: 36px;
-}
 .result {
-  margin-inline-start: auto;
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
