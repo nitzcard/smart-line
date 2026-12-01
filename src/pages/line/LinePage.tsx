@@ -157,11 +157,16 @@ export function LinePage({ search }: { search: LineSearch }) {
     <>
       <SheetHead>
         <HeadRow
-          lead={<Chip route={line} />}
+          // The star at the row's start (after Back, which keeps its spot on every screen), as on the stop's rows.
+          lead={
+            <>
+              <FavoriteButton line={search} />
+              <Chip route={line} />
+            </>
+          }
           title={m.toward(line.headsign)}
           subtitle={line.agency || m.modes[line.mode]}
           back={stopCode ? <BackLink to="/stop/$code" params={{ code: stopCode }} /> : <BackLink to="/" />}
-          actions={<FavoriteButton line={search} />}
         />
         <p className={status.statusLine}>
           {!vehicles ? (
