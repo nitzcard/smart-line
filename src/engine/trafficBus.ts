@@ -39,6 +39,7 @@ async function segments(s: number, w: number, n: number, e: number, fromMs: numb
       limit: 15000,
     },
     ttl,
+    'later', // the map's colour layer: never ahead of what the rider tapped
   )
   const byRide = new Map<number, VehicleRow[]>()
   for (const r of rows) {

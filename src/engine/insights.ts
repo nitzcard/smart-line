@@ -96,6 +96,7 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
           limit: 15000,
         },
         24 * 3600,
+        'soon', // past days: heavy, and the plan is already on screen without them
       ).catch(() => null),
     ),
   )

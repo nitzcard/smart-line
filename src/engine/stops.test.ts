@@ -45,6 +45,32 @@ describe('getStops just after midnight', () => {
   })
 })
 
+describe('getStops on a cold start', () => {
+  it("asks for today's stops alongside the list of days, not after it", async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T08:00:00Z'), toFake: ['Date'] })
+    const asked: string[] = []
+    let releaseList!: () => void
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      if (url === '/data/stops/index.json') {
+        await new Promise<void>((r) => (releaseList = r))
+        return Response.json({ dates: ['2026-12-01'] })
+      }
+      return Response.json([stop(7, 32.07, 34.78)])
+    })
+    vi.resetModules()
+    const { getStops } = await import('./stops.ts')
+    const idx = getStops()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(asked.toSorted()).toEqual(['/data/stops/2026-12-01.json', '/data/stops/index.json'])
+    releaseList()
+    expect((await idx).byCode.get(7)?.name).toBe('s7')
+    expect(asked).toHaveLength(2)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+})
+
 describe('strideStops', () => {
   it("skips a stop Stride can't send instead of losing the whole day", async () => {
     // Stride answered 2026-11-29 with a 500 for any page holding one row with a NaN coordinate.

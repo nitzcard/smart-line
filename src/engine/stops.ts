@@ -121,7 +121,10 @@ const publishedDates = () =>
  * country's stops from Stride. The planner needs the exact day's stop ids: stopsForDate.
  */
 async function load(date: string) {
-  const dates = await publishedDates()
+  // On a cold start, today's file is asked for alongside the list of days: it's almost always there, and the
+  // first screen then waits one round trip instead of two.
+  const [dates, todays] = await Promise.all([publishedDates(), state ? [] : staticStops(date)])
+  if (todays.length) return index(date, todays)
   if (state && !dates.includes(date)) return state // today's not out yet: keep what's shown, download nothing
   for (const d of dates.filter((x) => x <= date)) {
     const stops = await staticStops(d)

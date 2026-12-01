@@ -85,6 +85,14 @@ async function askNetwork(op: Operation, args: unknown, signal?: AbortSignal): P
   return (await res.json()) as Answer
 }
 
+/**
+ * Starts the Engine's Worker before the first question, so it loads the stops while the app and map start. In
+ * e2e UI specs the Operations go over the network and no Worker is started.
+ */
+export function warmEngine() {
+  if (!overNetwork()) worker ??= startWorker()
+}
+
 /** Asks one Operation. Fails with an EngineError (or the signal's abort reason). */
 export async function ask<O extends Operation>(op: O, args: Args<O>, signal?: AbortSignal): Promise<Result<O>> {
   const a = overNetwork()

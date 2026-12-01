@@ -1,5 +1,5 @@
-// Thin client for the public data sources, with in-memory caching,
-// request de-duplication and a concurrency limit (Stride is slow-ish: 1-10s/query).
+// Thin client for the public data sources, with in-memory caching, request de-duplication and two queues with a
+// concurrency limit (Stride is slow-ish: 1-10s/query).
 import { UA } from '../../shared/ua.ts'
 import { edgeUrl } from './data.ts'
 
@@ -86,21 +86,78 @@ export interface CurlbusVisit {
   static_info?: { route?: { destination?: { name?: { HE?: string } } } }
 }
 
-const cache = new Map<string, { exp: number; promise: Promise<unknown> }>()
-const MAX_CONCURRENT = 10
-let active = 0
-const waiting: (() => void)[] = []
+/**
+ * Which queue a Stride request waits in, most urgent first. `now`: what the rider is looking at (a stop's
+ * arrivals, a line, a plan). `soon`: past days' history for a plan already on screen. `later`: the map's traffic
+ * colours, dozens of slow GPS queries a minute.
+ */
+export type Lane = 'now' | 'soon' | 'later'
 
-async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
-  if (active >= MAX_CONCURRENT) await new Promise<void>((r) => waiting.push(r))
-  active++
-  try {
-    return await fn()
-  } finally {
-    active--
-    waiting.shift()?.()
-  }
+// A waiting request always starts before any waiting request of a later lane, and `soon`/`later` together never
+// take the last few slots, so tapping a stop doesn't wait behind the traffic layer or a plan's history. (Stride
+// answers over HTTP/2, so the browser itself doesn't cap connections at 6.)
+const MAX_CONCURRENT = 10
+const MAX_BACKGROUND = 6
+
+interface Job {
+  lane: Lane
+  start: () => void
 }
+const queues: Record<Lane, Job[]> = { now: [], soon: [], later: [] }
+let running = 0
+let runningBackground = 0
+
+function next(): Job | undefined {
+  if (queues.now.length) return queues.now.shift()
+  if (runningBackground >= MAX_BACKGROUND) return undefined
+  return queues.soon.shift() ?? queues.later.shift()
+}
+
+function pump() {
+  // job.start() raises `running`, which ends the loop once every slot is taken.
+  for (
+    let job = running < MAX_CONCURRENT ? next() : undefined;
+    job;
+    job = running < MAX_CONCURRENT ? next() : undefined
+  )
+    job.start()
+}
+
+/** Runs fn when its lane gets a connection. `promote` moves it to the `now` lane while it still waits. */
+function schedule<T>(fn: () => Promise<T>, lane: Lane): { promise: Promise<T>; promote: () => void } {
+  let job!: Job
+  const promise = new Promise<T>((resolve, reject) => {
+    job = {
+      lane,
+      start: () => {
+        const background = job.lane !== 'now'
+        running++
+        if (background) runningBackground++
+        fn()
+          .then(resolve, reject)
+          .finally(() => {
+            running--
+            if (background) runningBackground--
+            pump()
+          })
+      },
+    }
+  })
+  queues[lane].push(job)
+  pump()
+  const promote = () => {
+    const queue = queues[job.lane]
+    const i = queue.indexOf(job)
+    if (job.lane === 'now' || i < 0) return
+    queue.splice(i, 1)
+    job.lane = 'now'
+    queues.now.push(job)
+    pump()
+  }
+  return { promise, promote }
+}
+
+const cache = new Map<string, { exp: number; promise: Promise<unknown>; promote?: () => void }>()
 
 async function fetchJson(url: string, timeoutMs = 90_000, attempts = 2): Promise<unknown> {
   let lastErr: unknown
@@ -123,15 +180,24 @@ async function fetchJson(url: string, timeoutMs = 90_000, attempts = 2): Promise
   throw lastErr
 }
 
-function cached<T>(key: string, ttlSec: number, loader: () => Promise<T>): Promise<T> {
+function cached<T>(
+  key: string,
+  ttlSec: number,
+  loader: () => { promise: Promise<T>; promote?: () => void },
+  lane: Lane = 'now',
+): Promise<T> {
   const now = Date.now()
   const hit = cache.get(key)
-  if (hit && hit.exp > now) return hit.promise as Promise<T>
-  const promise = loader().catch((e: unknown) => {
+  if (hit && hit.exp > now) {
+    if (lane === 'now') hit.promote?.() // asked for now while it still waits in a later lane
+    return hit.promise as Promise<T>
+  }
+  const { promise: loading, promote } = loader()
+  const promise = loading.catch((e: unknown) => {
     cache.delete(key)
     throw e
   })
-  cache.set(key, { exp: now + ttlSec * 1000, promise })
+  cache.set(key, { exp: now + ttlSec * 1000, promise, promote })
   if (cache.size > 4000) {
     for (const [k, v] of cache) if (v.exp <= now) cache.delete(k)
   }
@@ -149,22 +215,23 @@ function qs(params: Params) {
   return p.toString()
 }
 
-export function stride<Row>(path: string, params: Params = {}, ttlSec = 60): Promise<Row[]> {
+export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane: Lane = 'now'): Promise<Row[]> {
   const url = `${STRIDE}${path}?${qs(params)}`
-  return cached(url, ttlSec, () => withSlot(() => fetchJson(url) as Promise<Row[]>))
+  return cached(url, ttlSec, () => schedule(() => fetchJson(url) as Promise<Row[]>, lane), lane)
 }
 
 /**
  * Live ETAs per stop code (SIRI StopMonitoring from curlbus.app, which doesn't allow browser calls, so through
- * the Worker's /api/curlbus). Never throws: [] when unavailable.
+ * the Worker's /api/curlbus). Never throws: [] when unavailable. Our own origin, fast and cached at the edge, so
+ * it never waits in Stride's queues.
  */
 export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> {
   const url = edgeUrl(`curlbus/${encodeURIComponent(stopCode)}`)
-  return cached(url, 20, () =>
-    withSlot(() => fetchJson(url, 15_000, 1)).then(
+  return cached(url, 20, () => ({
+    promise: fetchJson(url, 15_000, 1).then(
       (j) => (j as { visits?: Record<string, CurlbusVisit[]> } | null)?.visits?.[String(stopCode)] ?? [],
     ),
-  ).catch(() => [])
+  })).catch(() => [])
 }
 
 /** curlbus times look like `2026-11-26 01:17:00+02:00`. */
