@@ -29,7 +29,12 @@ export function Banner(props: {
   label?: string
 }) {
   return (
-    <aside className={cx(styles.card, styles.banner)} role={props.role} aria-label={props.label}>
+    <aside
+      className={cx(styles.card, styles.banner)}
+      role={props.role}
+      aria-label={props.label}
+      data-ripple-local // dismissed, nothing is left behind it: its ink goes with it (lib/ripple.ts)
+    >
       <img className={styles.icon} src="/icons/icon-192.png" alt="" width={40} height={40} />
       <p className={styles.text}>
         <b>{props.title}</b>
