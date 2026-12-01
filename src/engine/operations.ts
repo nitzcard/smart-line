@@ -44,6 +44,7 @@ const answers: Answers = {
     return { lines, stops, places }
   },
   stop: ({ code }) => stopLines(code),
+  stopLive: ({ code }) => stopLines(code, false),
   line: ({ lineRef, operatorRef, mode, ride, route }) =>
     lineDetails({
       gtfs_ride_id: ride,

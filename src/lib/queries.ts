@@ -38,6 +38,9 @@ export const queries = {
   /** Lines and next arrivals at a stop. Live ETAs: refreshed every 30s. */
   stop: (code: number) => queryOptions({ ...operation('stop', { code }), refetchInterval: 30_000 }),
 
+  /** A stop's lines from live ETAs alone, shown until `stop` (which waits for Stride's timetable) arrives. */
+  stopLive: (code: number) => queryOptions({ ...operation('stopLive', { code }), retry: false }),
+
   /** A line's path, stops and live vehicles. Vehicles move: refreshed every 15s. */
   line: (args: Args<'line'>) => queryOptions({ ...operation('line', args), refetchInterval: 15_000 }),
 

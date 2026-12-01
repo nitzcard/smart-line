@@ -18,8 +18,12 @@ import styles from './StopPage.module.css'
 
 export function StopPage({ code }: { code: number }) {
   const { m } = useI18n()
-  const { data, error } = useQuery(queries.stop(code))
-  const stop = data?.stop
+  const { data: full, error } = useQuery(queries.stop(code))
+  // Live arrivals come back in about a second, the timetable from Stride can take half a minute: show the live
+  // lines until the full list replaces them (an empty live list keeps the loading lines, it proves nothing).
+  const { data: live } = useQuery({ ...queries.stopLive(code), enabled: !full })
+  const data = full ?? (live?.lines.length ? live : undefined)
+  const stop = data?.stop ?? live?.stop
 
   useEffect(() => useStore.getState().setOverlay(NO_OVERLAY), [])
   // Opened from a link rather than the map: highlight the stop once we know where it is.

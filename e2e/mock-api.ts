@@ -113,6 +113,10 @@ export class MockApi {
     })
     this.on('nextLines', ({ via, time }) => lineOptionsFor(via, time || this.now()))
     this.on('ride', () => ({ stops: [], shape: { coords: [], stopIdx: [] } }))
+    // A stop's page shows the `stop` answer; its live-only preview isn't there unless a spec gives one.
+    this.on('stopLive', () => {
+      throw new OperationError('unavailable')
+    })
     this.on('timetable', () => ({ times: [], live: [] }))
     this.on('line', () => ({ stops: [], vehicles: [], shape: null }))
     this.on('vehicles', () => [])

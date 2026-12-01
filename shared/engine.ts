@@ -66,6 +66,8 @@ export interface Operations {
   search: { args: { text: string; kind: 'place' | 'line'; lang: string; near?: LatLon }; result: SearchResponse }
   /** Lines and next arrivals at a stop. */
   stop: { args: { code: number }; result: StopLinesResponse }
+  /** The same from live arrivals alone: back in a second, to show while Stride's timetable is still coming. */
+  stopLive: { args: { code: number }; result: StopLinesResponse }
   /** A line's path, stops and live vehicles. A ride or route id picks the path; without either, today's route. */
   line: { args: LineId & { mode: Mode; ride?: number; route?: number }; result: LineResponse }
   /** A line's live vehicles only. */

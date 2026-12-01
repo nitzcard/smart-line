@@ -124,13 +124,16 @@ function rideStopsOf(rows: RideStopRow[]): RideStop[] {
     .toSorted((a, b) => a.seq - b.seq)
 }
 
-/** Lines serving a stop in the next ~2h, merged with live ETAs. */
-export async function stopLines(code: number): Promise<StopLinesResponse> {
+/**
+ * Lines serving a stop in the next ~2h, merged with live ETAs. Without `schedule`, the lines of the live ETAs
+ * alone: Stride can take half a minute to send the timetable, curlbus answers in about a second.
+ */
+export async function stopLines(code: number, schedule = true): Promise<StopLinesResponse> {
   const stop = await stopByCode(code)
   if (!stop) throw new EngineError('not-found', 'stop not found')
   const now = Date.now()
   const [sched, live] = await Promise.all([
-    rideStopsAt([stop.id], now - 2 * MIN, now + 120 * MIN, 60),
+    schedule ? rideStopsAt([stop.id], now - 2 * MIN, now + 120 * MIN, 60) : [],
     curlbusStop(stop.code),
   ])
   const lines = new Map<number | string, StopLine>()
