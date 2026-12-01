@@ -22,6 +22,7 @@ import status from '../ui/Status.module.css'
 import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
 import { lineSearch, parseLineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
+import { useKeyboardInset } from '../lib/keyboardInset'
 import { mapApi } from '../map/mapApi'
 import { resolvedEnds, useStore, type SearchFor } from '../store'
 import type { Route, SearchResponse, Stop } from '../types'
@@ -34,9 +35,16 @@ type Choice =
   | { kind: 'point'; lat: number; lon: number; label: string }
   | { kind: 'stop'; stop: Stop }
 
-/** Top-anchored search: for a start point or destination (places, stops), or for a line (lines, stops). Loaded on first open (see App). */
+/**
+ * Search for a start point or destination (places, stops), or for a line (lines, stops). Loaded on first open
+ * (see App). Phones: anchored to the bottom for one-handed use, the field at the very bottom (just above the
+ * keyboard) and the results growing upwards from it, best match nearest the thumb. Desktop: under the top edge,
+ * by the trip fields it opens from. Only the drawing is flipped: the list stays best-first, which is what typing
+ * highlights, Enter picks and a screen reader reads, and react-aria's arrows already follow the drawn order.
+ */
 export function SearchOverlay({ end }: { end: SearchFor }) {
   const { m } = useI18n()
+  useKeyboardInset()
   const closeSearch = useStore((s) => s.closeSearch)
   const label = end === 'from' ? m.searchFrom : end === 'to' ? m.searchTo : m.searchLinePlaceholder
   return (

@@ -76,6 +76,8 @@ test('compare picks stay off until "compare" is pressed; pressing a card shows i
   await expect(show).toHaveAttribute('aria-pressed', 'true')
   const pick = second.getByRole('button', { name: /^השוואה:/ })
   await expect(pick).toHaveCount(0)
+  // showing the route folds the sheet down to the map: raise it again to reach "compare"
+  await page.getByRole('button', { name: 'שינוי גובה החלונית' }).click()
   await page.getByRole('button', { name: 'השוואה', exact: true }).click()
   // no checkbox: the card itself is the toggle, and a picked card is styled as picked
   await expect(second.getByRole('checkbox')).toHaveCount(0)
@@ -163,7 +165,7 @@ test.describe('on a desktop', () => {
 
   test('"later" picks a date from the calendar, by keyboard', async ({ page }) => {
     await page.goto('/')
-      await page.getByRole('button', { name: 'מאוחר יותר' }).click()
+    await page.getByRole('button', { name: 'מאוחר יותר' }).click()
     // starts today (tests run Thursday 26.11)
     const date = page.getByRole('group', { name: 'תאריך יציאה' })
     await expect(date.getByRole('spinbutton')).toHaveText(['26', '11', '2026'])

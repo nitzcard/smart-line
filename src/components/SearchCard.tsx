@@ -19,8 +19,9 @@ const DateField = lazy(() => import('../ui/TimeInput').then((mod) => ({ default:
 const MAX_DAYS_AHEAD = 60
 
 // Where the trip is set, by screen size:
-// - Phones: a single bar at the top of the bottom sheet (`TripBar`), so the map keeps the whole screen and the
-//   search sits under the thumb. Tapping it opens `TripPanel` over the page, with start, destination and time.
+// - Phones: a single bar at the foot of the bottom sheet (`TripBar`), so the map keeps the whole screen and the
+//   search stays under the thumb at the bottom edge, at any sheet height. Tapping it opens `TripPanel` over the
+//   page, with start, destination and time gathered at the bottom. Everything is reachable with one hand.
 // - From 900px: the same fields always show at the top of the side panel (`SearchCard`).
 // There is no search button: any change plans the trip again once both ends are known (lib/nav useAutoPlan).
 
@@ -208,7 +209,7 @@ function TripPanel() {
   )
 }
 
-/** Phones: the single trip field at the top of the bottom sheet, and line search beside it. */
+/** Phones: the single trip field at the foot of the bottom sheet, and line search beside it. */
 export function TripBar() {
   const { m, day: fmtDay } = useI18n()
   const to = useStore((s) => s.to)

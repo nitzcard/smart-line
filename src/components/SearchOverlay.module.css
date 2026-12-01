@@ -1,4 +1,4 @@
-/* Full-width search dialog anchored to the top of the screen. */
+/* Search dialog: under the top edge on desktop; on phones anchored to the bottom, under the thumb (end of file). */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -145,4 +145,58 @@
 }
 .result[data-chosen] > svg:last-child {
   color: var(--signal);
+}
+
+/* Phones: one-handed. The card rises from the bottom edge (just above the keyboard, see lib/keyboardInset):
+   the field lowest, the shortcuts over it, and the results above those, best match lowest. The page keeps
+   its order (field, shortcuts, results; best result first); only the drawing is flipped. */
+@media (max-width: 899.98px) {
+  .card {
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--kb, 0px);
+    max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 48px);
+    padding-top: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    animation: card-up 0.22s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .head {
+    order: 3;
+    border-bottom: 0;
+    border-top: 1px solid var(--rule);
+    /* The home indicator's room, unless the keyboard is up and covers it. */
+    padding-bottom: max(10px, calc(10px + env(safe-area-inset-bottom) - var(--kb, 0px)));
+  }
+  .shortcuts {
+    order: 2;
+  }
+  .shortcuts button {
+    min-height: 40px;
+  }
+  /* Reversed columns: the first child is drawn lowest, and the list starts scrolled to the bottom. */
+  .results {
+    order: 1;
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 8px 12px 4px;
+  }
+  .results [role='listbox'],
+  .results section {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  /* A group's title stays on top of its results. */
+  .results header {
+    order: 1;
+  }
+  .result::after {
+    top: 0;
+    bottom: auto;
+  }
+}
+@keyframes card-up {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
 }

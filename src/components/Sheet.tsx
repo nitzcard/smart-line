@@ -30,8 +30,11 @@ function settle(h: number, velocity: number): Snap {
   return SNAPS.reduce((a, b) => (Math.abs(hs[a] - h) <= Math.abs(hs[b] - h) ? a : b))
 }
 
-/** `top`: shown under the grip on every screen, above the screen's own content (the trip bar on phones). */
-export function Sheet({ children, top }: { children: ReactNode; top?: ReactNode }) {
+/**
+ * `bottom`: pinned to the foot of the sheet on every screen, under the screen's own content (the trip bar on
+ * phones). It stays at the bottom edge of the screen whatever the sheet's height, within reach of the thumb.
+ */
+export function Sheet({ children, bottom }: { children: ReactNode; bottom?: ReactNode }) {
   const { m } = useI18n()
   const snap = useStore((s) => s.snap)
   const setSnap = useStore((s) => s.setSnap)
@@ -141,12 +144,17 @@ export function Sheet({ children, top }: { children: ReactNode; top?: ReactNode 
       ro.disconnect()
       window.removeEventListener('resize', apply)
     }
-  }, [snap, top])
+  }, [snap, bottom])
 
   const cycle = () => setSnap(snap === 'full' ? 'min' : snap === 'min' ? 'half' : 'full')
 
   return (
-    <section className={styles.sheet} id="sheet" ref={sheet} aria-labelledby="sheet-title">
+    <section
+      className={bottom ? `${styles.sheet} ${styles.withBottom}` : styles.sheet}
+      id="sheet"
+      ref={sheet}
+      aria-labelledby="sheet-title"
+    >
       <div
         className={styles.grip}
         role="button"
@@ -189,8 +197,9 @@ export function Sheet({ children, top }: { children: ReactNode; top?: ReactNode 
       >
         <span />
       </div>
-      {top}
-      {children}
+      {/* The screen gives way first when the sheet is low: the bar under it always shows in full. */}
+      <div className={styles.content}>{children}</div>
+      {bottom}
     </section>
   )
 }
