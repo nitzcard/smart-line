@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
 import { SearchCard, TripBar } from './components/SearchCard'
 import { SlowLoading } from './components/SlowLoading'
+import { UpdatePrompt } from './components/UpdatePrompt'
 import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
 import { useBreakpointSync, useIsDesktop } from './lib/sheetLayout'
@@ -122,6 +123,7 @@ export function App() {
       ) : null}
       <Toast />
       <SlowLoading />
+      <UpdatePrompt />
     </>
   )
 }

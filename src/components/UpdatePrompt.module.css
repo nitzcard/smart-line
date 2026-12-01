@@ -1,0 +1,67 @@
+/* "A new version is ready": the same card as the map's toast, at the top, with its two buttons. */
+.update {
+  position: fixed;
+  z-index: 61;
+  top: calc(env(safe-area-inset-top) + 14px);
+  inset-inline: 16px;
+  max-width: 420px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 16px;
+  padding-inline-end: 8px;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: var(--panel);
+  box-shadow: var(--lift);
+  font-size: 0.875rem;
+  animation: update-in 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+.text {
+  flex: 1;
+}
+.update button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.later {
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+}
+.action {
+  background: var(--panel);
+  color: var(--ink);
+}
+@keyframes update-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .update {
+    background: var(--wash);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+  }
+  :global(:root:not([data-theme='light'])) .action {
+    background: var(--ink);
+    color: var(--panel);
+  }
+}
+:global(:root[data-theme='dark']) .update {
+  background: var(--wash);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+:global(:root[data-theme='dark']) .action {
+  background: var(--ink);
+  color: var(--panel);
+}
