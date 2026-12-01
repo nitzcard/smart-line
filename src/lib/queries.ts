@@ -18,7 +18,9 @@ export const queryClient = new QueryClient({
  */
 export const operation = <O extends Operation>(op: O, args: Args<O>, keyArgs: unknown = args) => ({
   queryKey: [op, keyArgs] as const,
-  queryFn: ({ signal }: { signal: AbortSignal }) => ask(op, args, signal),
+  // A refetch of data already on screen is quiet: no "still loading" notice for it.
+  queryFn: ({ signal, queryKey }: { signal: AbortSignal; queryKey: readonly unknown[] }) =>
+    ask(op, args, signal, { quiet: queryClient.getQueryData(queryKey) !== undefined }),
 })
 
 /** Every query the UI makes, with its refresh rate in one place. */

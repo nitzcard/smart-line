@@ -13,6 +13,7 @@ import {
   STOP_CAP,
 } from '../../shared/engine.ts'
 import type { Place } from '../../shared/types.ts'
+import { tracked } from './activity.ts'
 import { edgeUrl } from './data.ts'
 import { insights } from './insights.ts'
 import { nextLines, plan } from './planner.ts'
@@ -20,11 +21,12 @@ import { nearbyStops, searchStops, stopsInBbox } from './stops.ts'
 import { pathTraffic } from './traffic.ts'
 import { lineDetails, lineTimetable, lineVehicles, rideShape, rideStops, searchLines, stopLines } from './transit.ts'
 
-async function geocode(text: string, lang: string): Promise<Place[]> {
-  const res = await fetch(edgeUrl(`geocode?${new URLSearchParams({ q: text, lang })}`))
-  if (!res.ok) throw new Error(`geocode: HTTP ${res.status}`)
-  return (await res.json()) as Place[]
-}
+const geocode = (text: string, lang: string): Promise<Place[]> =>
+  tracked('places', 'places', async () => {
+    const res = await fetch(edgeUrl(`geocode?${new URLSearchParams({ q: text, lang })}`))
+    if (!res.ok) throw new Error(`geocode: HTTP ${res.status}`)
+    return (await res.json()) as Place[]
+  })
 
 const isPoint = (p: unknown) =>
   Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === 'number' && Number.isFinite(x))

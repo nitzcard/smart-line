@@ -7,6 +7,7 @@ import {
   type Args,
   type EdgeOperation,
   EngineError,
+  type EngineActivity,
   type EngineErrorBody,
   type EngineOperation,
   type EngineReply,
@@ -15,6 +16,7 @@ import {
   type Operation,
   type Result,
 } from '../../shared/engine'
+import { useEngineStatus } from './engineStatus'
 
 type Answer = { ok: true; result: unknown } | { ok: false; error: EngineErrorBody }
 
@@ -25,7 +27,8 @@ const pending = new Map<number, (a: Answer) => void>()
 
 function startWorker() {
   const w = new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module', name: 'engine' })
-  w.addEventListener('message', (e: MessageEvent<EngineReply>) => {
+  w.addEventListener('message', (e: MessageEvent<EngineReply | EngineActivity>) => {
+    if ('activity' in e.data) return useEngineStatus.setState({ activity: e.data.activity })
     pending.get(e.data.id)?.(e.data)
     pending.delete(e.data.id)
   })
@@ -93,15 +96,28 @@ export function warmEngine() {
   if (!overNetwork()) worker ??= startWorker()
 }
 
-/** Asks one Operation. Fails with an EngineError (or the signal's abort reason). */
-export async function ask<O extends Operation>(op: O, args: Args<O>, signal?: AbortSignal): Promise<Result<O>> {
-  const a = overNetwork()
-    ? await askNetwork(op, args, signal)
-    : isEdgeOperation(op)
-      ? await askEdge(op, args, signal)
-      : await askWorker(op as EngineOperation, args, signal)
-  if (!a.ok) throw EngineError.from(a.error)
-  return a.result as Result<O>
+/**
+ * Asks one Operation. Fails with an EngineError (or the signal's abort reason). `quiet`: a refresh of something
+ * already on screen, which never brings up the "still loading" notice.
+ */
+export async function ask<O extends Operation>(
+  op: O,
+  args: Args<O>,
+  signal?: AbortSignal,
+  { quiet = false } = {},
+): Promise<Result<O>> {
+  const done = quiet ? () => {} : useEngineStatus.getState().asking(op)
+  try {
+    const a = overNetwork()
+      ? await askNetwork(op, args, signal)
+      : isEdgeOperation(op)
+        ? await askEdge(op, args, signal)
+        : await askWorker(op as EngineOperation, args, signal)
+    if (!a.ok) throw EngineError.from(a.error)
+    return a.result as Result<O>
+  } finally {
+    done()
+  }
 }
 
 export { EngineError }

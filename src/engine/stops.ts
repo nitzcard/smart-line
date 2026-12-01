@@ -2,7 +2,7 @@
 // The nightly data job publishes each service date's stops as /data/stops/<date>.json (and the list of dates in
 // /data/stops/index.json); a date it hasn't published yet is read from Stride directly.
 import type { NearStop, Stop } from '../../shared/types.ts'
-import { dataUrl } from './data.ts'
+import { readData } from './data.ts'
 import { haversine } from './geo.ts'
 import { loadBearings, stopBearing } from './shapes.ts'
 import { stride, type StopRow } from './stride.ts'
@@ -52,8 +52,7 @@ const cellKey = (lat: number, lon: number) => `${Math.floor(lat / CELL)}:${Math.
 /** A published day's stops. The file never changes once published, so the browser's cache can keep it. */
 async function staticStops(date: string): Promise<Stop[]> {
   try {
-    const res = await fetch(dataUrl(`stops/${date}.json`))
-    return res.ok ? ((await res.json()) as Stop[]) : []
+    return await readData(`stops/${date}.json`, async (res) => (res.ok ? ((await res.json()) as Stop[]) : []))
   } catch {
     return []
   }
@@ -108,8 +107,13 @@ async function fetchAll(date: string): Promise<Stop[]> {
 
 /** The days the data job has published, newest first. A few hundred bytes, always asked fresh. */
 const publishedDates = () =>
-  fetch(dataUrl('stops/index.json'), { cache: 'no-cache' })
-    .then((r) => (r.ok ? (r.json() as Promise<{ dates: string[] }>) : { dates: [] }))
+  readData(
+    'stops/index.json',
+    (r) => (r.ok ? (r.json() as Promise<{ dates: string[] }>) : Promise.resolve({ dates: [] })),
+    {
+      cache: 'no-cache',
+    },
+  )
     .then((j) => j.dates.toSorted().toReversed())
     .catch(() => [] as string[])
 

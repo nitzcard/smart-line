@@ -9,13 +9,13 @@ import {
   type ShapeRoutes,
   type StopBearings,
 } from './dataFormat.ts'
-import { dataUrl } from './data.ts'
+import { readData } from './data.ts'
 
-async function json<T>(path: string): Promise<T> {
-  const res = await fetch(dataUrl(path))
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`)
-  return (await res.json()) as T
-}
+const json = <T>(path: string): Promise<T> =>
+  readData(path, async (res) => {
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`)
+    return (await res.json()) as T
+  })
 
 let routes: Promise<ShapeRoutes | null> | null = null
 const loadRoutes = () =>

@@ -1,0 +1,86 @@
+/* "Still loading…": the same card as the map's toast, at the top, with what the app is waiting for. */
+.slow {
+  position: fixed;
+  z-index: 59;
+  top: calc(env(safe-area-inset-top) + 14px);
+  inset-inline: 16px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: var(--panel);
+  box-shadow: var(--lift);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  animation: slow-in 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+.slow[hidden] {
+  display: none;
+}
+.slow p {
+  margin: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head b {
+  flex: 1;
+}
+.age {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.sub {
+  margin-top: 6px !important;
+  opacity: 0.85;
+}
+.sources {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+.sources ul {
+  margin: 0;
+  padding-inline-start: 16px;
+  opacity: 0.85;
+}
+.spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes slow-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .slow {
+    background: var(--wash);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+  }
+}
+:global(:root[data-theme='dark']) .slow {
+  background: var(--wash);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}

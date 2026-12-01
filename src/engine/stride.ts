@@ -1,6 +1,8 @@
 // Thin client for the public data sources, with in-memory caching, request de-duplication and two queues with a
 // concurrency limit (Stride is slow-ish: 1-10s/query).
 import { UA } from '../../shared/ua.ts'
+import type { Topic } from '../../shared/engine.ts'
+import { strideTopic, track, tracked } from './activity.ts'
 import { edgeUrl } from './data.ts'
 
 const STRIDE = 'https://open-bus-stride-api.hasadna.org.il'
@@ -124,7 +126,8 @@ function pump() {
 }
 
 /** Runs fn when its lane gets a connection. `promote` moves it to the `now` lane while it still waits. */
-function schedule<T>(fn: () => Promise<T>, lane: Lane): { promise: Promise<T>; promote: () => void } {
+function schedule<T>(fn: () => Promise<T>, lane: Lane, topic: Topic): { promise: Promise<T>; promote: () => void } {
+  const seen = track('stride', topic, true)
   let job!: Job
   const promise = new Promise<T>((resolve, reject) => {
     job = {
@@ -133,9 +136,11 @@ function schedule<T>(fn: () => Promise<T>, lane: Lane): { promise: Promise<T>; p
         const background = job.lane !== 'now'
         running++
         if (background) runningBackground++
+        seen.started()
         fn()
           .then(resolve, reject)
           .finally(() => {
+            seen.done()
             running--
             if (background) runningBackground--
             pump()
@@ -217,7 +222,7 @@ function qs(params: Params) {
 
 export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane: Lane = 'now'): Promise<Row[]> {
   const url = `${STRIDE}${path}?${qs(params)}`
-  return cached(url, ttlSec, () => schedule(() => fetchJson(url) as Promise<Row[]>, lane), lane)
+  return cached(url, ttlSec, () => schedule(() => fetchJson(url) as Promise<Row[]>, lane, strideTopic(path)), lane)
 }
 
 /**
@@ -228,7 +233,7 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
 export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> {
   const url = edgeUrl(`curlbus/${encodeURIComponent(stopCode)}`)
   return cached(url, 20, () => ({
-    promise: fetchJson(url, 15_000, 1).then(
+    promise: tracked('curlbus', 'live', () => fetchJson(url, 15_000, 1)).then(
       (j) => (j as { visits?: Record<string, CurlbusVisit[]> } | null)?.visits?.[String(stopCode)] ?? [],
     ),
   })).catch(() => [])

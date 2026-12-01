@@ -137,3 +137,23 @@ export interface EngineRequest {
   args: unknown
 }
 export type EngineReply = { id: number; ok: true; result: unknown } | { id: number; ok: false; error: EngineErrorBody }
+
+// ---- What the Engine is fetching, so the screens can say why an answer is slow.
+
+/** Where the Engine gets its answers from. */
+export type Source = 'stride' | 'curlbus' | 'files' | 'places'
+/** What it's fetching there. */
+export type Topic = 'timetable' | 'gps' | 'stops' | 'routes' | 'rides' | 'live' | 'shapes' | 'places' | 'other'
+
+/** One kind of fetch in flight: `running` are on the wire, `queued` wait for a free slot (Stride only). */
+export interface Fetching {
+  source: Source
+  topic: Topic
+  running: number
+  queued: number
+}
+
+/** The Engine's Web Worker sends this whenever what it's fetching changes. */
+export interface EngineActivity {
+  activity: Fetching[]
+}
