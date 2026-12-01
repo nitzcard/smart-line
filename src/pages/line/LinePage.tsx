@@ -30,6 +30,7 @@ export function LinePage({ search }: { search: LineSearch }) {
       mode: search.mode,
       ride: search.ride,
       route: search.route,
+      stop: search.stop,
     }),
   )
   const { data: vehicles } = useQuery(queries.vehicles(search.ref, search.op))

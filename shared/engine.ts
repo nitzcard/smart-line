@@ -79,7 +79,8 @@ export interface Operations {
   /** A stop's lines from its live arrivals alone (curlbus, about a second). */
   stopLive: { args: { code: number }; result: StopLinesResponse }
   /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */
-  line: { args: LineId & { mode: Mode; ride?: number; route?: number }; result: LineResponse }
+  /** `stop`: the stop it was opened from; without a ride or route id, the line's ride there nearest to now. */
+  line: { args: LineId & { mode: Mode; ride?: number; route?: number; stop?: number }; result: LineResponse }
   /** A line's live vehicles only. */
   vehicles: { args: LineId; result: Vehicle[] }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */

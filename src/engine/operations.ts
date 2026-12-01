@@ -57,13 +57,14 @@ const answers: Answers = {
   }),
   stop: ({ code }) => stopSchedule(code),
   stopLive: ({ code }) => stopLive(code),
-  line: ({ lineRef, operatorRef, mode, ride, route }) =>
+  line: ({ lineRef, operatorRef, mode, ride, route, stop }) =>
     lineDetails({
       gtfs_ride_id: ride,
       gtfs_route_id: ride ? undefined : route,
       line_ref: lineRef,
       operator_ref: operatorRef,
       mode,
+      stop_code: stop,
     }),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
   timetable: ({ lineRef, operatorRef, stop }) => lineTimetable(lineRef, operatorRef, stop),

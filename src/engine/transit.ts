@@ -213,10 +213,16 @@ export async function lineTimetable(
   operatorRef: number,
   stopCode: number,
 ): Promise<TimetableResponse> {
+  const rows = await lineRowsAtStop(lineRef, operatorRef, stopCode)
+  return { times: [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted() }
+}
+
+/** A line's calls at one stop over today's service day (the timetable, and the line screen's ride: one query). */
+async function lineRowsAtStop(lineRef: number, operatorRef: number, stopCode: number) {
   const stop = await stopByCode(stopCode)
   if (!stop) throw new EngineError('not-found', 'stop not found')
   const from = israelDayStart(Date.now())
-  const rows = await stride<RideStopRow>(
+  return stride<RideStopRow>(
     '/gtfs_ride_stops/list',
     {
       gtfs_stop_ids: stop.id,
@@ -228,7 +234,19 @@ export async function lineTimetable(
     },
     300,
   )
-  return { times: [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted() }
+}
+
+/**
+ * The line's ride at a stop nearest to now: the next to leave (or one that left in the last 10 minutes), else
+ * the day's last. For a line opened from a stop with no ride id (known from live arrivals only), this is one
+ * Stride query, shared with the stop's timetable, and the ride surely calls there.
+ */
+async function rideAtStop(lineRef: number, operatorRef: number, stopCode: number): Promise<number | null> {
+  const rows = (await lineRowsAtStop(lineRef, operatorRef, stopCode).catch(() => [])).toSorted((a, b) =>
+    a.departure_time.localeCompare(b.departure_time),
+  )
+  const soon = Date.now() - 10 * MIN
+  return (rows.find((r) => +new Date(r.departure_time) >= soon) ?? rows.at(-1))?.gtfs_ride_id ?? null
 }
 
 /**
@@ -281,12 +299,18 @@ export async function lineDetails(q: {
   line_ref?: number
   operator_ref?: number
   mode?: Mode
+  stop_code?: number
 }): Promise<LineResponse> {
-  // A line known only from live data (no ride or route id) still gets its path: its GTFS route by line_ref.
+  // A line known only from live data (no ride or route id): opened from a stop, its ride there nearest to now;
+  // otherwise its GTFS route by line_ref, and that route's current ride.
+  const atStop =
+    !q.gtfs_ride_id && !q.gtfs_route_id && q.line_ref && q.operator_ref && q.stop_code
+      ? await rideAtStop(q.line_ref, q.operator_ref, q.stop_code)
+      : null
   const routeId =
     q.gtfs_route_id ??
-    (q.gtfs_ride_id || !q.line_ref || !q.operator_ref ? null : await routeOf(q.line_ref, q.operator_ref))
-  const rideId = q.gtfs_ride_id ?? (routeId ? await currentRide(routeId) : null)
+    (q.gtfs_ride_id || atStop || !q.line_ref || !q.operator_ref ? null : await routeOf(q.line_ref, q.operator_ref))
+  const rideId = q.gtfs_ride_id ?? atStop ?? (routeId ? await currentRide(routeId) : null)
   // The vehicles are a separate Operation: Stride can take half a minute for either, and the stops shouldn't
   // wait for the vehicles (or the other way round).
   const [stops, shape] = await Promise.all([rideId ? rideStops(rideId) : [], rideId ? rideShape(rideId) : null])

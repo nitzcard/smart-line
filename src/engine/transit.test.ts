@@ -81,3 +81,38 @@ describe('lineQuery', () => {
       expect({ q, line: lineQuery(q) }).toEqual({ q, line: null })
   })
 })
+
+describe('lineDetails for a line opened from a stop with no ride id (known from live arrivals)', () => {
+  it("takes the line's ride at that stop nearest to now, without looking up its route", async () => {
+    const { vi } = await import('vite-plus/test')
+    vi.useFakeTimers({ now: new Date('2026-12-01T13:00:00Z'), toFake: ['Date'] })
+    const asked: string[] = []
+    const call = (ride: number, departure: string) => ({
+      gtfs_ride_id: ride,
+      departure_time: departure,
+      arrival_time: departure,
+      pickup_type: 0,
+    })
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
+      if (url === '/data/stops/2026-12-01.json')
+        return Response.json([{ id: 777, code: 25609, name: 'דיזנגוף סנטר', city: 'תל אביב', lat: 32.07, lon: 34.77 }])
+      if (url.includes('gtfs_stop_ids=777'))
+        return Response.json([
+          call(1, '2026-12-01T12:30:00Z'), // left half an hour ago
+          call(2, '2026-12-01T13:06:00Z'), // the next one
+          call(3, '2026-12-01T13:40:00Z'),
+        ])
+      if (url.includes('gtfs_ride_ids=2')) return Response.json([])
+      return new Response('{}', { status: 404 })
+    })
+    vi.resetModules()
+    const { lineDetails } = await import('./transit.ts')
+    await lineDetails({ line_ref: 23919, operator_ref: 5, stop_code: 25609 })
+    expect(asked.some((u) => u.includes('gtfs_ride_ids=2&'))).toBe(true)
+    expect(asked.some((u) => u.includes('/gtfs_routes') || u.includes('/gtfs_rides'))).toBe(false)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+})
