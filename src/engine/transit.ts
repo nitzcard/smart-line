@@ -292,12 +292,10 @@ export async function lineDetails(q: {
     q.gtfs_route_id ??
     (q.gtfs_ride_id || !q.line_ref || !q.operator_ref ? null : await routeOf(q.line_ref, q.operator_ref))
   const rideId = q.gtfs_ride_id ?? (routeId ? await currentRide(routeId) : null)
-  const [stops, live, shape] = await Promise.all([
-    rideId ? rideStops(rideId) : [],
-    q.line_ref && q.operator_ref ? liveVehicles(q.line_ref, q.operator_ref, LINE_VIEW_WINDOW_MIN) : null,
-    rideId ? rideShape(rideId) : null,
-  ])
-  return { stops, vehicles: live?.vehicles ?? [], shape }
+  // The vehicles are a separate Operation: Stride can take half a minute for either, and the stops shouldn't
+  // wait for the vehicles (or the other way round).
+  const [stops, shape] = await Promise.all([rideId ? rideStops(rideId) : [], rideId ? rideShape(rideId) : null])
+  return { stops, shape }
 }
 
 /** Today's GTFS route id of a line (yesterday's just after midnight, before Stride publishes today's). */

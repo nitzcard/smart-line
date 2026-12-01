@@ -43,15 +43,20 @@ export const queries = {
   /** A stop's lines from live ETAs alone, shown until `stop` (which waits for Stride's timetable) arrives. */
   stopLive: (code: number) => queryOptions({ ...operation('stopLive', { code }), retry: false }),
 
-  /** A line's path, stops and live vehicles. Vehicles move: refreshed every 15s. */
-  line: (args: Args<'line'>) => queryOptions({ ...operation('line', args), refetchInterval: 15_000 }),
+  /** A line's stops and path. A ride's stops don't change: asked again only while the list isn't published. */
+  line: (args: Args<'line'>) =>
+    queryOptions({
+      ...operation('line', args),
+      staleTime: Infinity,
+      refetchInterval: (q) => (q.state.data?.stops.length ? false : 15_000),
+    }),
 
   /** A line's departures from one stop today. Live estimates ride along: refreshed every 30s. */
   timetable: (args: Args<'timetable'>) => queryOptions({ ...operation('timetable', args), refetchInterval: 30_000 }),
 
-  /** Live vehicles of a line on the plan map, refreshed every 20s. */
+  /** Live vehicles of a line (the line screen, the plan map). Vehicles move: refreshed every 15s. */
   vehicles: (lineRef: number, operatorRef: number) =>
-    queryOptions({ ...operation('vehicles', { lineRef, operatorRef }), refetchInterval: 20_000 }),
+    queryOptions({ ...operation('vehicles', { lineRef, operatorRef }), refetchInterval: 15_000 }),
 
   /** Live traffic along the drawn rides' paths, cut into pieces. `key` names the paths. Refreshed every minute. */
   pathTraffic: (key: string, paths: LngLat[][]) =>

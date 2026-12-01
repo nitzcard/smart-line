@@ -118,7 +118,7 @@ export class MockApi {
       throw new OperationError('unavailable')
     })
     this.on('timetable', () => ({ times: [], live: [] }))
-    this.on('line', () => ({ stops: [], vehicles: [], shape: null }))
+    this.on('line', () => ({ stops: [], shape: null }))
     this.on('vehicles', () => [])
     this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
   }

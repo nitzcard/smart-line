@@ -86,7 +86,6 @@ export interface Shape {
 
 export interface LineResponse {
   stops: RideStop[]
-  vehicles: Vehicle[]
   shape: Shape | null
 }
 

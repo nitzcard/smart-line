@@ -68,7 +68,7 @@ export interface Operations {
   stop: { args: { code: number }; result: StopLinesResponse }
   /** The same from live arrivals alone: back in a second, to show while Stride's timetable is still coming. */
   stopLive: { args: { code: number }; result: StopLinesResponse }
-  /** A line's path, stops and live vehicles. A ride or route id picks the path; without either, today's route. */
+  /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */
   line: { args: LineId & { mode: Mode; ride?: number; route?: number }; result: LineResponse }
   /** A line's live vehicles only. */
   vehicles: { args: LineId; result: Vehicle[] }

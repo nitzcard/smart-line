@@ -79,7 +79,7 @@ test('tapping the highlighted stop opens it again from another screen', async ({
     lines: [LINE],
     live_available: false,
   }))
-  api.on('line', () => ({ stops: [], vehicles: [], shape: null }))
+  api.on('line', () => ({ stops: [], shape: null }))
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   await page.goto('/stop/25609')
   await page.getByRole('link', { name: /יפו/ }).click()

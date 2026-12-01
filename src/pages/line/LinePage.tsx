@@ -11,14 +11,14 @@ import { queries } from '../../lib/queries'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { NO_OVERLAY, useStore } from '../../store'
-import type { LineResponse, LngLat } from '../../types'
+import type { LineResponse, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
 import styles from './LinePage.module.css'
 import { Timetable } from './Timetable'
 
-/** A line's path, its live vehicles and its stop list, refreshed every 15s. */
+/** A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. */
 export function LinePage({ search }: { search: LineSearch }) {
   const { m, time } = useI18n()
   const line = routeFromSearch(search)
@@ -32,6 +32,7 @@ export function LinePage({ search }: { search: LineSearch }) {
       route: search.route,
     }),
   )
+  const { data: vehicles } = useQuery(queries.vehicles(search.ref, search.op))
   // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice).
   const [focusSeq, setFocusSeq] = useState<number | null>(null)
   const drawn = useRef(false)
@@ -43,24 +44,27 @@ export function LinePage({ search }: { search: LineSearch }) {
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
-  // Push each refresh to the map: vehicles every time, the path and stops once (then fit the camera).
+  // The vehicles go to the map on every refresh. Until the path is drawn, the camera goes to them, once.
+  const drawVehicles = useEffectEvent((list: Vehicle[]) => {
+    useStore.getState().setOverlay({ vehicles: [{ route: line, vehicles: list }] })
+    if (drawn.current || fitted.current || !list.length) return
+    fitted.current = true
+    mapApi.fit(
+      list.map((v): LngLat => [v.lon, v.lat]),
+      15.5,
+    )
+  })
+  useEffect(() => {
+    if (vehicles) drawVehicles(vehicles)
+  }, [vehicles])
+
+  // The path and stops go to the map once (then the camera fits them, with the vehicles known by then).
   const draw = useEffectEvent((d: LineResponse) => {
-    const { setOverlay } = useStore.getState()
-    setOverlay({ vehicles: [{ route: line, vehicles: d.vehicles }] })
     if (drawn.current) return
     const coords: LngLat[] = d.shape?.coords ?? d.stops.map((s) => [s.lon, s.lat])
-    // No path yet (it can come with a later refresh): show where the vehicles are, once, and try again next time.
-    if (coords.length < 2) {
-      if (d.vehicles.length && !fitted.current)
-        mapApi.fit(
-          d.vehicles.map((v): LngLat => [v.lon, v.lat]),
-          15.5,
-        )
-      fitted.current ||= d.vehicles.length > 0
-      return
-    }
+    if (coords.length < 2) return // no path yet: it can come with a later refresh
     drawn.current = true
-    setOverlay({
+    useStore.getState().setOverlay({
       route: {
         type: 'FeatureCollection',
         features: [
@@ -80,7 +84,7 @@ export function LinePage({ search }: { search: LineSearch }) {
         })),
       },
     })
-    mapApi.fit([...coords, ...d.vehicles.map((v): LngLat => [v.lon, v.lat])], 15.5)
+    mapApi.fit([...coords, ...(vehicles ?? []).map((v): LngLat => [v.lon, v.lat])], 15.5)
   })
   // `data` keeps its identity until a refresh actually brings something new (TanStack structural sharing).
   useEffect(() => {
@@ -103,8 +107,8 @@ export function LinePage({ search }: { search: LineSearch }) {
     if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 2
   }, [])
 
-  const n = data?.vehicles.length ?? 0
-  const avg = n ? Math.round(data!.vehicles.reduce((a, v) => a + v.velocity, 0) / n) : 0
+  const n = vehicles?.length ?? 0
+  const avg = n ? Math.round(vehicles!.reduce((a, v) => a + v.velocity, 0) / n) : 0
 
   return (
     <>
@@ -116,8 +120,8 @@ export function LinePage({ search }: { search: LineSearch }) {
           back={stopCode ? <BackLink to="/stop/$code" params={{ code: stopCode }} /> : <BackLink to="/" />}
         />
         <p className={status.statusLine}>
-          {!data ? (
-            (error?.message ?? m.locatingVehicles)
+          {!vehicles ? (
+            m.locatingVehicles
           ) : n ? (
             <>
               <span className={status.liveDot} />
@@ -129,10 +133,18 @@ export function LinePage({ search }: { search: LineSearch }) {
         </p>
       </SheetHead>
       <SheetBody ref={scroller}>
+        {error && !data ? <p className={status.note}>{error.message}</p> : null}
+        {!data && !error ? (
+          <div role="status">
+            <span className="sr-only">{m.loading}</span>
+            <div className={status.loadingLine} aria-hidden="true" />
+            <div className={status.loadingLine} aria-hidden="true" style={{ width: '70%' }} />
+          </div>
+        ) : null}
         {data && !data.stops.length ? <p className={status.note}>{m.noStopList}</p> : null}
         <ul className={styles.timeline} style={{ '--line-color': color } as CSSProperties}>
           {data?.stops.map((s) => {
-            const busNear = data.vehicles.some(
+            const busNear = (vehicles ?? []).some(
               (v) => Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 94_000) < 250,
             )
             const cls = cx(s.code === stopCode && styles.here, busNear && styles.vehicleNear)

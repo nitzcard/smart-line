@@ -18,7 +18,7 @@ const stops = [1, 2, 3].map((i) => ({
 const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
 
 test('tapping a stop shows the line’s timetable there', async ({ page, api }) => {
-  api.on('line', () => ({ stops, vehicles: [], shape: null }))
+  api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({
     times: ['06:50', '07:10', '07:30', '08:05', '23:55', '00:20']
       .map(at)
@@ -49,7 +49,7 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
 })
 
 test('an empty or failed timetable says so', async ({ page, api }) => {
-  api.on('line', () => ({ stops, vehicles: [], shape: null }))
+  api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)
   await page.getByRole('button', { name: /תחנה 1/ }).click()
   await expect(page.getByText('אין יציאות של הקו מהתחנה הזו היום')).toBeVisible()
