@@ -192,8 +192,7 @@ const he = {
 
   linesFailed: 'טעינת הקווים נכשלה',
   noRidesSoon: 'אין נסיעות בשעתיים הקרובות',
-  inactiveLines: 'קווים נוספים בתחנה',
-  inactiveLinesHint: 'עוברים כאן היום, אבל לא בשעתיים הקרובות',
+  inactiveLines: 'קווים לא פעילים',
   noRidesSoonHint: 'נסו תחנה אחרת או שעה אחרת',
   liveEtas: 'זמני הגעה בזמן אמת',
   scheduleOnly: 'אין כאן נתוני זמן אמת, מוצג לוח הזמנים',
@@ -619,8 +618,7 @@ const en: Messages = {
 
   linesFailed: 'Loading the lines failed',
   noRidesSoon: 'No rides in the next two hours',
-  inactiveLines: 'More lines at this stop',
-  inactiveLinesHint: 'They stop here today, but not in the next two hours',
+  inactiveLines: 'Inactive lines',
   noRidesSoonHint: 'Try another stop or another time',
   liveEtas: 'Live arrival times',
   scheduleOnly: 'No live data at this stop, showing the timetable',

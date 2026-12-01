@@ -123,6 +123,16 @@ body {
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+  /* An app, not a page: a long press or a drag over the sheet selects nothing (#28). Fields stay selectable. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 /* Screens with a Back: a sideways trackpad swipe is the panel's Back (lib/swipeBack.ts), not the browser's. */
 html.swipe-back,

@@ -24,15 +24,10 @@
 
 /* Lines that stop here today, but not in the next two hours. */
 .sectionTitle {
-  margin: 20px 0 0;
+  margin: 16px 0 4px;
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
-}
-.sectionHint {
-  margin: 2px 0 4px;
-  font-size: 12px;
-  color: var(--ink-3);
 }
 .inactive > a {
   opacity: 0.75;
