@@ -173,23 +173,35 @@
   }
 }
 
-/* The data status in the credits dialog: the deployment time, then each scheduled source. */
-.dataTitle {
-  margin: 16px 0 4px;
-  font-size: 14px;
+/* The data status in the credits dialog: one compact block per scheduled source, no title. */
+.creditsBody {
+  position: relative;
+  padding: 12px 14px 12px;
+}
+.creditsClose {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  z-index: 1;
 }
 .dataNote {
-  margin: 0 0 8px;
-  font-size: 12.5px;
+  margin: 8px 0 6px;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--ink-3);
 }
 .source {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--rule);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.source:first-of-type {
+  padding-top: 0;
 }
 .source h5 {
-  margin: 0 0 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
   font-size: 13px;
 }
 
@@ -228,4 +240,23 @@
 .installNo {
   background: none;
   color: var(--ink-2);
+}
+
+/* Leaves room for the close button in the first row. */
+.source:first-of-type h5 {
+  padding-inline-end: 36px;
+}
+.result {
+  margin-inline-start: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.failed {
+  color: var(--warn);
+}
+.sourceMeta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
 }
