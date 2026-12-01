@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { oldestWaiting, useEngineStatus } from '../lib/engineStatus'
+import { Notice } from '../ui/Banner'
 import styles from './SlowLoading.module.css'
 
 /** After this long, a screen still waiting for its answer says what it's waiting for. */
@@ -26,7 +27,7 @@ export function SlowLoading() {
   const shown = oldest !== null && age >= SLOW_MS
   const sources = [...new Set(activity.map((f) => f.source))]
   return (
-    <div className={styles.slow} role="status" hidden={!shown}>
+    <Notice className={styles.slow} role="status" hidden={!shown}>
       {shown ? (
         <>
           <p className={styles.head}>
@@ -60,6 +61,6 @@ export function SlowLoading() {
           <p className={styles.sub}>{sources.includes('stride') ? m.slow.strideSlow : m.slow.working}</p>
         </>
       ) : null}
-    </div>
+    </Notice>
   )
 }
