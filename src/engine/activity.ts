@@ -85,4 +85,6 @@ export const fileTopic = (path: string): Topic =>
     ? 'stops'
     : path.startsWith('shapes/') || path.startsWith('stop-bearings')
       ? 'shapes'
-      : 'other'
+      : path.startsWith('line-stops/')
+        ? 'timetable'
+        : 'other'

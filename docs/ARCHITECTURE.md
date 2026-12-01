@@ -25,7 +25,7 @@ There is no app server. The app answers its own API in the browser, from static 
                                                               └──────────────▲───────────────┘
                                                                              │ deploy (push + nightly)
                                          GitHub Action: scripts/build-data.ts ┘
-                                           MOT GTFS zip ─► /data/shapes/, /data/stop-bearings.json
+                                           MOT GTFS zip ─► /data/shapes/, /data/stop-bearings.json, /data/line-stops/
                                            Stride       ─► /data/stops/<date>.json
 ```
 
@@ -94,22 +94,23 @@ to the Worker over HTTP; in e2e tests it sends all of them to `/__engine/<op>`, 
 comes back as an `EngineError` with a code (`bad-input`, `not-found`, `unavailable`, `feedback-off`,
 `rate-limit`) that the screens translate.
 
-| Operation     | Returns                                       | Answered by |
-| ------------- | --------------------------------------------- | ----------- |
-| `stopsInArea` | stops in a map box (at most `STOP_CAP`)       | engine      |
-| `nearStops`   | stops around a point                          | engine      |
-| `search`      | lines, stops and addresses matching a text    | engine      |
-| `stop`        | lines and next arrivals at a stop             | engine      |
-| `line`        | a line's path, stops and live buses           | engine      |
-| `vehicles`    | a line's live buses only                      | engine      |
-| `timetable`   | a line's departures from a stop               | engine      |
-| `ride`        | one ride's stops and shape                    | engine      |
-| `plan`        | trip options between two points               | engine      |
-| `nextLines`   | lines that can come next in the user's route  | engine      |
-| `insights`    | history, replay, transfer risk, live estimate | engine      |
-| `trafficPath` | traffic pieces along a path                   | engine      |
-| `reverse`     | the address at a point                        | Worker      |
-| `feedback`    | opens a GitHub issue from the feedback form   | Worker      |
+| Operation     | Returns                                         | Answered by |
+| ------------- | ----------------------------------------------- | ----------- |
+| `stopsInArea` | stops in a map box (at most `STOP_CAP`)         | engine      |
+| `nearStops`   | stops around a point                            | engine      |
+| `search`      | lines, stops and addresses matching a text      | engine      |
+| `stop`        | lines and next arrivals at a stop               | engine      |
+| `line`        | a line's path, stops and live buses             | engine      |
+| `vehicles`    | a line's live buses only                        | engine      |
+| `timetable`   | a line's departures from a stop                 | engine      |
+| `ride`        | one ride's stops and shape                      | engine      |
+| `plan`        | trip options between two points                 | engine      |
+| `planDirect`  | the trip options with no transfer (shown first) | engine      |
+| `nextLines`   | lines that can come next in the user's route    | engine      |
+| `insights`    | history, replay, transfer risk, live estimate   | engine      |
+| `trafficPath` | traffic pieces along a path                     | engine      |
+| `reverse`     | the address at a point                          | Worker      |
+| `feedback`    | opens a GitHub issue from the feedback form     | Worker      |
 
 The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) and `GET /api/curlbus/<code>`
 (live ETAs).
@@ -188,6 +189,7 @@ Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORK
    shapes/index.json  ◄── MOT GTFS zip, only when its Last-Modified changes:
    shapes/<id>.json        route → shape ids; each shape delta-encoded in 1e-5 degrees
    stop-bearings.json      the way traffic faces at each stop
+   line-stops/<n>.json     each line's stops and ride times (route_id % 256 = n): the planner's transfers
 ```
 
 In the browser, the map, nearby stops and search use today's stops file, or until it's published (just after

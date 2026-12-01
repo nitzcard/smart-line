@@ -20,7 +20,7 @@ import {
 import { lineOptions, viaDrafts } from './myroute.ts'
 import { israelDate, nearbyStops, sameClockShift, stopsForDate, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
-import { rideStops, rideStopsAt } from './transit.ts'
+import { rideStopsAt, rideStopsFrom } from './transit.ts'
 
 const MAX_ROUTES_EACH_SIDE = 18
 
@@ -275,8 +275,8 @@ async function planOn({
     .slice(0, MAX_ROUTES_EACH_SIDE)
 
   const [oSeqs, dSeqs] = await Promise.all([
-    Promise.all(originRoutes.map((r) => rideStops(r.gtfs_ride_id).catch((): RideStop[] => []))),
-    Promise.all(destRoutes.map((g) => rideStops(g.first.gtfs_ride_id).catch((): RideStop[] => []))),
+    Promise.all(originRoutes.map((r) => rideStopsFrom(r, idx).catch((): RideStop[] => []))),
+    Promise.all(destRoutes.map((g) => rideStopsFrom(g.first, idx).catch((): RideStop[] => []))),
   ])
 
   const distToDest = (s: LatLon) => haversine(s.lat, s.lon, to.lat, to.lon)

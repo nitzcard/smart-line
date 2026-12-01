@@ -8,7 +8,7 @@
 // failed fetch fails the run after whatever did succeed is deployed.
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { motFiles, SHAPES_INDEX, STOP_BEARINGS, type ShapeRoutes } from '../src/engine/dataFormat.ts'
+import { lineStopsFile, motFiles, SHAPES_INDEX, STOP_BEARINGS, type ShapeRoutes } from '../src/engine/dataFormat.ts'
 import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
 import { israelDate, strideStops } from '../src/engine/stops.ts'
 import { UA } from '../shared/ua.ts'
@@ -69,7 +69,9 @@ async function shapes() {
   const current = await readFile(path.join(OUT, SHAPES_INDEX), 'utf8')
     .then((t) => (JSON.parse(t) as ShapeRoutes).feed)
     .catch(() => null)
-  if (current === feed && (await exists(path.join(OUT, STOP_BEARINGS)))) {
+  // A feed already imported is imported again only for files an older version of this script didn't write.
+  const complete = (await exists(path.join(OUT, STOP_BEARINGS))) && (await exists(path.join(OUT, lineStopsFile(0))))
+  if (current === feed && complete) {
     rep('ok', `MOT feed unchanged (${feed})`)
     return
   }
@@ -80,12 +82,19 @@ async function shapes() {
   const mot = await importMot(res.body)
   const ids = Object.keys(mot.shapes)
   if (!ids.length) throw new Error('MOT GTFS has no shapes')
-  await rm(dir, { recursive: true, force: true })
-  await mkdir(dir, { recursive: true })
+  const lineDir = path.join(OUT, path.dirname(lineStopsFile(0)))
+  for (const d of [dir, lineDir]) {
+    await rm(d, { recursive: true, force: true })
+    await mkdir(d, { recursive: true })
+  }
   for (const [file, body] of Object.entries(motFiles(feed, mot)))
     await writeFile(path.join(OUT, file), JSON.stringify(body))
   fresh.add('mot-feed')
-  rep('ok', `MOT feed ${feed}: ${ids.length} shapes (new, ${Math.round((Date.now() - started) / 1000)}s)`)
+  const lineCount = Object.keys(mot.lineStops).length
+  rep(
+    'ok',
+    `MOT feed ${feed}: ${ids.length} shapes, ${lineCount} lines' stops (new, ${Math.round((Date.now() - started) / 1000)}s)`,
+  )
 }
 
 type Level = 'ok' | 'warn' | 'fail'

@@ -6,7 +6,7 @@ import type { Basis, Insights, Itinerary, Leg, LegHistory, LegLive, ReplayDay, R
 import { haversine, mean, quantile } from './geo.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 import { curlbusStop, iso, parseCurlbusTime, stride, type VehicleRow } from './stride.ts'
-import { liveVehicles, rideStops } from './transit.ts'
+import { liveVehicles, rideStopsFrom } from './transit.ts'
 
 const MIN = 60_000
 const DAY = 24 * 3600 * 1000
@@ -60,7 +60,14 @@ export function pastDays(at: number, basis: Basis = 'weekday', n = 4) {
  */
 export async function withRideStart(leg: Leg): Promise<Leg> {
   if (leg.ride_start && leg.board_offset_sec != null) return leg
-  const first = (await rideStops(leg.gtfs_ride_id).catch(() => []))[0]
+  const call = {
+    gtfs_ride_id: leg.gtfs_ride_id,
+    gtfs_route__line_ref: leg.route.line_ref,
+    gtfs_stop__code: leg.board.code,
+    stop_sequence: leg.board.seq,
+    departure_time: leg.board.time,
+  }
+  const first = (await rideStopsFrom(call).catch(() => []))[0]
   const start = first?.departure ?? first?.arrival
   if (!start) return leg
   const offset = (time: string) => Math.round((t(time) - t(start)) / 1000)

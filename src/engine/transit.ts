@@ -14,8 +14,11 @@ import type {
 import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from './geo.ts'
+import { lineStopsFile, type LineStopsFile } from './dataFormat.ts'
+import { readData } from './data.ts'
+import { rideFromPatterns } from './linePatterns.ts'
 import { routeShapes } from './shapes.ts'
-import { cityCentroids, israelDate, stopByCode } from './stops.ts'
+import { cityCentroids, getStops, israelDate, stopByCode, type Index } from './stops.ts'
 import {
   curlbusStop,
   iso,
@@ -103,6 +106,73 @@ export async function rideStopsAt(
 /** Full ordered stop sequence of a GTFS ride (cached for hours: schedules don't change intra-day). */
 export async function rideStops(gtfsRideId: number): Promise<RideStop[]> {
   return rideStopsOf(await rideStopRows(gtfsRideId))
+}
+
+const lineFiles = new Map<string, Promise<LineStopsFile | null>>()
+
+/** One of the line-stops files (dataFormat.ts), read once; null when it can't be read (asked again next time). */
+function lineFile(path: string): Promise<LineStopsFile | null> {
+  let hit = lineFiles.get(path)
+  if (!hit) {
+    hit = readData(path, async (res) => (res.ok ? ((await res.json()) as LineStopsFile) : null)).catch(() => null)
+    hit.then(
+      (f) => f ?? lineFiles.delete(path),
+      () => {},
+    )
+    lineFiles.set(path, hit)
+  }
+  return hit
+}
+
+/** One call of a ride at a stop: what a timetable row (or a planned leg) tells about the ride. */
+export type RideCall = Pick<
+  RideStopRow,
+  'gtfs_ride_id' | 'gtfs_route__line_ref' | 'gtfs_stop__code' | 'stop_sequence' | 'departure_time'
+>
+
+/**
+ * A ride's whole stop sequence from one of its calls: from our line-stops files (the line's stops and ride
+ * times, from MOT) when they know the line, so planning needs no Stride query per line; else from Stride.
+ * `idx`: the stops of the timetable's day.
+ */
+export async function rideStopsFrom(r: RideCall, idx?: Index): Promise<RideStop[]> {
+  const local = await rideStopsLocal(r, idx).catch(() => null)
+  return local ?? rideStops(r.gtfs_ride_id)
+}
+
+async function rideStopsLocal(r: RideCall, idx?: Index): Promise<RideStop[] | null> {
+  const lineRef = r.gtfs_route__line_ref
+  const patterns = (await lineFile(lineStopsFile(lineRef)))?.[String(lineRef)]
+  if (!patterns) return null
+  const at = +new Date(r.departure_time)
+  const daySec = Math.round((at - israelDayStart(at)) / 1000)
+  // After midnight, a ride may belong to the day before, where its times run past 24:00.
+  const found = rideFromPatterns(patterns, {
+    code: r.gtfs_stop__code,
+    seq: r.stop_sequence,
+    daySecs: daySec < (SERVICE_DAY_END_H - 24) * 3600 ? [daySec, daySec + 86_400] : [daySec],
+  })
+  if (!found) return null
+  const stops = idx ?? (await getStops())
+  const out: RideStop[] = []
+  for (const s of found) {
+    const stop = stops.byCode.get(s.code)
+    if (!stop) return null // a stop the day's list doesn't have: let Stride say
+    const time = new Date(at + s.after * 1000).toISOString()
+    out.push({
+      seq: s.seq,
+      stop_id: stop.id,
+      code: stop.code,
+      name: stop.name,
+      city: stop.city,
+      lat: stop.lat,
+      lon: stop.lon,
+      arrival: time,
+      departure: time,
+      dist: null,
+    })
+  }
+  return out
 }
 
 const rideStopRows = (gtfsRideId: number) =>

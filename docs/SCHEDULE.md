@@ -106,7 +106,7 @@ What one run of `npm run data` (`scripts/build-data.ts`) does:
           │
           └── MOT: HEAD the zip ──► Last-Modified same as shapes/index.json?
                                      yes → "unchanged"
-                                     no  → download, rebuild shapes/* + stop-bearings.json (new data, ~35 s)
+                                     no  → download, rebuild shapes/* + stop-bearings.json + line-stops/* (new data, ~35 s)
           │
   new data? ── save the cache, build, deploy to Cloudflare
   a fetch failed? ── deploy what did succeed, then fail the run (red in Actions)

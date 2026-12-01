@@ -7,7 +7,7 @@ import type * as StopsModule from './stops.ts'
 import { nearbyStops, stopsForDate } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
 import type * as TransitModule from './transit.ts'
-import { rideStops, rideStopsAt } from './transit.ts'
+import { rideStops, rideStopsAt, rideStopsFrom } from './transit.ts'
 
 vi.mock('./stops.ts', async (orig) => ({
   ...(await orig<typeof StopsModule>()),
@@ -18,6 +18,7 @@ vi.mock('./transit.ts', async (orig) => ({
   ...(await orig<typeof TransitModule>()),
   rideStopsAt: vi.fn<typeof rideStopsAt>(),
   rideStops: vi.fn<typeof rideStops>(),
+  rideStopsFrom: vi.fn<typeof rideStopsFrom>(),
 }))
 
 const M_PER_DEG_LAT = 111_194.93
@@ -130,6 +131,10 @@ beforeEach(() => {
         }))
         .toSorted((a, b) => a.seq - b.seq),
     )
+  // Whether a ride's stops come from our files or from Stride is transit.ts's business (transit.test.ts).
+  vi.mocked(rideStopsFrom)
+    .mockReset()
+    .mockImplementation(async (r) => rideStops(r.gtfs_ride_id))
 })
 
 const run = (time: string) => plan({ from: FROM, to: TO, time })
@@ -303,7 +308,7 @@ describe('plan: one transfer', () => {
     ])
     const p = await plan({ from: FROM, to: TO, time: at('08:00'), direct: true })
     expect(lines(p)).toEqual(['40'])
-    expect(rideStops).not.toHaveBeenCalled()
+    expect(rideStopsFrom).not.toHaveBeenCalled()
     expect(lines(await run(at('08:00')))).toEqual(['20>30', '40'])
   })
 

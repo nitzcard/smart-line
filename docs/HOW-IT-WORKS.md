@@ -97,6 +97,8 @@ Stride already gives us the timetable from this same feed, but without `shapes.t
    trips.txt  ──► route_id → shape_id ─┐
    shapes.txt ──► points ──────────────┼─► /data/shapes/index.json + /data/shapes/<id>.json (6,700 shapes)
    stop_times.txt + stops.txt ─────────┴─► /data/stop-bearings.json
+                              └────────────► /data/line-stops/<route_id % 256>.json (7,800 lines, ~1 MB gzipped):
+                                             each line's stops in order and the ride times between them
      │
      ▼ deployed with the site; the browser reads a line's few-KB shape file when it draws the line
        (src/engine/shapes.ts)
@@ -105,7 +107,9 @@ Stride already gives us the timetable from this same feed, but without `shapes.t
    no shape (trains, ~4% of buses) → straight stop-to-stop lines
 ```
 
-Code: `src/engine/gtfsImport.ts` and `src/engine/stopBearings.ts` (build time only), run by `scripts/build-data.ts`.
+Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/linePatterns.ts` (build time only), run by `scripts/build-data.ts`.
+
+**Line stops:** MOT gives every ride of a line the same times between stops (over the whole feed, 1.01 timings per line on average, at most 3), so one Stride timetable row (a ride at a stop, at a time) tells that ride's whole stop list. The planner reads it from these files instead of asking Stride for each candidate line's stops (up to 36 queries per plan). A line the files don't know, or one that no longer calls at that stop with that number, still asks Stride (`rideStopsFrom` in `src/engine/transit.ts`).
 
 **If MOT is down or blocks GitHub:** the build keeps the last shapes it made (they're cached between runs), and shapes change rarely, so nothing visible breaks for days. A line whose shape is missing is drawn stop to stop.
 
@@ -167,7 +171,11 @@ Built only from today's GTFS, no third-party planner.
  ONE CHANGE   ●══ line A ══●  ≤350 m walk  ●══ line B ══●
                      arrive A + walk + 90 s ≤ first B departure
               (up to 18 × 18 line pairs, rail always included,
-               A must bring you closer to the destination)
+               A must bring you closer to the destination;
+               A's and B's stops from /data/line-stops/, not Stride)
+
+ The screen shows the direct routes first (operation planDirect) and
+ the full plan when the transfers are found.
 
  KEEP         sort by arrival
               ≤ 2 options starting with the same line

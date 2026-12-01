@@ -26,7 +26,7 @@ import {
 } from './legs.ts'
 import { nearbyStops, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
-import { gtfsShortName, rideStops, rideStopsAt, routeInfo } from './transit.ts'
+import { gtfsShortName, rideStopsAt, rideStopsFrom, routeInfo } from './transit.ts'
 
 /** How long after you can be at a stop we still look for the line's next ride there. */
 const LEG_WINDOW = 90 * MIN
@@ -138,10 +138,10 @@ interface Arrival {
 }
 
 /** Ride one leg of `line` from the frontier: the earliest arrival at every stop it can take you to. */
-async function rideLeg(f: Frontier, line: ViaLine): Promise<Map<number, Arrival> | null> {
+async function rideLeg(f: Frontier, line: ViaLine, idx?: Index): Promise<Map<number, Arrival> | null> {
   const rides = firstRides(await boardings(f, line))
   if (!rides.length) return null
-  const seqs = await Promise.all(rides.map((r) => rideStops(r.gtfs_ride_id).catch((): RideStop[] => [])))
+  const seqs = await Promise.all(rides.map((r) => rideStopsFrom(r, idx).catch((): RideStop[] => [])))
   const out = new Map<number, Arrival>()
   rides.forEach((board, i) => {
     const reach = f.get(board.gtfs_stop_id)!
@@ -199,7 +199,7 @@ async function chain(f: Frontier, lines: string[], idx?: Index): Promise<Map<num
   let frontier = f
   let arrivals: Map<number, Arrival> | null = null
   for (const [i, line] of lines.entries()) {
-    arrivals = await rideLeg(frontier, parseViaLine(line))
+    arrivals = await rideLeg(frontier, parseViaLine(line), idx)
     if (!arrivals?.size) return i === 0 ? 'via-not-near-origin' : 'via-no-route'
     if (i < lines.length - 1) frontier = await transfer(arrivals, idx)
   }

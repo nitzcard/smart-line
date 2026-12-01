@@ -116,3 +116,51 @@ describe('lineDetails for a line opened from a stop with no ride id (known from 
     vi.unstubAllGlobals()
   })
 })
+
+describe("a ride's stops from one of its timetable rows", () => {
+  const row = {
+    gtfs_ride_id: 9,
+    gtfs_route__line_ref: 23919,
+    gtfs_stop__code: 25609,
+    stop_sequence: 2,
+    departure_time: '2026-12-01T13:06:00Z',
+  }
+  const stops = [
+    { id: 776, code: 25608, name: 'א', city: 'תל אביב', lat: 32.06, lon: 34.77 },
+    { id: 777, code: 25609, name: 'ב', city: 'תל אביב', lat: 32.07, lon: 34.77 },
+  ]
+
+  async function withFiles(lineStops: unknown) {
+    const { vi } = await import('vite-plus/test')
+    vi.useFakeTimers({ now: new Date('2026-12-01T13:00:00Z'), toFake: ['Date'] })
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url)
+      if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
+      if (url === '/data/stops/2026-12-01.json') return Response.json(stops)
+      if (url === `/data/line-stops/${23919 % 256}.json`) return Response.json(lineStops)
+      if (url.includes('gtfs_ride_ids=9')) return Response.json([])
+      return new Response('{}', { status: 404 })
+    })
+    vi.resetModules()
+    const { rideStopsFrom } = await import('./transit.ts')
+    const got = await rideStopsFrom(row as never)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    return { got, asked }
+  }
+
+  it("comes from the line's stops in our files, without asking Stride", async () => {
+    const { got, asked } = await withFiles({ '23919': [{ c: [25608, 25609], t: [[0, 240]] }] })
+    expect(got.map((s) => [s.seq, s.stop_id, s.name, s.arrival])).toEqual([
+      [1, 776, 'א', '2026-12-01T13:02:00.000Z'],
+      [2, 777, 'ב', '2026-12-01T13:06:00.000Z'],
+    ])
+    expect(asked.some((u) => u.includes('stride'))).toBe(false)
+  })
+
+  it('asks Stride for a line our files don’t know', async () => {
+    const { asked } = await withFiles({})
+    expect(asked.some((u) => u.includes('gtfs_ride_ids=9'))).toBe(true)
+  })
+})

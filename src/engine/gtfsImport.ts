@@ -3,6 +3,7 @@
 // shapes.ts reads in the browser. Stride's copy of GTFS has no shapes; Stride's `line_ref` is MOT's `route_id`.
 import { Unzip, UnzipInflate } from 'fflate'
 import { encodeShape, type MotImport } from './dataFormat.ts'
+import { linePatternCollector } from './linePatterns.ts'
 import { stopBearingCollector } from './stopBearings.ts'
 
 export const FEED_URL = 'https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip'
@@ -63,6 +64,7 @@ function csvReader(row: (cols: string[], col: (name: string) => number) => void)
  */
 export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImport> {
   const bearings = stopBearingCollector()
+  const patterns = linePatternCollector()
   const routes = new Map<string, Set<string>>()
   /** [offset, count] of each shape's points in `bin`. */
   const shapes: Record<string, [number, number]> = {}
@@ -91,6 +93,7 @@ export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImpo
     'trips.txt': csvReader((c, col) => {
       const route = c[col('route_id')]
       const shape = c[col('shape_id')]
+      if (route) patterns.trip(c[col('trip_id')]!, route) // a line with no shape still has stops
       if (!route || !shape) return
       bearings.trip(c[col('trip_id')]!, shape)
       let set = routes.get(route)
@@ -105,17 +108,19 @@ export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImpo
       }
       pts.push([Number(c[col('shape_pt_sequence')]), Number(c[col('shape_pt_lon')]), Number(c[col('shape_pt_lat')])])
     }),
-    'stop_times.txt': csvReader((c, col) =>
-      bearings.stopTime(c[col('trip_id')]!, Number(c[col('stop_id')]), Number(c[col('stop_sequence')])),
-    ),
-    'stops.txt': csvReader((c, col) =>
-      bearings.stop(
-        Number(c[col('stop_id')]),
-        Number(c[col('stop_code')]),
-        Number(c[col('stop_lat')]),
-        Number(c[col('stop_lon')]),
-      ),
-    ),
+    'stop_times.txt': csvReader((c, col) => {
+      const trip = c[col('trip_id')]!
+      const stop = Number(c[col('stop_id')])
+      const seq = Number(c[col('stop_sequence')])
+      bearings.stopTime(trip, stop, seq)
+      patterns.stopTime(trip, stop, seq, c[col('arrival_time')]!)
+    }),
+    'stops.txt': csvReader((c, col) => {
+      const id = Number(c[col('stop_id')])
+      const code = Number(c[col('stop_code')])
+      bearings.stop(id, code, Number(c[col('stop_lat')]), Number(c[col('stop_lon')]))
+      patterns.stop(id, code)
+    }),
   }
   let failure: Error | null = null
   const done = new Set<string>()
@@ -158,6 +163,8 @@ export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImpo
     routes: Object.fromEntries([...routes].map(([r, s]) => [r, [...s].filter((id) => shapes[id])])),
     shapes: encoded,
     bearings: byCode,
+    // Like the directions, a bonus: without stop_times or stops the planner asks Stride for each line's stops.
+    lineStops: done.has('stop_times.txt') && done.has('stops.txt') ? patterns.finish() : {},
   }
 }
 

@@ -63,8 +63,8 @@ src/engine/    the Engine, run in the browser in a Web Worker (worker.ts); src/l
   stride.ts    Stride/curlbus client: cache, request de-dup, concurrency limit; Stride row types
   stops.ts     national stops index (~30k, /data/stops/<date>.json, or Stride for a date not published yet) + grid
   shapes.ts    MOT route paths and stop directions from /data/shapes/ and /data/stop-bearings.json
-  gtfsImport.ts / stopBearings.ts   build time only: read the MOT GTFS zip (scripts/build-data.ts)
-  transit.ts   lines at stop, ride stop sequences, live vehicles
+  gtfsImport.ts / stopBearings.ts / linePatterns.ts   build time only: read the MOT GTFS zip (scripts/build-data.ts)
+  transit.ts   lines at stop, ride stop sequences (from /data/line-stops/, else Stride), live vehicles
   planner.ts   itinerary search
   insights.ts  history, replay, transfer risk, live estimate
   traffic.ts   traffic along a ride path: cuts it into pieces, asks each source, smooths

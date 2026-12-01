@@ -22,3 +22,16 @@ test('slow bus GPS (Stride) leaves the route cards on time', async ({ page, outs
   await page.goto(`/plan?from=${ll(DIZENGOFF_CENTER)}&to=${ll(TEL_AVIV_UNIVERSITY)}&at=${tomorrowAt8(now)}`)
   await stopwatch.shows('plan: route cards', page.locator('[data-itin]'), PLAN_MS)
 })
+
+test("slow ride stops (Stride) leave the routes with a transfer on time: the lines' stops come from our files", async ({
+  page,
+  outside,
+  stopwatch,
+}) => {
+  replayOnly()
+  const now = await outside('plan', { delay: slow('stride-ride-stops') })
+  await page.goto(`/plan?from=${ll(DIZENGOFF_CENTER)}&to=${ll(TEL_AVIV_UNIVERSITY)}&at=${tomorrowAt8(now)}`)
+  await stopwatch.shows('plan: route cards', page.locator('[data-itin]'), PLAN_MS)
+  // Until the transfers are found, the direct routes show with a note saying so.
+  await stopwatch.gone('plan: routes with a transfer', page.getByText('מחפש גם מסלולים עם החלפה…'), PLAN_MS)
+})
