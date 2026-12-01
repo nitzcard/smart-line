@@ -94,7 +94,7 @@ export function LinePage({ search }: { search: LineSearch }) {
         features: d.stops.map((s) => ({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
-          properties: { color, major: s.code === stopCode, ...signDirection(coords, [s.lon, s.lat]) },
+          properties: { color, code: s.code, major: s.code === stopCode, ...signDirection(coords, [s.lon, s.lat]) },
         })),
       },
     })
@@ -111,8 +111,37 @@ export function LinePage({ search }: { search: LineSearch }) {
   const key = lineKey(search)
   useEffect(() => recordLine(key), [key])
 
+  // One of the line's stops tapped on the map: open it in the list (its name and departures) and bring its row into
+  // view; the path stays on the map. A loop line passes some stops twice: the first pass opens.
+  const openTapped = useEffectEvent((code: number) => {
+    const s = shown?.stops.find((x) => x.code === code)
+    if (!s) return
+    setFocusSeq(s.seq)
+    useStore.setState({ selectedStopId: s.stop_id })
+    mapApi.ease([s.lon, s.lat], Math.max(mapApi.zoom(), 15.5))
+    if (useStore.getState().snap === 'min') useStore.getState().setSnap('half')
+    requestAnimationFrame(() =>
+      scroller.current
+        ?.querySelector(`[data-seq="${s.seq}"]`)
+        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+    )
+  })
+  useEffect(
+    () =>
+      useStore.subscribe((s, prev) => {
+        if (s.lineStopTap && s.lineStopTap !== prev.lineStopTap) openTapped(s.lineStopTap.code)
+      }),
+    [],
+  )
+
   // The path and vehicles belong to this view only.
-  useEffect(() => () => useStore.getState().setOverlay(NO_OVERLAY), [])
+  useEffect(
+    () => () => {
+      useStore.getState().setOverlay(NO_OVERLAY)
+      useStore.setState({ lineStopTap: null })
+    },
+    [],
+  )
 
   // When "your" stop first appears in the list, bring it to the middle of the panel.
   // A stable callback ref runs once on mount, not on every 15s refresh.
@@ -166,7 +195,12 @@ export function LinePage({ search }: { search: LineSearch }) {
             )
             const cls = cx(s.code === stopCode && styles.here, busNear && styles.vehicleNear)
             return (
-              <li key={`${s.seq}`} className={cls || undefined} ref={s.code === stopCode ? centerHere : undefined}>
+              <li
+                key={`${s.seq}`}
+                data-seq={s.seq}
+                className={cls || undefined}
+                ref={s.code === stopCode ? centerHere : undefined}
+              >
                 <button
                   className={styles.stop}
                   type="button"

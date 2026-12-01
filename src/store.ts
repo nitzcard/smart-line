@@ -62,6 +62,11 @@ export interface State {
   zoomedOut: boolean
   overlay: Overlay
   selectedStopId: number
+  /**
+   * A tap on the map on one of the open line's stops (by its code; `n` makes each tap new). The line screen opens
+   * that stop in its list instead of leaving the line: the path stays on the map.
+   */
+  lineStopTap: { code: number; n: number } | null
 }
 
 interface Actions {
@@ -135,6 +140,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
   zoomedOut: false,
   overlay: NO_OVERLAY,
   selectedStopId: -1,
+  lineStopTap: null,
 
   focusStop: (stop) => {
     set({ selectedStopId: stop.id })

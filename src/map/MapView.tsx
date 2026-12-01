@@ -281,6 +281,14 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     16,
     ['case', ['get', 'major'], 1.4, 1.1],
   ] as maplibregl.ExpressionSpecification
+  // The signs below ignore placement, which also keeps them out of MapLibre's tap lookup: this invisible circle
+  // under each of them is what a tap on a line's stop lands on.
+  map.addLayer({
+    id: 'route-stops-hit',
+    type: 'circle',
+    source: 'routeStops',
+    paint: { 'circle-radius': 16, 'circle-color': '#000', 'circle-opacity': 0 },
+  })
   const backing: [id: string, image: string, color: string][] = [
     ['route-stops-edge', STATION_EDGE, '#13233a'],
     ['route-stops-bg', STATION_SOLID, '#ffffff'],
@@ -407,7 +415,20 @@ export function MapView() {
     },
   )
 
+  /**
+   * On a line's screen, a stop of that line (drawn in its colour) opens in the line's own list: the path and the
+   * line stay. Returns false for any other stop, which opens its own screen as usual.
+   */
+  const onLineStop = useEffectEvent((code: number) => {
+    const s = useStore.getState()
+    if (window.location.pathname !== '/line') return false
+    if (!s.overlay.routeStops.features.some((f) => f.properties?.code === code)) return false
+    useStore.setState({ lineStopTap: { code, n: (s.lineStopTap?.n ?? 0) + 1 } })
+    return true
+  })
+
   const onStopClick = useEffectEvent((stop: Stop) => {
+    if (onLineStop(stop.code)) return
     useStore.getState().focusStop(stop)
     void navigate({ to: '/stop/$code', params: { code: stop.code } })
   })
@@ -516,6 +537,13 @@ export function MapView() {
     })
     map.on('mouseenter', stopLayers, () => (map.getCanvas().style.cursor = 'pointer'))
     map.on('mouseleave', stopLayers, () => (map.getCanvas().style.cursor = ''))
+    // A line's own stops, drawn over the stop signs: they open in the line's list (onLineStop).
+    map.on('click', 'route-stops-hit', (e) => {
+      const code = e.features?.[0]?.properties.code as number | undefined
+      if (code != null) onLineStop(code)
+    })
+    map.on('mouseenter', 'route-stops-hit', () => (map.getCanvas().style.cursor = 'pointer'))
+    map.on('mouseleave', 'route-stops-hit', () => (map.getCanvas().style.cursor = ''))
     map.on('click', 'ride-jam-hit', (e) => onTrafficClick(map, e))
     map.on('click', (e) => onMapClick(e.lngLat))
 
