@@ -30,6 +30,8 @@ export default defineConfig({
     ...PHONE,
     baseURL: `http://localhost:${PORT}`,
     locale: 'he-IL',
+    // A service worker's fetches skip page.route, so the mocked API would be bypassed. install.spec.ts allows it.
+    serviceWorkers: 'block',
     timezoneId: 'Asia/Jerusalem',
     geolocation: { latitude: SOURCE.lat, longitude: SOURCE.lon }, // רימון 1, קריית אונו
     permissions: ['geolocation'],
