@@ -43,7 +43,7 @@ export function SearchOverlay({ end }: { end: SearchFor }) {
     <AriaLocale>
       <ModalOverlay className={styles.backdrop} isOpen onOpenChange={(open) => !open && closeSearch()} isDismissable>
         <Modal className={styles.card}>
-          <Dialog className={styles.dialog} aria-label={label}>
+          <Dialog className={styles.dialog} aria-label={label} data-swipe-panel="">
             <SearchPanel end={end} label={label} />
           </Dialog>
         </Modal>

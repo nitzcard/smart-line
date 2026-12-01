@@ -40,8 +40,11 @@ test.describe('Escape goes back', () => {
       live_available: false,
     }))
     await page.goto('/line?ref=1&op=2&mode=bus&name=24&to=x&stop=25609')
+    // Escape presses the screen's Back, which exists once the screen has rendered.
+    await expect(page.getByRole('link', { name: 'חזרה' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/stop\/25609$/)
+    await expect(page.getByRole('link', { name: 'חזרה' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/$/)
   })

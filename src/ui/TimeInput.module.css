@@ -8,10 +8,13 @@
   min-height: 42px;
   padding: 0 10px;
   border-radius: var(--r-ctl);
-  background: var(--wash);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--rule);
   font-family: var(--font-num);
   font-size: 16px;
   font-weight: 600;
+  /* Digits of one width: typing 1 or 0 must not change the field's size. */
+  font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
 }
@@ -24,6 +27,14 @@
   border-radius: 4px;
   outline: none;
   caret-color: transparent;
+}
+/* Each typed part keeps its room (a two-digit hour, a four-digit year), so the field doesn't grow while typing. */
+.segment:not([data-type='literal']) {
+  min-width: 2ch;
+  text-align: center;
+}
+.segment[data-type='year'] {
+  min-width: 4ch;
 }
 .segment[data-type='literal'] {
   padding: 0;

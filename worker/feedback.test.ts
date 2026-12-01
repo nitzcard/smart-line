@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { feedbackIssue, sendFeedback } from './feedback.ts'
+import { type ImageBucket, feedbackIssue, parseScreenshot, sendFeedback } from './feedback.ts'
 
 describe('feedbackIssue', () => {
   it('puts everything the visitor typed inside code fences, so nobody gets pinged', () => {
@@ -50,5 +50,54 @@ describe('sendFeedback', () => {
     const err = await sendFeedback({ message: 'x' }, env).catch((e: Error) => e)
     expect(err).toMatchObject({ status: 502 })
     expect((err as Error).message).not.toContain('secret-token')
+  })
+})
+
+describe('screenshots', () => {
+  const env = { GITHUB_TOKEN: 'secret-token', FEEDBACK_REPO: 'me/app' }
+  const shot = `data:image/png;base64,${btoa('png-bytes')}`
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('decodes a JPEG, PNG or WebP data URL and refuses anything else', () => {
+    expect(parseScreenshot(shot)).toMatchObject({ type: 'image/png', ext: 'png' })
+    expect(parseScreenshot(undefined)).toBeNull()
+    expect(() => parseScreenshot('https://example.com/a.png')).toThrow('screenshot')
+    expect(() => parseScreenshot('data:image/gif;base64,AAAA')).toThrow('screenshot')
+    expect(() => parseScreenshot(`data:image/png;base64,${'A'.repeat(500_000)}`)).toThrow('screenshot')
+  })
+
+  it('stores the image and links it from the issue, outside the fences', async () => {
+    const put = vi.fn<ImageBucket['put']>(async () => ({}))
+    const bucket: ImageBucket = { put, get: vi.fn<ImageBucket['get']>(async () => null) }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 201 })),
+    )
+    await sendFeedback(
+      { message: 'look', screenshot: shot },
+      { ...env, FEEDBACK_IMAGES: bucket },
+      'https://smart.example',
+    )
+    const [key, bytes, opts] = put.mock.calls[0] as unknown as [
+      string,
+      Uint8Array,
+      { httpMetadata: { contentType: string } },
+    ]
+    expect(key).toMatch(/\.png$/)
+    expect(new TextDecoder().decode(bytes)).toBe('png-bytes')
+    expect(opts.httpMetadata.contentType).toBe('image/png')
+    const issue = JSON.parse((vi.mocked(fetch).mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(issue.body).toContain(`Screenshot: ![screenshot](https://smart.example/api/feedback-image/${key})`)
+    expect(issue.body).toContain('```\nlook\n```')
+  })
+
+  it('says so when no bucket is set up, instead of dropping the image silently', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 201 })),
+    )
+    await sendFeedback({ message: 'look', screenshot: shot }, env)
+    const issue = JSON.parse((vi.mocked(fetch).mock.calls[0] as unknown as [string, RequestInit])[1].body as string)
+    expect(issue.body).toContain('not stored')
   })
 })

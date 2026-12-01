@@ -64,29 +64,53 @@ function visibleBox(el: HTMLElement, box: DOMRect) {
   return right > left && bottom > top ? { left, top, right, bottom } : null
 }
 
-/** Finish the spread over the whole element, on a fixed copy of its box that outlives the element. */
+/**
+ * Finish the spread over the whole element, on a fixed copy of its box that outlives the element.
+ * The copy follows the element while it fades: a language switch flips the layout and a swipe moves the sheet,
+ * and the ink has to stay on the button, not stay where the button was on release.
+ */
 function finish(el: HTMLElement, ink: HTMLElement) {
-  const box = el.getBoundingClientRect()
-  const vis = visibleBox(el, box)
+  let box = el.getBoundingClientRect()
+  let vis = visibleBox(el, box)
   if (!vis) return false
   const css = getComputedStyle(el)
   const scale = new DOMMatrixReadOnly(getComputedStyle(ink).transform).a || 0
   const ghost = document.createElement('span')
   ghost.className = 'ripple-ghost'
   ghost.setAttribute('aria-hidden', 'true')
-  ghost.style.cssText =
-    `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;` +
-    `border-radius:${css.borderRadius};color:${css.color};` +
-    `clip-path:inset(${vis.top - box.top}px ${box.right - vis.right}px ${box.bottom - vis.bottom}px ${vis.left - box.left}px)`
   const copy = document.createElement('span')
   copy.style.cssText = ink.style.cssText
   copy.style.transform = `scale(${scale})`
   ghost.append(copy)
+  // Keeps the copy on the element. An element that has left the page keeps its last place.
+  const place = () => {
+    if (el.isConnected) {
+      box = el.getBoundingClientRect()
+      vis = visibleBox(el, box)
+    }
+    ghost.style.visibility = vis ? '' : 'hidden'
+    if (!vis) return
+    ghost.style.cssText =
+      `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;` +
+      `border-radius:${css.borderRadius};color:${css.color};` +
+      `clip-path:inset(${vis.top - box.top}px ${box.right - vis.right}px ${box.bottom - vis.bottom}px ${vis.left - box.left}px)`
+  }
+  place()
   document.body.append(ghost)
+  let following = true
+  const follow = () => {
+    if (!following) return
+    place()
+    requestAnimationFrame(follow)
+  }
+  requestAnimationFrame(follow)
   void ghost.offsetWidth // lay out the starting size, so the change below is a transition
   copy.style.transform = 'scale(1)'
   setTimeout(() => ghost.classList.add('ripple-out'), 160)
-  setTimeout(() => ghost.remove(), 600)
+  setTimeout(() => {
+    following = false
+    ghost.remove()
+  }, 600)
   return true
 }
 

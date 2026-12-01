@@ -46,3 +46,23 @@ test('a quick tap on a search result still fills the whole result, after the lis
   expect(Math.abs(g.height - box.height)).toBeLessThan(2)
   await expect(ghost).toHaveCount(0)
 })
+
+test('the ink stays on its button when the page moves while it fades', async ({ page }) => {
+  await page.goto('/')
+  const button = page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ })
+  await button.hover()
+  await page.mouse.down()
+  await page.mouse.up()
+  // The layout moves under the fading ink, as it does on a language switch or a swipe.
+  await button.evaluate((el) => {
+    el.style.transform = 'translateY(60px)'
+  })
+  const ghost = page.locator('.ripple-ghost')
+  await expect(ghost).toHaveCount(1)
+  await expect
+    .poll(async () => {
+      const [b, g] = await Promise.all([button.boundingBox(), ghost.boundingBox()])
+      return Math.abs(b!.y - g!.y)
+    })
+    .toBeLessThan(2)
+})

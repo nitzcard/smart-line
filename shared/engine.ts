@@ -44,12 +44,17 @@ export interface LineId {
   operatorRef: number
 }
 
+/** Longest screenshot the form sends, as a data: URL (base64 characters). Larger ones are shrunk first. */
+export const MAX_SCREENSHOT = 450_000
+
 export interface FeedbackArgs {
   message: string
   contact?: string
   lang?: string
   page?: string
   browser?: string
+  /** A JPEG, PNG or WebP screenshot as a data: URL (at most MAX_SCREENSHOT characters). */
+  screenshot?: string
 }
 
 export interface Operations {

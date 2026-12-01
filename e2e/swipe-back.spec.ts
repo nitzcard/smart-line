@@ -33,3 +33,15 @@ test('the browser’s own swipe is off on screens with a Back, and on at home', 
   await expect(page).toHaveURL(/\/$/)
   expect(await overscroll()).toBe('auto')
 })
+
+test('a sideways swipe over the search results closes them', async ({ page, api }) => {
+  api.on('search', () => ({ lines: [], stops: [], places: [] }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  const search = page.getByRole('searchbox')
+  await expect(search).toBeVisible()
+  const box = (await page.getByRole('dialog').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(-30, 0)
+  await expect(search).toBeHidden()
+})

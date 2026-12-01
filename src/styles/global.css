@@ -11,6 +11,8 @@
   --ink-3: #5d6b7c;
   --rule: #dfe4e8;
   --wash: #eef1f3;
+  /* Text fields: white on the light paper, so they read as places to type (not as the grey chips beside them). */
+  --field: #ffffff;
   --signal: #ffc21a;
   --signal-ink: #3a2b00;
   --ok: #1f9d5c;
@@ -64,6 +66,7 @@
     --ink-3: #93a2b5;
     --rule: #24354b;
     --wash: #1b2b42;
+    --field: #1b2b42;
     --m-bus: #267b73;
     --m-train: #3f73cc;
     --m-brt: #c4338f;
@@ -81,6 +84,7 @@
   --ink-3: #93a2b5;
   --rule: #24354b;
   --wash: #1b2b42;
+  --field: #1b2b42;
   --m-bus: #267b73;
   --m-train: #3f73cc;
   --m-brt: #c4338f;

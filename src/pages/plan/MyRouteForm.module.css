@@ -101,7 +101,7 @@
   padding: 0 12px;
   border: 1px solid var(--rule);
   border-radius: var(--r-ctl);
-  background: var(--wash);
+  background: var(--field);
   color: var(--ink);
   font-size: 17px;
   font-weight: 600;

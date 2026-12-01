@@ -14,7 +14,7 @@
   padding: 10px 12px;
   border: 1px solid var(--rule);
   border-radius: 10px;
-  background: var(--panel);
+  background: var(--field);
   color: var(--ink);
   font: inherit;
   font-size: 16px; /* 16px: iOS doesn't zoom the page when the field is focused */
@@ -22,6 +22,22 @@
 }
 .note {
   font-size: 12px;
+}
+/* The picked file: the button of the browser's own picker, and a small preview of what will be sent. */
+.file {
+  padding: 8px;
+}
+.shot {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 8px;
+}
+.shot img {
+  max-width: 100%;
+  max-height: 140px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
 }
 /* Sending failed: a red bubble right above the Send button. */
 .error {

@@ -49,7 +49,14 @@ function useEscapeBack() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
-      if (document.querySelector('dialog[open], [role="dialog"], [role="listbox"], [aria-expanded="true"]')) return
+      // Open things Escape closes first: a dialog, an open list, a combobox or menu showing its popup. A plain
+      // disclosure (a stop with its timetable open, `aria-expanded` with no popup) does not hold Escape.
+      if (
+        document.querySelector(
+          'dialog[open], [role="dialog"], [role="listbox"], [role="combobox"][aria-expanded="true"], [aria-haspopup][aria-expanded="true"]',
+        )
+      )
+        return
       const back = document.querySelector<HTMLElement>('[data-back]')
       if (!back) return
       e.preventDefault()

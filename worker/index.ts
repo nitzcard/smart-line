@@ -4,6 +4,7 @@
 //   GET  /api/reverse?lat&lon&lang  { name } of the street at a point
 //   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
+//   GET  /api/feedback-image/<key>  a feedback screenshot, from the FEEDBACK_IMAGES bucket
 // `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
 import type { ApiErrorBody } from '../shared/types.ts'
 import { HttpError } from './httpError.ts'
@@ -14,6 +15,9 @@ import { geocode, reverseGeocode } from './geocode.ts'
 export type Env = FeedbackEnv
 
 const MAX_BODY = 20_000
+/** The feedback form can carry a screenshot as base64: room for the largest one it sends. */
+const MAX_FEEDBACK_BODY = 600_000
+const IMAGE_KEY = /^[\w-]+\.(jpg|png|webp)$/
 
 const json = (body: unknown, status = 200, cacheSec = 0) =>
   new Response(JSON.stringify(body), {
@@ -52,9 +56,9 @@ async function curlbus(code: string) {
   return answer
 }
 
-async function readBody(req: Request): Promise<Record<string, unknown>> {
+async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown>> {
   const text = await req.text()
-  if (text.length > MAX_BODY) throw new HttpError(413, 'request body too large')
+  if (text.length > max) throw new HttpError(413, 'request body too large')
   try {
     return JSON.parse(text || '{}') as Record<string, unknown>
   } catch {
@@ -76,7 +80,19 @@ async function route(req: Request, env: Env): Promise<Response> {
     return json({ name }, 200, name ? 3600 : 0)
   }
   if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
-  if (at === 'POST /api/feedback') return json(await sendFeedback(await readBody(req), env))
+  if (at === 'POST /api/feedback')
+    return json(await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), env, u.origin))
+  if (req.method === 'GET' && u.pathname.startsWith('/api/feedback-image/')) {
+    const key = u.pathname.slice('/api/feedback-image/'.length)
+    const image = IMAGE_KEY.test(key) ? await env.FEEDBACK_IMAGES?.get(key) : null
+    if (!image) throw new HttpError(404, 'no such screenshot')
+    return new Response(image.body, {
+      headers: {
+        'Content-Type': image.httpMetadata?.contentType ?? 'application/octet-stream',
+        'Cache-Control': 'public, max-age=86400',
+      },
+    })
+  }
   throw new HttpError(404, `no route ${at}`)
 }
 

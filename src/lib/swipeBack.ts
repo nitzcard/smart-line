@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useStore } from '../store'
 
 // A sideways two-finger swipe on a trackpad over the panel (sheet or search card) presses the panel's Back,
 // the same `[data-back]` arrow Escape presses, instead of the browser going back a page.
@@ -7,6 +8,9 @@ import { useEffect } from 'react'
 // event and makes the rest uncancelable, so preventDefault alone is unreliable. `overscroll-behavior-x: none`
 // on the page (class `swipe-back` on <html>, see global.css) is what Chromium and Safari honor; it is set only
 // on screens with a Back, so on home the swipe still goes to the browser.
+//
+// The search overlay (lines, places, stops) is a dialog over the page, not inside the sheet or the search card:
+// a swipe over it closes the overlay, as its Back does, instead of doing nothing or pressing the page's Back.
 
 const TRIGGER = 80 // px of sideways scroll that count as one swipe
 const QUIET = 250 // ms without wheel events that end a gesture (trackpad momentum keeps sending events)
@@ -45,9 +49,10 @@ export function useSwipeBack(hasBack: boolean) {
         fired = false
       }
       last = e.timeStamp
-      const panel = (e.target as Element | null)?.closest?.('#sheet, #search')
+      const panel = (e.target as Element | null)?.closest?.('#sheet, #search, [data-swipe-panel]')
       const back = document.querySelector<HTMLElement>('[data-back]')
-      if (!panel || !back || fired) return // one swipe, one Back: the momentum tail must not go back again
+      const searching = useStore.getState().searchFor !== null
+      if (!panel || (!back && !searching) || fired) return // one swipe, one Back: the momentum tail must not go back again
       const k = e.deltaMode === 1 ? 16 : 1
       sx += e.deltaX * k
       sy += e.deltaY * k
@@ -57,7 +62,8 @@ export function useSwipeBack(hasBack: boolean) {
       // Fingers moving right (negative deltaX), as the browser's own back swipe.
       if (sx <= -TRIGGER) {
         fired = true
-        back.click()
+        if (searching) useStore.getState().closeSearch()
+        else back?.click()
       }
     }
     document.addEventListener('wheel', onWheel, { passive: false })

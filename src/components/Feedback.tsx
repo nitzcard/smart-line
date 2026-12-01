@@ -3,6 +3,7 @@ import { useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { ask, EngineError } from '../lib/engine'
 import { cx } from '../lib/cx'
+import { shrinkImage } from '../lib/screenshot'
 import { useStore } from '../store'
 import buttons from '../ui/Buttons.module.css'
 import styles from './Feedback.module.css'
@@ -17,6 +18,18 @@ export function FeedbackButton() {
   const titleId = useId()
   const [message, setMessage] = useState('')
   const [contact, setContact] = useState('')
+  const [shot, setShot] = useState<string | null>(null)
+  const [shotError, setShotError] = useState(false)
+  const pickShot = async (file: File | undefined) => {
+    setShotError(false)
+    if (!file) return setShot(null)
+    try {
+      setShot(await shrinkImage(file))
+    } catch {
+      setShot(null)
+      setShotError(true)
+    }
+  }
   const send = useMutation({
     mutationFn: () =>
       ask('feedback', {
@@ -25,9 +38,11 @@ export function FeedbackButton() {
         lang,
         page: `${location.pathname}${location.search}`,
         browser: navigator.userAgent,
+        ...(shot ? { screenshot: shot } : {}),
       }),
     onSuccess: () => {
       setMessage('')
+      setShot(null)
       dialog.current?.close()
       useStore.getState().showToast((mm) => mm.feedback.thanks, true)
     },
@@ -80,6 +95,29 @@ export function FeedbackButton() {
             <span>{m.feedback.contact}</span>
             <input type="text" maxLength={300} value={contact} onChange={(e) => setContact(e.target.value)} />
           </label>
+          <label className={styles.field}>
+            <span>{m.feedback.screenshot}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className={styles.file}
+              onChange={(e) => void pickShot(e.target.files?.[0])}
+            />
+          </label>
+          {shot ? (
+            <div className={styles.shot}>
+              <img src={shot} alt={m.feedback.screenshot} />
+              <button type="button" className={buttons.text} onClick={() => setShot(null)}>
+                {m.feedback.removeScreenshot}
+              </button>
+            </div>
+          ) : null}
+          {shotError ? (
+            <p className={styles.error} role="alert">
+              <AlertIcon />
+              {m.feedback.badImage}
+            </p>
+          ) : null}
           {/* Right above Send, where the eye is after pressing it; replaces the "link included" note. */}
           {send.isError ? (
             <p className={styles.error} role="alert">
