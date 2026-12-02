@@ -1,7 +1,7 @@
 // Records the engine specs' outside world again (`npm run e2e:record`): runs e2e/engine/ against the real
 // Stride, the built /data/ files and the Edge, then trims each HAR so the committed fixtures stay small:
-//   - requests the test left unfinished are dropped (they would replay as failures)
-//   - each day's national stops file keeps only the stops in Gush Dan, where the specs' trips are, and each
+//   - requests the test left unfinished are dropped (they would replay as failures), and so are repeats of a URL
+//   - the national stops file keeps only the stops in Gush Dan, where the specs' trips are, and each
 //     line-stops file and mot-lines.json only the lines that call there; of the timetable's rides, only those
 //     near the moments the specs ask about (the recording, which a replay runs at, and the next morning), and a
 //     line with none left goes; stop-bearings.json keeps the stops in the area
@@ -52,14 +52,20 @@ const DAY_MS = 86_400_000
 /** The timetable's rides kept: those starting this close to the recording. */
 const RIDES_AROUND = 4 * 3600_000
 
-const STOPS_FILE = /\/data\/stops\/\d{4}-\d{2}-\d{2}\.json$/
+const STOPS_FILE = /\/data\/stops\.json$/
 const LINE_STOPS_FILE = /\/data\/line-stops\/\d+\.json$/
 const STOP_BEARINGS_FILE = /\/data\/stop-bearings\.json$/
 const MOT_LINES_FILE = /\/data\/mot-lines\.json$/
 
 function trim(entries: Entry[], recorded: number): Entry[] {
-  const kept = entries.filter((e) => e.response.status > 0 && !TRAFFIC_TILE.test(e.request.url))
-  // The stops in the area, by code, from the day's stops files: the lines kept are the ones that call there.
+  // A replay answers each URL with its first answer (e2e/engine/fixtures.ts), so later ones are dropped.
+  const urls = new Set<string>()
+  const kept = entries.filter((e) => {
+    if (e.response.status <= 0 || TRAFFIC_TILE.test(e.request.url) || urls.has(e.request.url)) return false
+    urls.add(e.request.url)
+    return true
+  })
+  // The stops in the area, by code, from the stops file: the lines kept are the ones that call there.
   const areaCodes = new Set<number>()
   for (const e of kept)
     if (STOPS_FILE.test(e.request.url) && e.response.content.text?.startsWith('['))

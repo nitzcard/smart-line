@@ -11,15 +11,6 @@ const headers: Record<string, string> =
   'process' in globalThis ? { 'User-Agent': UA, Accept: 'application/json' } : { Accept: 'application/json' }
 
 // ---- Row shapes of the Stride endpoints we use (only the fields we read).
-export interface StopRow {
-  id: number
-  code: number
-  name: string
-  city: string
-  lat: number
-  lon: number
-}
-
 interface RouteFields {
   gtfs_route__line_ref: number
   gtfs_route__operator_ref: number

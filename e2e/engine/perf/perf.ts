@@ -14,7 +14,6 @@ export type Source =
   | 'stride-gps' // bus GPS positions (siri_vehicle_locations)
   | 'stride-routes' // lines (gtfs_routes)
   | 'stride-rides' // rides (gtfs_rides)
-  | 'stride-stops' // a day's stop list (gtfs_stops)
   | 'curlbus' // live arrivals (our Edge)
   | 'places' // address search (our Edge)
   | 'files' // our /data/ files
@@ -28,7 +27,6 @@ export function sourceOf(url: string): Source | null {
     if (u.pathname.startsWith('/siri_vehicle_locations')) return 'stride-gps'
     if (u.pathname.startsWith('/gtfs_routes')) return 'stride-routes'
     if (u.pathname.startsWith('/gtfs_rides')) return 'stride-rides'
-    if (u.pathname.startsWith('/gtfs_stops')) return 'stride-stops'
     return null
   }
   if (u.pathname.startsWith('/api/curlbus/')) return 'curlbus'
@@ -44,7 +42,6 @@ export const STRIDE: Source[] = [
   'stride-gps',
   'stride-routes',
   'stride-rides',
-  'stride-stops',
 ]
 
 /** How long a slow source takes in a scenario: Stride often takes this long, and worse. */

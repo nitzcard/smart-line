@@ -4,7 +4,9 @@ How Smart Line (קו חכם) fits together. How each number is calculated: [HOW-
 
 ## 1. The big picture
 
-There is no app server. The app answers its own API in the browser, from static files and live calls to Stride.
+There is no app server. The app answers its own API in the browser: everything scheduled (stops, timetable, lines,
+paths) from static files the data job makes from the Ministry of Transport's GTFS feed, and only what MOT doesn't
+publish (bus positions now and on past days) from live calls to Stride.
 
 ```
  ┌──────────────────────────── phone / desktop browser ─────────────────────────────┐
@@ -17,7 +19,7 @@ There is no app server. The app answers its own API in the browser, from static 
          ▼                                           ▼               ▼
  ┌─────────────────────────┐                 ┌──────────────┐ ┌──────────────────────────────┐
  │ OpenFreeMap tiles+styles│                 │ Stride       │ │ Cloudflare (smart)      │
- │ unpkg   Hebrew labels   │                 │ times, GPS   │ │  static: the app + /data/    │
+ │ unpkg   Hebrew labels   │                 │ bus GPS      │ │  static: the app + /data/    │
  │ Google Fonts            │                 └──────────────┘ │  Worker (worker/): /api/…    │
  └─────────────────────────┘                                  │   geocode, reverse ─► Nominatim
                                                               │   curlbus/<code>   ─► curlbus │
@@ -25,8 +27,8 @@ There is no app server. The app answers its own API in the browser, from static 
                                                               └──────────────▲───────────────┘
                                                                              │ deploy (push + nightly)
                                          GitHub Action: scripts/build-data.ts ┘
-                                           MOT GTFS zip ─► /data/shapes/, /data/stop-bearings.json, /data/line-stops/
-                                           Stride       ─► /data/stops/<date>.json
+                                           MOT GTFS zip ─► /data/stops.json, /data/line-stops/, /data/mot-lines.json,
+                                                           /data/shapes/, /data/stop-bearings.json
 ```
 
 Why these pieces stay off the browser: the MOT zip rejects requests from web pages (and is 170 MB); curlbus
@@ -74,7 +76,8 @@ Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/
       │         │          │           │         trafficBus
       └─────────┴────┬─────┴───────────┘         trafficGeo
                      ▼                               │
-                 stops.ts ── daily stops index       │
+                 mot.ts ── the timetable (/data/line-stops/, mot-lines.json)
+                 stops.ts ── stops index (/data/stops.json)
                      │       + spatial grid          │
                  shapes.ts ── route paths, stop directions (/data/)
                  stride.ts ── cache · de-dup · concurrency limit
@@ -83,7 +86,7 @@ Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/
             ▼                 ▼
          Stride       curlbus (via the Worker)
 
-  gtfsImport.ts + stopBearings.ts ── MOT GTFS zip → public/data/  (build time, scripts/build-data.ts)
+  gtfsImport.ts + linePatterns.ts + stopBearings.ts ── MOT GTFS zip → public/data/  (build time, scripts/build-data.ts)
 ```
 
 ### Operations
@@ -135,11 +138,12 @@ The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) a
 ## 6. One request, end to end (tap a stop)
 
 ```
- page              engine (Web Worker)            Stride        Worker ─► curlbus
+ page              engine (Web Worker)          /data/ (ours)     Worker ─► curlbus
     │ stop              │                            │                 │
     │ {code: 21378}     │                            │                 │
     │──────────────────►│ stops index: code → stop   │                 │
-    │                   │── rides next 2 h ─────────►│                 │
+    │                   │── rides next 2 h ─────────►│ mot-lines.json, │
+    │                   │                            │ line-stops/     │
     │                   │── live ETAs ───────────────┼────────────────►│
     │                   │◄───────────────────────────│   (in parallel) │
     │                   │◄───────────────────────────┼─────────────────│
@@ -156,46 +160,50 @@ The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) a
 ```
        from the browser                       from the Worker / the data build
  ┌──────────────┬──────────────────────┐  ┌──────────────┬──────────────────────┐
- │ Stride   ★★★ │ timetable, GPS now + │  │ curlbus  ★★  │ live "next bus" ETAs │
- │              │ history: almost all  │  │ Nominatim ★  │ address search       │
- │ OpenFreeMap  │ map tiles/styles     │  │ GitHub       │ feedback issues      │
- │ unpkg        │ RTL label plugin     │  │ MOT GTFS ★★  │ route shapes, stop   │
- │ Google Fonts │ fonts                │  │ (nightly)    │ arrows (no key)      │
+ │ Stride   ★★  │ bus GPS now + past   │  │ MOT GTFS ★★★ │ stops, timetable,    │
+ │              │ days: live buses,    │  │ (hourly job) │ lines, shapes, arrows│
+ │              │ history, traffic     │  │ curlbus  ★★  │ live "next bus" ETAs │
+ │ OpenFreeMap  │ map tiles/styles     │  │ Nominatim ★  │ address search       │
+ │ unpkg        │ RTL label plugin     │  │ GitHub       │ feedback issues      │
+ │ Google Fonts │ fonts                │  │              │                      │
  └──────────────┴──────────────────────┘  └──────────────┴──────────────────────┘
                                             ★ = how much breaks without it
 ```
 
-| Service                              | If it's down                                                     |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| **Stride** (Hasadna)                 | almost everything stops working                                  |
-| **curlbus.app**                      | arrivals fall back to the timetable                              |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`) | the nightly build keeps the last shapes; nothing breaks for days |
-| **Nominatim**                        | address search fails; line and stop search still work            |
-| **OpenFreeMap**                      | blank map; lists still work                                      |
-| **unpkg**                            | Hebrew map labels render reversed                                |
-| **Google Fonts**                     | system font                                                      |
+| Service                              | If it's down                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| **Stride** (Hasadna)                 | no live buses, history or traffic; stops, lines, timetables and plans still work              |
+| **curlbus.app**                      | arrivals fall back to the timetable                                                           |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
+| **Nominatim**                        | address search fails; line and stop search still work                                         |
+| **OpenFreeMap**                      | blank map; lists still work                                                                   |
+| **unpkg**                            | Hebrew map labels render reversed                                                             |
+| **Google Fonts**                     | system font                                                                                   |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).
 
 ## 8. Generated data (`public/data/`)
 
 ```
- GitHub Action (every push; 21:30 Israel for MOT's evening feed; 00:20, 01:20, 06:20 for Stride's new day)
+ GitHub Action (every push, and every hour)
    ─► npm run data ─► npm run build ─► wrangler deploy
-   (public/data/ restored from the last run's cache, so only what's new is fetched)
+   (public/data/ restored from the last run's cache; the MOT feed is imported again only when it changed, or
+    when fewer than 8 days are left in the timetable)
 
-   stops/<date>.json  ◄── Stride /gtfs_stops, each service date of the last 30 days (planning a later day
-   stops/index.json        uses the same weekday up to 4 weeks back); a date isn't there until Stride has it
-   shapes/index.json  ◄── MOT GTFS zip, only when its Last-Modified changes:
-   shapes/<id>.json        route → shape ids; each shape delta-encoded in 1e-5 degrees
+   all from the MOT GTFS zip:
+   stops.json              every stop a ride calls at in the window: id, code, name, city, position
+   line-stops/<n>.json     each line's stops, ride times between them, and its rides of the next 15 days
+                           (route_id % 256 = n)
+   mot-lines.json          the window, every running line's name, operator and type, the lines at each stop
+   shapes/index.json       route → shape ids
+   shapes/<id>.json        each shape delta-encoded in 1e-5 degrees
    stop-bearings.json      the way traffic faces at each stop
-   line-stops/<n>.json     each line's stops and ride times (route_id % 256 = n): the planner's transfers
+   status.json             when the data job last checked MOT, and what came of it (the map's info dialog)
 ```
 
-In the browser, the map, nearby stops and search use today's stops file, or until it's published (just after
-midnight) the newest published day, at once: stop codes and positions barely change. They look for today's again
-every 5 minutes. The planner needs the exact service day's stop ids: that file, or Stride directly if it isn't
-published. All of it can be deleted; `npm run data` rebuilds it in about a minute.
+The browser reads `stops.json` and `mot-lines.json` once, and a line's few-KB `line-stops` file when it needs it.
+All of it can be deleted; `npm run data` rebuilds it in about a minute. Which days the timetable covers, and how a
+later day is planned: [SCHEDULE.md](SCHEDULE.md).
 
 ## 9. Feedback
 

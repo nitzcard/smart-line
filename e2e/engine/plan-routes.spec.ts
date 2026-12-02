@@ -1,0 +1,41 @@
+// How many routes a plan finds, from the timetable in our files alone: Stride is unreachable throughout, so a
+// plan that came back with 0 or 1 routes when Stride's timetable had gaps (2 Dec 2026) would fail here.
+// Each trip is planned for the next morning's 08:00 and must find at least as many routes as the recording did
+// (6, 6 and 5): one route lost fails. Record on a Sunday–Thursday evening, so the next morning is a weekday.
+import { expect, test, TIMEOUT, tomorrowAt8, WAIT } from './fixtures.ts'
+
+const ll = (p: { lat: number; lon: number }) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
+
+const TRIPS = [
+  // Kiryat Ono to Midtown (Menachem Begin): buses straight there, and buses on to the light rail.
+  {
+    name: 'Kiryat Ono → Midtown',
+    from: { lat: 32.064, lon: 34.859 },
+    to: { lat: 32.07786, lon: 34.79361 },
+    min: 6,
+    line: '116',
+  },
+  { name: 'Tel Aviv → Ra’anana', from: { lat: 32.0853, lon: 34.7818 }, to: { lat: 32.1848, lon: 34.8713 }, min: 6 },
+  { name: 'Petah Tikva → Herzliya', from: { lat: 32.0871, lon: 34.8875 }, to: { lat: 32.1663, lon: 34.8436 }, min: 5 },
+]
+
+test('plans find several routes from our timetable, with Stride unreachable', async ({ page, outside }) => {
+  test.setTimeout(TIMEOUT * TRIPS.length)
+  const now = await outside('plan-routes')
+  // After the recording's routes, so it wins: Stride is neither asked when recording nor answered on replay.
+  await page.route(/open-bus-stride-api/, (r) => r.abort())
+  for (const trip of TRIPS) {
+    await test.step(trip.name, async () => {
+      await page.goto(`/plan?from=${ll(trip.from)}&to=${ll(trip.to)}&at=${tomorrowAt8(now)}`)
+      const cards = page.locator('[data-itin]')
+      await expect(cards.first()).toBeVisible({ timeout: WAIT })
+      await expect(page.getByText('מחפש גם מסלולים עם החלפה…')).toHaveCount(0, { timeout: WAIT })
+      expect(await cards.count(), `${trip.name}: routes`).toBeGreaterThanOrEqual(trip.min)
+      if (trip.line) {
+        // Each card's timeline speaks its parts ("קו 116 25 דק׳ ← …"): the lines, apart from the minutes.
+        const spoken = await cards.getByRole('img').evaluateAll((els) => els.map((e) => e.ariaLabel).join(' | '))
+        expect(spoken, `${trip.name}: line ${trip.line}`).toMatch(new RegExp(`\\b${trip.line}\\b(?! דק)`))
+      }
+    })
+  }
+})

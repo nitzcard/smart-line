@@ -1,27 +1,22 @@
-// National stops index (GTFS stops of the current Israel service date), with a grid for spatial lookups.
-// The nightly data job publishes each service date's stops as /data/stops/<date>.json (and the list of dates in
-// /data/stops/index.json); a date it hasn't published yet is read from Stride directly.
+// National stops index, with a grid for spatial lookups: every stop a ride calls at in the timetable's window, from
+// MOT's GTFS (/data/stops.json, written by the data job with the timetable, dataFormat.ts). Stop ids are MOT's;
+// stop codes (the number on the sign) are what joins them to Stride's live data.
 import type { NearStop, Stop } from '../../shared/types.ts'
 import { readData } from './data.ts'
+import { MOT_STOPS } from './dataFormat.ts'
 import { haversine } from './geo.ts'
 import { loadBearings, stopBearing } from './shapes.ts'
-import { stride, type StopRow } from './stride.ts'
 
 const CELL = 0.01 // ~1.1km
 
 export interface Index {
-  date: string
   stops: Stop[]
   byId: Map<number, Stop>
   byCode: Map<number, Stop>
   grid: Map<string, Stop[]>
 }
 
-let state: Index | null = null
-let loading: Promise<Index> | null = null
-let lastAttempt = 0
-/** How often an index of an older day looks for today's (the data job publishes it soon after midnight). */
-const RETRY_MS = 5 * 60_000
+let state: Promise<Index> | null = null
 
 export const israelDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d)
 
@@ -55,100 +50,7 @@ export const sameClockShift = (at: number, back: number) =>
 
 const cellKey = (lat: number, lon: number) => `${Math.floor(lat / CELL)}:${Math.floor(lon / CELL)}`
 
-/** A published day's stops. The file never changes once published, so the browser's cache can keep it. */
-async function staticStops(date: string): Promise<Stop[]> {
-  try {
-    return await readData(`stops/${date}.json`, async (res) => (res.ok ? ((await res.json()) as Stop[]) : []))
-  } catch {
-    return []
-  }
-}
-
-/** Stride's 500 for a row it can't write as JSON (a NaN coordinate): one such stop fails every page holding it. */
-const badRow = (e: unknown) => String((e as Error).message).includes('Out of range float values')
-
-/**
- * Rows offset..offset+limit of a day's stops. A page failing on a bad row is split in halves down to that row,
- * which is skipped, so one broken stop costs about 30 small requests instead of the whole day.
- */
-async function stopRows(date: string, offset: number, limit: number): Promise<{ rows: StopRow[]; skipped: number }> {
-  try {
-    const rows = await stride<StopRow>('/gtfs_stops/list', { date_from: date, date_to: date, limit, offset }, 3600)
-    return { rows, skipped: 0 }
-  } catch (e) {
-    if (!badRow(e)) throw e
-    if (limit === 1) {
-      console.warn(`[stops] ${date}: skipped the stop at row ${offset}: Stride can't send it`)
-      return { rows: [], skipped: 1 }
-    }
-    const half = Math.ceil(limit / 2)
-    const a = await stopRows(date, offset, half)
-    // The first half came back short: the day ends inside it.
-    if (a.rows.length + a.skipped < half) return a
-    const b = await stopRows(date, offset + half, limit - half)
-    return { rows: [...a.rows, ...b.rows], skipped: a.skipped + b.skipped }
-  }
-}
-
-/** Every stop of a service date, straight from Stride (slow: the whole country, in pages). */
-export async function strideStops(date: string): Promise<Stop[]> {
-  const pageSize = 15000
-  const all: StopRow[] = []
-  for (let offset = 0; ; offset += pageSize) {
-    const { rows, skipped } = await stopRows(date, offset, pageSize)
-    all.push(...rows)
-    if (rows.length + skipped < pageSize) break
-  }
-  return all.map((s) => ({ id: s.id, code: s.code, name: s.name, city: s.city, lat: s.lat, lon: s.lon }))
-}
-
-async function fetchAll(date: string): Promise<Stop[]> {
-  const published = await staticStops(date)
-  if (published.length) return published
-  const stops = await strideStops(date)
-  // Just after midnight Stride may not have the new service date yet.
-  if (!stops.length) throw new Error(`no GTFS stops published for ${date} yet`)
-  return stops
-}
-
-/** The days the data job has published, newest first. A few hundred bytes, always asked fresh. */
-const publishedDates = () =>
-  readData(
-    'stops/index.json',
-    (r) => (r.ok ? (r.json() as Promise<{ dates: string[] }>) : Promise.resolve({ dates: [] })),
-    {
-      cache: 'no-cache',
-    },
-  )
-    .then((j) => j.dates.toSorted().toReversed())
-    .catch(() => [] as string[])
-
-/**
- * The index for the map, nearby stops and search. Stop codes and positions barely change from day to day, so a
- * day the data job hasn't published yet (just after midnight) is answered at once from the newest published day.
- * getStops checks again every few minutes, and each check reads only the list of published days: a stops file is
- * downloaded once, when its day appears. Only with nothing published at all does the browser download the whole
- * country's stops from Stride. The planner needs the exact day's stop ids: stopsForDate.
- */
-async function load(date: string) {
-  // On a cold start, today's file is asked for alongside the list of days: it's almost always there, and the
-  // first screen then waits one round trip instead of two.
-  const [dates, todays] = await Promise.all([publishedDates(), state ? [] : staticStops(date)])
-  if (todays.length) return index(date, todays)
-  if (state && !dates.includes(date)) return state // today's not out yet: keep what's shown, download nothing
-  for (const d of dates.filter((x) => x <= date)) {
-    const stops = await staticStops(d)
-    if (stops.length) return index(d, stops)
-  }
-  return index(date, await fetchAll(date))
-}
-
-function index(date: string, stops: Stop[]): Index {
-  state = buildIndex(date, stops)
-  return state
-}
-
-export function buildIndex(date: string, stops: Stop[]): Index {
+export function buildIndex(stops: Stop[]): Index {
   const byId = new Map<number, Stop>()
   const byCode = new Map<number, Stop>()
   const grid = new Map<string, Stop[]>()
@@ -160,20 +62,19 @@ export function buildIndex(date: string, stops: Stop[]): Index {
     if (cell) cell.push(s)
     else grid.set(k, [s])
   }
-  return { date, stops, byId, byCode, grid }
+  return { stops, byId, byCode, grid }
 }
 
-export async function getStops(): Promise<Index> {
-  const today = israelDate()
-  if (state?.date === today) return state
-  // Serving an older index (e.g. today's isn't published yet): retry now and then, not on every request.
-  if (state && Date.now() - lastAttempt < RETRY_MS) return state
-  if (!loading) {
-    lastAttempt = Date.now()
-    loading = load(today).finally(() => (loading = null))
+/** The stops index, read once; rejects when the file can't be read (and is asked for again next time). */
+export function getStops(): Promise<Index> {
+  if (!state) {
+    state = readData(MOT_STOPS, async (res) => {
+      if (!res.ok) throw new Error(`stops ${res.status}`)
+      return buildIndex((await res.json()) as Stop[])
+    })
+    state.catch(() => (state = null))
   }
-  if (state) return state // serve yesterday's while today's loads
-  return loading
+  return state
 }
 
 /** The stops in a box, each with the way traffic faces there when the timetable's shapes say so. */
@@ -189,22 +90,6 @@ export async function stopsInBbox(s: number, w: number, n: number, e: number, ma
           if (out.length >= max) return out
         }
   return out
-}
-
-// Stop ids are per service date, so planning against another date's timetable needs that date's index.
-const byDate = new Map<string, Promise<Index>>()
-
-/** The stops index of a given service date. Rejects if Stride hasn't published that date. */
-export function stopsForDate(date: string): Promise<Index> {
-  if (state?.date === date) return Promise.resolve(state)
-  let p = byDate.get(date)
-  if (!p) {
-    p = fetchAll(date).then((stops) => buildIndex(date, stops))
-    p.catch(() => byDate.delete(date))
-    byDate.set(date, p)
-    if (byDate.size > 8) byDate.delete(byDate.keys().next().value!)
-  }
-  return p
 }
 
 export async function nearbyStops(lat: number, lon: number, radiusM = 600, max = 10, idx?: Index): Promise<NearStop[]> {
@@ -242,12 +127,12 @@ export async function searchStops(q: string, max = 8) {
   return res
 }
 
-let centroids: { date: string; byCity: Map<string, { lat: number; lon: number }> } | null = null
+let centroids: { idx: Index; byCity: Map<string, { lat: number; lon: number }> } | null = null
 
 /** Average position of each city's stops: where a GTFS city name is on the map. */
 export async function cityCentroids() {
   const idx = await getStops()
-  if (centroids?.date !== idx.date) {
+  if (centroids?.idx !== idx) {
     const sum = new Map<string, { lat: number; lon: number; n: number }>()
     for (const s of idx.stops) {
       const c = sum.get(s.city) ?? { lat: 0, lon: 0, n: 0 }
@@ -257,12 +142,12 @@ export async function cityCentroids() {
       sum.set(s.city, c)
     }
     const byCity = new Map([...sum].map(([city, c]) => [city, { lat: c.lat / c.n, lon: c.lon / c.n }]))
-    centroids = { date: idx.date, byCity }
+    centroids = { idx, byCity }
   }
   return centroids.byCity
 }
 
-/** Stop codes (the number on the sign) stay the same from day to day; stop ids don't. */
+/** A stop by its code (the number on the sign). */
 export async function stopByCode(code: number) {
   return (await getStops()).byCode.get(code)
 }

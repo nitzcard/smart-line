@@ -7,12 +7,14 @@
 //                           line's stops in order, its ride times between them, and its rides (see LinePattern)
 //   mot-lines.json          MotLines: the timetable window, every line's name and operator, and the lines at each
 //                           stop
-import type { LngLat } from '../../shared/types.ts'
+//   stops.json              Stop[]: every stop a ride calls at in the window (id, code, name, city, position)
+import type { LngLat, Stop } from '../../shared/types.ts'
 
 export const SHAPE_SCALE = 1e5
 export const SHAPES_INDEX = 'shapes/index.json'
 export const STOP_BEARINGS = 'stop-bearings.json'
 export const MOT_LINES = 'mot-lines.json'
+export const MOT_STOPS = 'stops.json'
 export const shapeFile = (id: string) => `shapes/${encodeURIComponent(id)}.json`
 
 /** The lines' stops come in this many files (a planner asks for a few dozen lines; ~7.8k lines in all). */
@@ -76,6 +78,8 @@ export interface MotImport {
   lineStops: Record<string, LinePattern[]>
   /** Without the feed's name: motFiles adds it. Absent when the zip has no calendar or routes. */
   lines: Omit<MotLines, 'feed'> | null
+  /** The stops the window's rides call at (with `lines`). */
+  stops: Stop[] | null
 }
 
 /** Every file of one MOT import, by its path under /data/. */
@@ -85,6 +89,7 @@ export function motFiles(feed: string, mot: MotImport): Record<string, unknown> 
     [STOP_BEARINGS]: { feed, byCode: mot.bearings } satisfies StopBearings,
   }
   if (mot.lines) files[MOT_LINES] = { feed, ...mot.lines } satisfies MotLines
+  if (mot.stops) files[MOT_STOPS] = mot.stops
   for (const [id, deltas] of Object.entries(mot.shapes)) files[shapeFile(id)] = deltas
   // Every file is written, empty ones too: a missing one would read as "not published" rather than "no lines".
   for (let n = 0; n < LINE_STOP_FILES; n++) files[lineStopsFile(n)] = {}

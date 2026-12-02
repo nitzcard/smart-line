@@ -1,7 +1,9 @@
-// Reads the Ministry of Transport GTFS zip (route geometry from shapes.txt, plus the way traffic faces at each stop).
-// Build time only: scripts/build-data.ts runs it in the nightly data job and writes the static files that
-// shapes.ts reads in the browser. Stride's copy of GTFS has no shapes; Stride's `line_ref` is MOT's `route_id`.
+// Reads the Ministry of Transport GTFS zip: the stops, the timetable of a window of days, route geometry
+// (shapes.txt) and the way traffic faces at each stop. Build time only: scripts/build-data.ts runs it in the data
+// job and writes the static files the Engine reads in the browser (dataFormat.ts). Stride's `line_ref` is MOT's
+// `route_id`, so Stride's live data joins up with these.
 import { Unzip, UnzipInflate } from 'fflate'
+import type { Stop } from '../../shared/types.ts'
 import { encodeShape, type MotImport, type MotLines, type MotRoute } from './dataFormat.ts'
 import { linePatternCollector } from './linePatterns.ts'
 import { stopBearingCollector } from './stopBearings.ts'
@@ -31,12 +33,14 @@ export function splitCsv(line: string): string[] {
 }
 
 /** Feeds text chunks in, calls `row` with each data row keyed by the header's column positions. */
-function csvReader(row: (cols: string[], col: (name: string) => number) => void) {
+function csvReader(row: (cols: string[], col: (name: string, optional?: boolean) => number) => void) {
   const dec = new TextDecoder('utf-8')
   let rest = ''
   let header: Map<string, number> | null = null
-  const col = (name: string) => {
+  /** A column's position; an optional column that's missing is -1 (its cells read as undefined). */
+  const col = (name: string, optional = false) => {
     const i = header?.get(name)
+    if (i == null && optional) return -1
     if (i == null) throw new Error(`GTFS column "${name}" missing`)
     return i
   }
@@ -85,6 +89,8 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
   const service = new Map<string, number>()
   const agencies: Record<string, string> = {}
   const routeInfo = new Map<string, MotRoute>()
+  /** stops.txt's stops (with a window), by stop_id. */
+  const stopInfo: Stop[] = []
   const bearings = stopBearingCollector()
   const patterns = linePatternCollector()
   const routes = new Map<string, Set<string>>()
@@ -165,8 +171,15 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
     'stops.txt': csvReader((c, col) => {
       const id = Number(c[col('stop_id')])
       const code = Number(c[col('stop_code')])
-      bearings.stop(id, code, Number(c[col('stop_lat')]), Number(c[col('stop_lon')]))
+      const lat = Number(c[col('stop_lat')])
+      const lon = Number(c[col('stop_lon')])
+      bearings.stop(id, code, lat, lon)
       patterns.stop(id, code)
+      // stop_desc reads "רחוב: … עיר: <city> רציף: … קומה: …".
+      if (window) {
+        const city = /עיר:(.*?)(?:רציף:|$)/.exec(c[col('stop_desc', true)] ?? '')?.[1]?.trim() ?? ''
+        stopInfo.push({ id, code, name: c[col('stop_name')]!.trim(), city, lat, lon })
+      }
     }),
   }
   let failure: Error | null = null
@@ -207,13 +220,16 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
     encoded[id] = encodeShape(lngLats())
   }
   const lineStops = done.has('stop_times.txt') && done.has('stops.txt') ? patterns.finish() : {}
+  const lines = window && done.has('calendar.txt') && done.has('routes.txt') ? motLines(window, lineStops) : null
   return {
     routes: Object.fromEntries([...routes].map(([r, s]) => [r, [...s].filter((id) => shapes[id])])),
     shapes: encoded,
     bearings: byCode,
     // Like the directions, a bonus: without stop_times or stops the planner asks Stride for each line's stops.
     lineStops,
-    lines: window && done.has('calendar.txt') && done.has('routes.txt') ? motLines(window, lineStops) : null,
+    lines,
+    // The stops a ride calls at in the window: the rest (retired, not yet served) would only crowd the map.
+    stops: lines ? stopInfo.filter((s) => lines.stops[s.code]) : null,
   }
 
   /** The lines with rides in the window, and the stops they call at. */

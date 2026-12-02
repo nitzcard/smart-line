@@ -10,12 +10,12 @@ Where each number in the app comes from, and how it's computed. Code layout and 
                       └───┬──────────────┬───────────────────┬────────────────────┘
                           │              │                   │
           downloaded by us│   archived by Hasadna      queried live by curlbus
-     (timetable, shapes)  │              │                   │
+ (stops, timetable, shapes)│             │                   │
                           │   ┌──────────▼───────────┐  ┌────▼──────────────┐
                           │   │ Open Bus Stride API  │  │ curlbus.app       │
                           │   │ every GPS ping,      │  │ "when does the    │
                           │   │ ~7 min behind real   │  │ next bus reach    │
-                          │   │ time; the day's stops│  │ stop X"           │
+                          │   │ time, and its history│  │ stop X"           │
                           │   └──────────┬───────────┘  └────┬──────────────┘
                           ▼              ▼                   ▼
      ┌──────────────────── the engine (in the browser, src/engine/) ───────────────────┐
@@ -42,29 +42,28 @@ Where each number in the app comes from, and how it's computed. Code layout and 
   ~6,000 vehicles)
 ```
 
-| Endpoint                       | Used for                                                                          |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| `/gtfs_stops/list`             | all ~30k stops of the day, once a day → `data/stops-YYYY-MM-DD.json`              |
-| `/gtfs_ride_stops/list`        | a Stride ride's stop list, only for links from before the timetable came from MOT |
-| `/siri_vehicle_locations/list` | live positions (last ~20 min), past weeks' GPS, traffic                           |
+| Endpoint                                    | Used for                                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/siri_vehicle_locations/list`              | live positions (last ~20 min), past weeks' GPS, traffic                                              |
+| `/gtfs_ride_stops/list`, `/gtfs_rides/list` | a Stride ride's stops, a Stride route's ride: only for links from before the timetable came from MOT |
 
-The timetable no longer comes from Stride: its copy of a day's GTFS can arrive late or broken (on 2 Dec 2026 most
-rides came without their stops), and its timetable queries took up to half a minute. It comes from our own files
-of MOT's feed (next section), and Stride only adds what it alone has, in the background.
+**Stride is asked only for what MOT doesn't publish: where the buses are, and where they were.** The stops and
+the timetable come from our own files of MOT's feed (next section). Stride's copy of a day's GTFS arrives only once
+that day has started, can come broken (on 2 Dec 2026 most rides came without their stops), and its timetable
+queries took up to half a minute; nothing on screen waits for it now. Bus positions and history fill in afterwards.
 
 Freshness: positions run **~7 min behind** (measured 2026-11-26: newest row 6.8–7.7 min old on every line sampled). Real-time positions only come from curlbus, and only for buses approaching a stop.
 
 Gotchas:
 
-| Problem                                                    | What we do                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| max 15,000 rows per request                                | page through                                                                   |
-| filter by `recorded_at_time`: 40 s+                        | filter by **`siri_rides__scheduled_start_time`**: ~0.3 s                       |
-| bogus timestamps (year 2038)                               | ignore them                                                                    |
-| rides stop reporting, or `distance_from_journey_start = 0` | **missing data, not a missing bus**                                            |
-| stop IDs change daily                                      | key on stop **codes** (the number on the sign)                                 |
-| today's stops sometimes HTTP 500                           | use the newest older file, else fetch yesterday's                              |
-| light rail / trains                                        | TA Red Line (operator 22) has GPS; Jerusalem LRT (21) none; trains not in SIRI |
+| Problem                                                    | What we do                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| max 15,000 rows per request                                | page through                                                                         |
+| filter by `recorded_at_time`: 40 s+                        | filter by **`siri_rides__scheduled_start_time`**: ~0.3 s                             |
+| bogus timestamps (year 2038)                               | ignore them                                                                          |
+| rides stop reporting, or `distance_from_journey_start = 0` | **missing data, not a missing bus**                                                  |
+| Stride's stop ids differ from MOT's and change daily       | we don't use them: stops are MOT's, joined by stop **code** (the number on the sign) |
+| light rail / trains                                        | TA Red Line (operator 22) has GPS; Jerusalem LRT (21) none; trains not in SIRI       |
 
 ### curlbus.app: live "next bus" times per stop
 
@@ -82,8 +81,9 @@ Gotchas:
 
 `https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip`: the official timetable feed, public, no key, ~170 MB.
 
-We read the zip ourselves, nightly, for:
+We read the zip ourselves, in the hourly data job when MOT publishes a new feed, for:
 
+- **The stops:** every stop a ride calls at in the coming two weeks: code, name, city, position.
 - **The timetable:** every line, its stops, and every ride of the coming two weeks. Every screen and the planner
   show it at once, from our own files, without waiting for any outside service.
 - **Route shapes:** the road a line really drives, instead of straight lines between its stops.
@@ -93,7 +93,7 @@ We read the zip ourselves, nightly, for:
 
 ```
  GitHub Action (.github/workflows/deploy.yml)
-   21:30 Israel (MOT publishes in the evening; seen at 20:01), plus every push and the night runs
+   every hour (MOT publishes in the evening; seen at 20:01), plus every push
      │
      ▼ HEAD gtfs.mot.gov.il/…/israel-public-transportation.zip
        Last-Modified same as last time? ──yes──► skip (a second)
@@ -101,6 +101,7 @@ We read the zip ourselves, nightly, for:
               ▼ stream-unzip (never held whole in memory), ~30 s
    trips.txt  ──► route_id → shape_id ─┐
    shapes.txt ──► points ──────────────┼─► /data/shapes/index.json + /data/shapes/<id>.json (6,700 shapes)
+   stops.txt (with the stops rides call at) ──► /data/stops.json (~31k stops): code, name, city (from stop_desc), position
    stop_times.txt + stops.txt ─────────┴─► /data/stop-bearings.json
                               └────────────► /data/line-stops/<route_id % 256>.json (7,800 lines, ~2 MB gzipped):
    calendar.txt ──► days each ride runs ───┘  each line's stops in order, the ride times between them, and its
@@ -108,8 +109,8 @@ We read the zip ourselves, nightly, for:
    agency.txt + routes.txt ─────────────────► /data/mot-lines.json (~480 KB gzipped): every running line's name,
                                               operator and type, and the lines that call at each stop
      │
-     ▼ deployed with the site; the browser reads mot-lines.json once and a line's few-KB files when it needs
-       them (src/engine/mot.ts, src/engine/shapes.ts)
+     ▼ deployed with the site; the browser reads stops.json and mot-lines.json once and a line's few-KB files
+       when it needs them (src/engine/stops.ts, src/engine/mot.ts, src/engine/shapes.ts)
 
    lookup: Stride line_ref == MOT route_id
    no shape (trains, ~4% of buses) → straight stop-to-stop lines

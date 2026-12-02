@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vite-plus/test'
-import { lineStopsFile, MOT_LINES, motFiles, type LineStopsFile } from './dataFormat.ts'
+import { lineStopsFile, MOT_LINES, MOT_STOPS, motFiles, type LineStopsFile } from './dataFormat.ts'
 import { importMot } from './gtfsImport.ts'
 import { gtfsSeconds, rideFromPatterns } from './linePatterns.ts'
 
@@ -61,7 +61,9 @@ describe('the timetable window from the MOT feed', () => {
         'b1,09:00:00,09:00:00,2,1\nb1,09:10:00,09:10:00,3,2\n',
     ),
     'stops.txt': strToU8(
-      'stop_id,stop_code,stop_name,stop_lat,stop_lon\n1,101,A,32,34\n2,102,B,32,34\n3,103,C,32,34\n',
+      'stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon\n' +
+        '1,101,A ,רחוב: הרצל 1 עיר: תל אביב יפו רציף:  קומה: ,32,34\n' +
+        '2,102,B,רחוב: הרצל עיר: חולון רציף:  קומה: ,32.1,34.1\n3,103,C,,32,34\n',
     ),
     'trips.txt': strToU8('route_id,service_id,trip_id,shape_id\n10,1,a1,\n10,2,a2,\n11,3,b1,\n'),
     'shapes.txt': strToU8('shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n'),
@@ -90,9 +92,19 @@ describe('the timetable window from the MOT feed', () => {
     })
   })
 
+  it('lists the stops the rides in the window call at, with their city from stop_desc', async () => {
+    const files = motFiles('feed', await importMot(chunks(timetableZip), { from: '2026-12-01', days: 3 }))
+    // stop 103 is called at only by line 11, which has no ride in the window
+    expect(files[MOT_STOPS]).toEqual([
+      { id: 1, code: 101, name: 'A', city: 'תל אביב יפו', lat: 32, lon: 34 },
+      { id: 2, code: 102, name: 'B', city: 'חולון', lat: 32.1, lon: 34.1 },
+    ])
+  })
+
   it('writes no timetable without a window', async () => {
     const files = motFiles('feed', await importMot(chunks(timetableZip)))
     expect(files[MOT_LINES]).toBeUndefined()
+    expect(files[MOT_STOPS]).toBeUndefined()
     expect((files[lineStopsFile(10)] as LineStopsFile)['10']![0]!.w).toBeUndefined()
   })
 })

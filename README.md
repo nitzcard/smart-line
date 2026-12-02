@@ -14,9 +14,10 @@ npm run deploy       # build, then deploy to Cloudflare Workers (needs `npx wran
 npm run check        # typecheck, lint, tests and build, all at once
 ```
 
-There is no app server. The app answers its own API in the browser (`src/engine/`, in a Web Worker), from static
-data files a nightly GitHub Action builds (MOT's timetable among them, shown at once) and live calls to Stride
-(bus positions and history, filled in after). A small Cloudflare Worker (`worker/`) does the
+There is no app server. The app answers its own API in the browser (`src/engine/`, in a Web Worker). Everything
+scheduled (stops, timetable, lines, route paths) comes from static files an hourly GitHub Action builds from the
+Ministry of Transport's GTFS feed, and shows at once. Stride is asked only for what MOT doesn't publish: bus
+positions now and on past days (live buses, history, traffic), which fill in after. A small Cloudflare Worker (`worker/`) does the
 few things a browser can't: address search, live ETAs (curlbus) and feedback.
 
 Hebrew and English: the round **EN / עב** map button switches language. The choice is saved in the browser.
@@ -39,18 +40,18 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 
 ## Data sources (all free, no keys)
 
-- **Open Bus Stride API** (Hasadna), `open-bus-stride-api.hasadna.org.il`: GTFS (stops, routes, rides) + SIRI history and near-real-time positions (~1 min lag). The government's GTFS/SIRI endpoints don't work directly; Stride mirrors them.
+- **Ministry of Transport GTFS zip** (`gtfs.mot.gov.il`): the source of everything scheduled: the stops, the timetable of the next two weeks, the lines, route shapes (`shapes.txt`) and which way traffic faces at each stop. Its firewall rejects requests from web pages, so the browser never calls it: the GitHub Action downloads it when MOT publishes a new one (evenings) and turns it into small files under `/data/`.
+- **Open Bus Stride API** (Hasadna), `open-bus-stride-api.hasadna.org.il`: only SIRI bus positions, now (~7 min behind) and on past days. The government's SIRI endpoints don't work directly; Stride archives them.
   - Max 15,000 rows per request.
   - ⚡ Filter vehicle locations by `siri_rides__scheduled_start_time_*`, **not** `recorded_at_time_*`: 0.3s vs 40s+.
   - Some rows have bogus 2038 timestamps, and coverage has gaps (rides that stop reporting, `distance_from_journey_start=0`). Insights treat missing data as "no data", not "no bus".
 - **curlbus.app**: live SIRI StopMonitoring ETAs per stop code. `route_id` == Stride `line_ref`. Through the Worker (curlbus allows no browser calls).
-- **Ministry of Transport GTFS zip** (`gtfs.mot.gov.il`): route shapes (`shapes.txt`) and which way traffic faces at each stop. Its firewall rejects requests from web pages, so the browser never calls it: the GitHub Action downloads it when MOT publishes a new one (evenings) and turns it into small files under `/data/`.
 - **OpenFreeMap** vector tiles rendered with **MapLibre GL** (smooth zoom, Hebrew labels), **Nominatim** for address search (through the Worker).
 
 Full explanation of every data source and calculation: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
 How the pieces fit together (processes, modules, API, every outside service): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 Which providers to move to, and how to plan around closures and service changes: **[docs/DATA-PROVIDERS.md](docs/DATA-PROVIDERS.md)**.
-When data is refreshed and how the app covers the hours Stride hasn't published yet: **[docs/SCHEDULE.md](docs/SCHEDULE.md)**.
+When data is refreshed and which days the timetable covers: **[docs/SCHEDULE.md](docs/SCHEDULE.md)**.
 
 ## Layout
 
@@ -62,7 +63,7 @@ src/engine/    the Engine, run in the browser in a Web Worker (worker.ts); src/l
   operations.ts  one function per Operation
   data.ts      where the static data (/data/…) and the Worker's endpoints (/api/geocode, /api/curlbus/…) are
   stride.ts    Stride/curlbus client: cache, request de-dup, concurrency limit; Stride row types
-  stops.ts     national stops index (~30k, /data/stops/<date>.json, or Stride for a date not published yet) + grid
+  stops.ts     national stops index (~31k, /data/stops.json from MOT) + spatial grid
   shapes.ts    MOT route paths and stop directions from /data/shapes/ and /data/stop-bearings.json
   gtfsImport.ts / stopBearings.ts / linePatterns.ts   build time only: read the MOT GTFS zip (scripts/build-data.ts)
   mot.ts       the MOT timetable from /data/line-stops/ and /data/mot-lines.json: calls at stops, a ride's stops
@@ -85,9 +86,9 @@ src/           React 19 + TypeScript frontend (Vite+)
   lib/           queries.ts (TanStack Query: every request, cache key and refresh rate), nav.ts (URL params,
                  planning on every trip change), API client, formatting, itinerary logic (+ tests)
 public/        icon + web manifest + _headers (copied as-is); public/data/ is generated (`npm run data`), never edit it
-scripts/build-data.ts builds public/data/: stops per service date (Stride); timetable, route shapes, stop directions (MOT GTFS)
+scripts/build-data.ts builds public/data/ from the MOT GTFS feed: stops, timetable, lines, route shapes, stop directions
 scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPORT=1400x900, ORIGIN=…)
-.github/workflows/deploy.yml   on every push to main and nightly: build the data, build, deploy to Cloudflare
+.github/workflows/deploy.yml   on every push to main and hourly: build the data, build, deploy to Cloudflare
 ```
 
 Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **TanStack Router** (URL state: back button, shareable links),

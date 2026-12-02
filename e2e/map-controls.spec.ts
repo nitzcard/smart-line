@@ -52,7 +52,6 @@ test.describe('desktop map buttons', () => {
       r.fulfill({
         json: {
           sources: {
-            'stride-stops': { checked: '2026-12-01T10:07:00Z', result: 'unchanged', updated: '2026-11-30T10:07:00Z' },
             'mot-feed': { checked: '2026-12-01T10:07:00Z', result: 'failed', updated: null },
           },
         },
@@ -62,9 +61,7 @@ test.describe('desktop map buttons', () => {
     await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText(/גרסת האפליקציה מתאריך \d/)).toBeVisible() // the code's own date, not the hourly data deploy
-    await expect(dialog.getByRole('heading', { name: 'תחנות ולוח זמנים (Stride)' })).toBeVisible()
-    await expect(dialog.getByText('ללא שינוי')).toBeVisible()
-    await expect(dialog.getByRole('heading', { name: 'מסלולי קווים (משרד התחבורה)' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)' })).toBeVisible()
     await expect(dialog.getByText('נכשל')).toBeVisible()
   })
 })

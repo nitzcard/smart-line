@@ -1,6 +1,6 @@
 # Builds the static data (scripts/build-data.ts) and deploys the app to Cloudflare Workers.
-# Every push deploys. Every hour the data is checked: a new service day's stops (Stride) or a new MOT feed is
-# fetched; every run deploys, so the site always shows when each source was last checked (public/data/status.json,
+# Every push deploys. Every hour the data is checked: a new MOT feed is imported (stops, timetable, lines, shapes),
+# and so is the same feed when its timetable has fewer than 8 days left; every run deploys, so the site always shows when each source was last checked (public/data/status.json,
 # the map's info dialog), and the data is at most ~1 h old.
 # History of every fetch: `npm run data:log`.
 # Setup once: repo secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template) and CLOUDFLARE_ACCOUNT_ID.

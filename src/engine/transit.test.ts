@@ -99,8 +99,7 @@ describe('lineDetails for a line opened from a stop with no ride id (known from 
     }
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(url)
-      if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
-      if (url === '/data/stops/2026-12-01.json')
+      if (url === '/data/stops.json')
         return Response.json([
           { id: 776, code: 25608, name: 'א', city: 'תל אביב', lat: 32.06, lon: 34.77 },
           { id: 777, code: 25609, name: 'דיזנגוף סנטר', city: 'תל אביב', lat: 32.07, lon: 34.77 },
@@ -143,8 +142,7 @@ describe("a ride's stops from one of its timetable rows", () => {
     const asked: string[] = []
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(url)
-      if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
-      if (url === '/data/stops/2026-12-01.json') return Response.json(stops)
+      if (url === '/data/stops.json') return Response.json(stops)
       if (url === `/data/line-stops/${23919 % 256}.json`) return Response.json(lineStops)
       if (url.includes('gtfs_ride_ids=9')) return Response.json(strideRows)
       return new Response('{}', { status: 404 })
@@ -191,8 +189,7 @@ describe("a line's stops from our files alone (lineSketch)", () => {
     const asked: string[] = []
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(url)
-      if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
-      if (url === '/data/stops/2026-12-01.json') return Response.json(stops)
+      if (url === '/data/stops.json') return Response.json(stops)
       if (url === `/data/line-stops/${23919 % 256}.json`) return Response.json(lineStops)
       if (url === '/data/shapes/index.json') return Response.json({ feed: 'x', routes: {} })
       return new Response('{}', { status: 404 })

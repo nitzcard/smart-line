@@ -1,18 +1,20 @@
 // Builds the static data the app reads in the browser (src/engine/) into public/data/, which the build copies to
-// the site. Run hourly by .github/workflows/deploy.yml, and locally with `npm run data`. Files already there are
-// kept, so a rerun only fetches what's new:
-//   stops/<date>.json, stops/index.json   each service date's stops (Stride), the last DAYS days
-//   shapes/index.json, shapes/<id>.json   route geometry (MOT GTFS), rebuilt when MOT publishes a new feed
-//   stop-bearings.json                    the way traffic faces at each stop (MOT GTFS)
-//   line-stops/<n>.json, mot-lines.json   each line's stops and rides, and the lines at each stop (MOT GTFS): the
-//                                         timetable of the next TIMETABLE_DAYS days that every screen shows at once
+// the site, all of it from the Ministry of Transport's GTFS feed (Stride is only asked live, for what MOT doesn't
+// publish: bus positions). Run hourly by .github/workflows/deploy.yml, and locally with `npm run data`. A run
+// imports the feed again only when MOT publishes a new one or the timetable's window runs short:
+//   stops.json                            every stop a ride calls at in the window
+//   line-stops/<n>.json, mot-lines.json   each line's stops and rides, and the lines at each stop: the timetable of
+//                                         the next TIMETABLE_DAYS days that every screen shows at once
+//   shapes/index.json, shapes/<id>.json   route geometry
+//   stop-bearings.json                    the way traffic faces at each stop
 // Each fetch's outcome goes to the run's annotations and summary on GitHub (`npm run data:log` lists them); a
 // failed fetch fails the run after whatever did succeed is deployed.
-import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   lineStopsFile,
   MOT_LINES,
+  MOT_STOPS,
   type MotLines,
   motFiles,
   SHAPES_INDEX,
@@ -20,13 +22,11 @@ import {
   type ShapeRoutes,
 } from '../src/engine/dataFormat.ts'
 import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
-import { israelDate, strideStops } from '../src/engine/stops.ts'
+import { israelDate } from '../src/engine/stops.ts'
 import { UA } from '../shared/ua.ts'
 import { type DataSource, type DataStatus, SOURCES, STATUS_FILE, type SourceStatus } from '../shared/dataStatus.ts'
 
 const OUT = path.resolve(import.meta.dirname, '..', 'public', 'data')
-/** Planning a later day uses the same weekday up to 4 weeks back (planner.ts), so keep a little over 4 weeks. */
-const DAYS = 30
 const DAY_MS = 24 * 3600_000
 /** The MOT timetable's window: from yesterday (rides after midnight belong to it), two weeks on. */
 const TIMETABLE_DAYS = 15
@@ -39,42 +39,7 @@ const exists = (file: string) =>
     () => false,
   )
 
-async function stops() {
-  const rep = (level: Level, text: string) => report(level, text, 'stride-stops')
-  const dir = path.join(OUT, 'stops')
-  await mkdir(dir, { recursive: true })
-  const now = Date.now()
-  const wanted = Array.from({ length: DAYS }, (_, i) => israelDate(new Date(now - i * DAY_MS)))
-  for (const [i, date] of wanted.entries()) {
-    const file = path.join(dir, `${date}.json`)
-    if (await exists(file)) continue
-    let list: Awaited<ReturnType<typeof strideStops>>
-    try {
-      list = await strideStops(date)
-    } catch (e) {
-      rep('fail', `Stride stops ${date}: ${(e as Error).message.slice(0, 300)}`)
-      continue
-    }
-    if (!list.length) {
-      // Today's appears some time after midnight; an older day that never appeared is a gap in the data.
-      rep(i === 0 ? 'ok' : 'warn', `Stride stops ${date}: not published${i === 0 ? ' yet' : ''}`)
-      continue
-    }
-    await writeFile(file, JSON.stringify(list))
-    fresh.add('stride-stops')
-    rep('ok', `Stride stops ${date}: ${list.length} stops (new)`)
-  }
-  const keep = new Set(wanted.map((d) => `${d}.json`))
-  const dates: string[] = []
-  for (const f of await readdir(dir)) {
-    if (f === 'index.json') continue
-    if (!keep.has(f)) await rm(path.join(dir, f))
-    else dates.push(f.slice(0, 10))
-  }
-  await writeFile(path.join(dir, 'index.json'), JSON.stringify({ dates: dates.toSorted() }))
-}
-
-async function shapes() {
+async function mot() {
   const rep = (level: Level, text: string) => report(level, text, 'mot-feed')
   const dir = path.join(OUT, 'shapes')
   const head = await fetch(FEED_URL, { method: 'HEAD', headers: { 'User-Agent': UA } })
@@ -85,7 +50,9 @@ async function shapes() {
     .catch(() => null)
   // A feed already imported is imported again for files an older version of this script didn't write, and when
   // its timetable window runs short.
-  const complete = (await exists(path.join(OUT, STOP_BEARINGS))) && (await exists(path.join(OUT, lineStopsFile(0))))
+  const complete = (
+    await Promise.all([STOP_BEARINGS, lineStopsFile(0), MOT_STOPS].map((f) => exists(path.join(OUT, f))))
+  ).every(Boolean)
   const window = await readFile(path.join(OUT, MOT_LINES), 'utf8')
     .then((t) => JSON.parse(t) as MotLines)
     .catch(() => null)
@@ -102,7 +69,7 @@ async function shapes() {
   if (!res.ok || !res.body) throw new Error(`MOT GTFS ${res.status}`)
   const from = israelDate(new Date(Date.now() - DAY_MS))
   const mot = await importMot(res.body, { from, days: TIMETABLE_DAYS })
-  if (!mot.lines) throw new Error('MOT GTFS has no calendar or routes')
+  if (!mot.lines || !mot.stops?.length) throw new Error('MOT GTFS has no calendar, routes or stops')
   const ids = Object.keys(mot.shapes)
   if (!ids.length) throw new Error('MOT GTFS has no shapes')
   const lineDir = path.join(OUT, path.dirname(lineStopsFile(0)))
@@ -110,6 +77,8 @@ async function shapes() {
     await rm(d, { recursive: true, force: true })
     await mkdir(d, { recursive: true })
   }
+  // Each day's stops from Stride, which earlier versions of this script wrote.
+  await rm(path.join(OUT, 'stops'), { recursive: true, force: true })
   for (const [file, body] of Object.entries(motFiles(feed, mot)))
     await writeFile(path.join(OUT, file), JSON.stringify(body))
   fresh.add('mot-feed')
@@ -117,7 +86,7 @@ async function shapes() {
   const running = Object.keys(mot.lines.routes).length
   rep(
     'ok',
-    `MOT feed ${feed}: ${ids.length} shapes, ${lineCount} lines' stops, timetable ${from} +${TIMETABLE_DAYS}d of ${running} lines (new, ${Math.round((Date.now() - started) / 1000)}s)`,
+    `MOT feed ${feed}: ${mot.stops.length} stops, ${ids.length} shapes, ${lineCount} lines' stops, timetable ${from} +${TIMETABLE_DAYS}d of ${running} lines (new, ${Math.round((Date.now() - started) / 1000)}s)`,
   )
 }
 
@@ -134,10 +103,7 @@ const ghEscape = (s: string) => s.replaceAll('%', '%25').replaceAll('\r', '%0D')
 /** The sources that fetched something new in this run. */
 const fresh = new Set<DataSource>()
 await mkdir(OUT, { recursive: true })
-await Promise.all([
-  stops().catch((e: Error) => report('fail', `Stride stops: ${e.message}`, 'stride-stops')),
-  shapes().catch((e: Error) => report('fail', `MOT feed: ${e.message}`, 'mot-feed')),
-])
+await mot().catch((e: Error) => report('fail', `MOT feed: ${e.message}`, 'mot-feed'))
 const changed = fresh.size > 0
 const failed = lines.some((l) => l.level === 'fail')
 const headline = failed ? 'failed' : changed ? 'new data' : 'nothing new'

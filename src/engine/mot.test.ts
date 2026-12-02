@@ -30,8 +30,7 @@ const FILES: Record<string, LineStopsFile> = {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string) => {
-    if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-02'] })
-    if (url === '/data/stops/2026-12-02.json') return Response.json(STOPS)
+    if (url === '/data/stops.json') return Response.json(STOPS)
     if (url === '/data/mot-lines.json') return Response.json(LINES)
     const file = FILES[url.slice('/data/'.length)]
     return file ? Response.json(file) : new Response('{}', { status: 404 })

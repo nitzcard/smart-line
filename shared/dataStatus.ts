@@ -2,12 +2,12 @@
 // on every hourly run and read by the app's map-info dialog. Live sources (bus positions, arrival times) are read on
 // request and have no entry here.
 
-export const SOURCES = ['stride-stops', 'mot-feed'] as const
+export const SOURCES = ['mot-feed'] as const
 export type DataSource = (typeof SOURCES)[number]
 
 /**
- * `new`: this run fetched something new. `unchanged`: checked, nothing new. `warn`: checked, with a gap to note
- * (e.g. today's stops not published yet). `failed`: the check failed (the last successful data stays in place).
+ * `new`: this run fetched something new. `unchanged`: checked, nothing new. `warn`: checked, with a gap to note.
+ * `failed`: the check failed (the last successful data stays in place).
  */
 export type SourceResult = 'new' | 'unchanged' | 'warn' | 'failed'
 
