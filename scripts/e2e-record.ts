@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { tomorrowAt8 } from '../e2e/engine/when.ts'
+import { nextWeekdayAt8, tomorrowAt8 } from '../e2e/engine/when.ts'
 
 const DIR = path.resolve(import.meta.dirname, '..', 'e2e', 'fixtures', 'engine')
 const MAX_BYTES = 1_000_000
@@ -72,13 +72,13 @@ function trim(entries: Entry[], recorded: number): Entry[] {
       for (const s of JSON.parse(e.response.content.text) as { lat: number; lon: number; code: number }[])
         if (inArea(s)) areaCodes.add(s.code)
   // The timetable's rides kept (mot-lines.json gives the window's first day): those starting within RIDES_AROUND
-  // of the recording, the moment a replay runs at, or of the next morning's 08:00 that the plan specs ask about. Israel's offset is taken as +2; the margin covers summer's +3.
+  // of the recording, the moment a replay runs at, or of the next morning's (and next weekday's) 08:00 that the plan specs ask about. Israel's offset is taken as +2; the margin covers summer's +3.
   const motLines = kept.find((e) => MOT_LINES_FILE.test(e.request.url) && e.response.content.text?.startsWith('{'))
   const windowStart = motLines
     ? Date.parse(`${(JSON.parse(motLines.response.content.text!) as { from: string }).from}T00:00:00+02:00`)
     : NaN
   /** A pattern's rides (w: [start, days, profile]…) near the recording, on the days they run then. */
-  const moments = [recorded, Date.parse(tomorrowAt8(recorded))]
+  const moments = [recorded, Date.parse(tomorrowAt8(recorded)), Date.parse(nextWeekdayAt8(recorded))]
   const keepRides = (w: number[]) => {
     if (Number.isNaN(windowStart)) return w
     const out: number[] = []
