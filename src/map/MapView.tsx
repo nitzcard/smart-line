@@ -59,7 +59,14 @@ const LABEL: Record<Lang, maplibregl.ExpressionSpecification> = {
   en: ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']],
 }
 
+/**
+ * False while the map has no style: before the first one, and after the browser drops the WebGL context (phones do
+ * it under memory pressure) until MapLibre restores it. Every style call (getSource, getLayer…) throws then.
+ */
+const hasStyle = (map: MlMap) => !!(map.style as MlMap['style'] | null)
+
 function applyLabelLanguage(map: MlMap, lang: Lang) {
+  if (!hasStyle(map)) return
   for (const l of map.getStyle().layers) {
     if (l.type === 'symbol' && map.getLayoutProperty(l.id, 'text-field'))
       map.setLayoutProperty(l.id, 'text-field', LABEL[lang])
@@ -149,8 +156,17 @@ const FACING = [
 ] as maplibregl.ExpressionSpecification
 
 function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, selectedStopId: number) {
-  for (const [name, data] of Object.entries(geo))
-    if (!map.getSource(name)) map.addSource(name, { type: 'geojson', data })
+  for (const [name, data] of Object.entries(geo)) {
+    const src = map.getSource<GeoJSONSource>(name)
+    if (src) src.setData(data)
+    else map.addSource(name, { type: 'geojson', data })
+  }
+  // A style restored after a lost WebGL context already carries our layers; only the selection may be stale.
+  if (map.getLayer('stops-sel')) {
+    map.setFilter('stops-sel', ['==', ['get', 'id'], selectedStopId])
+    map.setFilter('stops', ['!=', ['get', 'id'], selectedStopId])
+    return
+  }
   const jam = [
     'match',
     ['get', 'level'],
@@ -346,7 +362,9 @@ export function MapView() {
 
   const setGeo = useEffectEvent((name: GeoName, data: FeatureCollection) => {
     geo.current[name] = data
-    mapRef.current?.getSource<GeoJSONSource>(name)?.setData(data)
+    const map = mapRef.current
+    // Without a style the data waits in `geo`; installLayers puts it on the map when the style comes (back).
+    if (map && hasStyle(map)) map.getSource<GeoJSONSource>(name)?.setData(data)
   })
 
   // ---- event handlers read the latest store/messages without re-registering map listeners
@@ -585,7 +603,7 @@ export function MapView() {
   useEffect(() => setGeo('jams', overlay.jams), [overlay.jams])
   useEffect(() => {
     const map = mapRef.current!
-    if (map.getLayer('stops-sel')) {
+    if (hasStyle(map) && map.getLayer('stops-sel')) {
       map.setFilter('stops-sel', ['==', ['get', 'id'], selectedStopId])
       map.setFilter('stops', ['!=', ['get', 'id'], selectedStopId])
     }
