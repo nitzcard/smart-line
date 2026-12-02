@@ -1,9 +1,11 @@
 // How many routes a plan finds, from the timetable in our files alone: Stride is unreachable throughout, so a
 // plan that came back with 0 or 1 routes when Stride's timetable had gaps (2 Dec 2026) would fail here.
-// Each trip is planned for 08:00 on the morning after the recording (the clock is frozen at the recording, so a
-// replay always asks for the same hour) and passes with PASS_SHARE of the routes the recording found, rounded
-// down. Record on a Sunday–Thursday evening, so the next morning is a weekday, and set `routes` to what it found.
-import { expect, test, TIMEOUT, tomorrowAt8, WAIT } from './fixtures.ts'
+// Each trip is planned for 08:00 on the next weekday (Sunday–Thursday) and passes with PASS_SHARE of the routes
+// the recording found, rounded down. Replayed (`npx playwright test`), the clock is frozen at the recording, so it
+// always asks the same hour of the same data: a check on our code. Live (E2E_LIVE=1, as the deploy workflow runs
+// it on each new data import), it asks the data as it is now: a check on MOT's feed and our import. Re-recording?
+// Set `routes` to what the recording found.
+import { expect, nextWeekdayAt8, test, TIMEOUT, WAIT } from './fixtures.ts'
 
 /** The share of a trip's recorded routes a plan must still find. */
 const PASS_SHARE = 0.9
@@ -24,7 +26,7 @@ const TRIPS = [
     name: 'Petah Tikva → Herzliya',
     from: { lat: 32.0871, lon: 34.8875 },
     to: { lat: 32.1663, lon: 34.8436 },
-    routes: 5,
+    routes: 6,
   },
 ]
 
@@ -35,7 +37,7 @@ test('plans find several routes from our timetable, with Stride unreachable', as
   await page.route(/open-bus-stride-api/, (r) => r.abort())
   for (const trip of TRIPS) {
     await test.step(trip.name, async () => {
-      await page.goto(`/plan?from=${ll(trip.from)}&to=${ll(trip.to)}&at=${tomorrowAt8(now)}`)
+      await page.goto(`/plan?from=${ll(trip.from)}&to=${ll(trip.to)}&at=${nextWeekdayAt8(now)}`)
       const cards = page.locator('[data-itin]')
       await expect(cards.first()).toBeVisible({ timeout: WAIT })
       await expect(page.getByText('מחפש גם מסלולים עם החלפה…')).toHaveCount(0, { timeout: WAIT })

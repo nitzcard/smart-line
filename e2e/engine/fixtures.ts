@@ -188,7 +188,7 @@ export const test = base.extend<{
 })
 
 export { expect }
-export { tomorrowAt8 } from './when.ts'
+export { nextWeekdayAt8, tomorrowAt8 } from './when.ts'
 /** The real Engine is slow on a cold start against the real services (8–40 s a plan); replays answer at once. */
 export const TIMEOUT = RECORDING || LIVE ? 180_000 : 30_000
 export const WAIT = RECORDING || LIVE ? 120_000 : 10_000
