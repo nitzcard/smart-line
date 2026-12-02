@@ -130,7 +130,7 @@ describe("a ride's stops from one of its timetable rows", () => {
     { id: 777, code: 25609, name: 'ב', city: 'תל אביב', lat: 32.07, lon: 34.77 },
   ]
 
-  async function withFiles(lineStops: unknown) {
+  async function withFiles(lineStops: unknown, strideRows: unknown[] = [], back = 0) {
     const { vi } = await import('vite-plus/test')
     vi.useFakeTimers({ now: new Date('2026-12-01T13:00:00Z'), toFake: ['Date'] })
     const asked: string[] = []
@@ -139,12 +139,12 @@ describe("a ride's stops from one of its timetable rows", () => {
       if (url === '/data/stops/index.json') return Response.json({ dates: ['2026-12-01'] })
       if (url === '/data/stops/2026-12-01.json') return Response.json(stops)
       if (url === `/data/line-stops/${23919 % 256}.json`) return Response.json(lineStops)
-      if (url.includes('gtfs_ride_ids=9')) return Response.json([])
+      if (url.includes('gtfs_ride_ids=9')) return Response.json(strideRows)
       return new Response('{}', { status: 404 })
     })
     vi.resetModules()
     const { rideStopsFrom } = await import('./transit.ts')
-    const got = await rideStopsFrom(row as never)
+    const got = await rideStopsFrom(row as never, undefined, back)
     vi.useRealTimers()
     vi.unstubAllGlobals()
     return { got, asked }
@@ -168,6 +168,35 @@ describe("a ride's stops from one of its timetable rows", () => {
   it('asks Stride for a line our files don’t know', async () => {
     const { asked } = await withFiles({})
     expect(asked.some((u) => u.includes('gtfs_ride_ids=9'))).toBe(true)
+  })
+
+  it("moves a week-old ride's stops from Stride onto this day's stops and times", async () => {
+    const week = 7 * 24 * 3600_000
+    const old = (seq: number, id: number, code: number, time: string) => ({
+      stop_sequence: seq,
+      gtfs_stop_id: id,
+      gtfs_stop__code: code,
+      gtfs_stop__name: 'x',
+      gtfs_stop__city: 'x',
+      gtfs_stop__lat: 32,
+      gtfs_stop__lon: 34.7,
+      arrival_time: time,
+      departure_time: time,
+      shape_dist_traveled: null,
+    })
+    const { got } = await withFiles(
+      {},
+      [
+        old(1, 5776, 25608, '2026-11-24T13:02:00Z'),
+        old(2, 5777, 25609, '2026-11-24T13:06:00Z'),
+        old(3, 5778, 11111, '2026-11-24T13:09:00Z'), // not a stop of this day
+      ],
+      week,
+    )
+    expect(got.map((s) => [s.seq, s.stop_id, s.arrival])).toEqual([
+      [1, 776, '2026-12-01T13:02:00.000Z'],
+      [2, 777, '2026-12-01T13:06:00.000Z'],
+    ])
   })
 })
 

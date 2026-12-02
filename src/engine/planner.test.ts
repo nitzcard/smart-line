@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { NearStop } from '../../shared/types.ts'
 import { haversine, walkSec } from './geo.ts'
 import { nextLines, plan } from './planner.ts'
+import { resetTimetableGaps } from './timetableGaps.ts'
 import type * as StopsModule from './stops.ts'
 import { nearbyStops, stopsForDate } from './stops.ts'
 import type * as StrideModule from './stride.ts'
@@ -93,7 +94,8 @@ beforeEach(() => {
   vi.mocked(stopsForDate)
     .mockReset()
     .mockImplementation(async (date) => ({ date, byCode }) as never)
-  // Stride's rides of a line on a day (asked only when a rail query finds nothing): they have their stops.
+  resetTimetableGaps()
+  // Stride's rides of a few lines on a day (timetableGaps.ts): by default they have their stops.
   vi.mocked(stride)
     .mockReset()
     .mockImplementation(async () => [{ start_time: '2026-11-26T06:00:00Z' }] as never)
@@ -239,36 +241,57 @@ describe('plan: direct rides', () => {
     expect(p.itineraries.map((i) => i.legs[0]!.route.mode)).toEqual(['train'])
   })
 
-  it("takes last week's light rail when Stride has this day's rides without their stops", async () => {
-    ride(
-      1100,
-      { id: 11, line: 99, type: '0' },
-      [
-        ['O_RAIL', '08:25'],
-        ['D1', '08:40'],
-      ],
-      '2026-11-19',
-    )
-    vi.mocked(stride).mockImplementation(async () => [{ start_time: null }] as never)
-    const p = await run(at('08:00'))
-    expect(p.itineraries.map((i) => i.legs[0]!.route.mode)).toEqual(['lrt'])
-    expect(p.itineraries[0]!.legs[0]!.board.time).toBe(at('08:25'))
-    expect(p.itineraries[0]!.legs[0]!.alight.time).toBe(at('08:40'))
-    expect(p.timetableDate).toBeUndefined()
-  })
+  describe('a day whose rides Stride sent without their stops', () => {
+    const lastWeek = (id: number, line: number, type?: string) =>
+      ride(
+        id,
+        { id: line, line, type },
+        [
+          ['O1', '08:25'],
+          ['D1', '08:40'],
+        ],
+        '2026-11-19',
+      )
+    const broken = () => vi.mocked(stride).mockImplementation(async () => [{ start_time: null }] as never)
 
-  it("doesn't bring back a light rail that has its stops this day but no ride now", async () => {
-    ride(
-      1100,
-      { id: 12, line: 98, type: '0' },
-      [
-        ['O_RAIL', '08:25'],
-        ['D1', '08:40'],
-      ],
-      '2026-11-19',
-    )
-    const p = await run(at('08:00'))
-    expect(p.itineraries).toEqual([])
+    it("fills the missing lines in from a week before, at this day's times", async () => {
+      broken()
+      lastWeek(1100, 116)
+      lastWeek(1200, 99, '0')
+      // line 55 has its stops this day: last week's ride of it isn't added again
+      lastWeek(1300, 55)
+      ride(1301, { id: 55, line: 55 }, [
+        ['O1', '08:30'],
+        ['D1', '08:45'],
+      ])
+      const p = await run(at('08:00'))
+      expect(lines(p).toSorted()).toEqual(['116', '55', '99'])
+      const l116 = p.itineraries.find((i) => i.legs[0]!.route.short_name === '116')!.legs[0]!
+      expect([l116.board.time, l116.alight.time]).toEqual([at('08:25'), at('08:40')])
+      expect(p.itineraries.find((i) => i.legs[0]!.route.short_name === '55')!.legs[0]!.board.time).toBe(at('08:30'))
+      expect(p.timetableDate).toBeUndefined()
+    })
+
+    it('adds nothing on a day whose rides have their stops', async () => {
+      lastWeek(1100, 116)
+      expect((await run(at('08:00'))).itineraries).toEqual([])
+    })
+
+    it("asks for a moved ride's stops with how far it was moved", async () => {
+      broken()
+      ride(
+        2000,
+        { id: 20, line: 20 },
+        [
+          ['O1', '08:05'],
+          ['X1', '08:15'],
+          ['Z', '08:40'],
+        ],
+        '2026-11-19',
+      )
+      await run(at('08:00'))
+      expect(vi.mocked(rideStopsFrom).mock.calls.find(([r]) => r.gtfs_ride_id === 2000)?.[2]).toBe(7 * 24 * 3600_000)
+    })
   })
 
   it('says which end has no stops nearby', async () => {

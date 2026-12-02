@@ -1,6 +1,6 @@
 // Itinerary search: direct rides and one-transfer combinations (bus+bus, train+bus, LRT+bus ...),
 // built only from Stride's GTFS ride-stops (no third-party trip planner needed).
-import type { Itinerary, LatLon, LineOptions, NearStop, Plan, RideStop } from '../../shared/types.ts'
+import type { Itinerary, LatLon, LineOptions, Plan, RideStop } from '../../shared/types.ts'
 import { EngineError, MAX_VIA } from '../../shared/engine.ts'
 import { haversine, walkSec } from './geo.ts'
 import {
@@ -19,8 +19,9 @@ import {
 } from './legs.ts'
 import { lineOptions, viaDrafts } from './myroute.ts'
 import { israelDate, nearbyStops, sameClockShift, stopsForDate, type Index } from './stops.ts'
-import { stride, type RideStopRow } from './stride.ts'
-import { rideStopsAt, rideStopsFrom } from './transit.ts'
+import type { RideStopRow } from './stride.ts'
+import { callsAt, shifted } from './timetableGaps.ts'
+import { rideStopsFrom } from './transit.ts'
 
 const MAX_ROUTES_EACH_SIDE = 18
 
@@ -51,72 +52,6 @@ export async function timetableFor(t0: number): Promise<{ idx: Index | null; shi
 }
 
 const shiftIso = (s: string, by: number) => new Date(t(s) + by).toISOString()
-
-/**
- * True when Stride has rides of these lines (line_ref) on `date` but none of their stops: such a ride has no start
- * time either, so a few rides tell. Asked once per day and set of lines.
- */
-const unstopped = new Map<string, Promise<boolean>>()
-function ridesWithoutStops(date: string, lineRefs: number[]): Promise<boolean> {
-  const key = `${date}|${lineRefs.toSorted((a, b) => a - b).join(',')}`
-  let hit = unstopped.get(key)
-  if (!hit) {
-    hit = stride<{ start_time: string | null }>(
-      '/gtfs_rides/list',
-      { gtfs_route__line_refs: lineRefs, gtfs_route__date_from: date, gtfs_route__date_to: date, limit: 20 },
-      3600,
-    ).then((rides) => rides.length > 0 && rides.every((r) => !r.start_time))
-    hit.catch(() => unstopped.delete(key))
-    unstopped.set(key, hit)
-  }
-  return hit
-}
-
-/**
- * Rail / light-rail calls at `near` (stops of `idx`'s day) whose arrival is in [from, to], of one route type.
- * Stride sometimes publishes a day's rides of a line without their stops (2 Dec 2026: every Tel Aviv light-rail
- * ride), and then the line seems not to run at all. So when nothing comes back, the same stops are asked a week
- * earlier at the same clock time, and if this day has those lines' rides but without stops, last week's calls stand
- * in, moved to this day (the way a later day is planned, see timetableFor). A line whose rides have their stops this
- * day, or that has no rides this day, really doesn't run now.
- */
-export async function railCallsAt(
-  near: NearStop[],
-  from: number,
-  to: number,
-  routeType: string,
-  idx?: Index,
-): Promise<RideStopRow[]> {
-  const rows = await rideStopsAt(
-    near.map((s) => s.id),
-    from,
-    to,
-    120,
-    routeType,
-  )
-  if (rows.length || !idx || !near.length) return rows
-  const back = sameClockShift(from, WEEK)
-  const prev = await stopsForDate(israelDate(new Date(from - back - 3 * HOUR))).catch(() => null)
-  if (!prev) return rows
-  const idOf = new Map(near.map((s) => [s.code, s.id]))
-  const prevIds = near.flatMap((s) => prev.byCode.get(s.code)?.id ?? [])
-  const old = await rideStopsAt(prevIds, from - back, to - back, 120, routeType)
-  if (!old.length) return rows
-  if (!(await ridesWithoutStops(idx.date, [...new Set(old.map((r) => r.gtfs_route__line_ref))]))) return rows
-  return old.flatMap((r) => {
-    const id = idOf.get(r.gtfs_stop__code)
-    if (id == null) return []
-    return [
-      {
-        ...r,
-        gtfs_stop_id: id,
-        arrival_time: shiftIso(r.arrival_time, back),
-        departure_time: shiftIso(r.departure_time, back),
-        gtfs_ride__start_time: r.gtfs_ride__start_time && shiftIso(r.gtfs_ride__start_time, back),
-      },
-    ]
-  })
-}
 
 /** Move every time in an itinerary planned on another day's timetable to the requested day. */
 function shiftItinerary(it: Itinerary, by: number): Itinerary {
@@ -247,21 +182,13 @@ async function planOn({
   const dep1 = +t0 + 75 * MIN
   const arr1 = +t0 + 200 * MIN
   const [oBus, dBus, oLrt, dLrt, oTrain, dTrain] = await Promise.all([
-    rideStopsAt(
-      oStops.map((s) => s.id),
-      dep0,
-      dep1,
-    ),
-    rideStopsAt(
-      dStops.map((s) => s.id),
-      dep0,
-      arr1,
-    ),
+    callsAt(oStops, dep0, dep1, idx),
+    callsAt(dStops, dep0, arr1, idx),
     // the rail queries cover every stop within 1.2km
-    railCallsAt(oAll, dep0, dep1, '0', idx).catch(logErr),
-    railCallsAt(dAll, dep0, arr1, '0', idx).catch(logErr),
-    railCallsAt(oAll, dep0, dep1, '2', idx).catch(logErr),
-    railCallsAt(dAll, dep0, arr1, '2', idx).catch(logErr),
+    callsAt(oAll, dep0, dep1, idx, '0').catch(logErr),
+    callsAt(dAll, dep0, arr1, idx, '0').catch(logErr),
+    callsAt(oAll, dep0, dep1, idx, '2').catch(logErr),
+    callsAt(dAll, dep0, arr1, idx, '2').catch(logErr),
   ])
   const deps = [oBus, oLrt, oTrain].flat().filter((r) => oDist(r.gtfs_stop_id) <= BUS_RADIUS || isRail(r))
   const arrs = [dBus, dLrt, dTrain].flat().filter((r) => dDist(r.gtfs_stop_id) <= BUS_RADIUS || isRail(r))
@@ -339,9 +266,10 @@ async function planOn({
     .toSorted((a, b) => railFirst(a.first, b.first) || t(a.first.arrival_time) - t(b.first.arrival_time))
     .slice(0, MAX_ROUTES_EACH_SIDE)
 
+  const stopsOf = (r: RideStopRow) => rideStopsFrom(r, idx, shifted.get(r.gtfs_ride_id))
   const [oSeqs, dSeqs] = await Promise.all([
-    Promise.all(originRoutes.map((r) => rideStopsFrom(r, idx).catch((): RideStop[] => []))),
-    Promise.all(destRoutes.map((g) => rideStopsFrom(g.first, idx).catch((): RideStop[] => []))),
+    Promise.all(originRoutes.map((r) => stopsOf(r).catch((): RideStop[] => []))),
+    Promise.all(destRoutes.map((g) => stopsOf(g.first).catch((): RideStop[] => []))),
   ])
 
   const distToDest = (s: LatLon) => haversine(s.lat, s.lon, to.lat, to.lon)

@@ -135,11 +135,20 @@ export type RideCall = Pick<
 /**
  * A ride's whole stop sequence from one of its calls: from our line-stops files (the line's stops and ride
  * times, from MOT) when they know the line, so planning needs no Stride query per line; else from Stride.
- * `idx`: the stops of the timetable's day.
+ * `idx`: the stops of the timetable's day. `back`: for a ride of a week before moved to that day (timetableGaps.ts),
+ * how far it was moved: Stride's stops of it are moved too, onto the day's stops.
  */
-export async function rideStopsFrom(r: RideCall, idx?: Index): Promise<RideStop[]> {
+export async function rideStopsFrom(r: RideCall, idx?: Index, back = 0): Promise<RideStop[]> {
   const local = await rideStopsLocal(r, idx).catch(() => null)
-  return local ?? rideStops(r.gtfs_ride_id)
+  if (local) return local
+  const stops = await rideStops(r.gtfs_ride_id)
+  if (!back) return stops
+  const day = idx ?? (await getStops())
+  const move = (s: string) => new Date(+new Date(s) + back).toISOString()
+  return stops.flatMap((s) => {
+    const stop = day.byCode.get(s.code)
+    return stop ? [{ ...s, stop_id: stop.id, arrival: move(s.arrival), departure: move(s.departure) }] : []
+  })
 }
 
 async function rideStopsLocal(r: RideCall, idx?: Index): Promise<RideStop[] | null> {
