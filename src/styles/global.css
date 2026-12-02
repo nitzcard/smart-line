@@ -67,7 +67,9 @@
 
   --search-h: 150px; /* set from JS */
   --sheet-h: 46dvh; /* set from JS */
-  color-scheme: light;
+  /* `only`: the app has its own dark theme, so the browser must not darken this one itself (Chrome's "auto dark"
+     and Samsung Internet's dark mode otherwise turn the light sheet black over a light map). */
+  color-scheme: light only;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -89,7 +91,7 @@
     --tonal: #22395c;
     --tonal-ink: #d4e3ff;
     --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
-    color-scheme: dark;
+    color-scheme: dark only;
   }
 }
 :root[data-theme='dark'] {
@@ -111,7 +113,7 @@
   --tonal: #22395c;
   --tonal-ink: #d4e3ff;
   --lift: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
-  color-scheme: dark;
+  color-scheme: dark only;
 }
 
 *,

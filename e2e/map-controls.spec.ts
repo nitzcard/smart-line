@@ -124,3 +124,13 @@ test('opened as the installed app, it never offers installing', async ({ page })
   )
   await expect(page.getByRole('complementary', { name: 'התקנה' })).toHaveCount(0)
 })
+
+test('the browser may not darken either theme itself (forced dark turned the light sheet black)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme)
+    expect(await scheme()).toBe(`${theme} only`)
+  }
+})
