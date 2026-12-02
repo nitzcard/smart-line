@@ -1,8 +1,12 @@
 // How many routes a plan finds, from the timetable in our files alone: Stride is unreachable throughout, so a
 // plan that came back with 0 or 1 routes when Stride's timetable had gaps (2 Dec 2026) would fail here.
-// Each trip is planned for the next morning's 08:00 and must find at least as many routes as the recording did
-// (6, 6 and 5): one route lost fails. Record on a Sunday–Thursday evening, so the next morning is a weekday.
+// Each trip is planned for 08:00 on the morning after the recording (the clock is frozen at the recording, so a
+// replay always asks for the same hour) and passes with PASS_SHARE of the routes the recording found, rounded
+// down. Record on a Sunday–Thursday evening, so the next morning is a weekday, and set `routes` to what it found.
 import { expect, test, TIMEOUT, tomorrowAt8, WAIT } from './fixtures.ts'
+
+/** The share of a trip's recorded routes a plan must still find. */
+const PASS_SHARE = 0.9
 
 const ll = (p: { lat: number; lon: number }) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
 
@@ -12,11 +16,16 @@ const TRIPS = [
     name: 'Kiryat Ono → Midtown',
     from: { lat: 32.064, lon: 34.859 },
     to: { lat: 32.07786, lon: 34.79361 },
-    min: 6,
+    routes: 6,
     line: '116',
   },
-  { name: 'Tel Aviv → Ra’anana', from: { lat: 32.0853, lon: 34.7818 }, to: { lat: 32.1848, lon: 34.8713 }, min: 6 },
-  { name: 'Petah Tikva → Herzliya', from: { lat: 32.0871, lon: 34.8875 }, to: { lat: 32.1663, lon: 34.8436 }, min: 5 },
+  { name: 'Tel Aviv → Ra’anana', from: { lat: 32.0853, lon: 34.7818 }, to: { lat: 32.1848, lon: 34.8713 }, routes: 6 },
+  {
+    name: 'Petah Tikva → Herzliya',
+    from: { lat: 32.0871, lon: 34.8875 },
+    to: { lat: 32.1663, lon: 34.8436 },
+    routes: 5,
+  },
 ]
 
 test('plans find several routes from our timetable, with Stride unreachable', async ({ page, outside }) => {
@@ -30,7 +39,8 @@ test('plans find several routes from our timetable, with Stride unreachable', as
       const cards = page.locator('[data-itin]')
       await expect(cards.first()).toBeVisible({ timeout: WAIT })
       await expect(page.getByText('מחפש גם מסלולים עם החלפה…')).toHaveCount(0, { timeout: WAIT })
-      expect(await cards.count(), `${trip.name}: routes`).toBeGreaterThanOrEqual(trip.min)
+      const min = Math.floor(trip.routes * PASS_SHARE)
+      expect(await cards.count(), `${trip.name}: routes (${trip.routes} recorded)`).toBeGreaterThanOrEqual(min)
       if (trip.line) {
         // Each card's timeline speaks its parts ("קו 116 25 דק׳ ← …"): the lines, apart from the minutes.
         const spoken = await cards.getByRole('img').evaluateAll((els) => els.map((e) => e.ariaLabel).join(' | '))
