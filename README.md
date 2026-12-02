@@ -15,7 +15,8 @@ npm run check        # typecheck, lint, tests and build, all at once
 ```
 
 There is no app server. The app answers its own API in the browser (`src/engine/`, in a Web Worker), from static
-data files a nightly GitHub Action builds and live calls to Stride. A small Cloudflare Worker (`worker/`) does the
+data files a nightly GitHub Action builds (MOT's timetable among them, shown at once) and live calls to Stride
+(bus positions and history, filled in after). A small Cloudflare Worker (`worker/`) does the
 few things a browser can't: address search, live ETAs (curlbus) and feedback.
 
 Hebrew and English: the round **EN / עב** map button switches language. The choice is saved in the browser.
@@ -25,7 +26,7 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 
 | Feature                                                         | How                                                                                                                                                                                                                          |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tap a stop → lines + next arrivals                              | GTFS ride-stops for the next 2h (Stride) merged with **live ETAs** (SIRI via curlbus)                                                                                                                                        |
+| Tap a stop → lines + next arrivals                              | MOT timetable for the next 2h (our files) merged with **live ETAs** (SIRI via curlbus)                                                                                                                                       |
 | Tap a line → path + live buses                                  | Ride's stop sequence as the path; SIRI vehicle positions (last ~20 min: the feed lags ~7 min), refreshed every 15s                                                                                                           |
 | Trip planning (direct, bus+bus, train+bus, light rail+bus, BRT) | Own planner over today's GTFS: bus stops ≤700m, rail/light-rail stations ≤1.2km → direct rides, then one-transfer combos (≤350m walk, 90s buffer)                                                                            |
 | **"Usually takes" / "busy day" (ביום עמוס)**                    | Same line, same stops, rides scheduled ±45 min of yours, same weekday for the last 4 weeks (or last 5 similar days), measured from GPS                                                                                       |
@@ -64,7 +65,8 @@ src/engine/    the Engine, run in the browser in a Web Worker (worker.ts); src/l
   stops.ts     national stops index (~30k, /data/stops/<date>.json, or Stride for a date not published yet) + grid
   shapes.ts    MOT route paths and stop directions from /data/shapes/ and /data/stop-bearings.json
   gtfsImport.ts / stopBearings.ts / linePatterns.ts   build time only: read the MOT GTFS zip (scripts/build-data.ts)
-  transit.ts   lines at stop, ride stop sequences (from /data/line-stops/, else Stride), live vehicles
+  mot.ts       the MOT timetable from /data/line-stops/ and /data/mot-lines.json: calls at stops, a ride's stops
+  transit.ts   lines at stop, a line's ride and timetable, line search (all from mot.ts), live vehicles (Stride)
   planner.ts   itinerary search
   insights.ts  history, replay, transfer risk, live estimate
   traffic.ts   traffic along a ride path: cuts it into pieces, asks each source, smooths
@@ -83,7 +85,7 @@ src/           React 19 + TypeScript frontend (Vite+)
   lib/           queries.ts (TanStack Query: every request, cache key and refresh rate), nav.ts (URL params,
                  planning on every trip change), API client, formatting, itinerary logic (+ tests)
 public/        icon + web manifest + _headers (copied as-is); public/data/ is generated (`npm run data`), never edit it
-scripts/build-data.ts builds public/data/: stops per service date (Stride), route shapes + stop directions (MOT GTFS)
+scripts/build-data.ts builds public/data/: stops per service date (Stride); timetable, route shapes, stop directions (MOT GTFS)
 scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPORT=1400x900, ORIGIN=…)
 .github/workflows/deploy.yml   on every push to main and nightly: build the data, build, deploy to Cloudflare
 ```
@@ -93,7 +95,7 @@ Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **
 
 ## Known limits / next steps
 
-- Planner is limited to 1 transfer and today's GTFS (rides starting within ~75 min). For 2+ transfers, run **OpenTripPlanner** on the MOT GTFS feed and keep this insight layer on top.
-- Cold plan ≈ 8–40s (Stride latency). Precompute per-line "segment duration by hour/weekday" nightly into SQLite to make history instant and cover more days.
+- Planner is limited to 1 transfer (rides starting within ~75 min). For 2+ transfers, run **OpenTripPlanner** on the MOT GTFS feed and keep this insight layer on top.
+- A plan takes ~0.1–0.2 s (MOT timetable in our files); history still waits for Stride. Precompute per-line "segment duration by hour/weekday" nightly into SQLite to make history instant and cover more days.
 - Train legs have no SIRI history (Israel Railways isn't in SIRI). Add the Israel Railways API for live delays.
 - More signals worth adding: Waze for Cities jam feed (partner program), weather (rain ⇒ slower), holidays and school days, events (stadiums), and crowding (ride counts as a proxy).

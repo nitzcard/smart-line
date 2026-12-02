@@ -43,6 +43,12 @@ function israelOffset(ms: number) {
   return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!) - Math.floor(ms / 60_000) * 60_000
 }
 
+/** Midnight in Israel at the start of `date` (YYYY-MM-DD), epoch ms: where a GTFS service day's times count from. */
+export function israelMidnight(date: string) {
+  const utc = Date.parse(`${date}T00:00:00Z`)
+  return utc - israelOffset(utc - 2 * 3600_000)
+}
+
 /** How far back to go from `at` to reach the same Israel wall-clock time `back` ms earlier, across DST changes. */
 export const sameClockShift = (at: number, back: number) =>
   back ? back + israelOffset(at - back) - israelOffset(at) : 0

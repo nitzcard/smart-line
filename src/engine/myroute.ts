@@ -24,9 +24,10 @@ import {
   TRANSFER_RADIUS,
   type Draft,
 } from './legs.ts'
+import { motCallsAt } from './mot.ts'
 import { nearbyStops, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
-import { gtfsShortName, rideStopsAt, rideStopsFrom, routeInfo } from './transit.ts'
+import { gtfsShortName, rideStopsFrom, routeInfo } from './transit.ts'
 
 /** How long after you can be at a stop we still look for the line's next ride there. */
 const LEG_WINDOW = 90 * MIN
@@ -34,8 +35,6 @@ const LEG_WINDOW = 90 * MIN
 const MAX_ROUTES_PER_LEG = 8
 /** How many next-line suggestions to return (plus the other directions of the lines among them). */
 const MAX_OPTIONS = 80
-/** Stride takes stop ids in the URL: keep each request short. */
-const IDS_PER_REQUEST = 150
 
 interface Path {
   legs: Draft['legs']
@@ -57,7 +56,7 @@ interface Reach {
 
 type Frontier = Map<number, Reach>
 
-/** Stride filters by its short name exactly ("5", "5א", "1" for R1); anything else is matched locally. */
+/** The timetable filters by GTFS short name exactly ("5", "5א", "1" for R1); anything else is matched locally. */
 const strideName = (line: ViaLine | null) => {
   const name = line && gtfsShortName(line.name)
   return name && /^\d+[א-ת]?$/.test(name) ? name : undefined
@@ -87,15 +86,16 @@ async function origin(from: LatLon, t0: number, idx?: Index): Promise<Frontier> 
 }
 
 /** Ride-stops at the frontier stops, of `line` (any line when null), that you can still catch. */
-async function boardings(f: Frontier, line: ViaLine | null, window = LEG_WINDOW): Promise<RideStopRow[]> {
+async function boardings(
+  f: Frontier,
+  line: ViaLine | null,
+  idx: Index | undefined,
+  window = LEG_WINDOW,
+): Promise<RideStopRow[]> {
   const ids = [...f.keys()]
   if (!ids.length) return []
   const from = Math.min(...[...f.values()].map((r) => r.at))
-  const chunks: number[][] = []
-  for (let i = 0; i < ids.length; i += IDS_PER_REQUEST) chunks.push(ids.slice(i, i + IDS_PER_REQUEST))
-  const rows = (
-    await Promise.all(chunks.map((c) => rideStopsAt(c, from, from + window, 120, undefined, strideName(line))))
-  ).flat()
+  const rows = await motCallsAt(ids, from, from + window, { shortName: strideName(line) }, idx)
   return rows.filter((r) => {
     const reach = f.get(r.gtfs_stop_id)
     return (
@@ -139,7 +139,7 @@ interface Arrival {
 
 /** Ride one leg of `line` from the frontier: the earliest arrival at every stop it can take you to. */
 async function rideLeg(f: Frontier, line: ViaLine, idx?: Index): Promise<Map<number, Arrival> | null> {
-  const rides = firstRides(await boardings(f, line))
+  const rides = firstRides(await boardings(f, line, idx))
   if (!rides.length) return null
   const seqs = await Promise.all(rides.map((r) => rideStopsFrom(r, idx).catch((): RideStop[] => [])))
   const out = new Map<number, Arrival>()
@@ -247,17 +247,19 @@ export async function lineOptions(q: {
     // Suggestions only need the stops right where you get off (same stop, or across the street).
     frontier = await transfer(arrivals, q.idx, 150, 4)
   }
-  const rows = await boardings(frontier, null, 60 * MIN)
+  const rows = await boardings(frontier, null, q.idx, 60 * MIN)
   const last = q.via.length ? parseViaLine(q.via.at(-1)!).name : undefined
   // Rides that also stop near the destination, later on: those lines finish the trip.
   const dNear = await nearbyStops(q.to.lat, q.to.lon, RAIL_RADIUS, 400, q.idx)
   const dDist = new Map(dNear.map((s) => [s.id, s.dist]))
   const from = Math.min(...[...frontier.values()].map((r) => r.at))
   const dRows = dNear.length
-    ? await rideStopsAt(
+    ? await motCallsAt(
         dNear.map((s) => s.id),
         from,
         from + 200 * MIN,
+        {},
+        q.idx,
       )
     : []
   const reachesAfter = new Map<number, number>() // ride -> lowest stop_sequence near the destination

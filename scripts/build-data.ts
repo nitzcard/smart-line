@@ -4,11 +4,21 @@
 //   stops/<date>.json, stops/index.json   each service date's stops (Stride), the last DAYS days
 //   shapes/index.json, shapes/<id>.json   route geometry (MOT GTFS), rebuilt when MOT publishes a new feed
 //   stop-bearings.json                    the way traffic faces at each stop (MOT GTFS)
+//   line-stops/<n>.json, mot-lines.json   each line's stops and rides, and the lines at each stop (MOT GTFS): the
+//                                         timetable of the next TIMETABLE_DAYS days that every screen shows at once
 // Each fetch's outcome goes to the run's annotations and summary on GitHub (`npm run data:log` lists them); a
 // failed fetch fails the run after whatever did succeed is deployed.
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { lineStopsFile, motFiles, SHAPES_INDEX, STOP_BEARINGS, type ShapeRoutes } from '../src/engine/dataFormat.ts'
+import {
+  lineStopsFile,
+  MOT_LINES,
+  type MotLines,
+  motFiles,
+  SHAPES_INDEX,
+  STOP_BEARINGS,
+  type ShapeRoutes,
+} from '../src/engine/dataFormat.ts'
 import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
 import { israelDate, strideStops } from '../src/engine/stops.ts'
 import { UA } from '../shared/ua.ts'
@@ -18,6 +28,10 @@ const OUT = path.resolve(import.meta.dirname, '..', 'public', 'data')
 /** Planning a later day uses the same weekday up to 4 weeks back (planner.ts), so keep a little over 4 weeks. */
 const DAYS = 30
 const DAY_MS = 24 * 3600_000
+/** The MOT timetable's window: from yesterday (rides after midnight belong to it), two weeks on. */
+const TIMETABLE_DAYS = 15
+/** Imported again, even with no new feed, once fewer days than this are left in the window. */
+const TIMETABLE_MIN_AHEAD = 8
 
 const exists = (file: string) =>
   readFile(file).then(
@@ -69,9 +83,16 @@ async function shapes() {
   const current = await readFile(path.join(OUT, SHAPES_INDEX), 'utf8')
     .then((t) => (JSON.parse(t) as ShapeRoutes).feed)
     .catch(() => null)
-  // A feed already imported is imported again only for files an older version of this script didn't write.
+  // A feed already imported is imported again for files an older version of this script didn't write, and when
+  // its timetable window runs short.
   const complete = (await exists(path.join(OUT, STOP_BEARINGS))) && (await exists(path.join(OUT, lineStopsFile(0))))
-  if (current === feed && complete) {
+  const window = await readFile(path.join(OUT, MOT_LINES), 'utf8')
+    .then((t) => JSON.parse(t) as MotLines)
+    .catch(() => null)
+  const today = israelDate()
+  const windowEnd = window ? israelDate(new Date(Date.parse(`${window.from}T12:00:00Z`) + window.days * DAY_MS)) : ''
+  const ahead = window ? Math.round((Date.parse(windowEnd) - Date.parse(today)) / DAY_MS) : 0
+  if (current === feed && complete && ahead >= TIMETABLE_MIN_AHEAD) {
     rep('ok', `MOT feed unchanged (${feed})`)
     return
   }
@@ -79,7 +100,9 @@ async function shapes() {
   const started = Date.now()
   const res = await fetch(FEED_URL, { headers: { 'User-Agent': UA } })
   if (!res.ok || !res.body) throw new Error(`MOT GTFS ${res.status}`)
-  const mot = await importMot(res.body)
+  const from = israelDate(new Date(Date.now() - DAY_MS))
+  const mot = await importMot(res.body, { from, days: TIMETABLE_DAYS })
+  if (!mot.lines) throw new Error('MOT GTFS has no calendar or routes')
   const ids = Object.keys(mot.shapes)
   if (!ids.length) throw new Error('MOT GTFS has no shapes')
   const lineDir = path.join(OUT, path.dirname(lineStopsFile(0)))
@@ -91,9 +114,10 @@ async function shapes() {
     await writeFile(path.join(OUT, file), JSON.stringify(body))
   fresh.add('mot-feed')
   const lineCount = Object.keys(mot.lineStops).length
+  const running = Object.keys(mot.lines.routes).length
   rep(
     'ok',
-    `MOT feed ${feed}: ${ids.length} shapes, ${lineCount} lines' stops (new, ${Math.round((Date.now() - started) / 1000)}s)`,
+    `MOT feed ${feed}: ${ids.length} shapes, ${lineCount} lines' stops, timetable ${from} +${TIMETABLE_DAYS}d of ${running} lines (new, ${Math.round((Date.now() - started) / 1000)}s)`,
   )
 }
 

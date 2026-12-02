@@ -3,7 +3,7 @@
 // `npm run e2e:perf` (replayed, with budgets), `npm run e2e:perf:live` (real).
 import type { Page } from '@playwright/test'
 import { DIZENGOFF_CENTER } from '../fixtures.ts'
-import { expect, outsideIdle, replayOnly, slow, test } from './perf.ts'
+import { expect, outsideIdle, replayOnly, slow, STRIDE, test } from './perf.ts'
 
 const RECORDING_NAME = 'perf-home'
 
@@ -37,14 +37,7 @@ test('baseline: the starred line soon, every source answering at once (records)'
 test('home: a slow Stride leaves the starred lines on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
   await outside(RECORDING_NAME, {
-    delay: slow(
-      'stride-routes',
-      'stride-rides',
-      'stride-ride-stops',
-      'stride-stop-times',
-      'stride-gps',
-      'stride-stops',
-    ),
+    delay: slow(...STRIDE),
   })
   await openHome(page)
   await stopwatch.shows('home: starred lines by their stop', favorites(page))

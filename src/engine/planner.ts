@@ -1,5 +1,5 @@
 // Itinerary search: direct rides and one-transfer combinations (bus+bus, train+bus, LRT+bus ...),
-// built only from Stride's GTFS ride-stops (no third-party trip planner needed).
+// built only from MOT's timetable in our own files (mot.ts): no Stride query, no third-party trip planner.
 import type { Itinerary, LatLon, LineOptions, Plan, RideStop } from '../../shared/types.ts'
 import { EngineError, MAX_VIA } from '../../shared/engine.ts'
 import { haversine, walkSec } from './geo.ts'
@@ -18,37 +18,31 @@ import {
   type Draft,
 } from './legs.ts'
 import { lineOptions, viaDrafts } from './myroute.ts'
-import { israelDate, nearbyStops, sameClockShift, stopsForDate, type Index } from './stops.ts'
+import { motCallsAt, motLines } from './mot.ts'
+import { getStops, israelDate, nearbyStops, sameClockShift, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
-import { callsAt, shifted } from './timetableGaps.ts'
 import { rideStopsFrom } from './transit.ts'
 
-const MAX_ROUTES_EACH_SIDE = 18
+/** Candidate lines on each side of a transfer. Their stops come from our files, so this costs no query. */
+const MAX_ROUTES_EACH_SIDE = 40
 
 const HOUR = 60 * MIN
 const WEEK = 7 * 24 * HOUR
 
 /**
- * Which timetable to plan against. Stride only publishes the GTFS of a service day once it starts (and stop ids
- * change every day), so a trip on a later day is planned on the same weekday a week or more back, at the same local
- * clock time, and shifted forward. Only days that have started can have a timetable, so the search starts at the
- * first week back whose day is not after today (Israel time), then tries four weeks from there. Rides after
- * midnight belong to the previous service day, hence the 3h offset.
+ * Which timetable to plan against: MOT's, in our files, covers about two weeks from yesterday (mot.ts), so a day in
+ * it is planned on its own timetable. A later day is planned on the same weekday a week or more back, at the same
+ * local clock time, and shifted forward (`date`: the service day used then). Rides after midnight belong to the
+ * previous service day, hence the 3h offset. The stops are today's.
  */
-export async function timetableFor(t0: number): Promise<{ idx: Index | null; shift: number }> {
-  const today = israelDate()
+export async function timetableFor(t0: number): Promise<{ idx: Index | null; shift: number; date?: string }> {
+  const [idx, lines] = await Promise.all([getStops().catch(() => null), motLines()])
+  if (!lines) return { idx, shift: 0 }
+  const last = israelDate(new Date(Date.parse(`${lines.from}T12:00:00Z`) + (lines.days - 1) * 24 * HOUR))
   const dayOf = (back: number) => israelDate(new Date(t0 - sameClockShift(t0, back) - 3 * HOUR))
   let k = 0
-  while (k < 200 && dayOf(k * WEEK) > today) k++
-  for (let tries = 0; tries <= 4; tries++, k++) {
-    const shift = sameClockShift(t0, k * WEEK)
-    try {
-      return { idx: await stopsForDate(israelDate(new Date(t0 - shift - 3 * HOUR))), shift }
-    } catch {
-      // not published (yet): try a week earlier
-    }
-  }
-  return { idx: null, shift: 0 }
+  while (k < 200 && dayOf(k * WEEK) > last) k++
+  return k ? { idx, shift: sameClockShift(t0, k * WEEK), date: dayOf(k * WEEK) } : { idx, shift: 0 }
 }
 
 const shiftIso = (s: string, by: number) => new Date(t(s) + by).toISOString()
@@ -79,9 +73,8 @@ function checkEnds(from: LatLon, to: LatLon) {
 /**
  * `via`: the user's own route, as line names in riding order (1 to MAX_VIA lines). Then the best trip on exactly
  * those lines is returned (see myroute.ts) instead of the suggestions.
- * `direct`: only the rides with no transfer. They come from the first few timetable queries, while finding
- * transfers then asks Stride for every candidate line's stops (up to 2 × MAX_ROUTES_EACH_SIDE more queries), so
- * the plan screen asks for these first and shows them meanwhile. The queries are shared through the cache.
+ * `direct`: only the rides with no transfer, which need no line's whole stop list; the plan screen asks for these
+ * first and shows them while the transfers are worked out.
  */
 export async function plan({
   from,
@@ -102,7 +95,7 @@ export async function plan({
   const t0 = time ? new Date(time) : new Date()
   // An unreadable time must not silently become "now".
   if (Number.isNaN(+t0)) throw new EngineError('bad-input', 'bad "time"')
-  const { idx, shift } = await timetableFor(+t0)
+  const { idx, shift, date } = await timetableFor(+t0)
   const at = new Date(+t0 - shift)
   const res = via
     ? await planVia(from, to, at, idx ?? undefined, via.map(normLine))
@@ -111,7 +104,7 @@ export async function plan({
     ...res,
     t0: t0.toISOString(),
     itineraries: res.itineraries.map((it) => shiftItinerary(it, shift)),
-    ...(shift && idx ? { timetableDate: idx.date } : {}),
+    ...(shift && date ? { timetableDate: date } : {}),
   }
 }
 
@@ -176,19 +169,26 @@ async function planOn({
   // Every ride-stop we get back is at one of these stops, so the distance is always known.
   const oDist = (id: number) => oDistMap.get(id) ?? Infinity
   const dDist = (id: number) => dDistMap.get(id) ?? Infinity
-  const logErr = (e: Error): RideStopRow[] => (console.error('[plan] rail query failed:', e.message), [])
+  const calls = (near: { id: number }[], since: number, until: number, routeType?: string) =>
+    motCallsAt(
+      near.map((s) => s.id),
+      since,
+      until,
+      { routeType },
+      idx,
+    )
 
   const dep0 = +t0
   const dep1 = +t0 + 75 * MIN
   const arr1 = +t0 + 200 * MIN
   const [oBus, dBus, oLrt, dLrt, oTrain, dTrain] = await Promise.all([
-    callsAt(oStops, dep0, dep1, idx),
-    callsAt(dStops, dep0, arr1, idx),
+    calls(oStops, dep0, dep1),
+    calls(dStops, dep0, arr1),
     // the rail queries cover every stop within 1.2km
-    callsAt(oAll, dep0, dep1, idx, '0').catch(logErr),
-    callsAt(dAll, dep0, arr1, idx, '0').catch(logErr),
-    callsAt(oAll, dep0, dep1, idx, '2').catch(logErr),
-    callsAt(dAll, dep0, arr1, idx, '2').catch(logErr),
+    calls(oAll, dep0, dep1, '0'),
+    calls(dAll, dep0, arr1, '0'),
+    calls(oAll, dep0, dep1, '2'),
+    calls(dAll, dep0, arr1, '2'),
   ])
   const deps = [oBus, oLrt, oTrain].flat().filter((r) => oDist(r.gtfs_stop_id) <= BUS_RADIUS || isRail(r))
   const arrs = [dBus, dLrt, dTrain].flat().filter((r) => dDist(r.gtfs_stop_id) <= BUS_RADIUS || isRail(r))
@@ -266,7 +266,7 @@ async function planOn({
     .toSorted((a, b) => railFirst(a.first, b.first) || t(a.first.arrival_time) - t(b.first.arrival_time))
     .slice(0, MAX_ROUTES_EACH_SIDE)
 
-  const stopsOf = (r: RideStopRow) => rideStopsFrom(r, idx, shifted.get(r.gtfs_ride_id))
+  const stopsOf = (r: RideStopRow) => rideStopsFrom(r, idx)
   const [oSeqs, dSeqs] = await Promise.all([
     Promise.all(originRoutes.map((r) => stopsOf(r).catch((): RideStop[] => []))),
     Promise.all(destRoutes.map((g) => stopsOf(g.first).catch((): RideStop[] => []))),

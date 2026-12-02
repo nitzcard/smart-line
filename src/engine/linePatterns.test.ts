@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vite-plus/test'
-import { lineStopsFile, motFiles, type LineStopsFile } from './dataFormat.ts'
+import { lineStopsFile, MOT_LINES, motFiles, type LineStopsFile } from './dataFormat.ts'
 import { importMot } from './gtfsImport.ts'
 import { gtfsSeconds, rideFromPatterns } from './linePatterns.ts'
 
@@ -40,6 +40,60 @@ describe('line stops from the MOT feed', () => {
     ])
     expect(read(11)).toEqual([{ c: [102, 103], q: [5, 7], t: [[0, 600]] }])
     expect(read(12)).toBeUndefined()
+  })
+})
+
+describe('the timetable window from the MOT feed', () => {
+  // Window: Tue 1 – Thu 3 Dec 2026. Service 1 runs Sun–Thu, service 2 only on Wednesdays from 2 Dec.
+  const timetableZip = zipSync({
+    'agency.txt': strToU8('agency_id,agency_name\n5,דן\n'),
+    'calendar.txt': strToU8(
+      'service_id,sunday,monday,tuesday,wednesday,thursday,friday,saturday,start_date,end_date\n' +
+        '1,1,1,1,1,1,0,0,20261101,20261231\n2,0,0,0,1,0,0,0,20261202,20261231\n3,0,0,0,0,0,1,1,20261101,20261231\n',
+    ),
+    'routes.txt': strToU8(
+      'route_id,agency_id,route_short_name,route_long_name,route_type\n10,5,10,A-X<->C-X-1#,3\n11,5,11,B-X<->C-X-1#,3\n',
+    ),
+    'stop_times.txt': strToU8(
+      'trip_id,arrival_time,departure_time,stop_id,stop_sequence\n' +
+        'a1,07:00:00,07:00:00,1,1\na1,07:05:00,07:05:00,2,2\n' +
+        'a2,08:00:00,08:00:00,1,1\na2,08:05:00,08:05:00,2,2\n' +
+        'b1,09:00:00,09:00:00,2,1\nb1,09:10:00,09:10:00,3,2\n',
+    ),
+    'stops.txt': strToU8(
+      'stop_id,stop_code,stop_name,stop_lat,stop_lon\n1,101,A,32,34\n2,102,B,32,34\n3,103,C,32,34\n',
+    ),
+    'trips.txt': strToU8('route_id,service_id,trip_id,shape_id\n10,1,a1,\n10,2,a2,\n11,3,b1,\n'),
+    'shapes.txt': strToU8('shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n'),
+  })
+
+  it("gives each ride the window's days it runs on, and lists the running lines and their stops", async () => {
+    const files = motFiles('feed', await importMot(chunks(timetableZip), { from: '2026-12-01', days: 3 }))
+    const lines = JSON.parse(JSON.stringify(files)) as Record<string, unknown>
+    expect((lines[lineStopsFile(10)] as LineStopsFile)['10']![0]!.w).toEqual([
+      gtfsSeconds('07:00:00'),
+      0b111,
+      0,
+      gtfsSeconds('08:00:00'),
+      0b010,
+      0,
+    ])
+    // line 11 runs only at weekends: no ride in the window
+    expect((lines[lineStopsFile(11)] as LineStopsFile)['11']![0]!.w).toBeUndefined()
+    expect(lines[MOT_LINES]).toEqual({
+      feed: 'feed',
+      from: '2026-12-01',
+      days: 3,
+      agencies: { '5': 'דן' },
+      routes: { '10': [5, '10', 'A-X<->C-X-1#', 3] },
+      stops: { '101': [10], '102': [10] },
+    })
+  })
+
+  it('writes no timetable without a window', async () => {
+    const files = motFiles('feed', await importMot(chunks(timetableZip)))
+    expect(files[MOT_LINES]).toBeUndefined()
+    expect((files[lineStopsFile(10)] as LineStopsFile)['10']![0]!.w).toBeUndefined()
   })
 })
 

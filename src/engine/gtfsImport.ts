@@ -2,7 +2,7 @@
 // Build time only: scripts/build-data.ts runs it in the nightly data job and writes the static files that
 // shapes.ts reads in the browser. Stride's copy of GTFS has no shapes; Stride's `line_ref` is MOT's `route_id`.
 import { Unzip, UnzipInflate } from 'fflate'
-import { encodeShape, type MotImport } from './dataFormat.ts'
+import { encodeShape, type MotImport, type MotLines, type MotRoute } from './dataFormat.ts'
 import { linePatternCollector } from './linePatterns.ts'
 import { stopBearingCollector } from './stopBearings.ts'
 
@@ -57,12 +57,34 @@ function csvReader(row: (cols: string[], col: (name: string) => number) => void)
   }
 }
 
+/** The service days the timetable files cover: `days` days from `from` (YYYY-MM-DD). */
+export interface TimetableWindow {
+  from: string
+  days: number
+}
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+
+/** The window's days as GTFS dates (YYYYMMDD) and weekday columns. */
+function windowDays(w: TimetableWindow) {
+  const start = Date.parse(`${w.from}T12:00:00Z`)
+  return Array.from({ length: w.days }, (_, i) => {
+    const d = new Date(start + i * 86_400_000)
+    return { ymd: d.toISOString().slice(0, 10).replaceAll('-', ''), weekday: WEEKDAYS[d.getUTCDay()]! }
+  })
+}
+
 /**
  * Reads trips, shapes, stop_times and stops out of a GTFS zip stream (everything else in the zip is skipped
  * unread) into what the data files hold (dataFormat.ts: motFiles). Points are packed into one Int32Array while
  * reading, so the whole country's shapes fit in memory for working out the stop directions.
  */
-export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImport> {
+export async function importMot(zip: AsyncIterable<Uint8Array>, window?: TimetableWindow): Promise<MotImport> {
+  const days = window ? windowDays(window) : []
+  /** service_id → the window's days it runs on (bitmask). Read before trips.txt (MOT's zip lists calendar first). */
+  const service = new Map<string, number>()
+  const agencies: Record<string, string> = {}
+  const routeInfo = new Map<string, MotRoute>()
   const bearings = stopBearingCollector()
   const patterns = linePatternCollector()
   const routes = new Map<string, Set<string>>()
@@ -89,11 +111,36 @@ export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImpo
     }
     pts = []
   }
+  // The timetable's tables are read only when a window is asked for.
+  const timetable: Record<string, (chunk: Uint8Array, final: boolean) => void> = {
+    'calendar.txt': csvReader((c, col) => {
+      const from = c[col('start_date')]!
+      const to = c[col('end_date')]!
+      let mask = 0
+      days.forEach((d, i) => {
+        if (from <= d.ymd && d.ymd <= to && c[col(d.weekday)] === '1') mask |= 1 << i
+      })
+      if (mask) service.set(c[col('service_id')]!, mask)
+    }),
+    'agency.txt': csvReader((c, col) => {
+      agencies[c[col('agency_id')]!] = c[col('agency_name')]!
+    }),
+    'routes.txt': csvReader((c, col) => {
+      routeInfo.set(c[col('route_id')]!, [
+        Number(c[col('agency_id')]),
+        c[col('route_short_name')]!,
+        c[col('route_long_name')]!,
+        Number(c[col('route_type')]),
+      ])
+    }),
+  }
   const readers: Record<string, (chunk: Uint8Array, final: boolean) => void> = {
+    ...(window ? timetable : {}),
     'trips.txt': csvReader((c, col) => {
       const route = c[col('route_id')]
       const shape = c[col('shape_id')]
-      if (route) patterns.trip(c[col('trip_id')]!, route) // a line with no shape still has stops
+      const runs = window ? (service.get(c[col('service_id')]!) ?? 0) : 0
+      if (route) patterns.trip(c[col('trip_id')]!, route, runs) // a line with no shape still has stops
       if (!route || !shape) return
       bearings.trip(c[col('trip_id')]!, shape)
       let set = routes.get(route)
@@ -159,12 +206,35 @@ export async function importMot(zip: AsyncIterable<Uint8Array>): Promise<MotImpo
     }
     encoded[id] = encodeShape(lngLats())
   }
+  const lineStops = done.has('stop_times.txt') && done.has('stops.txt') ? patterns.finish() : {}
   return {
     routes: Object.fromEntries([...routes].map(([r, s]) => [r, [...s].filter((id) => shapes[id])])),
     shapes: encoded,
     bearings: byCode,
     // Like the directions, a bonus: without stop_times or stops the planner asks Stride for each line's stops.
-    lineStops: done.has('stop_times.txt') && done.has('stops.txt') ? patterns.finish() : {},
+    lineStops,
+    lines: window && done.has('calendar.txt') && done.has('routes.txt') ? motLines(window, lineStops) : null,
+  }
+
+  /** The lines with rides in the window, and the stops they call at. */
+  function motLines(w: TimetableWindow, byRoute: MotImport['lineStops']): Omit<MotLines, 'feed'> {
+    const routesOut: MotLines['routes'] = {}
+    const atStop = new Map<number, Set<number>>()
+    for (const [route, list] of Object.entries(byRoute)) {
+      const info = routeInfo.get(route)
+      const running = list.filter((p) => p.w?.length)
+      if (!info || !running.length) continue
+      routesOut[route] = info
+      for (const p of running)
+        for (const code of p.c) {
+          let set = atStop.get(code)
+          if (!set) atStop.set(code, (set = new Set()))
+          set.add(Number(route))
+        }
+    }
+    const stops: MotLines['stops'] = {}
+    for (const [code, set] of atStop) stops[code] = [...set].toSorted((a, b) => a - b)
+    return { from: w.from, days: w.days, agencies, routes: routesOut, stops }
   }
 }
 

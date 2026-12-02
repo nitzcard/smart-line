@@ -3,23 +3,26 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { NearStop } from '../../shared/types.ts'
 import { haversine, walkSec } from './geo.ts'
 import { nextLines, plan } from './planner.ts'
-import { resetTimetableGaps } from './timetableGaps.ts'
 import type * as StopsModule from './stops.ts'
-import { nearbyStops, stopsForDate } from './stops.ts'
-import type * as StrideModule from './stride.ts'
-import { stride, type RideStopRow } from './stride.ts'
+import type * as MotModule from './mot.ts'
+import { motCallsAt, motLines } from './mot.ts'
+import { getStops, nearbyStops } from './stops.ts'
+import type { RideStopRow } from './stride.ts'
 import type * as TransitModule from './transit.ts'
-import { rideStops, rideStopsAt, rideStopsFrom } from './transit.ts'
+import { rideStops, rideStopsFrom } from './transit.ts'
 
 vi.mock('./stops.ts', async (orig) => ({
   ...(await orig<typeof StopsModule>()),
-  stopsForDate: vi.fn<typeof stopsForDate>(),
+  getStops: vi.fn<typeof getStops>(),
   nearbyStops: vi.fn<typeof nearbyStops>(),
 }))
-vi.mock('./stride.ts', async (orig) => ({ ...(await orig<typeof StrideModule>()), stride: vi.fn<typeof stride>() }))
+vi.mock('./mot.ts', async (orig) => ({
+  ...(await orig<typeof MotModule>()),
+  motCallsAt: vi.fn<typeof motCallsAt>(),
+  motLines: vi.fn<typeof motLines>(),
+}))
 vi.mock('./transit.ts', async (orig) => ({
   ...(await orig<typeof TransitModule>()),
-  rideStopsAt: vi.fn<typeof rideStopsAt>(),
   rideStops: vi.fn<typeof rideStops>(),
   rideStopsFrom: vi.fn<typeof rideStopsFrom>(),
 }))
@@ -89,16 +92,24 @@ function ride(
 /** Every day's stops: the same ids and codes (code = id + 1000). */
 const byCode = new Map(Object.values(STOPS).map((s) => [s.id + 1000, { ...s, code: s.id + 1000 }]))
 
+/** MOT's timetable window in our files: the days it covers (planner.ts: timetableFor). */
+const timetableUntil = (last: string) =>
+  vi.mocked(motLines).mockResolvedValue({
+    feed: 'test',
+    from: '2026-01-01',
+    days: Math.round((Date.parse(last) - Date.parse('2026-01-01')) / 86_400_000) + 1,
+    agencies: {},
+    routes: {},
+    stops: {},
+  })
+
 beforeEach(() => {
   ROWS = []
-  vi.mocked(stopsForDate)
+  vi.mocked(getStops)
     .mockReset()
-    .mockImplementation(async (date) => ({ date, byCode }) as never)
-  resetTimetableGaps()
-  // Stride's rides of a few lines on a day (timetableGaps.ts): by default they have their stops.
-  vi.mocked(stride)
-    .mockReset()
-    .mockImplementation(async () => [{ start_time: '2026-11-26T06:00:00Z' }] as never)
+    .mockResolvedValue({ date: '2026-11-26', byCode } as never)
+  vi.mocked(motLines).mockReset()
+  timetableUntil('2027-12-31')
   vi.mocked(nearbyStops)
     .mockReset()
     .mockImplementation(async (lat, lon, radius = 600) =>
@@ -113,15 +124,17 @@ beforeEach(() => {
         .filter((s) => s.dist <= radius)
         .toSorted((a, b) => a.dist - b.dist),
     )
-  vi.mocked(rideStopsAt)
+  vi.mocked(motCallsAt)
     .mockReset()
-    .mockImplementation(async (ids, from, to, _ttl, type) =>
+    .mockImplementation(async (ids, from, to, filter = {}) =>
       ROWS.filter(
         (r) =>
           ids.includes(r.gtfs_stop_id) &&
           ms(r.arrival_time) >= from &&
           ms(r.arrival_time) <= to &&
-          (!type || r.gtfs_route__route_type === type),
+          (!filter.routeType || r.gtfs_route__route_type === filter.routeType) &&
+          (!filter.shortName || r.gtfs_route__route_short_name === filter.shortName) &&
+          (filter.lineRef == null || r.gtfs_route__line_ref === filter.lineRef),
       ),
     )
   vi.mocked(rideStops)
@@ -241,59 +254,6 @@ describe('plan: direct rides', () => {
     expect(p.itineraries.map((i) => i.legs[0]!.route.mode)).toEqual(['train'])
   })
 
-  describe('a day whose rides Stride sent without their stops', () => {
-    const lastWeek = (id: number, line: number, type?: string) =>
-      ride(
-        id,
-        { id: line, line, type },
-        [
-          ['O1', '08:25'],
-          ['D1', '08:40'],
-        ],
-        '2026-11-19',
-      )
-    const broken = () => vi.mocked(stride).mockImplementation(async () => [{ start_time: null }] as never)
-
-    it("fills the missing lines in from a week before, at this day's times", async () => {
-      broken()
-      lastWeek(1100, 116)
-      lastWeek(1200, 99, '0')
-      // line 55 has its stops this day: last week's ride of it isn't added again
-      lastWeek(1300, 55)
-      ride(1301, { id: 55, line: 55 }, [
-        ['O1', '08:30'],
-        ['D1', '08:45'],
-      ])
-      const p = await run(at('08:00'))
-      expect(lines(p).toSorted()).toEqual(['116', '55', '99'])
-      const l116 = p.itineraries.find((i) => i.legs[0]!.route.short_name === '116')!.legs[0]!
-      expect([l116.board.time, l116.alight.time]).toEqual([at('08:25'), at('08:40')])
-      expect(p.itineraries.find((i) => i.legs[0]!.route.short_name === '55')!.legs[0]!.board.time).toBe(at('08:30'))
-      expect(p.timetableDate).toBeUndefined()
-    })
-
-    it('adds nothing on a day whose rides have their stops', async () => {
-      lastWeek(1100, 116)
-      expect((await run(at('08:00'))).itineraries).toEqual([])
-    })
-
-    it("asks for a moved ride's stops with how far it was moved", async () => {
-      broken()
-      ride(
-        2000,
-        { id: 20, line: 20 },
-        [
-          ['O1', '08:05'],
-          ['X1', '08:15'],
-          ['Z', '08:40'],
-        ],
-        '2026-11-19',
-      )
-      await run(at('08:00'))
-      expect(vi.mocked(rideStopsFrom).mock.calls.find(([r]) => r.gtfs_ride_id === 2000)?.[2]).toBe(7 * 24 * 3600_000)
-    })
-  })
-
   it('says which end has no stops nearby', async () => {
     const p = await plan({ from: { lat: 33, lon: 35.5 }, to: TO, time: at('08:00') })
     expect(p).toMatchObject({ itineraries: [], errorCode: 'no-origin-stops' })
@@ -387,24 +347,19 @@ describe('plan: one transfer', () => {
 })
 
 describe('plan: which timetable', () => {
-  const unpublished = (...dates: string[]) =>
-    vi.mocked(stopsForDate).mockImplementation(async (date) => {
-      if (dates.includes(date)) throw new Error(`no GTFS for ${date}`)
-      return { date } as never
-    })
-
-  it("uses the requested day's timetable when it's published", async () => {
+  it("uses the requested day's timetable when our files cover it", async () => {
+    timetableUntil('2026-11-26')
     ride(1000, { id: 10, line: 10 }, [
       ['O1', '08:05'],
       ['D1', '08:20'],
     ])
     const p = await run(at('08:00'))
-    expect(vi.mocked(stopsForDate).mock.calls[0]![0]).toBe('2026-11-26')
+    expect(lines(p)).toEqual(['10'])
     expect(p.timetableDate).toBeUndefined()
   })
 
-  it('plans an unpublished day on the same weekday a week back, then shifts the times forward', async () => {
-    unpublished('2026-11-26')
+  it('plans a day after the timetable window on the same weekday a week back, then shifts the times forward', async () => {
+    timetableUntil('2026-11-25')
     ride(
       1000,
       { id: 10, line: 10 },
@@ -457,7 +412,7 @@ describe('plan: which timetable', () => {
   })
 
   it('goes back several weeks if needed', async () => {
-    unpublished('2026-11-26', '2026-11-19')
+    timetableUntil('2026-11-18')
     ride(
       1000,
       { id: 10, line: 10 },
@@ -472,16 +427,10 @@ describe('plan: which timetable', () => {
     expect(p.itineraries[0]!.legs[0]!.board.time).toBe(at('08:05'))
   })
 
-  it('plans a day weeks ahead on a past week, not on the future weeks before it', async () => {
-    // Today is 1 Dec 2026 (Israel). Sun 17 Jan 2027 is 47 days ahead: its last four weeks back (10 Jan, 3 Jan,
-    // 27 Dec, 20 Dec) are all still in the future, and Stride has no timetable for a future day. The newest
-    // Sunday that exists is 29 Nov, seven weeks back.
-    vi.useFakeTimers({ now: new Date('2026-12-01T08:00:00Z'), toFake: ['Date'] })
-    try {
-      vi.mocked(stopsForDate).mockImplementation(async (date) => {
-        if (date > '2026-12-01') throw new Error(`no GTFS for ${date}`)
-        return { date } as never
-      })
+  it('plans a day weeks ahead on the last week the timetable covers', async () => {
+    // The window ends on Tue 1 Dec 2026. Sun 17 Jan 2027 is seven weeks after the last Sunday in it, 29 Nov.
+    timetableUntil('2026-12-01')
+    {
       ride(
         1000,
         { id: 10, line: 10 },
@@ -495,14 +444,12 @@ describe('plan: which timetable', () => {
       expect(p.timetableDate).toBe('2026-11-29')
       expect(lines(p)).toEqual(['10'])
       expect(p.itineraries[0]!.legs[0]!.board.time).toBe(at('08:05', '2027-01-17'))
-    } finally {
-      vi.useRealTimers()
     }
   })
 
   it('keeps the wall-clock time across a DST change', async () => {
     // 2026-04-01 is summer time (+03:00); a week earlier was winter time (+02:00)
-    unpublished('2026-04-01')
+    timetableUntil('2026-03-31')
     ride(
       1000,
       { id: 10, line: 10 },
@@ -519,19 +466,16 @@ describe('plan: which timetable', () => {
   })
 
   it("counts trips after midnight toward the previous day's service", async () => {
-    await run(at('01:00'))
-    expect(vi.mocked(stopsForDate).mock.calls[0]![0]).toBe('2026-11-25')
-    vi.mocked(stopsForDate).mockClear()
-    await run(at('04:00'))
-    expect(vi.mocked(stopsForDate).mock.calls[0]![0]).toBe('2026-11-26')
+    timetableUntil('2026-11-25')
+    expect((await run(at('01:00'))).timetableDate).toBeUndefined()
+    expect((await run(at('04:00'))).timetableDate).toBe('2026-11-19')
   })
 
-  it('falls back to the current stops index when no recent timetable is published', async () => {
-    vi.mocked(stopsForDate).mockRejectedValue(new Error('down'))
+  it("plans on the requested day when our timetable files can't be read", async () => {
+    vi.mocked(motLines).mockResolvedValue(null)
     const p = await run(at('08:00'))
-    expect(stopsForDate).toHaveBeenCalledTimes(5)
-    expect(vi.mocked(nearbyStops).mock.calls[0]![4]).toBeUndefined()
     expect(p.timetableDate).toBeUndefined()
+    expect(p.itineraries).toEqual([])
   })
 })
 
@@ -688,12 +632,9 @@ describe('next lines for the route builder', () => {
     expect(await next(['99'])).toEqual({ options: [], errorCode: 'via-not-near-origin' })
   })
 
-  // The original bug: a day whose timetable isn't published yet must not fall back to "now" or to nothing.
-  it("suggests lines for an unpublished day from last week's timetable, at the requested day's times", async () => {
-    vi.mocked(stopsForDate).mockImplementation(async (date) => {
-      if (date === '2026-11-26') throw new Error('not published')
-      return { date } as never
-    })
+  // The original bug: a day the timetable doesn't cover must not fall back to "now" or to nothing.
+  it("suggests lines for a day after the timetable window from last week's, at the requested day's times", async () => {
+    timetableUntil('2026-11-25')
     ride(
       1000,
       { id: 10, line: 10 },

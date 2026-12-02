@@ -70,16 +70,16 @@ export interface Operations {
   stopsInArea: { args: { s: number; w: number; n: number; e: number }; result: Stop[] }
   /**
    * One part of a search, answered on its own so the fast part doesn't wait for a slow one: `stops` (our files),
-   * `places` (address search, only for kind `place`) or `lines` (Stride, only for kind `line`). `place`: a start
+   * `places` (address search, only for kind `place`) or `lines` (our files, only for kind `line`). `place`: a start
    * or destination; `line`: a line, or a stop to see its lines. The answer fills only the part asked.
    */
   search: {
     args: { text: string; kind: 'place' | 'line'; part: SearchPart; lang: string; near?: LatLon }
     result: SearchResponse
   }
-  /** A stop's lines in the next ~2h from the timetable (Stride, slow at times). Merge with stopLive: mergeStopLines. */
+  /** A stop's lines in the next ~2h from the timetable (our MOT files, at once). Merge with stopLive: mergeStopLines. */
   stop: { args: { code: number }; result: StopLinesResponse }
-  /** Every line that picks up at a stop today, without times (Stride): the stop screen's lines not running now. */
+  /** Every line that picks up at a stop today, without times (our files): the stop screen's lines not running now. */
   stopDayLines: { args: { code: number }; result: Route[] }
   /** A stop's lines from its live arrivals alone (curlbus, about a second). */
   stopLive: { args: { code: number }; result: StopLinesResponse }
@@ -87,8 +87,8 @@ export interface Operations {
   /** `stop`: the stop it was opened from; without a ride or route id, the line's ride there nearest to now. */
   line: { args: LineId & { mode: Mode; ride?: number; route?: number; stop?: number }; result: LineResponse }
   /**
-   * A line's stops and path from our files alone (MOT's line-stops and shapes, no Stride): at once, with no times,
-   * while `line` waits for Stride. `stop`: the stop it was opened from, so the stop sequence through it is chosen.
+   * A line's stops and path from our files alone (MOT's line-stops and shapes): at once, with no times, while `line`
+   * picks the ride. `stop`: the stop it was opened from, so the stop sequence through it is chosen.
    * Empty when our files don't know the line.
    */
   lineLocal: { args: LineId & { stop?: number }; result: LineSketch }

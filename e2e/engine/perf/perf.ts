@@ -37,6 +37,16 @@ export function sourceOf(url: string): Source | null {
   return null
 }
 
+/** All of Stride: the timetable comes from our files, so no screen's first answer waits for any of it. */
+export const STRIDE: Source[] = [
+  'stride-stop-times',
+  'stride-ride-stops',
+  'stride-gps',
+  'stride-routes',
+  'stride-rides',
+  'stride-stops',
+]
+
 /** How long a slow source takes in a scenario: Stride often takes this long, and worse. */
 export const SLOW_MS = 8000
 /**

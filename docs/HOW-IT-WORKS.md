@@ -10,12 +10,12 @@ Where each number in the app comes from, and how it's computed. Code layout and 
                       └───┬──────────────┬───────────────────┬────────────────────┘
                           │              │                   │
           downloaded by us│   archived by Hasadna      queried live by curlbus
-           (shapes only)  │              │                   │
+     (timetable, shapes)  │              │                   │
                           │   ┌──────────▼───────────┐  ┌────▼──────────────┐
                           │   │ Open Bus Stride API  │  │ curlbus.app       │
-                          │   │ timetable + every    │  │ "when does the    │
-                          │   │ GPS ping, ~7 min     │  │ next bus reach    │
-                          │   │ behind real time     │  │ stop X"           │
+                          │   │ every GPS ping,      │  │ "when does the    │
+                          │   │ ~7 min behind real   │  │ next bus reach    │
+                          │   │ time; the day's stops│  │ stop X"           │
                           │   └──────────┬───────────┘  └────┬──────────────┘
                           ▼              ▼                   ▼
      ┌──────────────────── the engine (in the browser, src/engine/) ───────────────────┐
@@ -29,7 +29,7 @@ Where each number in the app comes from, and how it's computed. Code layout and 
 
 ## 1. Data providers
 
-### Open Bus Stride API (Hasadna): the backbone
+### Open Bus Stride API (Hasadna): live positions and history
 
 `https://open-bus-stride-api.hasadna.org.il` (docs at `/docs`), run by the non-profit הסדנא לידע ציבורי.
 
@@ -42,12 +42,15 @@ Where each number in the app comes from, and how it's computed. Code layout and 
   ~6,000 vehicles)
 ```
 
-| Endpoint                                | Used for                                                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `/gtfs_stops/list`                      | all ~30k stops of the day, once a day → `data/stops-YYYY-MM-DD.json`                     |
-| `/gtfs_ride_stops/list`                 | rides passing these stops in a time window: lines at a stop, planner, a ride's stop list |
-| `/gtfs_routes/list`, `/gtfs_rides/list` | line search, the ride running now                                                        |
-| `/siri_vehicle_locations/list`          | live positions (last ~20 min), past weeks' GPS, traffic                                  |
+| Endpoint                       | Used for                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `/gtfs_stops/list`             | all ~30k stops of the day, once a day → `data/stops-YYYY-MM-DD.json`              |
+| `/gtfs_ride_stops/list`        | a Stride ride's stop list, only for links from before the timetable came from MOT |
+| `/siri_vehicle_locations/list` | live positions (last ~20 min), past weeks' GPS, traffic                           |
+
+The timetable no longer comes from Stride: its copy of a day's GTFS can arrive late or broken (on 2 Dec 2026 most
+rides came without their stops), and its timetable queries took up to half a minute. It comes from our own files
+of MOT's feed (next section), and Stride only adds what it alone has, in the background.
 
 Freshness: positions run **~7 min behind** (measured 2026-11-26: newest row 6.8–7.7 min old on every line sampled). Real-time positions only come from curlbus, and only for buses approaching a stop.
 
@@ -75,12 +78,14 @@ Gotchas:
 - **Limits:** hobby project, no SLA. HTTP 500 for some stops (e.g. Red Line stations), and HTTP 429 when asked for many stops at once → fall back to the timetable.
 - **Called by the Worker, not the browser:** curlbus doesn't allow browser calls (no CORS header). The engine asks `/api/curlbus/<code>`; the Worker (`worker/index.ts`) fetches curlbus and keeps each answer 15 s in Cloudflare's edge cache, so visitors watching the same stop share one call.
 
-### Ministry of Transport GTFS zip: route shapes and stop directions
+### Ministry of Transport GTFS zip: the timetable, route shapes and stop directions
 
 `https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip`: the official timetable feed, public, no key, ~170 MB.
 
-Stride already gives us the timetable from this same feed, but without `shapes.txt`. So we read the zip ourselves for exactly two things:
+We read the zip ourselves, nightly, for:
 
+- **The timetable:** every line, its stops, and every ride of the coming two weeks. Every screen and the planner
+  show it at once, from our own files, without waiting for any outside service.
 - **Route shapes:** the road a line really drives, instead of straight lines between its stops.
 - **Stop directions:** which way traffic faces at each stop (the arrow on stop signs and on the map).
 
@@ -97,21 +102,24 @@ Stride already gives us the timetable from this same feed, but without `shapes.t
    trips.txt  ──► route_id → shape_id ─┐
    shapes.txt ──► points ──────────────┼─► /data/shapes/index.json + /data/shapes/<id>.json (6,700 shapes)
    stop_times.txt + stops.txt ─────────┴─► /data/stop-bearings.json
-                              └────────────► /data/line-stops/<route_id % 256>.json (7,800 lines, ~1 MB gzipped):
-                                             each line's stops in order and the ride times between them
+                              └────────────► /data/line-stops/<route_id % 256>.json (7,800 lines, ~2 MB gzipped):
+   calendar.txt ──► days each ride runs ───┘  each line's stops in order, the ride times between them, and its
+                                              rides from yesterday on, 15 days: [first departure, days, timing]
+   agency.txt + routes.txt ─────────────────► /data/mot-lines.json (~480 KB gzipped): every running line's name,
+                                              operator and type, and the lines that call at each stop
      │
-     ▼ deployed with the site; the browser reads a line's few-KB shape file when it draws the line
-       (src/engine/shapes.ts)
+     ▼ deployed with the site; the browser reads mot-lines.json once and a line's few-KB files when it needs
+       them (src/engine/mot.ts, src/engine/shapes.ts)
 
    lookup: Stride line_ref == MOT route_id
    no shape (trains, ~4% of buses) → straight stop-to-stop lines
 ```
 
-Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/linePatterns.ts` (build time only), run by `scripts/build-data.ts`.
+Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/linePatterns.ts` (build time only), run by `scripts/build-data.ts`; read in the browser by `src/engine/mot.ts`.
 
-**Line stops:** MOT gives every ride of a line the same times between stops (over the whole feed, 1.01 timings per line on average, at most 3), so one Stride timetable row (a ride at a stop, at a time) tells that ride's whole stop list. The planner reads it from these files instead of asking Stride for each candidate line's stops (up to 36 queries per plan). A line the files don't know, or one that no longer calls at that stop with that number, still asks Stride (`rideStopsFrom` in `src/engine/transit.ts`).
+**The timetable:** MOT gives every ride of a line the same times between stops (over the whole feed, 1.01 timings per line on average, at most 3), so a ride is just its first departure, the days it runs and which timing it keeps. `motCallsAt` works out what calls at given stops in a time window from that, in the shape of Stride's ride-stop rows, so the planner and the screens read it the same way. A ride from our files has a negative id that says which ride it is (line, stop sequence, day, first departure), so its stops and path need no lookup either.
 
-**If MOT is down or blocks GitHub:** the build keeps the last shapes it made (they're cached between runs), and shapes change rarely, so nothing visible breaks for days. A line whose shape is missing is drawn stop to stop.
+**If MOT is down or blocks GitHub:** the build keeps the last files it made (they're cached between runs). The timetable covers 15 days from the import and is imported again when fewer than 8 are left, so a week without a new feed still plans on the right days. A day after the window is planned on the same weekday a week or more back, moved forward. A line whose shape is missing is drawn stop to stop.
 
 ### Map, paths and search
 
@@ -119,7 +127,7 @@ Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/l
 | ----------------------------------------- | ---------- | --------------------------- | ----------------------------------------------------------------------------------- |
 | **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles, light/dark    | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
 | **MapLibre GL JS**                        | browser    | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | route paths, stop arrows    | public, no key. See below                                                           |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows    | public, no key. See above                                                           |
 | **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only | low volume, per its usage policy                                                    |
 | **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto    | system font if it fails                                                             |
 
@@ -132,10 +140,12 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
 ### 2.1 Lines at a stop
 
 ```
- Stride: rides passing the stop, next 2 h ──► group by line ──┐
-                                                              ├─► shown time =
- curlbus: live ETAs for the stop code ──► match route_id ─────┘   live ETA, else timetable
+ our MOT files: rides passing the stop, next 2 h ──► by line ──┐
+                                                               ├─► shown time =
+ curlbus: live ETAs for the stop code ──► match route_id ──────┘   live ETA, else timetable
                                           == line_ref
+ The timetable's lines show at once; curlbus's ETAs join them when they come.
+ Lines not running now: every line with a ride at the stop today (our files).
 ```
 
 ### 2.2 A line's path and live vehicles
@@ -155,7 +165,7 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
 
 ### 2.3 Trip planner (direct + one transfer)
 
-Built only from today's GTFS, no third-party planner.
+Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride query, no third-party planner. A plan takes about 0.1–0.2 s.
 
 ```
  origin                                                         destination
@@ -170,9 +180,9 @@ Built only from today's GTFS, no third-party planner.
 
  ONE CHANGE   ●══ line A ══●  ≤350 m walk  ●══ line B ══●
                      arrive A + walk + 90 s ≤ first B departure
-              (up to 18 × 18 line pairs, rail always included,
+              (up to 40 × 40 line pairs, rail always included,
                A must bring you closer to the destination;
-               A's and B's stops from /data/line-stops/, not Stride)
+               A's and B's stops from /data/line-stops/)
 
  The screen shows the direct routes first (operation planDirect) and
  the full plan when the transfers are found.

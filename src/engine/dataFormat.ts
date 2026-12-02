@@ -4,12 +4,15 @@
 //   shapes/<shape_id>.json  [lon0, lat0, dlon1, dlat1, ...] in 1e-5 degrees, each point a step from the last
 //   stop-bearings.json      { feed, byCode: { stop_code: degrees } }, the way traffic faces at each stop
 //   line-stops/<n>.json     { route_id: LinePattern[] } for the routes with route_id % LINE_STOP_FILES = n: each
-//                           line's stops in order and its ride times between them (see LinePattern)
+//                           line's stops in order, its ride times between them, and its rides (see LinePattern)
+//   mot-lines.json          MotLines: the timetable window, every line's name and operator, and the lines at each
+//                           stop
 import type { LngLat } from '../../shared/types.ts'
 
 export const SHAPE_SCALE = 1e5
 export const SHAPES_INDEX = 'shapes/index.json'
 export const STOP_BEARINGS = 'stop-bearings.json'
+export const MOT_LINES = 'mot-lines.json'
 export const shapeFile = (id: string) => `shapes/${encodeURIComponent(id)}.json`
 
 /** The lines' stops come in this many files (a planner asks for a few dozen lines; ~7.8k lines in all). */
@@ -29,8 +32,30 @@ export interface LinePattern {
   t: number[][]
   /** With more than one profile: the first stop's departures of each, in seconds from the service day's start. */
   s?: number[][]
+  /**
+   * Its rides in the timetable window (MotLines: from, days), flat: [first departure in seconds from the service
+   * day's start, days bitmask (bit 0: the window's first day), timing profile (index into t)], …, by departure.
+   */
+  w?: number[]
 }
 export type LineStopsFile = Record<string, LinePattern[]>
+
+/** A line as MotLines lists it: [agency_id (Stride's operator_ref), short name, long name, route_type]. */
+export type MotRoute = [operator: number, short: string, long: string, type: number]
+
+/** The timetable from MOT that the screens show at once (see mot.ts), before any Stride answer. */
+export interface MotLines {
+  feed: string
+  /** The window's first service day (YYYY-MM-DD) and its length in days: what LinePattern.w's bitmasks count. */
+  from: string
+  days: number
+  /** agency_id → name. */
+  agencies: Record<string, string>
+  /** route_id (Stride's line_ref) → the line, for the lines with rides in the window. */
+  routes: Record<string, MotRoute>
+  /** stop code → the lines (route_id) with rides calling there in the window. */
+  stops: Record<string, number[]>
+}
 
 export interface ShapeRoutes {
   /** The feed's Last-Modified header: a new value means a new feed to import. */
@@ -49,6 +74,8 @@ export interface MotImport {
   shapes: Record<string, number[]>
   bearings: Record<string, number>
   lineStops: Record<string, LinePattern[]>
+  /** Without the feed's name: motFiles adds it. Absent when the zip has no calendar or routes. */
+  lines: Omit<MotLines, 'feed'> | null
 }
 
 /** Every file of one MOT import, by its path under /data/. */
@@ -57,6 +84,7 @@ export function motFiles(feed: string, mot: MotImport): Record<string, unknown> 
     [SHAPES_INDEX]: { feed, routes: mot.routes } satisfies ShapeRoutes,
     [STOP_BEARINGS]: { feed, byCode: mot.bearings } satisfies StopBearings,
   }
+  if (mot.lines) files[MOT_LINES] = { feed, ...mot.lines } satisfies MotLines
   for (const [id, deltas] of Object.entries(mot.shapes)) files[shapeFile(id)] = deltas
   // Every file is written, empty ones too: a missing one would read as "not published" rather than "no lines".
   for (let n = 0; n < LINE_STOP_FILES; n++) files[lineStopsFile(n)] = {}

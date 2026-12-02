@@ -1,7 +1,7 @@
-// A planned trip: the route cards show without waiting for each route's history (past days' bus GPS) or the
-// traffic layer, which fill in afterwards. Uses the plan spec's recording (../plan.spec.ts).
+// A planned trip: the routes come from the timetable in our files, so the cards, transfers included, show without
+// waiting for Stride at all; each route's history (past days' bus GPS) and the traffic layer fill in afterwards. Uses the plan spec's recording (../plan.spec.ts).
 import { DIZENGOFF_CENTER, RECORDING, TEL_AVIV_UNIVERSITY, tomorrowAt8 } from '../fixtures.ts'
-import { replayOnly, slow, SOON_MS, test } from './perf.ts'
+import { replayOnly, slow, SOON_MS, STRIDE, test } from './perf.ts'
 
 const ll = (p: { lat: number; lon: number }) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
 /** Planning is real work in the Engine (dozens of timetables to search) even when every answer is at hand. */
@@ -23,13 +23,13 @@ test('slow bus GPS (Stride) leaves the route cards on time', async ({ page, outs
   await stopwatch.shows('plan: route cards', page.locator('[data-itin]'), PLAN_MS)
 })
 
-test("slow ride stops (Stride) leave the routes with a transfer on time: the lines' stops come from our files", async ({
+test('a slow Stride leaves the routes with a transfer on time: the timetable comes from our files', async ({
   page,
   outside,
   stopwatch,
 }) => {
   replayOnly()
-  const now = await outside('plan', { delay: slow('stride-ride-stops') })
+  const now = await outside('plan', { delay: slow(...STRIDE) })
   await page.goto(`/plan?from=${ll(DIZENGOFF_CENTER)}&to=${ll(TEL_AVIV_UNIVERSITY)}&at=${tomorrowAt8(now)}`)
   await stopwatch.shows('plan: route cards', page.locator('[data-itin]'), PLAN_MS)
   // Until the transfers are found, the direct routes show with a note saying so.

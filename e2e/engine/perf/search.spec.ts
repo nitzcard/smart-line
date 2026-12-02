@@ -2,7 +2,7 @@
 // source answers, whichever other source is slow.
 import type { Page } from '@playwright/test'
 import { openTrip } from '../../trip.ts'
-import { replayOnly, slow, test, type Stopwatch } from './perf.ts'
+import { replayOnly, slow, STRIDE, test, type Stopwatch } from './perf.ts'
 
 const RECORDING_NAME = 'perf-search'
 const PLACE = 'דיזנגוף'
@@ -56,10 +56,13 @@ test('destination search: slow address search leaves the stops on time', async (
   await stopwatch.shows('destination search: stops (after typing)', section(page, 'תחנות'))
 })
 
-test('line search: slow line search (Stride) leaves the stops on time', async ({ page, outside, stopwatch }) => {
+test('line search: a slow Stride leaves the lines and stops on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
-  await outside(RECORDING_NAME, { delay: slow('stride-routes') })
+  await outside(RECORDING_NAME, { delay: slow(...STRIDE) })
   await page.goto('/')
   await searchLine(page, stopwatch)
-  await stopwatch.shows('line search: stops (after typing)', section(page, 'תחנות'))
+  await Promise.all([
+    stopwatch.shows('line search: lines from our files (after typing)', section(page, 'קווים')),
+    stopwatch.shows('line search: stops (after typing)', section(page, 'תחנות')),
+  ])
 })

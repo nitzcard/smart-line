@@ -22,6 +22,8 @@ export function linePatternCollector() {
   const trips = new Map<string, [number, number, number]>()
   /** route → pattern → profile → first departures. */
   const lines = new Map<string, Map<number, Map<number, Set<number>>>>()
+  /** route → pattern → the rides in the timetable window: [first departure, days bitmask, profile]. */
+  const windowRides = new Map<string, Map<number, [number, number, number][]>>()
   const codes = new Map<number, number>()
 
   let cur: string | null = null
@@ -61,12 +63,19 @@ export function linePatternCollector() {
       }
       rows.push([seq, stopId, gtfsSeconds(time)])
     },
-    /** A row of trips.txt. */
-    trip(trip: string, route: string) {
+    /** A row of trips.txt. `days`: the days of the timetable window it runs on, as a bitmask (bit 0: the first). */
+    trip(trip: string, route: string, days = 0) {
       flush() // the last trip of stop_times.txt is still open
       cur = null
       const t = trips.get(trip)
       if (!t) return
+      if (days) {
+        let byPattern = windowRides.get(route)
+        if (!byPattern) windowRides.set(route, (byPattern = new Map()))
+        let rides = byPattern.get(t[0])
+        if (!rides) byPattern.set(t[0], (rides = []))
+        rides.push([t[2], days, t[1]])
+      }
       let byPattern = lines.get(route)
       if (!byPattern) lines.set(route, (byPattern = new Map()))
       let byProfile = byPattern.get(t[0])
@@ -89,16 +98,22 @@ export function linePatternCollector() {
           const c = patterns[p]!.ids.map((id) => codes.get(id))
           if (c.some((x) => x == null)) continue
           const used = [...byProfile].map(([f, starts]) => ({
+            f,
             t: profiles[p]![f]!,
             s: [...starts].toSorted((a, b) => a - b),
           }))
           used.sort((a, b) => b.s.length - a.s.length)
           const seqs = patterns[p]!.seqs
+          const profileAt = new Map(used.map((u, i) => [u.f, i]))
+          const w = (windowRides.get(route)?.get(p) ?? [])
+            .toSorted((a, b) => a[0] - b[0] || a[1] - b[1])
+            .flatMap(([start, days, f]) => [start, days, profileAt.get(f)!])
           list.push({
             c: c as number[],
             ...(seqs ? { q: seqs } : {}),
             t: used.map((u) => u.t),
             ...(used.length > 1 ? { s: used.map((u) => u.s) } : {}),
+            ...(w.length ? { w } : {}),
             rides: used.reduce((n, u) => n + u.s.length, 0),
           })
         }

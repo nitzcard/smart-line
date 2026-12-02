@@ -4,9 +4,9 @@
 // chosen sources down (`delay`) to check that the screen doesn't wait for them (e2e/engine/perf/).
 //   E2E_RECORD=1  records the HARs again against the real services (`npm run e2e:record`, scripts/e2e-record.ts)
 //   E2E_LIVE=1    runs against the real services, recording nothing (`npm run e2e:perf:live`)
-// E2E_DATA_ORIGIN (e.g. the live site) serves /data/ when it isn't built locally (`npm run data`).
+// E2E_DATA_ORIGIN (e.g. the live site) serves the /data/ files that aren't built locally (`npm run data`).
 // The UI specs (e2e/*.spec.ts) fake the Engine instead; these check that its answers reach the screen.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { test as base, expect, type Page, type Route } from '@playwright/test'
@@ -15,6 +15,8 @@ export const RECORDING = process.env.E2E_RECORD === '1'
 export const LIVE = process.env.E2E_LIVE === '1'
 const DATA_ORIGIN = process.env.E2E_DATA_ORIGIN
 const DIR = path.resolve(import.meta.dirname, '..', 'fixtures', 'engine')
+/** The /data/ files built locally (`npm run data`): served by the app itself, even with E2E_DATA_ORIGIN. */
+const PUBLIC_DATA = path.resolve(import.meta.dirname, '..', '..', 'public', 'data')
 
 /** What the Engine fetches from outside: replayed from the HAR (and recorded into it). */
 const OUTSIDE = /open-bus-stride-api\.hasadna\.org\.il|\/data\/|\/api\//
@@ -56,7 +58,9 @@ const workerClock = (now: number) => `{
  */
 async function fetchReal(route: Route): Promise<HarEntry['response']> {
   const url = route.request().url()
-  const target = DATA_ORIGIN && keyOf(url).startsWith('/data/') ? DATA_ORIGIN + keyOf(url) : url
+  const key = keyOf(url)
+  const builtHere = existsSync(path.join(PUBLIC_DATA, key.slice('/data/'.length).split('?')[0]!))
+  const target = DATA_ORIGIN && key.startsWith('/data/') && !builtHere ? DATA_ORIGIN + key : url
   const res = await fetch(target, { headers: { Accept: 'application/json' } })
   const mimeType = res.headers.get('content-type') ?? 'application/json'
   const text = await res.text()
@@ -184,20 +188,10 @@ export const test = base.extend<{
 })
 
 export { expect }
+export { tomorrowAt8 } from './when.ts'
 /** The real Engine is slow on a cold start against the real services (8–40 s a plan); replays answer at once. */
 export const TIMEOUT = RECORDING || LIVE ? 180_000 : 30_000
 export const WAIT = RECORDING || LIVE ? 120_000 : 10_000
-
-/** ISO time of 08:00 in Israel on the day after `now`: a busy hour, whenever the recording was made. */
-export function tomorrowAt8(now: number) {
-  const tz = 'Asia/Jerusalem'
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(now + 24 * 3600_000))
-  const offset = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' })
-    .formatToParts(new Date(now))
-    .find((p) => p.type === 'timeZoneName')!
-    .value.replace('GMT', '')
-  return new Date(`${day}T08:00:00${offset}`).toISOString()
-}
 
 /** Public places in Tel Aviv (never anyone's home). */
 export const DIZENGOFF_CENTER = { lat: 32.0753, lon: 34.7748 }
