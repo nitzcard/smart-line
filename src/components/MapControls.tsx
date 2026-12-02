@@ -18,13 +18,24 @@ export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
   const zoomedOut = useStore((s) => s.zoomedOut)
+  const vehiclesLoading = useStore((s) => s.overlay.vehiclesLoading)
   const theme = useStore((s) => s.theme)
   const setTheme = useStore((s) => s.setTheme)
   return (
     <>
-      {zoomedOut && (
-        <div className={styles.zoomHint} role="status">
-          {m.zoomForStops}
+      {(zoomedOut || vehiclesLoading) && (
+        <div className={styles.hints}>
+          {vehiclesLoading && (
+            <div className={styles.hint} role="status">
+              <span className={styles.spinner} aria-hidden="true" />
+              {m.vehiclesLoading}
+            </div>
+          )}
+          {zoomedOut && (
+            <div className={styles.hint} role="status">
+              {m.zoomForStops}
+            </div>
+          )}
         </div>
       )}
       <div className={styles.fabs}>

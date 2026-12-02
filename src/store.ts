@@ -27,9 +27,17 @@ interface Overlay {
   /** Slow and jammed stretches of the drawn rides, painted over the ride line (Waze style). */
   jams: FeatureCollection
   vehicles: VehicleGroup[]
+  /** Live vehicles asked for and not come yet (Stride can take half a minute): a small pill on the map says so. */
+  vehiclesLoading: boolean
 }
 
-export const NO_OVERLAY: Overlay = { route: EMPTY, routeStops: EMPTY, jams: EMPTY, vehicles: [] }
+export const NO_OVERLAY: Overlay = {
+  route: EMPTY,
+  routeStops: EMPTY,
+  jams: EMPTY,
+  vehicles: [],
+  vehiclesLoading: false,
+}
 
 export interface State {
   me: LatLon | null

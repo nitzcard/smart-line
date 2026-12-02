@@ -43,7 +43,7 @@ export function LinePage({ search }: { search: LineSearch }) {
   )
   // The ride's stops once Stride has them; until then the line's stops from our files.
   const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
-  const { data: vehicles } = useQuery(queries.vehicles(search.ref, search.op))
+  const { data: vehicles, isError: vehiclesFailed } = useQuery(queries.vehicles(search.ref, search.op))
   // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice).
   const [focusSeq, setFocusSeq] = useState<number | null>(null)
   // What the map has: nothing, the line from our files, or the ride from Stride (then it stays).
@@ -68,7 +68,8 @@ export function LinePage({ search }: { search: LineSearch }) {
   })
   useEffect(() => {
     if (vehicles) drawVehicles(vehicles)
-  }, [vehicles])
+    useStore.getState().setOverlay({ vehiclesLoading: !vehicles && !vehiclesFailed })
+  }, [vehicles, vehiclesFailed])
 
   // The path and stops go to the map as soon as they come (then the camera fits them, with the vehicles known by
   // then); the ride's own replace the line's from our files once, without moving the camera again.
