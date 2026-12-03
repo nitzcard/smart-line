@@ -30,7 +30,8 @@ const placeKey = (p: LatLon) => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`
 /** A line in one direction (each direction has its own line_ref). */
 export const lineKey = (l: Pick<LineSearch, 'op' | 'ref'>) => `${l.op}:${l.ref}`
 
-function load<T>(key: string, valid: (v: unknown) => v is T): T[] {
+/** A list kept in localStorage, without the entries `valid` rejects; empty when there is none or it can't be read. */
+export function loadList<T>(key: string, valid: (v: unknown) => v is T): T[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
     return Array.isArray(raw) ? raw.filter(valid) : []
@@ -39,12 +40,18 @@ function load<T>(key: string, valid: (v: unknown) => v is T): T[] {
   }
 }
 
-function save(key: string, list: unknown[]) {
+export function saveList(key: string, list: unknown[]) {
   try {
     localStorage.setItem(key, JSON.stringify(list))
   } catch {
-    // Private mode or storage full: history just isn't remembered.
+    // Private mode or storage full: the list just isn't remembered.
   }
+}
+
+/** A stored line that can still be opened. */
+export const isSavedLine = (v: unknown): v is SavedLine => {
+  const l = v as SavedLine | null
+  return !!l && Number.isFinite(l.ref) && Number.isFinite(l.op) && typeof l.name === 'string'
 }
 
 /** Most used first; ties go to the most recent. */
@@ -87,7 +94,7 @@ interface HistoryState {
 }
 
 export const useHistory = create<HistoryState>()((set, get) => ({
-  destinations: load(
+  destinations: loadList(
     DESTINATIONS_KEY,
     (d): d is Destination =>
       isCounted(d) &&
@@ -95,23 +102,20 @@ export const useHistory = create<HistoryState>()((set, get) => ({
       Number.isFinite((d as Destination).lat) &&
       Number.isFinite((d as Destination).lon),
   ),
-  lines: load(LINES_KEY, (d): d is FrequentLine => {
-    const l = (d as FrequentLine | null)?.line
-    return isCounted(d) && !!l && Number.isFinite(l.ref) && Number.isFinite(l.op) && typeof l.name === 'string'
-  }),
+  lines: loadList(LINES_KEY, (d): d is FrequentLine => isCounted(d) && isSavedLine((d as FrequentLine).line)),
   record: (p) => {
     const destinations = addDestination(get().destinations, p, Date.now())
-    save(DESTINATIONS_KEY, destinations)
+    saveList(DESTINATIONS_KEY, destinations)
     set({ destinations })
   },
   forget: (p) => {
     const destinations = get().destinations.filter((d) => placeKey(d) !== placeKey(p))
-    save(DESTINATIONS_KEY, destinations)
+    saveList(DESTINATIONS_KEY, destinations)
     set({ destinations })
   },
   recordLine: (l) => {
     const lines = addLine(get().lines, l, Date.now())
-    save(LINES_KEY, lines)
+    saveList(LINES_KEY, lines)
     set({ lines })
   },
 }))
