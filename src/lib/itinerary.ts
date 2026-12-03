@@ -30,26 +30,51 @@ export type TrafficLevel = 'heavy' | 'slow' | 'ok' | 'unknown'
 
 export interface TrafficPart {
   kind: 'walk' | 'ride'
-  min: number
+  /** Minutes to show: a ride's real (measured) minutes, null when none were measured. */
+  min: number | null
+  /** Minutes for the bar's share of the line: the shown minutes, else the timetable's, for proportion only. */
+  span: number
   route?: Pick<Route, 'mode' | 'short_name' | 'operator_ref'>
   level: TrafficLevel
   /** Live speed as a share of the usual speed. */
   ratio: number | null
 }
 
+/**
+ * Leg i's ride time as buses really drive it, never the timetable's: the live estimate (the usual measured ride
+ * × today's congestion), else the median of the rides measured on past days. Null when no ride was measured.
+ */
+export function realRideMin(ins: Insights | null | undefined, i: number): number | null {
+  const live = ins?.liveEstimate?.parts[i]
+  if (live?.measured) return Math.max(1, live.rideMin)
+  const p50 = ins?.legs[i]?.history.duration?.p50
+  return p50 == null ? null : Math.max(1, Math.round(p50 / 60))
+}
+
 /** The trip as walk/ride parts with each ride's live traffic, for the "traffic on the way" bar. */
 export function trafficLegs(it: Itinerary, ins: Insights | null | undefined): TrafficPart[] {
   const walk = (sec: number | undefined): TrafficPart[] =>
-    (sec ?? 0) >= 60 ? [{ kind: 'walk', min: Math.round((sec ?? 0) / 60), level: 'unknown', ratio: null }] : []
+    (sec ?? 0) >= 60
+      ? [
+          {
+            kind: 'walk',
+            min: Math.round((sec ?? 0) / 60),
+            span: Math.round((sec ?? 0) / 60),
+            level: 'unknown',
+            ratio: null,
+          },
+        ]
+      : []
   const parts: TrafficPart[] = [...walk(it.walks[0])]
   it.legs.forEach((leg, i) => {
     if (i > 0) parts.push(...walk(it.walks[i])) // the walk of the change before ride i
     const live = ins?.legs[i]?.live
     const c = live?.congestion
-    const rideMin = ins?.liveEstimate?.parts[i]?.rideMin ?? leg.scheduled_min
+    const rideMin = realRideMin(ins, i)
     parts.push({
       kind: 'ride',
       min: rideMin,
+      span: rideMin ?? leg.scheduled_min,
       route: leg.route,
       level: c === 'heavy' ? 'heavy' : c === 'moderate' ? 'slow' : c === 'normal' || c === 'light' ? 'ok' : 'unknown',
       ratio: live?.speedRatio ?? null,

@@ -364,6 +364,38 @@ describe('measured trip time', () => {
   })
 })
 
+describe('ride minutes', () => {
+  it('shows only measured ride times: live, else the usual measured ride, never the timetable', async () => {
+    const { trafficLegs } = await import('./itinerary')
+    const it1 = itin('a', '2026-11-26T08:30:00Z')
+    const base = insights('a', 0)
+    const ride = (ins: Parameters<typeof trafficLegs>[1]) => trafficLegs(it1, ins).find((p) => p.kind === 'ride')!
+    const leg1 = (duration: typeof noHistory.duration) => ({
+      line: '5',
+      mode: 'bus' as const,
+      gps: true,
+      history: { ...noHistory, duration },
+      live: null,
+    })
+    const d = { p10: 600, p50: 840, p90: 1200, min: 540, max: 1500 }
+    // Nothing measured: no minutes, the bar keeps the timetable's share only for proportion.
+    expect(ride(null)).toMatchObject({ min: null, span: it1.legs[0]!.scheduled_min })
+    expect(ride({ ...base, legs: [leg1(null)] }).min).toBeNull()
+    // Measured on past days: their median (840 s = 14 min).
+    expect(ride({ ...base, legs: [leg1(d)] }).min).toBe(14)
+    // Live, on measured rides: the usual ride × congestion.
+    const part = { board: '2026-11-26T08:05:00Z', source: 'live' as const, rideMin: 18, factor: 1.3 }
+    const liveEst = (measured: boolean) => ({
+      arrive: '2026-11-26T08:40:00Z',
+      parts: [{ ...part, measured }],
+      totalMin: 40,
+    })
+    expect(ride({ ...base, legs: [leg1(d)], liveEstimate: liveEst(true) }).min).toBe(18)
+    // A live estimate that fell back on the timetable for the ride is not shown as a real ride time.
+    expect(ride({ ...base, legs: [leg1(null)], liveEstimate: liveEst(false) }).min).toBeNull()
+  })
+})
+
 describe('trip parts', () => {
   it('gives each change its own walk on a route of three lines', async () => {
     const { trafficLegs } = await import('./itinerary')

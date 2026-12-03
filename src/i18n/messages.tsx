@@ -322,7 +322,7 @@ const he = {
   tripTimes: (board: string, arrive: string) => `יציאה מהתחנה ${board}, הגעה ${arrive}`,
   timeline: {
     walk: (min: number) => `הליכה ${min} דק׳`,
-    ride: (line: string, min: number) => `${line}, ${min} דק׳`,
+    ride: (line: string, min: number | null) => (min == null ? line : `${line}, ${min} דק׳`),
   },
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
   keyFact: {
@@ -758,7 +758,7 @@ const en: Messages = {
   tripTimes: (board, arrive) => `Leaves the stop ${board}, arrives ${arrive}`,
   timeline: {
     walk: (min) => `${min} min walk`,
-    ride: (line, min) => `${line}, ${min} min`,
+    ride: (line, min) => (min == null ? line : `${line}, ${min} min`),
   },
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
   keyFact: {

@@ -296,6 +296,14 @@ It counts both "my first bus is late" and "the second bus is late too, which sav
 
 Only half the congestion deviation is applied: a line-wide speed is a proxy for your segment.
 
+**Ride minutes on screen are always measured, never the timetable's.** Each ride on the trip's time line shows:
+
+```
+ live estimate, on measured rides  →  usual ride (p50) × factor
+ else measured on past days        →  p50 of (alight − board)
+ else                              →  no minutes (the badge alone; the bar keeps the timetable's share only for proportion)
+```
+
 ### 2.9 Recommendation ("מומלץ עכשיו" and the compare verdict)
 
 ```

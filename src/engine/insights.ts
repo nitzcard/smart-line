@@ -407,6 +407,7 @@ export async function insights(
         board: new Date(board).toISOString(),
         source: liveEta ? 'live' : 'schedule',
         rideMin: Math.round(ride / MIN),
+        measured: H.duration != null,
         factor,
       })
       clock = board + ride + (itin.walks[i + 1] ?? 0) * 1000
