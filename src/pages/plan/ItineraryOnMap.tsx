@@ -62,11 +62,14 @@ function drawItineraries(drawn: Drawn[], args: PlanSearch) {
         [to.lon, to.lat],
       ],
     )
-    if (it.legs[1])
+    // Every change, not just the first: the user's own route can have up to MAX_VIA lines.
+    for (const [i, next] of it.legs.slice(1).entries()) {
+      const prev = it.legs[i]!
       walks.push([
-        [first.alight.lon, first.alight.lat],
-        [it.legs[1].board.lon, it.legs[1].board.lat],
+        [prev.alight.lon, prev.alight.lat],
+        [next.board.lon, next.board.lat],
       ])
+    }
   }
   const rides = drawn.flatMap(({ it, legs, color, side }) =>
     legs.map((l, i) => ({ ...l, side, color: color ?? lineColorValue(it.legs[i]!.route) })),
