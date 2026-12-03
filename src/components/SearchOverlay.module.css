@@ -59,6 +59,7 @@
   flex-wrap: wrap;
 }
 .shortcuts button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -68,6 +69,12 @@
   border: 1px solid var(--rule);
   border-radius: 999px;
   background: var(--panel);
+}
+/* A 32px chip that a finger can hit 44px high: the touch area reaches into the gaps around it. */
+.shortcuts button::before {
+  content: '';
+  position: absolute;
+  inset: -6px -3px;
 }
 .shortcuts svg {
   width: 16px;
