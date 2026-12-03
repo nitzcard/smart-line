@@ -59,11 +59,15 @@ async function curlbus(code: string) {
 async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown>> {
   const text = await req.text()
   if (text.length > max) throw new HttpError(413, 'request body too large')
+  let body: unknown
   try {
-    return JSON.parse(text || '{}') as Record<string, unknown>
+    body = JSON.parse(text || '{}')
   } catch {
     throw new HttpError(400, 'invalid JSON body')
   }
+  // `null`, a list or a bare value is valid JSON but no form: say so, rather than fail reading its fields (502).
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new HttpError(400, 'invalid JSON body')
+  return body as Record<string, unknown>
 }
 
 async function route(req: Request, env: Env): Promise<Response> {
