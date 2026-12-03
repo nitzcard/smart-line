@@ -5,7 +5,7 @@
 //
 // The MOT zip lists stop_times.txt before trips.txt, so the collector first groups rides by stop sequence and
 // timing ("pattern" and "profile"), and gives them to their lines when trips.txt arrives.
-import type { LinePattern } from './dataFormat.ts'
+import { seqAt, type LinePattern } from './dataFormat.ts'
 
 /** "HH:MM:SS" (hours past 24 for rides after midnight) → seconds. */
 export const gtfsSeconds = (t: string) => {
@@ -159,7 +159,7 @@ export function rideFromPatterns(
         )
       : 0
     const off = offsets[f]!
-    return p.c.map((code, i) => ({ seq: p.q ? p.q[i]! : i + 1, code, after: off[i]! - off[at]! }))
+    return p.c.map((code, i) => ({ seq: seqAt(p, i), code, after: off[i]! - off[at]! }))
   }
   return null
 }

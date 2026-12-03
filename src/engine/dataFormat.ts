@@ -42,6 +42,9 @@ export interface LinePattern {
 }
 export type LineStopsFile = Record<string, LinePattern[]>
 
+/** The stop_sequence of a pattern's `i`th stop. */
+export const seqAt = (p: LinePattern, i: number) => (p.q ? p.q[i]! : i + 1)
+
 /** A line as MotLines lists it: [agency_id (Stride's operator_ref), short name, long name, route_type]. */
 export type MotRoute = [operator: number, short: string, long: string, type: number]
 

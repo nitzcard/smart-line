@@ -18,8 +18,19 @@ import type {
 import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from '../../shared/geo.ts'
+import { seqAt } from './dataFormat.ts'
 import { rideFromPatterns } from './linePatterns.ts'
-import { isMotRide, linePatterns, motCallsAt, motLineRides, motLines, motRideLine, motRideStops } from './mot.ts'
+import {
+  isMotRide,
+  linePatterns,
+  lineStop,
+  motCallsAt,
+  motLineRides,
+  motLines,
+  motRideLine,
+  motRideStops,
+  rideStop,
+} from './mot.ts'
 import { routeShapes } from './shapes.ts'
 import { cityCentroids, getStops, israelDate, stopByCode, type Index } from './stops.ts'
 import {
@@ -131,20 +142,7 @@ async function rideStopsLocal(r: RideCall, idx?: Index): Promise<RideStop[] | nu
     // A stop the day's list doesn't have (Stride leaves out stops it can't place) can't be boarded or left at:
     // the rest of the ride still can.
     const stop = stops.byCode.get(s.code)
-    if (!stop) continue
-    const time = new Date(at + s.after * 1000).toISOString()
-    out.push({
-      seq: s.seq,
-      stop_id: stop.id,
-      code: stop.code,
-      name: stop.name,
-      city: stop.city,
-      lat: stop.lat,
-      lon: stop.lon,
-      arrival: time,
-      departure: time,
-      dist: null,
-    })
+    if (stop) out.push(rideStop(stop, s.seq, new Date(at + s.after * 1000).toISOString()))
   }
   // Not even the stop the ride was seen at: something doesn't add up, let Stride say.
   return out.some((s) => s.seq === r.stop_sequence) ? out : null
@@ -379,16 +377,7 @@ export async function lineStopsLocal(lineRef: number, stopCode?: number): Promis
   const stops: LineStop[] = []
   pattern.c.forEach((code, i) => {
     const stop = idx.byCode.get(code)
-    if (stop)
-      stops.push({
-        seq: pattern.q ? pattern.q[i]! : i + 1,
-        stop_id: stop.id,
-        code,
-        name: stop.name,
-        city: stop.city,
-        lat: stop.lat,
-        lon: stop.lon,
-      })
+    if (stop) stops.push(lineStop(stop, seqAt(pattern, i)))
   })
   return stops
 }

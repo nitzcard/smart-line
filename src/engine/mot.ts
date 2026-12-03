@@ -4,11 +4,12 @@
 //
 // Rows come in the shape of Stride's ride-stop rows (RideStopRow), so the planner and the screens read both alike.
 // A ride from here has a negative id that says which ride it is (motRideId), so its stops need no lookup.
-import type { RideStop } from '../../shared/types.ts'
+import type { LineStop, RideStop, Stop } from '../../shared/types.ts'
 import { readData } from './data.ts'
 import {
   lineStopsFile,
   MOT_LINES,
+  seqAt,
   type LinePattern,
   type LineStopsFile,
   type MotLines,
@@ -166,7 +167,7 @@ export async function motCallsAt(
               rows.push({
                 gtfs_ride_id: motRideId(line, pi, d.date, start),
                 gtfs_stop_id: stop.id,
-                stop_sequence: p.q ? p.q[at]! : at + 1,
+                stop_sequence: seqAt(p, at),
                 arrival_time: iso,
                 departure_time: iso,
                 pickup_type: at === p.c.length - 1 ? 1 : 0,
@@ -214,24 +215,28 @@ export async function motRideStops(id: number, idx?: Index): Promise<RideStop[] 
   const stops = idx ?? (await getStops())
   return p.c.flatMap((code, i) => {
     const s = stops.byCode.get(code)
-    if (!s) return []
-    const time = new Date(midnight + (start + off[i]!) * 1000).toISOString()
-    return [
-      {
-        seq: p.q ? p.q[i]! : i + 1,
-        stop_id: s.id,
-        code,
-        name: s.name,
-        city: s.city,
-        lat: s.lat,
-        lon: s.lon,
-        arrival: time,
-        departure: time,
-        dist: null,
-      },
-    ]
+    return s ? [rideStop(s, seqAt(p, i), new Date(midnight + (start + off[i]!) * 1000).toISOString())] : []
   })
 }
+
+/** One of the day's stops as a line calls there, `seq` its stop_sequence. */
+export const lineStop = (s: Stop, seq: number): LineStop => ({
+  seq,
+  stop_id: s.id,
+  code: s.code,
+  name: s.name,
+  city: s.city,
+  lat: s.lat,
+  lon: s.lon,
+})
+
+/** One of the day's stops as a ride calls there at `time` (our files have no distance along the route). */
+export const rideStop = (s: Stop, seq: number, time: string): RideStop => ({
+  ...lineStop(s, seq),
+  arrival: time,
+  departure: time,
+  dist: null,
+})
 
 /** The line a ride id is of. */
 export const motRideLine = (id: number) => decodeRide(id).line
