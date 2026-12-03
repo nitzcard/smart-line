@@ -38,16 +38,6 @@ export interface RideStopRow extends RouteFields {
   gtfs_stop__lon: number
 }
 
-export interface RouteRow {
-  id: number
-  line_ref: number
-  operator_ref: number
-  route_short_name: string
-  route_long_name: string
-  agency_name: string
-  route_type: string
-}
-
 export interface RideRow {
   id: number
   start_time: string

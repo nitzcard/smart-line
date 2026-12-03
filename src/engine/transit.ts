@@ -29,7 +29,6 @@ import {
   stride,
   type RideRow,
   type RideStopRow,
-  type RouteRow,
   type VehicleRow,
 } from './stride.ts'
 
@@ -409,11 +408,6 @@ async function motCurrentRide(lineRef: number): Promise<number | null> {
   return (running.at(-1) ?? rides.find((r) => r.start > now) ?? rides.at(-1))?.id ?? null
 }
 
-/**
- * Search lines by number ("172", "קו 172", "line 172"), or light rail by name ("רכבת קלה", "אדום", "רק״ל").
- * Just after midnight Stride hasn't published today's GTFS yet, so we fall back to yesterday's routes
- * (line_ref/operator_ref are stable across days, which is all live vehicles need).
- */
 /** Origin and destination cities of a GTFS long name: "stop-city<->stop-city-1#". */
 export function routeCities(longName = '') {
   return String(longName)
@@ -429,10 +423,6 @@ export function routeCities(longName = '') {
     .filter(Boolean)
 }
 
-/**
- * A short number like "1" matches 100+ routes nationwide, so all of them are fetched and the ones
- * nearest `near` (the map centre) come first: a route counts as near if either end city is.
- */
 // Words that name the light rail as a whole. A query counts only when it is one of them, or the start of one
 // (typing "רכבת ק" on the way to "רכבת קלה"); a place that merely contains "קל" or "red" is not a line.
 const LIGHT_RAIL_WORDS = [
@@ -463,54 +453,49 @@ export function lineQuery(q: string): Record<string, string | number> | null {
   return null
 }
 
-/** Lines matching a search, from our MOT files (every line with rides in the coming two weeks). */
+/**
+ * Lines matching a search, from our MOT files (every line with rides in the coming two weeks): by number ("172",
+ * "קו 172", "line 172"), or light rail by name ("רכבת קלה", "אדום", "רק״ל"). A short number like "1" matches 100+
+ * lines nationwide, so the ones nearest `near` (the map centre) come first: a line counts as near if either end
+ * city is.
+ */
 export async function searchLines(q: string, near?: { lat: number; lon: number }): Promise<Route[]> {
   const filter = lineQuery(q)
   if (!filter) return []
   const lines = await motLines()
   if (!lines) return []
-  let rows: RouteRow[] = Object.entries(lines.routes).flatMap(([id, [op, short, long, type]]) => {
+  let routes: Route[] = Object.entries(lines.routes).flatMap(([id, [op, short, long, type]]) => {
     const agency = lines.agencies[String(op)] ?? ''
     if (filter.route_short_name != null && short !== filter.route_short_name) return []
     if (filter.route_type != null && type !== Number(filter.route_type)) return []
     if (filter.agency_name != null && agency !== filter.agency_name) return []
     return [
       {
-        id: 0,
         line_ref: Number(id),
         operator_ref: op,
-        route_short_name: short,
-        route_long_name: long,
-        agency_name: agency,
-        route_type: String(type),
+        short_name: lineShortName(short, type, agency),
+        long_name: long,
+        headsign: headsign(long),
+        agency,
+        route_type: type,
+        mode: modeOf(type, long),
       },
     ]
   })
   if (near) {
     const where = await cityCentroids()
-    const dist = (r: RouteRow) =>
+    const dist = (r: Route) =>
       Math.min(
         Infinity,
-        ...routeCities(r.route_long_name).map((c) => {
+        ...routeCities(r.long_name).map((c) => {
           const p = where.get(c)
           return p ? haversine(near.lat, near.lon, p.lat, p.lon) : Infinity
         }),
       )
-    const d = new Map(rows.map((r) => [r, dist(r)]))
-    rows = rows.toSorted((a, b) => d.get(a)! - d.get(b)!)
+    const d = new Map(routes.map((r) => [r, dist(r)]))
+    routes = routes.toSorted((a, b) => d.get(a)! - d.get(b)!)
   }
-  return rows
-    .map((r) => ({
-      line_ref: r.line_ref,
-      operator_ref: r.operator_ref,
-      short_name: lineShortName(r.route_short_name, r.route_type, r.agency_name),
-      long_name: r.route_long_name,
-      headsign: headsign(r.route_long_name),
-      agency: r.agency_name,
-      route_type: Number(r.route_type),
-      mode: modeOf(r.route_type, r.route_long_name),
-    }))
-    .slice(0, 40)
+  return routes.slice(0, 40)
 }
 
 /** The GTFS ride of a route that is closest to "now" (running now, or next to start). */
@@ -529,7 +514,7 @@ export async function currentRide(gtfsRouteId: number) {
   const running = rides.filter((r) => +new Date(r.start_time) <= now && +new Date(r.end_time) >= now)
   const pick = running.at(-1) ?? rides.find((r) => +new Date(r.start_time) > now) ?? rides.at(-1)
   if (pick) return pick.id
-  // Nothing around now (a route of an earlier service date, see searchLines, or one that runs only later
+  // Nothing around now (a route of an earlier service date, or one that runs only later
   // today): any of its rides gives the path.
   const window = { start_time_from: iso(now - 30 * 3600_000), start_time_to: iso(now + 30 * 3600_000) }
   const other = await stride<RideRow>('/gtfs_rides/list', { gtfs_route_id: gtfsRouteId, ...window, limit: 1 }, 3600)
