@@ -3,11 +3,11 @@
 //  * replay:  "if you had left at this time on each past day, when would you have arrived?"
 //  * live:    live ETAs at the boarding stop + current line speed vs the usual speed at this hour
 import type { Basis, Insights, Itinerary, Leg, LegHistory, LegLive, ReplayDay, ReplayLeg } from '../../shared/types.ts'
-import { haversine, mean, quantile } from '../../shared/geo.ts'
+import { haversine, quantile } from '../../shared/geo.ts'
 import { DEFAULT_WEIGHTS, scoreOf, USUAL_HEADWAY_MIN, type ScoreFacts } from '../../shared/ranking.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 import { curlbusStop, iso, parseCurlbusTime, stride, type VehicleRow } from './stride.ts'
-import { liveVehicles, rideStopsFrom } from './transit.ts'
+import { liveVehicles, progress, progressKmh, rideStopsFrom } from './transit.ts'
 
 const MIN = 60_000
 const DAY = 24 * 3600 * 1000
@@ -110,13 +110,18 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
   )
 
   const passes: Pass[] = []
-  const speeds: number[] = []
+  let pings = 0
+  // The usual speed, measured as the live one is: distance along the route over time (transit.ts, progress).
+  const moved = { meters: 0, seconds: 0 }
   windows.forEach((w, i) => {
     const rows = results[i]
     if (!rows) return
+    const day = progress(rows)
+    moved.meters += day.meters
+    moved.seconds += day.seconds
     const byRide = new Map<number, VehicleRow[]>()
     for (const r of rows) {
-      speeds.push(r.velocity)
+      pings++
       const list = byRide.get(r.siri_ride__id)
       if (list) list.push(r)
       else byRide.set(r.siri_ride__id, [r])
@@ -180,7 +185,7 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
   const delays = relevant.flatMap((p) => (p.delaySec != null ? [p.delaySec] : [])).toSorted((x, y) => x - y)
   return {
     passes,
-    pinged: speeds.length > 0,
+    pinged: pings > 0,
     days: new Set(passes.map((p) => p.day)).size,
     samples: durs.length,
     duration: durs.length
@@ -200,7 +205,7 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
           earlyRate: delays.filter((d) => d < -90).length / delays.length,
         }
       : null,
-    lineSpeed: mean(speeds),
+    lineSpeed: progressKmh(moved),
     scheduledSec: (arr - dep) / 1000,
   }
 }

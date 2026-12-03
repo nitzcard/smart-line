@@ -233,7 +233,7 @@ Suggestions (the `nextLines` Operation): the chain up to the last chosen line, t
  ride time      = alight − board    ──►  p10 · p50 "usually" · p90 "busy day" (ביום עמוס)
  boarding delay = pass − (scheduled start + stop offset)
  on-time rate   = share between 1.5 min early and 5 min late
- usual speed    = mean reported speed in those windows
+ usual speed    = distance along the route ÷ time driven in those windows (2.7)
 ```
 
 ### 2.5 Replay: if I had left at this time on each past day
@@ -277,7 +277,11 @@ It counts both "my first bus is late" and "the second bus is late too, which sav
 ### 2.7 Live congestion of a line
 
 ```
- speed ratio = line's mean speed, last ~6 min ÷ its usual speed at this hour (2.4)
+ speed ratio = line's average speed, last ~6 min ÷ its usual speed at this hour (2.4)
+               both: distance along the route ÷ time between pings, summed over the line's buses
+               (transit.ts `progress`), not speedometer readings, so a bus at a red light reading 0 km/h
+               counts only for the seconds it stands there. Pings before a ride's start (terminal), jumps back,
+               and gaps over 5 min are left out; under 3 min of driving in all: no reading.
 
  0 ────── 0.6 ────── 0.85 ────── 1.15 ──────►
    heavy     moderate     normal       light

@@ -236,7 +236,7 @@ const he = {
     title: 'מאיפה הזמנים?',
     body: [
       'הזמנים לא לקוחים מהלו״ז. הם נמדדים מנסיעות אמיתיות: מיקומי ה־GPS של האוטובוסים באותו יום בשבוע ובאותה שעה, ב־4 השבועות האחרונים.',
-      'בנסיעה שיוצאת עכשיו מוסיפים גם את זמני ההגעה בזמן אמת ואת מהירות הקו כרגע.',
+      'בנסיעה שיוצאת עכשיו מוסיפים גם את זמני ההגעה בזמן אמת ואת המהירות הממוצעת של הקו בדקות האחרונות.',
       'זמן הנסיעה הוא מהבית ועד היעד: הליכה, המתנה בתחנה, נסיעה, החלפה (הליכה והמתנה) והליכה בסוף.',
     ],
     rankHead: 'איך מדרגים',
@@ -351,7 +351,7 @@ const he = {
     button: (min: number | null) => (min == null ? 'פרטים על המסלול' : `איך חושבו ${min} דק׳`),
     title: 'איך חושב הזמן',
     liveHead: 'עכשיו',
-    live: 'מתי הרכב מגיע בפועל, ומה מהירות הקו ברגע זה.',
+    live: 'מתי הרכב מגיע בפועל, ובאיזו מהירות ממוצעת הקו התקדם בדקות האחרונות (כולל רמזורים ותחנות).',
     pastHead: 'ימים קודמים',
     basisWeekday: (days: number, time: string) =>
       `נסיעות אמיתיות (GPS) מ${days === 1 ? 'יום אחד' : `־${days} ימים`}, באותו יום בשבוע, בסביבות ${time}.`,
@@ -424,7 +424,8 @@ const he = {
   live: 'בזמן אמת',
   scheduled: 'לפי הלו״ז',
   noTransfer: 'אין החלפה',
-  footNow: '״לפי המצב עכשיו״ משלב זמני הגעה בזמן אמת, זמן הנסיעה הרגיל בשעה הזאת, ואת מהירות הקו כרגע לעומת הרגיל.',
+  footNow:
+    '״לפי המצב עכשיו״ משלב זמני הגעה בזמן אמת, זמן הנסיעה הרגיל בשעה הזאת, ואת המהירות הממוצעת של הקו בדקות האחרונות לעומת הרגיל.',
   basis: 'אילו ימים להשוות',
   basisWeekday: 'אותו יום, 4 שבועות',
   basisDaily: '5 ימים אחרונים',
@@ -702,7 +703,7 @@ const en: Messages = {
     title: 'Where do the times come from?',
     body: [
       'Times don’t come from the timetable. They’re measured from real rides: bus GPS positions on the same weekday and hour over the last 4 weeks.',
-      'For a trip leaving now, live arrival times and the line’s current speed are added in.',
+      'For a trip leaving now, live arrival times and the line’s average speed over the last few minutes are added in.',
       'Trip time is door to door: walking, waiting at the stop, the ride, any change (walk and wait), and the last walk.',
     ],
     rankHead: 'How routes are ranked',
@@ -816,7 +817,7 @@ const en: Messages = {
     button: (min) => (min == null ? 'Route details' : `How ${min} min was calculated`),
     title: 'How the time was calculated',
     liveHead: 'Right now',
-    live: 'When the bus is actually arriving, and how fast the line is moving at the moment.',
+    live: 'When the bus is actually arriving, and how fast the line has moved on average over the last few minutes (red lights and stops included).',
     pastHead: 'Past days',
     basisWeekday: (days, time) =>
       `Real rides (GPS) from ${days === 1 ? '1 day' : `${days} days`}, on the same weekday, around ${time}.`,
@@ -889,7 +890,7 @@ const en: Messages = {
   scheduled: 'scheduled',
   noTransfer: 'No transfer',
   footNow:
-    '“With conditions now” combines live arrival times, the usual ride time at this hour, and the line’s current speed compared with usual.',
+    '“With conditions now” combines live arrival times, the usual ride time at this hour, and the line’s average speed over the last few minutes compared with usual.',
   basis: 'Which past days to compare',
   basisWeekday: 'Same weekday, 4 weeks',
   basisDaily: 'Last 5 days',

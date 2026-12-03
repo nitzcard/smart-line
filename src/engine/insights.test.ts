@@ -392,15 +392,18 @@ describe('insights (GPS measurement and live data)', () => {
   it('estimates arrival from the live ETA, typical ride time and congestion', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(ms('08:00'))
+    // pings every few minutes, as buses report (a gap over 5 min isn't counted as driving)
     pastRide(1, '2026-11-19', '08:05', [
       ['08:06', 0],
       ['08:08', 2000],
+      ['08:13', 3000],
       ['08:18', 4000],
       ['08:20', 6000],
     ])
     pastRide(2, '2026-11-12', '08:05', [
       ['08:04', 0],
       ['08:06', 2000],
+      ['08:10', 3000],
       ['08:14', 4000],
       ['08:16', 6000],
     ])
@@ -419,7 +422,8 @@ describe('insights (GPS measurement and live data)', () => {
       recorded_at: at('07:59'),
       scheduled_start: at('08:05'),
     }
-    vi.mocked(liveVehicles).mockResolvedValue({ vehicles: [fresh], avgSpeed: 10 }) // half the usual 20 km/h
+    // usually 10 km along the route in 24 min of driving (25 km/h; ride 2's 08:04 ping is before its start): half that now
+    vi.mocked(liveVehicles).mockResolvedValue({ vehicles: [fresh], avgSpeed: 12.5 })
     const r = await insights(trip, { n: 2 })
     expect(r.legs[0]!.live).toMatchObject({ congestion: 'heavy', speedRatio: 0.5, activeVehicles: 1 })
     expect(r.legs[0]!.live!.etas.map((e) => e.vehicle_ref)).toEqual(['mine'])

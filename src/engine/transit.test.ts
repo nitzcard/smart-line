@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { fitShape, gtfsShortName, lineQuery, lineShortName, routeCities } from './transit.ts'
+import { fitShape, gtfsShortName, lineQuery, lineShortName, progress, progressKmh, routeCities } from './transit.ts'
+import type { VehicleRow } from './stride.ts'
 
 describe('routeCities', () => {
   it('reads both end cities from a GTFS long name', () => {
@@ -227,5 +228,42 @@ describe("a line's stops from our files alone (lineSketch)", () => {
     }
     expect((await sketch(files)).got.stops.map((s) => s.code)).toEqual([100, 200])
     expect((await sketch({})).got).toEqual({ stops: [], shape: null })
+  })
+})
+
+describe("a line's average speed (progress)", () => {
+  /** A ping of ride `id` at minute `min` past 08:00, `d` metres along the route, reading `velocity` km/h. */
+  const ping = (id: number, min: number, d: number | null, velocity = 0, start = 0): VehicleRow => ({
+    lat: 32,
+    lon: 34.8,
+    bearing: 0,
+    velocity,
+    recorded_at_time: new Date(Date.UTC(2026, 10, 26, 6, min)).toISOString(),
+    distance_from_journey_start: d,
+    siri_route__line_ref: 1,
+    siri_ride__id: id,
+    siri_ride__vehicle_ref: 'v',
+    siri_ride__scheduled_start_time: new Date(Date.UTC(2026, 10, 26, 6, start)).toISOString(),
+  })
+
+  it('is distance along the route over time, so a bus reading 0 km/h at a red light does not sink it', () => {
+    // 2 km in 6 min = 20 km/h, though the speedometer read 0 at every ping (lights, stops)
+    const rows = [ping(1, 0, 0), ping(1, 2, 500), ping(1, 4, 1200), ping(1, 6, 2000)]
+    expect(progressKmh(progress(rows))).toBeCloseTo(20)
+  })
+
+  it('leaves out waiting at the terminal before the start, GPS jumps back, and long gaps in the feed', () => {
+    const rows = [
+      ping(1, 0, 0, 0, 3), // before the ride's start at 08:03
+      ping(1, 3, 0, 0, 3),
+      ping(1, 6, 1000, 0, 3),
+      ping(1, 7, 900, 0, 3), // a jump back
+      ping(1, 20, 3000, 0, 3), // 13 min since the last ping: the feed lost it
+    ]
+    expect(progress(rows)).toEqual({ meters: 1000, seconds: 3 * 60 })
+  })
+
+  it('says nothing from under 3 min of driving', () => {
+    expect(progressKmh(progress([ping(1, 0, 0), ping(1, 2, 300)]))).toBeNull()
   })
 })

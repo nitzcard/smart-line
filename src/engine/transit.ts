@@ -324,10 +324,47 @@ export async function liveVehicles(lineRef: number, operatorRef: number, windowM
     recorded_at: r.recorded_at_time,
     scheduled_start: r.siri_ride__scheduled_start_time,
   }))
-  // average over every sample in the window: comparable to the historical average
-  const avgSpeed = rows.length ? rows.reduce((a, r) => a + r.velocity, 0) / rows.length : null
-  return { vehicles, avgSpeed }
+  return { vehicles, avgSpeed: progressKmh(progress(rows)) }
 }
+
+/** Gaps longer than this between two pings of a bus are not counted: the feed lost it, it didn't stand still. */
+const MAX_PING_GAP_SEC = 5 * 60
+/** Less driving than this, summed over every bus, says too little about the line's speed. */
+export const MIN_PROGRESS_SEC = 3 * 60
+
+/**
+ * How far the buses actually got along their routes, and in how long: consecutive pings of each ride, distance along
+ * the route over time. Red lights, stops and traffic count for what they cost over the minutes, so one bus reading
+ * 0 km/h at a light doesn't make the line look jammed (the speedometer readings, `velocity`, are each one instant).
+ * Pings before a ride's scheduled start (waiting at the terminal) are left out.
+ */
+export function progress(rows: VehicleRow[]): { meters: number; seconds: number } {
+  const byRide = new Map<number, VehicleRow[]>()
+  for (const r of rows) {
+    if (r.distance_from_journey_start == null || r.recorded_at_time < r.siri_ride__scheduled_start_time) continue
+    const list = byRide.get(r.siri_ride__id)
+    if (list) list.push(r)
+    else byRide.set(r.siri_ride__id, [r])
+  }
+  let meters = 0
+  let seconds = 0
+  for (const list of byRide.values()) {
+    const pts = list.toSorted((a, b) => a.recorded_at_time.localeCompare(b.recorded_at_time))
+    for (let k = 1; k < pts.length; k++) {
+      const dt = (+new Date(pts[k]!.recorded_at_time) - +new Date(pts[k - 1]!.recorded_at_time)) / 1000
+      const dd = pts[k]!.distance_from_journey_start! - pts[k - 1]!.distance_from_journey_start!
+      // a jump back along the route is a GPS glitch, not driving backwards
+      if (dt <= 0 || dt > MAX_PING_GAP_SEC || dd < 0) continue
+      meters += dd
+      seconds += dt
+    }
+  }
+  return { meters, seconds }
+}
+
+/** Average speed (km/h) over the measured driving, or null with too little of it to judge. */
+export const progressKmh = (p: { meters: number; seconds: number }) =>
+  p.seconds >= MIN_PROGRESS_SEC ? (p.meters / p.seconds) * 3.6 : null
 
 /** How far back the line view looks for vehicles: Stride's feed runs ~7 min behind, so 6 min showed none. */
 const LINE_VIEW_WINDOW_MIN = 20
