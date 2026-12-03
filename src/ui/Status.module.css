@@ -42,16 +42,6 @@
   }
 }
 
-/* One line of status under a header ("3 vehicles on the line now"). */
-.statusLine {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 2px;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
 /* Small explanatory paragraph. */
 .note {
   margin: 8px 0 0;
