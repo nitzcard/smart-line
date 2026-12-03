@@ -19,39 +19,25 @@ import type { RideStopRow } from './stride.ts'
 
 const DAY_MS = 86_400_000
 
-let linesFile: Promise<MotLines | null> | null = null
+const files = new Map<string, Promise<unknown>>()
 
-/** mot-lines.json, read once; null when it can't be read (asked again next time). */
-export function motLines(): Promise<MotLines | null> {
-  if (!linesFile) {
-    linesFile = readData(MOT_LINES, async (res) => (res.ok ? ((await res.json()) as MotLines) : null)).catch(() => null)
-    linesFile.then(
-      (f) => f ?? (linesFile = null),
-      () => {},
-    )
-  }
-  return linesFile
-}
-
-const lineFiles = new Map<string, Promise<LineStopsFile | null>>()
-
-/** One of the line-stops files, read once; null when it can't be read (asked again next time). */
-function lineFile(path: string): Promise<LineStopsFile | null> {
-  let hit = lineFiles.get(path)
+/** One of our files, read once; null when it can't be read (asked again next time). */
+function readOnce<T>(path: string): Promise<T | null> {
+  let hit = files.get(path) as Promise<T | null> | undefined
   if (!hit) {
-    hit = readData(path, async (res) => (res.ok ? ((await res.json()) as LineStopsFile) : null)).catch(() => null)
-    hit.then(
-      (f) => f ?? lineFiles.delete(path),
-      () => {},
-    )
-    lineFiles.set(path, hit)
+    hit = readData(path, async (res) => (res.ok ? ((await res.json()) as T) : null)).catch(() => null)
+    void hit.then((f) => f ?? files.delete(path))
+    files.set(path, hit)
   }
   return hit
 }
 
+/** mot-lines.json: the timetable window, every line, and the lines at each stop. */
+export const motLines = () => readOnce<MotLines>(MOT_LINES)
+
 /** A line's stop sequences, stop times and rides; null when our files don't know it. */
 export async function linePatterns(lineRef: number): Promise<LinePattern[] | null> {
-  return (await lineFile(lineStopsFile(lineRef)))?.[String(lineRef)] ?? null
+  return (await readOnce<LineStopsFile>(lineStopsFile(lineRef)))?.[String(lineRef)] ?? null
 }
 
 // ---- Ride ids: -(((line × 16 + pattern) × 1024 + day) × 2^17 + first departure), all of it under 2^48.
