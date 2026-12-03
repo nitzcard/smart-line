@@ -202,8 +202,8 @@ const he = {
 
   locatingVehicles: 'מאתר את הרכבים של הקו…',
   vehiclesActive: (n: number, kmh: number, _mode: Mode) =>
-    `${n === 1 ? 'רכב אחד פעיל' : `${n} רכבים פעילים`} בקו עכשיו, ממוצע ${kmh} קמ״ש`,
-  noVehicles: 'אין כרגע רכבים מדווחים בקו',
+    `${n === 1 ? 'רכב אחד' : `${n} רכבים`} עכשיו, ממוצע ${kmh} קמ״ש`,
+  noVehicles: 'אין כרגע רכבים בקו',
   noStopList: 'רשימת התחנות של הקו עוד לא פורסמה להיום. הרכבים על המפה מתעדכנים בזמן אמת.',
   liveWord: 'בזמן אמת',
   timetableFailed: 'טעינת לוח הזמנים נכשלה',
@@ -627,12 +627,12 @@ const en: Messages = {
   liveAt: (time) => `${time} live`,
   scheduledAt: (times) => `Scheduled ${times}`,
 
-  locatingVehicles: 'Finding this line’s buses…',
+  locatingVehicles: 'finding this line’s buses…',
   vehiclesActive: (n, kmh, mode) => {
     const [one, many] = EN_UNITS[mode]
-    return `${n === 1 ? `1 ${one}` : `${n} ${many}`} running on the line now, averaging ${kmh} km/h`
+    return `${n === 1 ? `1 ${one}` : `${n} ${many}`} now, avg ${kmh} km/h`
   },
-  noVehicles: 'Nothing is running on this line right now',
+  noVehicles: 'none running now',
   noStopList: 'Today’s stop list for this line isn’t published yet. Buses on the map are live.',
   liveWord: 'live',
   timetableFailed: 'Loading the timetable failed',

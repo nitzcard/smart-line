@@ -66,6 +66,29 @@
   font-size: 12px;
   color: var(--ink-3);
 }
+/* Loading: placeholder stops, the real rows' height (6px padding around a 14px line). */
+.timeline > .skelStop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+}
+.skelStop .node {
+  flex: none;
+  margin-inline-end: 4.5px; /* the real rows' 22px node column */
+}
+
+/* The operator's name, then "· 3 buses now, avg 18 km/h" on the same subtitle line: if both don't fit, the
+   vehicles move down whole rather than break mid-phrase. */
+.vehicles {
+  display: inline-block;
+}
+.vehicles::before {
+  content: '·';
+  margin-inline: 6px;
+  color: var(--ink-3);
+}
+
 /* The stop you came from */
 .here {
   font-weight: 700;

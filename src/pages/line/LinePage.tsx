@@ -166,21 +166,26 @@ export function LinePage({ search }: { search: LineSearch }) {
             </>
           }
           title={m.toward(line.headsign)}
-          subtitle={line.agency || m.modes[line.mode]}
+          // The line's vehicles now, on the operator's line: no row of its own.
+          subtitle={
+            <>
+              {line.agency || m.modes[line.mode]}
+              <span className={styles.vehicles}>
+                {!vehicles ? (
+                  m.locatingVehicles
+                ) : n ? (
+                  <>
+                    <span className={status.liveDot} />
+                    {m.vehiclesActive(n, avg, line.mode)}
+                  </>
+                ) : (
+                  m.noVehicles
+                )}
+              </span>
+            </>
+          }
           back={stopCode ? <BackLink to="/stop/$code" params={{ code: stopCode }} /> : <BackLink to="/" />}
         />
-        <p className={status.statusLine}>
-          {!vehicles ? (
-            m.locatingVehicles
-          ) : n ? (
-            <>
-              <span className={status.liveDot} />
-              {m.vehiclesActive(n, avg, line.mode)}
-            </>
-          ) : (
-            m.noVehicles
-          )}
-        </p>
       </SheetHead>
       <SheetBody ref={scroller}>
         {error && !shown?.stops.length ? (
@@ -189,8 +194,20 @@ export function LinePage({ search }: { search: LineSearch }) {
         {!shown && !error ? (
           <div role="status">
             <span className="sr-only">{m.loading}</span>
-            <div className={status.loadingLine} aria-hidden="true" />
-            <div className={status.loadingLine} aria-hidden="true" style={{ width: '70%' }} />
+            {/* Placeholder stops on the line's rail, as tall as the real ones: nothing jumps when they come. */}
+            <ul
+              className={styles.timeline}
+              style={{ '--line-color': 'var(--rule)' } as CSSProperties}
+              aria-hidden="true"
+            >
+              {['62%', '48%', '70%', '55%', '40%'].map((w, i) => (
+                <li key={i} className={styles.skelStop}>
+                  <span className={styles.node} />
+                  <span className={status.skel} style={{ width: w, height: 12 }} />
+                  <span className={status.skel} style={{ width: 34, height: 10, marginInlineStart: 'auto' }} />
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
         {shown && !shown.stops.length ? <p className={status.note}>{m.noStopList}</p> : null}
