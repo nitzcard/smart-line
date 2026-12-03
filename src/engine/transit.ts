@@ -17,7 +17,7 @@ import type {
 } from '../../shared/types.ts'
 import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
-import { haversine } from './geo.ts'
+import { haversine } from '../../shared/geo.ts'
 import { rideFromPatterns } from './linePatterns.ts'
 import { isMotRide, linePatterns, motCallsAt, motLineRides, motLines, motRideLine, motRideStops } from './mot.ts'
 import { routeShapes } from './shapes.ts'

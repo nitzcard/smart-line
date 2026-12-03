@@ -1,3 +1,6 @@
+// Distances and small statistics, for the Engine and the screens alike.
+
+/** Metres between two points on the globe. */
 export function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000
   const toRad = (x: number) => (x * Math.PI) / 180

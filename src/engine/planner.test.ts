@@ -1,7 +1,7 @@
 // Planner over a tiny synthetic network: real planning logic, only the data fetches are mocked.
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { NearStop } from '../../shared/types.ts'
-import { haversine, walkSec } from './geo.ts'
+import { haversine, walkSec } from '../../shared/geo.ts'
 import { nextLines, plan } from './planner.ts'
 import type * as StopsModule from './stops.ts'
 import type * as MotModule from './mot.ts'

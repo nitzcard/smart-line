@@ -2,7 +2,7 @@
 // built only from MOT's timetable in our own files (mot.ts): no Stride query, no third-party trip planner.
 import type { Itinerary, LatLon, LineOptions, Plan, RideStop } from '../../shared/types.ts'
 import { EngineError, MAX_VIA } from '../../shared/engine.ts'
-import { haversine, walkSec } from './geo.ts'
+import { haversine, walkSec } from '../../shared/geo.ts'
 import {
   BUS_RADIUS,
   fromRow,

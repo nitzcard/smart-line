@@ -9,7 +9,7 @@
 //   last leg  = keep the stops near the destination, add the walk, take the earliest arrival.
 import type { LatLon, LineOption, LineOptions, Mode, RideStop, ViaError } from '../../shared/types.ts'
 import { parseViaLine, type ViaLine } from '../../shared/via.ts'
-import { haversine, walkSec } from './geo.ts'
+import { haversine, walkSec } from '../../shared/geo.ts'
 import {
   BUS_RADIUS,
   fromRow,

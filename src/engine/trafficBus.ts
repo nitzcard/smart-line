@@ -3,7 +3,7 @@
 // the usual speed in that spot (same method, same time of day, one week ago). Free, and it measures
 // exactly what a rider gets: stops, lights and bus lanes included.
 import type { LngLat, TrafficLevel } from '../../shared/types.ts'
-import { haversine } from './geo.ts'
+import { haversine } from '../../shared/geo.ts'
 import { iso, stride, type VehicleRow } from './stride.ts'
 import type { Reading } from './traffic.ts'
 import { KY, median, probesAlong, type Probe } from './trafficGeo.ts'

@@ -3,7 +3,7 @@
 //  * replay:  "if you had left at this time on each past day, when would you have arrived?"
 //  * live:    live ETAs at the boarding stop + current line speed vs the usual speed at this hour
 import type { Basis, Insights, Itinerary, Leg, LegHistory, LegLive, ReplayDay, ReplayLeg } from '../../shared/types.ts'
-import { haversine, mean, quantile } from './geo.ts'
+import { haversine, mean, quantile } from '../../shared/geo.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 import { curlbusStop, iso, parseCurlbusTime, stride, type VehicleRow } from './stride.ts'
 import { liveVehicles, rideStopsFrom } from './transit.ts'

@@ -4,7 +4,7 @@
 import type { NearStop, Stop } from '../../shared/types.ts'
 import { readData } from './data.ts'
 import { MOT_STOPS } from './dataFormat.ts'
-import { haversine } from './geo.ts'
+import { haversine } from '../../shared/geo.ts'
 import { loadBearings, stopBearing } from './shapes.ts'
 
 const CELL = 0.01 // ~1.1km
