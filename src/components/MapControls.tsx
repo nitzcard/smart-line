@@ -13,6 +13,8 @@ import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
 import { STOPS_MIN_ZOOM, mapApi } from '../map/mapApi'
+import { runsAsApp, useInstall } from '../lib/install'
+import buttons from '../ui/Buttons.module.css'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
 export function MapControls() {
@@ -157,6 +159,7 @@ function MapCredits() {
           <p className={styles.dataNote}>
             {m.dataStatus.built} {fmtDateTime(BUILT_AT, lang)}
           </p>
+          <InstallLine />
           <div className={styles.sources}>
             <p>
               <a href="https://openfreemap.org" target="_blank" rel="noopener">
@@ -174,6 +177,27 @@ function MapCredits() {
         </div>
       </dialog>
     </>
+  )
+}
+
+/**
+ * "Install the app" in the info dialog, for anyone who closed the banner or removed the app and wants it back.
+ * Where the browser offers installing, a button; elsewhere (iOS, or a browser that hasn't offered yet) the steps.
+ */
+function InstallLine() {
+  const { m } = useI18n()
+  const install = useInstall(true)
+  if (runsAsApp()) return null
+  return (
+    <p className={styles.dataNote}>
+      {install ? (
+        <button type="button" className={buttons.text} onClick={install}>
+          {m.installAppLong}
+        </button>
+      ) : (
+        m.installHow
+      )}
+    </p>
   )
 }
 

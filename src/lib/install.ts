@@ -14,7 +14,6 @@ const emit = () => listeners.forEach((l) => l())
 
 function markInstalled() {
   installed = true
-  deferred = null
   try {
     localStorage.setItem(INSTALLED_KEY, '1')
   } catch {}
@@ -35,6 +34,8 @@ export function runsAsApp(): boolean {
  * a WebAPK, or another browser), and installing again makes a duplicate icon. So once we know the app is installed
  * (it was opened as the app, it said it installed, or the browser lists it) we never offer it again. The app and
  * the browser share this origin's storage, so opening the app once is enough.
+ * Removing the app from the phone does not clear that storage, so the prompt is still kept: the banner stays away,
+ * but the "Install" button in the info dialog (asked for by the user) still offers it.
  */
 export function keepInstallPrompt() {
   try {
@@ -43,7 +44,6 @@ export function keepInstallPrompt() {
   if (runsAsApp()) markInstalled()
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
-    if (installed) return
     deferred = e as InstallPromptEvent
     emit()
   })
@@ -58,14 +58,17 @@ export function keepInstallPrompt() {
     .catch(() => {})
 }
 
-/** A function that opens the install prompt, or null when there is nothing to offer (installed, unsupported). */
-export function useInstall(): (() => void) | null {
+/**
+ * A function that opens the install prompt, or null when there is nothing to offer (installed, unsupported).
+ * `again`: offer it although the app was installed once (it may have been removed since); asked for by the user.
+ */
+export function useInstall(again = false): (() => void) | null {
   const ev = useSyncExternalStore(
     (cb) => {
       listeners.add(cb)
       return () => listeners.delete(cb)
     },
-    () => (installed ? null : deferred),
+    () => (installed && !again ? null : deferred),
   )
   return ev
     ? () => {

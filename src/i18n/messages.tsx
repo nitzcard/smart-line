@@ -134,6 +134,8 @@ const he = {
   installApp: 'התקנה',
   installWhy: 'ממסך הבית, גם בלי רשת',
   installLater: 'לא עכשיו',
+  installAppLong: 'התקנת האפליקציה',
+  installHow: 'להתקנה: בתפריט הדפדפן (או "שיתוף" באייפון) ← "הוספה למסך הבית"',
   resizeSheet: 'שינוי גובה החלונית',
   back: 'חזרה',
 
@@ -571,6 +573,8 @@ const en: Messages = {
   installApp: 'Install',
   installWhy: 'From your home screen, even offline',
   installLater: 'Not now',
+  installAppLong: 'Install the app',
+  installHow: 'To install: browser menu (or Share on iPhone) → "Add to Home Screen"',
   resizeSheet: 'Resize panel',
   back: 'Back',
 
