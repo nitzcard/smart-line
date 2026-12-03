@@ -116,6 +116,10 @@
 .result[data-focus-visible] {
   box-shadow: inset 0 0 0 2px var(--signal);
 }
+/* A leading line badge: one width for one to three digits, so the lines' names line up (as in ui/Rows). */
+.result > :first-child:not(.main, svg) {
+  min-width: 44px;
+}
 .result > svg {
   width: 18px;
   height: 18px;
