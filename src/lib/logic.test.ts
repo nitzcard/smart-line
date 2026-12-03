@@ -12,7 +12,8 @@ import {
   parseAt,
   pct,
 } from './format'
-import { keyFact, rankItineraries, recommend } from './itinerary'
+import { keyFact, rankItineraries, recommend, tripBreakdown } from './itinerary'
+import { DEFAULT_WEIGHTS } from '../../shared/ranking'
 import { itinLabel, lineName } from './labels'
 import { matchLive } from './timetable'
 
@@ -53,6 +54,13 @@ const insights = (id: string, score: number, extra: Partial<Insights> = {}): Ins
   id,
   basis: 'weekday',
   score,
+  facts: {
+    arrive: new Date(score).toISOString(),
+    source: 'timetable',
+    badDayExtraMin: null,
+    transfers: [],
+    walkMin: 0,
+  },
   legs: [{ line: '5', mode: 'bus', gps: true, history: noHistory, live: null }],
   replay: [],
   summary: {
@@ -398,5 +406,64 @@ describe('matchLive', () => {
 
   it('drops an estimate that is far from every departure', () => {
     expect(matchLive([t('07:10')], [t('09:00')]).size).toBe(0)
+  })
+})
+
+describe('trip time breakdown', () => {
+  const kinds = (b: ReturnType<typeof tripBreakdown>) => b.parts.map((p) => [p.kind, p.min])
+
+  it('adds walking, waiting and riding up to the door-to-door time by the timetable', () => {
+    // leave 08:00, walk 2 min, the bus 08:05 → 08:25, arrive 08:26
+    const b = tripBreakdown(itin('a', '2026-11-26T08:26:00Z'), null)
+    expect(kinds(b)).toEqual([
+      ['walk', 2],
+      ['wait', 3],
+      ['ride', 20],
+      ['walk', 1],
+    ])
+    expect(b.total).toBe(26)
+  })
+
+  it('live: starts when you leave home for the real ETA, not now', () => {
+    const live = {
+      arrive: '2026-11-26T08:30:00Z',
+      parts: [{ board: '2026-11-26T08:07:00Z', source: 'live' as const, rideMin: 22, factor: 1 }],
+      totalMin: 25,
+    }
+    const b = tripBreakdown(itin('a', '2026-11-26T08:26:00Z'), { ...insights('a', 0), liveEstimate: live })
+    expect(kinds(b)).toEqual([
+      ['walk', 2],
+      ['ride', 22],
+      ['walk', 1],
+    ])
+    expect(b.total).toBe(25)
+  })
+})
+
+describe('ranking weights', () => {
+  const at = (hhmm: string) => `2026-11-26T${hhmm}:00.000Z`
+  const two = [itin('change', at('08:30'), [leg('bus', '1'), leg('bus', '2')]), itin('direct', at('08:36'))]
+  const ins = {
+    change: {
+      ...insights('change', Date.parse(at('08:30'))),
+      facts: {
+        arrive: at('08:30'),
+        source: 'timetable' as const,
+        badDayExtraMin: null,
+        transfers: [{ successRate: 0.5, headwayMin: 20 }],
+        walkMin: 0,
+      },
+    },
+    direct: insights('direct', Date.parse(at('08:36'))),
+  }
+
+  it('prices a risky change at (1 − chance) × the wait for the next ride, unless that line comes often enough', () => {
+    // 08:30 + 0.5 × 20 min = 08:40, later than 08:36
+    expect(rankItineraries(two, ins).map((i) => i.id)).toEqual(['direct', 'change'])
+    // a line every 20 min counted as frequent: the change is safe, 08:30 wins
+    expect(rankItineraries(two, ins, two, { ...DEFAULT_WEIGHTS, safeHeadwayMin: 20 }).map((i) => i.id)).toEqual([
+      'change',
+      'direct',
+    ])
   })
 })

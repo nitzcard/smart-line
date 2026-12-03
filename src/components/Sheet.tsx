@@ -141,9 +141,12 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
     if (search) ro.observe(search)
     if (bar) ro.observe(bar)
     window.addEventListener('resize', apply)
+    // The browser's bottom bar showing or hiding changes only the visual viewport (sheetLayout.ts, hiddenBottom).
+    window.visualViewport?.addEventListener('resize', apply)
     return () => {
       ro.disconnect()
       window.removeEventListener('resize', apply)
+      window.visualViewport?.removeEventListener('resize', apply)
     }
   }, [snap, bottom])
 

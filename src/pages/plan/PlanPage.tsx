@@ -12,7 +12,16 @@ import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import textStyles from '../../styles/text.module.css'
 import styles from './PlanPage.module.css'
-import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../../lib/itinerary'
+import {
+  keyFact,
+  measuredTrip,
+  rankDetails,
+  rankItineraries,
+  recommend,
+  tripBreakdown,
+  type RankDetail,
+  type RecoWhy,
+} from '../../lib/itinerary'
 import { itinLabel, lineName } from '../../lib/labels'
 import { parseVia, tripOf, useLocatedPlan, type PlanSearch } from '../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../lib/queries'
@@ -21,6 +30,7 @@ import type { Insights, Itinerary, Mode, Plan } from '../../types'
 import { ItineraryOnMap } from './ItineraryOnMap'
 import { Timeline } from '../../components/Timeline'
 import { MyRouteStatus, RemoveMyRoute } from './MyRoute'
+import { WeightsForm } from './Weights'
 
 // The route builder pulls in react-aria's combobox: load it only when opened.
 const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default: mod.MyRouteForm })))
@@ -107,10 +117,13 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   useEffect(() => {
     if (comparing) void import('./compare/ComparePage')
   }, [comparing])
-  const reco = recommend({ ...plan, itineraries: all }, insights)
+  const weights = useStore((s) => s.weights)
+  const reco = recommend({ ...plan, itineraries: all }, insights, weights)
+  // Each route's score and its terms, for the card's calculator dialog.
+  const details = rankDetails(all, insights, all, weights)
   // The user's own route stays pinned on top; the suggestions go best first.
   const own = mine.data?.itineraries ?? []
-  const ranked = [...own, ...rankItineraries(plan.itineraries, insights, all)]
+  const ranked = [...own, ...rankItineraries(plan.itineraries, insights, all, weights)]
   // The full plan numbers its routes anew, so a route picked from the direct ones is found again by its lines.
   const active = all.find((i) => i.id === activeItin) ?? all.find((i) => sameLines(i.id, activeItin)) ?? ranked[0]
 
@@ -218,10 +231,12 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
           subtitle={
             <span className={styles.sub}>
               {m.planSub(time(plan.t0))}
-              <InfoDialog label={m.howTimes.button} title={m.howTimes.title}>
+              <InfoDialog label={m.howTimes.button} title={m.howTimes.title} icon="calc">
                 {m.howTimes.body.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
+                <InfoNote label={m.howTimes.rankHead}>{m.howTimes.rank}</InfoNote>
+                <WeightsForm />
               </InfoDialog>
             </span>
           }
@@ -237,6 +252,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
               args={args}
               it={it}
               ins={insights[it.id]}
+              rank={details.get(it.id)}
               active={it.id === active?.id}
               reco={it.id === reco?.id ? reco.why : null}
               comparing={comparing}
@@ -304,6 +320,8 @@ function ItinCard(props: {
   args: PlanSearch
   it: Itinerary
   ins: Insights | null | undefined
+  /** Its ranking score and terms, once its insights are in. */
+  rank: RankDetail | undefined
   active: boolean
   /** Why this card is the recommended one; null on the others. */
   reco: RecoWhy[] | null
@@ -313,7 +331,7 @@ function ItinCard(props: {
   /** False once two other routes are picked: compare takes exactly two. */
   pickable: boolean
 }) {
-  const { args, it, ins, active, reco, comparing, picked, pickable } = props
+  const { args, it, ins, rank, active, reco, comparing, picked, pickable } = props
   const mine = it.id.startsWith('my-')
   const { m, time } = useI18n()
   const setActiveItin = useStore((s) => s.setActiveItin)
@@ -341,7 +359,7 @@ function ItinCard(props: {
       ) : null}
       <div className={styles.top}>
         <Timeline it={it} ins={ins} />
-        <Duration it={it} ins={ins} />
+        <Duration it={it} ins={ins} rank={rank} />
       </div>
       <button
         className={styles.show}
@@ -389,7 +407,7 @@ function ItinCard(props: {
 }
 
 /** Trip time from measured data: live estimate now, else the usual time on past days. The timetable only as a last resort. */
-function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined }) {
+function Duration({ it, ins, rank }: { it: Itinerary; ins: Insights | null | undefined; rank?: RankDetail }) {
   const { m } = useI18n()
   const t = measuredTrip(it, ins)
   return (
@@ -398,8 +416,8 @@ function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined
         <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
         <span className={styles.unit}>{m.minutes}</span>
         {/* Always there: while past days' times are still coming, it says so and explains the rest. */}
-        <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
-          <Details it={it} ins={ins ?? null} loading={ins === undefined} />
+        <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title} icon="calc">
+          <Details it={it} ins={ins ?? null} rank={rank} loading={ins === undefined} />
         </InfoDialog>
       </span>
       {t.source === 'loading' ? <span className={styles.source}>{m.durSource.loading}</span> : null}
@@ -408,7 +426,17 @@ function Duration({ it, ins }: { it: Itinerary; ins: Insights | null | undefined
 }
 
 /** What the trip time is made of, and how it was measured. Shown in the card's "i" dialog. */
-function Details({ it, ins, loading = false }: { it: Itinerary; ins: Insights | null; loading?: boolean }) {
+function Details({
+  it,
+  ins,
+  rank,
+  loading = false,
+}: {
+  it: Itinerary
+  ins: Insights | null
+  rank?: RankDetail
+  loading?: boolean
+}) {
   const { m, time } = useI18n()
   const s = ins?.summary
   const name = (l: { mode: Mode; line: string }) => lineName(m, l.mode, l.line)
@@ -419,6 +447,8 @@ function Details({ it, ins, loading = false }: { it: Itinerary; ins: Insights | 
   const days = s?.daysWithData ?? 0
   return (
     <>
+      <TimeEquation it={it} ins={ins} loading={loading} />
+      {rank ? <RankEquation it={it} rank={rank} /> : null}
       {ins?.liveEstimate ? <InfoNote label={m.details.liveHead}>{m.details.live}</InfoNote> : null}
       {s?.typicalMin != null ? (
         <InfoNote label={m.details.pastHead}>
@@ -446,6 +476,82 @@ function Details({ it, ins, loading = false }: { it: Itinerary; ins: Insights | 
         .map((l) => (
           <p key={l.line}>{m.details.noGps(name(l))}</p>
         ))}
+    </>
+  )
+}
+
+/** The trip time as a sum of its parts, door to door: "walk 4 + wait 2 + 56 25 + walk 3 = 34 min". */
+function TimeEquation({ it, ins, loading }: { it: Itinerary; ins: Insights | null; loading: boolean }) {
+  const { m } = useI18n()
+  const { parts, total } = tripBreakdown(it, loading ? undefined : ins)
+  const term = (p: (typeof parts)[number]) =>
+    p.kind === 'ride'
+      ? lineName(m, it.legs[p.leg!]!.route.mode, it.legs[p.leg!]!.route.short_name)
+      : p.kind === 'walk'
+        ? m.details.walkTerm
+        : m.details.waitTerm
+  return (
+    <InfoNote label={m.details.timeHead}>
+      <span className={styles.equation}>
+        {parts.map((p, i) => (
+          <span key={i}>
+            {i ? ' + ' : null}
+            {term(p)}
+            {/* A ride's line number and its minutes would read as one number: keep them apart. */}
+            {p.kind === 'ride' ? ' · ' : ' '}
+            <b className={textStyles.num}>{p.min}</b>
+          </span>
+        ))}
+        {' = '}
+        <b className={textStyles.num}>{m.minutesN(total)}</b>
+      </span>
+    </InfoNote>
+  )
+}
+
+/** Weights print as written ("0.25"), not as a long float. */
+const num = (x: number) => String(Math.round(x * 100) / 100)
+
+/** The ranking score's terms: the expected arrival, then each minute added for a risk, then the total. */
+function RankEquation({ it, rank }: { it: Itinerary; rank: RankDetail }) {
+  const { m, time } = useI18n()
+  const weights = useStore((s) => s.weights)
+  const { facts, parts } = rank
+  const plus = (min: number) => m.details.plusMin(num(min))
+  const line = (k: number) => {
+    const leg = it.legs[k + 1]
+    return leg ? lineName(m, leg.route.mode, leg.route.short_name) : ''
+  }
+  return (
+    <>
+      <InfoNote label={m.details.rankHead}>{m.details.lowestWins}</InfoNote>
+      <InfoRows
+        rows={[
+          [m.details.arrive(m.durSource[facts.source]), <bdi key="a">{time(facts.arrive)}</bdi>],
+          facts.badDayExtraMin != null &&
+            parts.badDayMin > 0 && [
+              m.details.badDayTerm(num(weights.badDay), Math.round(facts.badDayExtraMin)),
+              plus(parts.badDayMin),
+            ],
+          ...parts.transfers.map((t, k) =>
+            t.safe
+              ? ([m.details.safeTerm(line(k), Math.round(t.headwayMin)), plus(0)] as const)
+              : t.successRate != null && t.min > 0
+                ? ([
+                    m.details.missTerm(line(k), Math.round(t.successRate * 100), Math.round(t.headwayMin)),
+                    plus(t.min),
+                  ] as const)
+                : null,
+          ),
+          parts.walkMin > 0 && [m.details.walkWTerm(num(weights.walk), Math.round(facts.walkMin)), plus(parts.walkMin)],
+          parts.transferMin > 0 && [
+            m.details.transferWTerm(num(weights.transfer), parts.transfers.length),
+            plus(parts.transferMin),
+          ],
+          parts.directMin > 0 && [m.details.directTerm, plus(parts.directMin)],
+          [m.details.score, <bdi key="s">{time(new Date(rank.score).toISOString())}</bdi>],
+        ]}
+      />
     </>
   )
 }

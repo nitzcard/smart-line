@@ -1,5 +1,15 @@
 import type { Messages } from '../i18n/messages'
 import type { Insights, Itinerary, Plan, Route } from '../types'
+import {
+  DEFAULT_WEIGHTS,
+  partsTotalMin,
+  roundParts,
+  scoreOf,
+  scoreParts,
+  type ScoreFacts,
+  type ScoreParts,
+  type Weights,
+} from '../../shared/ranking'
 import { MIN, minsUntil, ms } from './format'
 import { lineName } from './labels'
 
@@ -7,6 +17,69 @@ import { lineName } from './labels'
 export const tripMin = (it: Itinerary) => Math.round((ms(it.arrive) - ms(it.leave)) / MIN)
 
 export type TripSource = 'live' | 'usual' | 'timetable' | 'loading'
+
+/** One term of the trip-time equation: walking, waiting at a stop (or a change), or a ride. */
+export interface TripPart {
+  kind: 'walk' | 'wait' | 'ride'
+  min: number
+  /** The ride's leg (index into it.legs). */
+  leg?: number
+}
+
+/**
+ * The trip time as a sum: walk + (wait) + ride + walk + wait + ride + walk, in whole minutes that add up to the
+ * card's number. Door to door: from leaving home just in time for the first ride to arriving. Live: the real ETAs and
+ * ride times now. Usual: the past day closest to the usual time, scaled to it. Else the timetable.
+ */
+export function tripBreakdown(it: Itinerary, ins: Insights | null | undefined): { parts: TripPart[]; total: number } {
+  const walks = it.walks.map((w) => (w ?? 0) * 1000)
+  let rides: { board: number; alight: number }[]
+  let arrive = ms(it.arrive)
+  let start = ms(it.leave)
+  let scale: number | null = null
+  const live = ins?.liveEstimate
+  const days = (ins?.replay ?? []).filter((d) => d.ok && d.totalMin != null && d.legs.length === it.legs.length)
+  if (live && live.parts.length === it.legs.length) {
+    rides = live.parts.map((p) => ({ board: ms(p.board), alight: ms(p.board) + p.rideMin * MIN }))
+    arrive = ms(live.arrive)
+    start = rides[0]!.board - walks[0]!
+  } else if (ins?.summary.typicalMin != null && days.length) {
+    const typical = ins.summary.typicalMin
+    const day = days.reduce((a, b) => (Math.abs(b.totalMin! - typical) < Math.abs(a.totalMin! - typical) ? b : a))
+    let clock = start + walks[0]!
+    rides = day.legs.map((l, i) => {
+      const board = clock + l.wait * 1000
+      const alight = board + l.ride * 1000
+      clock = alight + (walks[i + 1] ?? 0)
+      return { board, alight }
+    })
+    arrive = clock
+    // That day's waits and rides, stretched to the usual total (walks stay as they are).
+    const walked = walks.reduce((a, b) => a + b, 0)
+    const moving = arrive - start - walked
+    scale = moving > 0 ? Math.max(0, typical * MIN - walked) / moving : 1
+  } else {
+    rides = it.legs.map((l) => ({ board: ms(l.board.time), alight: ms(l.alight.time) }))
+  }
+  const exact: TripPart[] = []
+  let clock = start
+  rides.forEach((r, i) => {
+    exact.push({ kind: 'walk', min: (walks[i] ?? 0) / MIN })
+    clock += walks[i] ?? 0
+    exact.push({ kind: 'wait', min: Math.max(0, r.board - clock) / MIN })
+    exact.push({ kind: 'ride', min: (r.alight - Math.max(clock, r.board)) / MIN, leg: i })
+    clock = r.alight
+  })
+  exact.push({ kind: 'walk', min: Math.max(0, arrive - clock) / MIN })
+  if (scale != null) for (const p of exact) if (p.kind !== 'walk') p.min *= scale
+  const mins = roundParts(exact.map((p) => p.min))
+  const parts = exact.map((p, i) => ({ ...p, min: mins[i]! }))
+  return {
+    // Zero-minute walks and waits say nothing; rides always show, so every line is named.
+    parts: parts.filter((p) => p.kind === 'ride' || p.min > 0),
+    total: mins.reduce((a, b) => a + b, 0),
+  }
+}
 
 /**
  * The trip time to show, from what buses actually do: the live estimate (trips leaving now), else the
@@ -90,9 +163,6 @@ const badDayExtra = (ins: Insights) =>
     ? ins.summary.badDayMin - ins.summary.typicalMin
     : null
 
-/** At most this much earlier arrival is given up for a shorter, more direct trip: a bigger gap always wins. */
-const DIRECT_MAX = 5 * MIN
-
 /** Stops ridden, and kilometres ridden when every leg's shape distance (metres) is known. */
 function rideSize(it: Itinerary) {
   const stops = it.legs.reduce((n, l) => n + Math.max(0, l.alight.seq - l.board.seq), 0)
@@ -103,14 +173,15 @@ function rideSize(it: Itinerary) {
 }
 
 /**
- * What each trip costs beyond when it gets there, against the most direct option among `xs`: a minute
- * for each minute more away from home (out the door to risk-adjusted arrival), plus stops and distance when far more
- * than the shortest ride's (30% and 6 stops, or 30% and 2 km). Capped at DIRECT_MAX, so among routes
- * arriving within a few minutes the shorter, more direct one wins, and a clearly earlier one still does.
+ * How much longer and less direct each trip is than the most direct option among `xs`, in minutes: a minute for
+ * each minute more away from home (out the door to risk-adjusted arrival), plus stops and distance when far more than
+ * the shortest ride's (30% and 6 stops: ¼ min a stop; 30% and 2 km: ½ min a km). The weights then cap it
+ * (directMaxMin), so among routes arriving within a few minutes the shorter, more direct one wins, and a clearly
+ * earlier one still does.
  */
-function directPenalty(xs: Scored[]): Map<string, number> {
-  // Away from home by the risk score (a risk-adjusted arrival), so measured times count, not the timetable's.
-  const trips = xs.map((x) => ({ x, away: x.ins.score - ms(x.it.leave), ...rideSize(x.it) }))
+function directExtra(xs: Scored[], w: Weights): Map<string, number> {
+  // Away from home by the risk score before directness, so measured times count, not the timetable's.
+  const trips = xs.map((x) => ({ x, away: scoreOf(x.ins.facts, 0, w) - ms(x.it.leave), ...rideSize(x.it) }))
   const minAway = Math.min(...trips.map((t) => t.away))
   const minStops = Math.min(...trips.map((t) => t.stops))
   const kms = trips.flatMap((t) => (t.km == null ? [] : [t.km]))
@@ -118,26 +189,55 @@ function directPenalty(xs: Scored[]): Map<string, number> {
   const far = (v: number, min: number, abs: number) => v - min >= abs && v >= min * 1.3
   return new Map(
     trips.map((t) => {
-      let p = t.away - minAway
-      if (far(t.stops, minStops, 6)) p += (t.stops - minStops) * 0.25 * MIN
-      if (t.km != null && minKm != null && far(t.km, minKm, 2)) p += (t.km - minKm) * 0.5 * MIN
-      return [t.x.it.id, Math.min(DIRECT_MAX, Math.max(0, p))]
+      let p = (t.away - minAway) / MIN
+      if (far(t.stops, minStops, 6)) p += (t.stops - minStops) * 0.25
+      if (t.km != null && minKm != null && far(t.km, minKm, 2)) p += (t.km - minKm) * 0.5
+      return [t.x.it.id, p]
     }),
   )
 }
 
+/** A route's score and what it is made of, by the given weights. */
+export interface RankDetail {
+  facts: ScoreFacts
+  parts: ScoreParts
+  /** Epoch ms: the expected arrival with every term added. Lower ranks first. */
+  score: number
+}
+
 /**
- * Scores to rank by, lower first: the server risk score plus the directness penalty, weighed against
- * `among` (defaults to `its`: the options shown together). Options without insights are left out.
+ * Each option's score (shared/ranking.ts) and its terms: the Engine's facts, re-weighed by `w`, plus directness
+ * against `among` (defaults to `its`: the options shown together). Options without insights are left out.
  */
-export function rankScores(its: Itinerary[], insights: InsightsById, among = its): Map<string, number> {
+export function rankDetails(
+  its: Itinerary[],
+  insights: InsightsById,
+  among = its,
+  w: Weights = DEFAULT_WEIGHTS,
+): Map<string, RankDetail> {
   const scored = (xs: Itinerary[]) => xs.map((it) => ({ it, ins: insights[it.id] })).filter((x): x is Scored => !!x.ins)
-  const pen = directPenalty(scored(among))
-  return new Map(scored(its).map((x) => [x.it.id, x.ins.score + (pen.get(x.it.id) ?? 0)]))
+  const extra = directExtra(scored(among), w)
+  return new Map(
+    scored(its).map((x) => {
+      const facts = x.ins.facts
+      const parts = scoreParts(facts, extra.get(x.it.id) ?? 0, w)
+      return [x.it.id, { facts, parts, score: Math.round(ms(facts.arrive) + partsTotalMin(parts) * MIN) }]
+    }),
+  )
+}
+
+/** Scores to rank by, lower first (see rankDetails). */
+export function rankScores(
+  its: Itinerary[],
+  insights: InsightsById,
+  among = its,
+  w: Weights = DEFAULT_WEIGHTS,
+): Map<string, number> {
+  return new Map([...rankDetails(its, insights, among, w)].map(([id, d]) => [id, d.score]))
 }
 
 /** Reasons the winner scored better than the runner-up, strongest first (at most two), plus a close-call note. */
-function reasons(w: Scored, r: Scored, score: Map<string, number>): RecoWhy[] {
+function reasons(w: Scored, r: Scored, score: Map<string, number>, weights: Weights): RecoWhy[] {
   const why: RecoWhy[] = []
   const earlier = Math.round((expectedArrive(r) - expectedArrive(w)) / MIN)
   if (earlier >= 1) why.push({ kind: 'earlier', min: earlier, live: !!w.ins.liveEstimate })
@@ -157,7 +257,8 @@ function reasons(w: Scored, r: Scored, score: Map<string, number>): RecoWhy[] {
     if (tw != null && tr != null && tr - tw >= 3) why.push({ kind: 'transfer', waitMin: tw, otherWaitMin: tr })
   }
   // Won on directness alone (the runner-up's risk score was better): that is the reason to give.
-  if (r.ins.score < w.ins.score) {
+  const before = (x: Scored) => scoreOf(x.ins.facts, 0, weights)
+  if (before(r) < before(w)) {
     const later = Math.round((ms(w.it.leave) - ms(r.it.leave)) / MIN)
     why.unshift({ kind: 'direct', leaveLater: later >= 1 ? later : null })
   }
@@ -168,15 +269,15 @@ function reasons(w: Scored, r: Scored, score: Map<string, number>): RecoWhy[] {
 }
 
 /** The recommended itinerary (lowest rank score) and why, once at least two options have insights. */
-export function recommend(plan: Plan, insights: InsightsById): Recommendation | null {
-  const score = rankScores(plan.itineraries, insights)
+export function recommend(plan: Plan, insights: InsightsById, w: Weights = DEFAULT_WEIGHTS): Recommendation | null {
+  const score = rankScores(plan.itineraries, insights, plan.itineraries, w)
   const scored = plan.itineraries
     .map((it) => ({ it, ins: insights[it.id] }))
     .filter((x): x is Scored => !!x.ins)
     .toSorted((a, b) => score.get(a.it.id)! - score.get(b.it.id)!)
   if (!scored.length || scored.length < Math.min(2, plan.itineraries.length)) return null
-  const [w, r] = scored
-  return { id: w!.it.id, why: r ? reasons(w!, r, score) : [{ kind: 'overall' }] }
+  const [best, next] = [scored[0]!, scored[1]]
+  return { id: best.it.id, why: next ? reasons(best, next, score, w) : [{ kind: 'overall' }] }
 }
 
 /**
@@ -185,9 +286,14 @@ export function recommend(plan: Plan, insights: InsightsById): Recommendation | 
  * any insights are still loading (so cards don't jump around as answers trickle in); options whose
  * insights failed go last, in their given order.
  */
-export function rankItineraries(its: Itinerary[], insights: InsightsById, among = its): Itinerary[] {
+export function rankItineraries(
+  its: Itinerary[],
+  insights: InsightsById,
+  among = its,
+  w: Weights = DEFAULT_WEIGHTS,
+): Itinerary[] {
   if (its.some((it) => insights[it.id] === undefined)) return its
-  const score = rankScores(its, insights, among)
+  const score = rankScores(its, insights, among, w)
   return its.toSorted((a, b) => (score.get(a.id) ?? Infinity) - (score.get(b.id) ?? Infinity))
 }
 

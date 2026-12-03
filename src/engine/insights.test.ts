@@ -261,12 +261,17 @@ describe('riskScore', () => {
     expect(sb).toBeLessThan(sa)
   })
 
-  it('charges a missed transfer the wait for the next ride (12 min if unknown)', () => {
+  it('charges a missed transfer the wait for the next ride (how often a bus comes, 15 min, if unknown)', () => {
     const t = (next?: string) =>
       itin([leg(10, '08:05', '08:15'), leg(20, '08:20', '08:30', { next_departure: next })], [0, 0, 0])
     const s = { ...summary, transfer: { successRate: 0.5, pairs: 4 } }
     expect(riskScore(t(at('08:40')), s, null)).toBe(ms('08:30') + 10 * MIN)
-    expect(riskScore(t(), s, null)).toBe(ms('08:30') + 6 * MIN)
+    expect(riskScore(t(), s, null)).toBe(ms('08:30') + 7.5 * MIN)
+  })
+
+  it('counts a change to a line that comes every 5 min or less as made', () => {
+    const t = itin([leg(10, '08:05', '08:15'), leg(20, '08:20', '08:30', { next_departure: at('08:24') })], [0, 0, 0])
+    expect(riskScore(t, { ...summary, transfer: { successRate: 0.2, pairs: 4 } }, null)).toBe(ms('08:30'))
   })
 
   it('charges each transfer of a longer route separately', () => {
@@ -282,7 +287,7 @@ describe('riskScore', () => {
       { successRate: 0.5, pairs: 4 },
       { successRate: 0.75, pairs: 4 },
     ]
-    expect(riskScore(three, summary, null, risks)).toBe(ms('08:45') + 10 * MIN + 3 * MIN) // 0.5 × 20 min + 0.25 × 12 min
+    expect(riskScore(three, summary, null, risks)).toBe(ms('08:45') + 10 * MIN + 3.75 * MIN) // 0.5 × 20 min + 0.25 × 15 min
   })
 })
 

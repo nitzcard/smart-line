@@ -3,7 +3,8 @@
   position: fixed;
   z-index: 30;
   inset-inline: 0;
-  bottom: 0;
+  /* Above the browser's own bottom bar when it is drawn over the page (Edge on Android): see sheetLayout.ts. */
+  bottom: var(--hidden-bottom, 0px);
   max-width: 640px;
   margin-inline: auto;
   height: var(--sheet-h);

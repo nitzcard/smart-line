@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { NearStop } from '../../shared/types.ts'
 import { haversine, walkSec } from '../../shared/geo.ts'
-import { nextLines, plan } from './planner.ts'
+import { nextLines, plan, walkInstead } from './planner.ts'
+import type { Draft } from './legs.ts'
 import type * as StopsModule from './stops.ts'
 import type * as MotModule from './mot.ts'
 import { motCallsAt, motLines } from './mot.ts'
@@ -653,5 +654,43 @@ describe('next lines for the route builder', () => {
     await expect(nextLines({ from: FROM, to: TO, time: 'tomorrow', via: [] })).rejects.toMatchObject({
       code: 'bad-input',
     })
+  })
+})
+
+describe('walkInstead', () => {
+  const stop = (p: { lat: number; lon: number }, time: string) => ({ ...p, time })
+  const leg = (board: ReturnType<typeof stop>, alight: ReturnType<typeof stop>) =>
+    ({ board, alight }) as unknown as Draft['legs'][number]
+  const draft = (a: Draft['legs'][number], b: Draft['legs'][number]): Draft => ({
+    legs: [a, b],
+    walks: [60, 30, 60],
+    walkMeters: [55, 30, 55],
+    leave: ms(at('08:00')),
+    arrive: ms(at('08:40')),
+  })
+
+  it('drops a short last ride the destination is a walk of 10 min or less from', () => {
+    const x = north(TO, -400) // 400 m: about 7 min on foot
+    const d = draft(leg(stop(FROM, at('08:01')), stop(x, at('08:30'))), leg(stop(x, at('08:33')), stop(TO, at('08:35'))))
+    const w = walkInstead(d, FROM, TO, ms(at('08:00')))
+    expect(w.legs).toHaveLength(1)
+    expect(w.walks).toEqual([60, walkSec(400)])
+    expect(w.arrive).toBe(ms(at('08:30')) + walkSec(400) * 1000)
+  })
+
+  it('drops a short first ride when its stop is a short walk from the start, and the second ride can be caught', () => {
+    const x = north(FROM, 300)
+    const d = draft(leg(stop(FROM, at('08:01')), stop(x, at('08:03'))), leg(stop(x, at('08:10')), stop(TO, at('08:35'))))
+    const w = walkInstead(d, FROM, TO, ms(at('08:00')))
+    expect(w.legs).toHaveLength(1)
+    expect(w.leave).toBe(ms(at('08:10')) - walkSec(300) * 1000)
+    // leaving now would be too late to walk there: the ride stays
+    expect(walkInstead(d, FROM, TO, ms(at('08:09'))).legs).toHaveLength(2)
+  })
+
+  it('keeps a change when both rides are too long to walk', () => {
+    const x = north(FROM, 3000)
+    const d = draft(leg(stop(FROM, at('08:01')), stop(x, at('08:15'))), leg(stop(x, at('08:20')), stop(TO, at('08:35'))))
+    expect(walkInstead(d, FROM, TO, ms(at('08:00')))).toBe(d)
   })
 })

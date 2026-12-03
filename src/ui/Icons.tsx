@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpDown,
   CableCar,
+  Calculator,
   Footprints,
   Clock,
   History,
@@ -45,6 +46,8 @@ export const LocateIcon = () => <LocateFixed aria-hidden />
 export const HistoryIcon = () => <History aria-hidden />
 export const CloseIcon = () => <X aria-hidden />
 export const InfoIcon = () => <Info aria-hidden />
+/** Opens how a number was calculated (an equation), where the plain "i" explains in words. */
+export const CalcIcon = () => <Calculator aria-hidden />
 export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
 export const AttachImageIcon = () => <ImagePlus aria-hidden />

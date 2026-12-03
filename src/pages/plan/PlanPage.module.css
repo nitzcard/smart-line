@@ -295,3 +295,49 @@
 .foot .remove {
   margin-inline-start: auto;
 }
+
+/* The trip time as a sum (the card's calculator dialog). */
+.equation {
+  font-size: 14px;
+}
+.equation b {
+  font-weight: 700;
+}
+
+/* The ranking's weights (the list's calculator dialog): label and field on one line each. */
+.weights {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.weights legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+.weight {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.weight input {
+  width: 72px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  user-select: text;
+}

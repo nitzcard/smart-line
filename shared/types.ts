@@ -2,6 +2,8 @@
 // so a change on either side fails `tsc` instead of silently drifting apart.
 // Keep this file free of Node and DOM imports: the browser, the Engine's Web Worker and Node all include it.
 
+import type { ScoreFacts } from './ranking.ts'
+
 export const MODES = ['bus', 'brt', 'train', 'lrt', 'cable', 'ondemand'] as const
 export type Mode = (typeof MODES)[number]
 export type LngLat = [lon: number, lat: number]
@@ -231,8 +233,10 @@ export interface ReplayDay {
 export interface Insights {
   id: string
   basis: Basis
-  /** Risk-adjusted expected arrival (epoch ms). Lower is better. */
+  /** Risk-adjusted expected arrival (epoch ms), by the default weights. Lower is better. */
   score: number
+  /** What the score is made of (shared/ranking.ts), so the plan screen can re-weigh and explain it. */
+  facts: ScoreFacts
   legs: InsightLeg[]
   replay: ReplayDay[]
   summary: {
@@ -248,6 +252,7 @@ export interface Insights {
   liveEstimate: {
     arrive: string
     parts: { board: string; source: 'live' | 'schedule'; rideMin: number; factor: number }[]
+    /** Door to door: leaving home in time for the first ride (walk, rides, changes), to arriving. */
     totalMin: number
   } | null
 }

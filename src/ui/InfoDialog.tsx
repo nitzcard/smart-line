@@ -1,11 +1,11 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
-import { CloseIcon, InfoIcon } from './Icons'
+import { CalcIcon, CloseIcon, InfoIcon } from './Icons'
 import styles from './InfoDialog.module.css'
 
 /**
- * A small "i" button that explains a number. Opens a native modal <dialog>: focus moves into it,
+ * A small "i" (or calculator) button that explains a number. Opens a native modal <dialog>: focus moves into it,
  * Escape or a click outside closes it, and focus returns to the button. No library needed.
  */
 export function InfoDialog(props: {
@@ -14,6 +14,8 @@ export function InfoDialog(props: {
   title: ReactNode
   children: ReactNode
   className?: string
+  /** `calc`: a calculator instead of the "i", for a dialog that shows how a number was calculated. */
+  icon?: 'info' | 'calc'
 }) {
   const { m } = useI18n()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -28,7 +30,7 @@ export function InfoDialog(props: {
         title={props.label}
         onClick={() => dialog.current?.showModal()}
       >
-        <InfoIcon />
+        {props.icon === 'calc' ? <CalcIcon /> : <InfoIcon />}
       </button>
       <dialog
         ref={dialog}

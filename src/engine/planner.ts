@@ -18,6 +18,7 @@ import {
   type Draft,
 } from './legs.ts'
 import { lineOptions, viaDrafts } from './myroute.ts'
+import { WALK_INSTEAD_MAX_MIN } from '../../shared/ranking.ts'
 import { motCallsAt, motLines } from './mot.ts'
 import { getStops, israelDate, nearbyStops, sameClockShift, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
@@ -327,7 +328,33 @@ async function planOn({
     })
   })
 
-  return finish(t0, itineraries)
+  return finish(
+    t0,
+    itineraries.map((d) => walkInstead(d, from, to, +t0)),
+  )
+}
+
+/**
+ * A change for a ride you could walk: when walking from the first ride's stop to the destination (or from the start to
+ * the second ride's stop) takes at most WALK_INSTEAD_MAX_MIN, the other ride is dropped and walked instead. Bus 56
+ * then a 2-minute hop on 347 becomes 56 and a short walk: one vehicle, no change to miss.
+ */
+export function walkInstead(d: Draft, from: LatLon, to: LatLon, t0: number): Draft {
+  if (d.legs.length !== 2) return d
+  const [a, b] = d.legs as [Draft['legs'][0], Draft['legs'][0]]
+  const max = WALK_INSTEAD_MAX_MIN * 60
+  const outM = Math.round(haversine(a.alight.lat, a.alight.lon, to.lat, to.lon))
+  const out = walkSec(outM)
+  if (out <= max) {
+    const arrive = t(a.alight.time) + out * 1000
+    return { legs: [a], walks: [d.walks[0]!, out], walkMeters: [d.walkMeters[0]!, outM], leave: d.leave, arrive }
+  }
+  const inM = Math.round(haversine(from.lat, from.lon, b.board.lat, b.board.lon))
+  const walkIn = walkSec(inM)
+  const leave = t(b.board.time) - walkIn * 1000
+  if (walkIn <= max && leave >= t0)
+    return { legs: [b], walks: [walkIn, d.walks[2]!], walkMeters: [inM, d.walkMeters[2]!], leave, arrive: d.arrive }
+  return d
 }
 
 /** Rank, diversify and number the drafts. The user's own route: just the fastest. */

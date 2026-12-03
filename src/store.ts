@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { Messages } from './i18n/messages'
 import { mapApi } from './map/mapApi'
 import type { Basis, LatLon, Route, Stop, Vehicle } from './types'
+import { readWeights, WEIGHTS_KEY, type Weights } from '../shared/ranking'
 
 // UI state only. Server data lives in TanStack Query (lib/queries.ts); the current screen lives in the URL (router.tsx).
 
@@ -67,6 +68,8 @@ export interface State {
   /** The itinerary drawn on the map. */
   activeItin: string | null
   basis: Basis
+  /** The ranking's weights (shared/ranking.ts), as adjusted in the list's calculator dialog; kept in the browser. */
+  weights: Weights
   cmpTab: 'live' | 'past'
   /** `ok`: a confirmation (shows a check mark). */
   toast: { id: number; text: (m: Messages) => string; ok?: boolean } | null
@@ -100,6 +103,8 @@ interface Actions {
   toggleSelect: (id: string) => void
   setActiveItin: (id: string) => void
   setBasis: (basis: Basis) => void
+  /** null: back to the defaults. */
+  setWeights: (weights: Weights | null) => void
   setCmpTab: (tab: State['cmpTab']) => void
   /** `startup`: the automatic first fix — recenters only while the home screen is showing. */
   locate: (center: boolean, startup?: boolean) => void
@@ -119,6 +124,13 @@ export const endsChosen = (s: Pick<State, 'from' | 'to'>) => !!s.from && !!s.to 
 let toastSeq = 0
 
 const THEME_KEY = 'theme'
+function savedWeights(): Weights {
+  try {
+    return readWeights(localStorage.getItem(WEIGHTS_KEY))
+  } catch {
+    return readWeights(null)
+  }
+}
 function savedTheme(): Theme {
   try {
     const t = localStorage.getItem(THEME_KEY)
@@ -151,6 +163,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
   selected: [],
   activeItin: null,
   basis: 'weekday',
+  weights: savedWeights(),
   cmpTab: 'live',
   toast: null,
   zoomedOut: false,
@@ -216,6 +229,15 @@ export const useStore = create<State & Actions>()((set, get) => ({
     })),
   setActiveItin: (id) => set({ activeItin: id }),
   setBasis: (basis) => set({ basis }),
+  setWeights: (weights) => {
+    try {
+      if (weights) localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights))
+      else localStorage.removeItem(WEIGHTS_KEY)
+    } catch {
+      // private window: the weights last until the page closes
+    }
+    set({ weights: weights ?? readWeights(null) })
+  },
   setCmpTab: (cmpTab) => set({ cmpTab }),
 
   locate: (center, startup = false) => {

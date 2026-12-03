@@ -4,6 +4,7 @@
 //  * live:    live ETAs at the boarding stop + current line speed vs the usual speed at this hour
 import type { Basis, Insights, Itinerary, Leg, LegHistory, LegLive, ReplayDay, ReplayLeg } from '../../shared/types.ts'
 import { haversine, mean, quantile } from '../../shared/geo.ts'
+import { DEFAULT_WEIGHTS, scoreOf, USUAL_HEADWAY_MIN, type ScoreFacts } from '../../shared/ranking.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 import { curlbusStop, iso, parseCurlbusTime, stride, type VehicleRow } from './stride.ts'
 import { liveVehicles, rideStopsFrom } from './transit.ts'
@@ -338,11 +339,46 @@ export function combineTransfers(risks: ReturnType<typeof transferRisk>[]) {
   return { successRate: known.reduce((p, r) => p * r.successRate, 1), pairs: Math.min(...known.map((r) => r.pairs)) }
 }
 
+/** Minutes to the next ride of the line changed to at change k: from the timetable, else how often that kind of line comes. */
+export function headwayMin(itin: Itinerary, k: number) {
+  const next = itin.legs[k + 1]
+  if (!next) return 0
+  const gap = next.next_departure ? (t(next.next_departure) - t(next.board.time)) / MIN : 0
+  return gap > 0 ? gap : USUAL_HEADWAY_MIN[next.route.mode]
+}
+
 /**
- * Risk-adjusted expected arrival (epoch ms): the live arrival, else the usual measured one, else the
- * timetable's, plus a premium for options with a long bad-day tail and for transfers that often fail
- * (missing one costs the wait for the next ride).
- * Lower is better; the client recommends the itinerary with the lowest score.
+ * The facts the score is made of (shared/ranking.ts): the expected arrival (live, else the usual measured one, else
+ * the timetable's), the bad-day spread, and each change's chance and frequency.
+ */
+export function scoreFacts(
+  itin: Itinerary,
+  summary: Insights['summary'],
+  liveEstimate: Insights['liveEstimate'],
+  risks: ReturnType<typeof transferRisk>[] = [summary.transfer],
+): ScoreFacts {
+  // The live estimate already rides on measured ride times. Without it, what past days measured beats the
+  // timetable: a route timetabled at 15 min that usually takes 30 must not win on paper.
+  const [arrive, source]: [number, ScoreFacts['source']] = liveEstimate
+    ? [t(liveEstimate.arrive), 'live']
+    : summary.typicalMin != null
+      ? [t(itin.leave) + summary.typicalMin * MIN, 'usual']
+      : [t(itin.arrive), 'timetable']
+  return {
+    arrive: new Date(arrive).toISOString(),
+    source,
+    badDayExtraMin:
+      summary.typicalMin != null && summary.badDayMin != null ? summary.badDayMin - summary.typicalMin : null,
+    transfers: itin.legs
+      .slice(1)
+      .map((_, k) => ({ successRate: risks[k]?.successRate ?? null, headwayMin: headwayMin(itin, k) })),
+    walkMin: itin.walks.reduce((a, b) => a + b, 0) / 60,
+  }
+}
+
+/**
+ * Risk-adjusted expected arrival (epoch ms) by the default weights: see scoreOf in shared/ranking.ts.
+ * Lower is better; the plan screen adds directness against the other routes and recommends the lowest.
  */
 export function riskScore(
   itin: Itinerary,
@@ -350,23 +386,7 @@ export function riskScore(
   liveEstimate: Insights['liveEstimate'],
   risks: ReturnType<typeof transferRisk>[] = [summary.transfer],
 ) {
-  // The live estimate already rides on measured ride times. Without it, what past days measured beats the
-  // timetable: a route timetabled at 15 min that usually takes 30 must not win on paper.
-  const base = liveEstimate
-    ? t(liveEstimate.arrive)
-    : summary.typicalMin != null
-      ? t(itin.leave) + summary.typicalMin * MIN
-      : t(itin.arrive)
-  let risk = 0
-  if (summary.typicalMin != null && summary.badDayMin != null)
-    risk += (summary.badDayMin - summary.typicalMin) * 0.25 * MIN
-  for (const [k, r] of risks.entries()) {
-    const next = itin.legs[k + 1]
-    if (!r || !next) continue
-    const missCost = t(next.next_departure ?? next.board.time) - t(next.board.time) || 12 * MIN
-    risk += (1 - r.successRate) * missCost
-  }
-  return Math.round(base + risk)
+  return scoreOf(scoreFacts(itin, summary, liveEstimate, risks))
 }
 
 export async function insights(
@@ -411,10 +431,15 @@ export async function insights(
       })
       clock = board + ride + (itin.walks[i + 1] ?? 0) * 1000
     }
-    liveEstimate = { arrive: new Date(clock).toISOString(), parts, totalMin: Math.round((clock - Date.now()) / MIN) }
+    // Door to door: from leaving home just in time for the first ride, not from now (waiting at home is no trip time).
+    const leftHome = t(parts[0]?.board ?? itin.leave) - (itin.walks[0] ?? 0) * 1000
+    liveEstimate = { arrive: new Date(clock).toISOString(), parts, totalMin: Math.round((clock - leftHome) / MIN) }
   }
 
-  const risks = transferRisks(hists, itin)
+  // A change to a line that comes every few minutes is as good as made: missing it costs only that wait.
+  const risks = transferRisks(hists, itin).map((r, k) =>
+    r && headwayMin(itin, k) <= DEFAULT_WEIGHTS.safeHeadwayMin ? { ...r, successRate: 1 } : r,
+  )
   const judged = rep.filter((r) => r.ok || r.reason === 'no-later-ride')
   const summary: Insights['summary'] = {
     typicalMin: okRuns.length ? quantile(okRuns, 0.5) : null,
@@ -426,10 +451,12 @@ export async function insights(
     transferWaitMin: transferWait(rep, itin.legs.length),
   }
 
+  const facts = scoreFacts(itin, summary, liveEstimate, risks)
   return {
     id: itin.id,
     basis,
-    score: riskScore(itin, summary, liveEstimate, risks),
+    score: scoreOf(facts),
+    facts,
     legs: itin.legs.map((leg, i) => {
       const { passes: _passes, pinged, ...history } = hists[i]!
       return { line: leg.route.short_name, mode: leg.route.mode, gps: pinged, history, live: lives[i] ?? null }

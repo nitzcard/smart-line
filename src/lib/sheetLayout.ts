@@ -2,28 +2,53 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { DESKTOP_MQ } from '../map/mapApi'
 import { useStore, type Snap } from '../store'
 
+const desktopMq = window.matchMedia(DESKTOP_MQ)
+
 /**
  * The sheet's snap heights. On phones the lowest one folds the sheet down to its grip and the trip bar at its foot, so
  * nearly the whole map shows; on desktop there is no bar and the sheet is a side panel anyway.
  */
 export function sheetHeights(): Record<Snap, number> {
   const searchBottom = document.getElementById('search')?.getBoundingClientRect().bottom ?? 0
-  const avail = Math.max(160, window.innerHeight - searchBottom - 10)
+  const screen = window.innerHeight - hiddenBottom()
+  const avail = Math.max(160, screen - searchBottom - 10)
   // The bar sits at the foot of the sheet; folded, the sheet is its grip (the first child) over the bar.
   const bar = document.getElementById('trip-bar')
   const grip = document.getElementById('sheet')?.firstElementChild as HTMLElement | null | undefined
   const min = bar ? (grip?.offsetHeight ?? 15) + bar.offsetHeight : 132
-  return { min: Math.min(min, avail), half: Math.min(Math.round(window.innerHeight * 0.55), avail), full: avail }
+  return { min: Math.min(min, avail), half: Math.min(Math.round(screen * 0.55), avail), full: avail }
 }
 
-const desktopMq = window.matchMedia(DESKTOP_MQ)
+/**
+ * How much of the bottom of the page the browser's own bar covers: Edge on Android draws its bottom address bar over
+ * the page instead of shrinking it, so a sheet anchored to the bottom had its last row (the trip bar) hidden under it.
+ * The visual viewport ends where the bar starts. 0 while a field has focus (that gap is the keyboard, handled by
+ * keyboardInset.ts) or the page is pinch-zoomed.
+ */
+export function hiddenBottom() {
+  const vv = window.visualViewport
+  if (!vv || vv.scale > 1.01 || desktopMq.matches) return 0
+  const el = document.activeElement
+  if (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    (el instanceof HTMLElement && el.isContentEditable)
+  )
+    return 0
+  return Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+}
+
 const onDesktopChange = (fn: () => void) => {
   desktopMq.addEventListener('change', fn)
   return () => desktopMq.removeEventListener('change', fn)
 }
 /** True from 900px: the side-panel layout. */
 export const useIsDesktop = () => useSyncExternalStore(onDesktopChange, () => desktopMq.matches)
-export const setSheetHeight = (px: number) => document.documentElement.style.setProperty('--sheet-h', `${px}px`)
+export const setSheetHeight = (px: number) => {
+  const root = document.documentElement.style
+  root.setProperty('--sheet-h', `${px}px`)
+  root.setProperty('--hidden-bottom', `${hiddenBottom()}px`)
+}
 
 /** Keep `--sheet-h` right when the desktop/mobile breakpoint is crossed. */
 export function useBreakpointSync() {

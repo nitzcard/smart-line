@@ -299,12 +299,20 @@ Only half the congestion deviation is applied: a line-wide speed is a proxy for 
 ### 2.9 Recommendation ("מומלץ עכשיו" and the compare verdict)
 
 ```
- score  =  live arrival estimate
-        +  0.25 × (busy-day − usual minutes)                  ← unpredictability
-        +  (1 − transfer success) × wait for the next leg-2 bus ← cost of missing it
+ score  =  expected arrival (live, else usual on past days, else timetable)
+        +  badDay × (busy-day − usual minutes)                         ← unpredictability
+        +  Σ (1 − change success) × minutes to the next ride            ← cost of missing a change
+              (0 when that line comes every ≤ safeHeadwayMin: light rail, frequent lines)
+              (minutes to the next ride: the timetable's, else USUAL_HEADWAY_MIN by mode)
+        +  walk × walking minutes  +  transfer × changes
+        +  min(directMaxMin, direct × extra minutes away from home)     ← longer / less direct (vs the other routes)
 
- ├────── arrival ──────┤├ risk ┤├ miss ┤      lowest total wins
+ ├────── arrival ──────┤├ risk ┤├ miss ┤├ direct ┤      lowest total wins
 ```
+
+Every weight lives in `shared/ranking.ts` (`DEFAULT_WEIGHTS`, `USUAL_HEADWAY_MIN`, `WALK_INSTEAD_MAX_MIN`). The Engine sends the facts (`Insights.facts`); the plan screen applies the weights, so a rider can change them in the list's calculator dialog (kept in `localStorage`, key `rank-weights`). Each card's calculator dialog prints the trip time as a sum (walk + wait + ride + … = total, door to door) and the score's terms.
+
+The planner drops a ride that could be walked: with one change, if walking from the first ride's stop to the destination (or from the start to the second ride's stop) takes ≤ `WALK_INSTEAD_MAX_MIN` (10 min), the trip becomes one ride and a walk.
 
 Cards are sorted by score (`rankItineraries`), so the recommended route is always first. The list re-sorts once, when every route's insights are in; failed ones go last; the user's own route stays pinned on top. The compare screen lists the reasons that drove it (live arrival, bad-day spread, risky transfer, a line stuck in traffic).
 
