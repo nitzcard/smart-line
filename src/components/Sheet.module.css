@@ -7,7 +7,7 @@
   bottom: var(--hidden-bottom, 0px);
   max-width: 640px;
   margin-inline: auto;
-  height: var(--sheet-h);
+  height: var(--sheet-drag, var(--sheet-h));
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -16,6 +16,8 @@
   box-shadow: var(--lift);
   transition: height 0.22s ease;
   overflow: hidden; /* children never paint outside the sheet */
+  /* What happens inside the sheet (a list re-rendering, its height easing) is laid out and painted without the page. */
+  contain: layout paint;
 }
 .dragging {
   transition: none;

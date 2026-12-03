@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 're
 import { useI18n } from '../i18n/useI18n'
 import { DESKTOP_MQ } from '../map/mapApi'
 import { titleRef } from '../lib/screenFocus'
-import { sheetHeights as heights, setSheetHeight } from '../lib/sheetLayout'
+import { dragSheetHeight, followers, sheetHeights as heights, setSheetHeight } from '../lib/sheetLayout'
 import { useStore, type Snap } from '../store'
 import styles from './Sheet.module.css'
 import { SlowLoading } from './SlowLoading'
@@ -41,8 +41,12 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
   const setSnap = useStore((s) => s.setSnap)
   const sheet = useRef<HTMLElement>(null)
   const drag = useRef<{ y: number; h: number; moved: boolean; vy: number; t: number; ly: number } | null>(null)
+  // Measured once when a drag starts: reading layout on every move, right after the last move changed it, would
+  // force the browser to lay the page out again before each frame.
+  const live = useRef<{ hs: Record<Snap, number>; els: HTMLElement[] } | null>(null)
 
   const startDrag = () => {
+    live.current = { hs: heights(), els: followers() }
     sheet.current!.classList.add(styles.dragging!)
     document.body.classList.add('sheet-dragging')
   }
@@ -53,13 +57,14 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
     if (dt > 0) d.vy = 0.8 * ((d.ly - clientY) / dt) + 0.2 * d.vy
     d.t = timeStamp
     d.ly = clientY
-    const hs = heights()
+    const { hs, els } = live.current ?? { hs: heights(), els: followers() }
     // Transient height during the drag goes straight to CSS, not through React state.
-    setSheetHeight(Math.max(hs.min, Math.min(hs.full, d.h + d.y - clientY)))
+    dragSheetHeight(els, Math.max(hs.min, Math.min(hs.full, d.h + d.y - clientY)))
   }
   const endDrag = () => {
     const d = drag.current
     drag.current = null
+    live.current = null
     sheet.current!.classList.remove(styles.dragging!)
     document.body.classList.remove('sheet-dragging')
     if (!d) return

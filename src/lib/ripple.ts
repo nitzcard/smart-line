@@ -50,12 +50,20 @@ function ripple(e: PointerEvent) {
   window.addEventListener('pointercancel', release, true)
 }
 
-/** The part of `box` not cut off by a scrolling or clipping ancestor (a scrolled list, the sheet). */
-function visibleBox(el: HTMLElement, box: DOMRect) {
-  let { left, top, right, bottom } = box
+/** The ancestors that clip `el` (a scrolled list, the sheet). Found once: their styles don't change while ink fades. */
+function clippers(el: HTMLElement) {
+  const out: HTMLElement[] = []
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
     const o = getComputedStyle(p)
-    if (o.overflowX === 'visible' && o.overflowY === 'visible') continue
+    if (o.overflowX !== 'visible' || o.overflowY !== 'visible') out.push(p)
+  }
+  return out
+}
+
+/** The part of `box` not cut off by the clipping ancestors `clips`. */
+function visibleBox(clips: readonly HTMLElement[], box: DOMRect) {
+  let { left, top, right, bottom } = box
+  for (const p of clips) {
     const r = p.getBoundingClientRect()
     left = Math.max(left, r.left)
     top = Math.max(top, r.top)
@@ -72,8 +80,9 @@ function visibleBox(el: HTMLElement, box: DOMRect) {
  */
 function finish(el: HTMLElement, ink: HTMLElement) {
   if (el.closest('[data-ripple-local]')) return false
+  const clips = clippers(el)
   let box = el.getBoundingClientRect()
-  let vis = visibleBox(el, box)
+  let vis = visibleBox(clips, box)
   if (!vis) return false
   const css = getComputedStyle(el)
   const scale = new DOMMatrixReadOnly(getComputedStyle(ink).transform).a || 0
@@ -88,7 +97,7 @@ function finish(el: HTMLElement, ink: HTMLElement) {
   const place = () => {
     if (el.isConnected) {
       box = el.getBoundingClientRect()
-      vis = visibleBox(el, box)
+      vis = visibleBox(clips, box)
     }
     ghost.style.visibility = vis ? '' : 'hidden'
     if (!vis) return

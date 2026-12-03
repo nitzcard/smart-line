@@ -29,7 +29,7 @@ export function MapControls() {
   return (
     <>
       {(zoomedOut || vehiclesLoading) && (
-        <div className={styles.hints}>
+        <div className={styles.hints} data-sheet-follow>
           {vehiclesLoading && (
             <div className={styles.hint} role="status">
               <span className={styles.spinner} aria-hidden="true" />
@@ -47,7 +47,7 @@ export function MapControls() {
           )}
         </div>
       )}
-      <div className={styles.fabs}>
+      <div className={styles.fabs} data-sheet-follow>
         <button
           className={cx(styles.fab, styles.locate)}
           type="button"

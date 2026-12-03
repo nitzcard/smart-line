@@ -44,10 +44,25 @@ const onDesktopChange = (fn: () => void) => {
 }
 /** True from 900px: the side-panel layout. */
 export const useIsDesktop = () => useSyncExternalStore(onDesktopChange, () => desktopMq.matches)
-export const setSheetHeight = (px: number) => {
+/** Elements that follow the sheet's edge (the sheet and the map buttons): they read `--sheet-drag`, else `--sheet-h`. */
+const FOLLOWERS = '#sheet, [data-sheet-follow]'
+
+/** Settle the sheet at `px`: one change on <html>, and every follower drops its own copy from a drag. */
+export function setSheetHeight(px: number) {
   const root = document.documentElement.style
   root.setProperty('--sheet-h', `${px}px`)
   root.setProperty('--hidden-bottom', `${hiddenBottom()}px`)
+  for (const el of document.querySelectorAll<HTMLElement>(FOLLOWERS)) el.style.removeProperty('--sheet-drag')
+}
+
+/**
+ * Move the sheet under a finger, every frame. The height goes in `--sheet-drag` on the followers themselves, a
+ * property that is not inherited (global.css): `--sheet-h` changed on <html> restyles the whole page, the sheet's
+ * list included, which cost a phone a dropped frame on most moves. Call `followers()` once when the drag starts.
+ */
+export const followers = () => [...document.querySelectorAll<HTMLElement>(FOLLOWERS)]
+export function dragSheetHeight(els: readonly HTMLElement[], px: number) {
+  for (const el of els) el.style.setProperty('--sheet-drag', `${px}px`)
 }
 
 /** Keep `--sheet-h` right when the desktop/mobile breakpoint is crossed. */

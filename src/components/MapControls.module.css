@@ -3,7 +3,7 @@
   position: fixed;
   z-index: 15;
   inset-inline-start: 10px;
-  bottom: calc(var(--sheet-h) + var(--hidden-bottom, 0px) + 12px);
+  bottom: calc(var(--sheet-drag, var(--sheet-h)) + var(--hidden-bottom, 0px) + 12px);
   display: flex;
   gap: 8px;
   transition:
@@ -62,7 +62,7 @@
   z-index: 15;
   inset-inline: 0;
   margin-inline: auto;
-  bottom: calc(var(--sheet-h) + var(--hidden-bottom, 0px) + 60px);
+  bottom: calc(var(--sheet-drag, var(--sheet-h)) + var(--hidden-bottom, 0px) + 60px);
   width: max-content;
   max-width: calc(100vw - 32px);
   display: flex;

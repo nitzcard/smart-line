@@ -116,6 +116,13 @@
   color-scheme: dark only;
 }
 
+/* The sheet's height while a finger moves it (lib/sheetLayout.ts), set on the sheet and the map buttons only. Not
+   inherited, so changing it restyles those elements, not the list inside the sheet. Unset, they use --sheet-h. */
+@property --sheet-drag {
+  syntax: '*';
+  inherits: false;
+}
+
 *,
 *::before,
 *::after {
