@@ -437,7 +437,7 @@ const EN_UNITS: Record<Mode, [string, string]> = {
 
 const en: Messages = {
   appName: 'Smart Line',
-  tagline: 'Pick a route by what happens on the road, not just the timetable',
+  tagline: 'Routes ranked by what happens on the road',
   favoriteLines: 'My lines nearby',
   favoriteLinesEmpty: 'Star a line (on its page or at a stop) and it shows here, under the stop nearest you.',
   favoriteLine: (name, to) => `Line ${name} toward ${to} in favorites`,
