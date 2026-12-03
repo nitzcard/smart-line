@@ -13,8 +13,6 @@ export function InfoDialog(props: {
   label: string
   title: ReactNode
   children: ReactNode
-  /** Text shown next to the icon, if any (the icon alone otherwise). */
-  text?: ReactNode
   className?: string
 }) {
   const { m } = useI18n()
@@ -25,12 +23,11 @@ export function InfoDialog(props: {
       <button
         type="button"
         className={cx(styles.button, props.className)}
-        aria-label={props.text ? undefined : props.label}
+        aria-label={props.label}
         aria-haspopup="dialog"
         title={props.label}
         onClick={() => dialog.current?.showModal()}
       >
-        {props.text}
         <InfoIcon />
       </button>
       <dialog

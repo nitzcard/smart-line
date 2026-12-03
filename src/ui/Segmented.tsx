@@ -5,7 +5,6 @@ import styles from './Segmented.module.css'
  * A row of mutually exclusive options (like iOS segmented controls). Each option is a toggle button
  * with aria-pressed inside a labelled group, so screen readers announce which one is chosen.
  * `chips` is for a secondary choice under other controls: separate rounded pills, so it doesn't read as another row of tabs.
- * `className` is for placement only (margins); looks come from `variant`.
  * Segmented.module.css also has `.tab` for a react-aria TabList styled the same way (see ComparePage).
  */
 export function Segmented<T extends string>(props: {
@@ -13,15 +12,10 @@ export function Segmented<T extends string>(props: {
   value: T
   options: readonly { value: T; label: string }[]
   onChange: (value: T) => void
-  variant?: 'compact' | 'multiline' | 'chips'
-  className?: string
+  variant?: 'chips'
 }) {
   return (
-    <div
-      className={cx(styles.group, props.variant && styles[props.variant], props.className)}
-      role="group"
-      aria-label={props.label}
-    >
+    <div className={cx(styles.group, props.variant && styles[props.variant])} role="group" aria-label={props.label}>
       {props.options.map((o) => (
         <button
           key={o.value}
