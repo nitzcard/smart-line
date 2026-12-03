@@ -192,6 +192,45 @@ describe('recommend', () => {
   })
 })
 
+describe('recommend: a more direct trip', () => {
+  // Like 55 vs 116 from Kiryat Ono: 55 leaves 9 min sooner and gets there 4 min sooner.
+  const at = (hm: string) => `2026-11-26T${hm}:00Z`
+  const ride = (short: string, stops: number, km: number) => {
+    const l = leg('bus', short)
+    return { ...l, alight: { ...l.alight, seq: 1 + stops, dist: km * 1000 } }
+  }
+  const trip = (id: string, leave: string, arrive: string, stops = 20, km = 12) => ({
+    ...itin(id, at(arrive), [ride(id, stops, km)]),
+    leave: at(leave),
+  })
+  const byArrival = (its: Itinerary[]) =>
+    Object.fromEntries(its.map((x) => [x.id, insights(x.id, Date.parse(x.arrive))]))
+
+  it('wins over one arriving a few minutes sooner after a longer time away', () => {
+    const its = [trip('55', '08:07', '08:56'), trip('116', '08:16', '09:00')]
+    const r = recommend({ t0: at('08:00'), itineraries: its }, byArrival(its))
+    expect(r?.id).toBe('116')
+    expect(r?.why).toEqual([
+      { kind: 'later', min: 4 },
+      { kind: 'direct', leaveLater: 9 },
+      { kind: 'close', other: its[0] },
+    ])
+    expect(rankItineraries(its, byArrival(its))[0]!.id).toBe('116')
+  })
+  it('counts far more stops or distance against a route', () => {
+    // Same time away, 2 min sooner, but 15 more stops and 6 km more of winding.
+    const its = [trip('long', '08:10', '08:58', 35, 18), trip('direct', '08:12', '09:00', 20, 12)]
+    expect(recommend({ t0: at('08:00'), itineraries: its }, byArrival(its))?.id).toBe('direct')
+    // A few more stops and a little more distance don't count.
+    const near = [trip('long', '08:10', '08:58', 23, 13), trip('direct', '08:12', '09:00', 20, 12)]
+    expect(recommend({ t0: at('08:00'), itineraries: near }, byArrival(near))?.id).toBe('long')
+  })
+  it('never gives up more than 5 min of earlier arrival', () => {
+    const its = [trip('early', '08:00', '08:50', 40, 25), trip('direct', '08:20', '08:57', 20, 12)]
+    expect(recommend({ t0: at('08:00'), itineraries: its }, byArrival(its))?.id).toBe('early')
+  })
+})
+
 describe('rankItineraries', () => {
   const its = [itin('a', '2026-11-26T08:30:00Z'), itin('b', '2026-11-26T08:32:00Z'), itin('c', '2026-11-26T08:40:00Z')]
   const ids = (xs: Itinerary[]) => xs.map((x) => x.id)

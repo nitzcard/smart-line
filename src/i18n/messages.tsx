@@ -304,6 +304,8 @@ const he = {
     steadier: 'פחות עיכובים בימים עמוסים',
     noTransfer: 'בלי החלפה',
     transfer: 'החלפה קצרה יותר',
+    direct: (leaveLater: number | null) =>
+      leaveLater ? `יוצאים ${leaveLater} דק׳ אחר כך, בנסיעה ישירה יותר` : 'נסיעה קצרה וישירה יותר',
     overall: 'הכי מוקדם כשסופרים עיכובים',
     close: (other: string) => `כמעט תיקו עם ${other}`,
   },
@@ -734,6 +736,8 @@ const en: Messages = {
     steadier: 'Fewer delays on busy days',
     noTransfer: 'No transfer',
     transfer: 'Shorter transfer',
+    direct: (leaveLater) =>
+      leaveLater ? `Leave ${leaveLater} min later, on a more direct ride` : 'A shorter, more direct ride',
     overall: 'Earliest once delays are counted',
     close: (other) => `Close call with ${other}`,
   },

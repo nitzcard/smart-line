@@ -72,6 +72,8 @@ export type RecoWhy =
   | { kind: 'steadier'; extra: number; otherExtra: number }
   | { kind: 'noTransfer' }
   | { kind: 'transfer'; waitMin: number; otherWaitMin: number }
+  /** A shorter, more direct trip (less time away, fewer stops, less distance); leaveLater: minutes later out the door. */
+  | { kind: 'direct'; leaveLater: number | null }
   | { kind: 'overall' }
   /** The runner-up scored almost the same: say so, so the badge doesn't overstate the difference. */
   | { kind: 'close'; other: Itinerary }
@@ -88,8 +90,54 @@ const badDayExtra = (ins: Insights) =>
     ? ins.summary.badDayMin - ins.summary.typicalMin
     : null
 
+/** At most this much earlier arrival is given up for a shorter, more direct trip: a bigger gap always wins. */
+const DIRECT_MAX = 5 * MIN
+
+/** Stops ridden, and kilometres ridden when every leg's shape distance (metres) is known. */
+function rideSize(it: Itinerary) {
+  const stops = it.legs.reduce((n, l) => n + Math.max(0, l.alight.seq - l.board.seq), 0)
+  const km = it.legs.every((l) => l.alight.dist != null && l.board.dist != null)
+    ? it.legs.reduce((n, l) => n + Math.max(0, l.alight.dist! - l.board.dist!), 0) / 1000
+    : null
+  return { stops, km }
+}
+
+/**
+ * What each trip costs beyond when it gets there, against the most direct option among `xs`: a minute
+ * for each minute more away from home (out the door to risk-adjusted arrival), plus stops and distance when far more
+ * than the shortest ride's (30% and 6 stops, or 30% and 2 km). Capped at DIRECT_MAX, so among routes
+ * arriving within a few minutes the shorter, more direct one wins, and a clearly earlier one still does.
+ */
+function directPenalty(xs: Scored[]): Map<string, number> {
+  // Away from home by the risk score (a risk-adjusted arrival), so measured times count, not the timetable's.
+  const trips = xs.map((x) => ({ x, away: x.ins.score - ms(x.it.leave), ...rideSize(x.it) }))
+  const minAway = Math.min(...trips.map((t) => t.away))
+  const minStops = Math.min(...trips.map((t) => t.stops))
+  const kms = trips.flatMap((t) => (t.km == null ? [] : [t.km]))
+  const minKm = kms.length ? Math.min(...kms) : null
+  const far = (v: number, min: number, abs: number) => v - min >= abs && v >= min * 1.3
+  return new Map(
+    trips.map((t) => {
+      let p = t.away - minAway
+      if (far(t.stops, minStops, 6)) p += (t.stops - minStops) * 0.25 * MIN
+      if (t.km != null && minKm != null && far(t.km, minKm, 2)) p += (t.km - minKm) * 0.5 * MIN
+      return [t.x.it.id, Math.min(DIRECT_MAX, Math.max(0, p))]
+    }),
+  )
+}
+
+/**
+ * Scores to rank by, lower first: the server risk score plus the directness penalty, weighed against
+ * `among` (defaults to `its`: the options shown together). Options without insights are left out.
+ */
+export function rankScores(its: Itinerary[], insights: InsightsById, among = its): Map<string, number> {
+  const scored = (xs: Itinerary[]) => xs.map((it) => ({ it, ins: insights[it.id] })).filter((x): x is Scored => !!x.ins)
+  const pen = directPenalty(scored(among))
+  return new Map(scored(its).map((x) => [x.it.id, x.ins.score + (pen.get(x.it.id) ?? 0)]))
+}
+
 /** Reasons the winner scored better than the runner-up, strongest first (at most two), plus a close-call note. */
-function reasons(w: Scored, r: Scored): RecoWhy[] {
+function reasons(w: Scored, r: Scored, score: Map<string, number>): RecoWhy[] {
   const why: RecoWhy[] = []
   const earlier = Math.round((expectedArrive(r) - expectedArrive(w)) / MIN)
   if (earlier >= 1) why.push({ kind: 'earlier', min: earlier, live: !!w.ins.liveEstimate })
@@ -108,32 +156,39 @@ function reasons(w: Scored, r: Scored): RecoWhy[] {
     const tr = r.ins.summary.transferWaitMin
     if (tw != null && tr != null && tr - tw >= 3) why.push({ kind: 'transfer', waitMin: tw, otherWaitMin: tr })
   }
+  // Won on directness alone (the runner-up's risk score was better): that is the reason to give.
+  if (r.ins.score < w.ins.score) {
+    const later = Math.round((ms(w.it.leave) - ms(r.it.leave)) / MIN)
+    why.unshift({ kind: 'direct', leaveLater: later >= 1 ? later : null })
+  }
   const out: RecoWhy[] = why.length ? why.slice(0, 2) : [{ kind: 'overall' }]
   if (earlier <= -1) out.unshift({ kind: 'later', min: -earlier })
-  if (r.ins.score - w.ins.score < 2 * MIN) out.push({ kind: 'close', other: r.it })
+  if (score.get(r.it.id)! - score.get(w.it.id)! < 2 * MIN) out.push({ kind: 'close', other: r.it })
   return out
 }
 
-/** The recommended itinerary (lowest server risk score) and why, once at least two options have insights. */
+/** The recommended itinerary (lowest rank score) and why, once at least two options have insights. */
 export function recommend(plan: Plan, insights: InsightsById): Recommendation | null {
+  const score = rankScores(plan.itineraries, insights)
   const scored = plan.itineraries
     .map((it) => ({ it, ins: insights[it.id] }))
     .filter((x): x is Scored => !!x.ins)
-    .toSorted((a, b) => a.ins.score - b.ins.score)
+    .toSorted((a, b) => score.get(a.it.id)! - score.get(b.it.id)!)
   if (!scored.length || scored.length < Math.min(2, plan.itineraries.length)) return null
   const [w, r] = scored
-  return { id: w!.it.id, why: r ? reasons(w!, r) : [{ kind: 'overall' }] }
+  return { id: w!.it.id, why: r ? reasons(w!, r, score) : [{ kind: 'overall' }] }
 }
 
 /**
- * Itineraries best first, by the same server risk score the recommendation uses, so the recommended
- * route always heads the list. Keeps the given order while any insights are still loading (so cards
- * don't jump around as answers trickle in); options whose insights failed go last, in their given order.
+ * Itineraries best first, by the same rank score the recommendation uses (weighed against `among`, the
+ * options shown together), so the recommended route always heads the list. Keeps the given order while
+ * any insights are still loading (so cards don't jump around as answers trickle in); options whose
+ * insights failed go last, in their given order.
  */
-export function rankItineraries(its: Itinerary[], insights: InsightsById): Itinerary[] {
+export function rankItineraries(its: Itinerary[], insights: InsightsById, among = its): Itinerary[] {
   if (its.some((it) => insights[it.id] === undefined)) return its
-  const score = (it: Itinerary) => insights[it.id]?.score ?? Infinity
-  return its.toSorted((a, b) => score(a) - score(b))
+  const score = rankScores(its, insights, among)
+  return its.toSorted((a, b) => (score.get(a.id) ?? Infinity) - (score.get(b.id) ?? Infinity))
 }
 
 export type Tone = 'good' | 'warn' | 'bad' | 'live'

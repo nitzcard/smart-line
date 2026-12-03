@@ -155,10 +155,14 @@ function Row({ name, a, b, better }: { name: string; a: Cell; b: Cell; better?: 
 function LiveCompare({ A, B, ia, ib, loading }: CmpProps) {
   const { m, time } = useI18n()
   // The same ranking as the plan screen: by risk score, a route whose insights failed goes last.
-  const aWins = rankItineraries([A, B], { [A.id]: ia, [B.id]: ib })[0] === A
+  const ins = { [A.id]: ia, [B.id]: ib }
+  const aWins = rankItineraries([A, B], ins)[0] === A
   const [W, Wi, Li] = aWins ? [A, ia, ib] : [B, ib, ia]
-  // Minutes between them: by score when both have one, else by the timetable's arrivals.
-  const diff = Math.round(Math.abs(ia && ib ? ia.score - ib.score : ms(A.arrive) - ms(B.arrive)) / MIN)
+  // Minutes the winner is faster: by risk score when both have one, else by the timetable's arrivals. Zero
+  // ("about the same") when it won on being more direct while arriving a little later.
+  const L = aWins ? B : A
+  const gap = Wi && Li ? Li.score - Wi.score : ms(L.arrive) - ms(W.arrive)
+  const diff = Math.max(0, Math.round(gap / MIN))
   // The server only estimates live arrival for trips leaving around now.
   const hasLive = !!(ia?.liveEstimate || ib?.liveEstimate)
   // Only reasons the table below can't show at a glance; arrival and trip times are rows there.

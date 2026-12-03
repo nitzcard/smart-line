@@ -86,7 +86,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   const reco = recommend({ ...plan, itineraries: all }, insights)
   // The user's own route stays pinned on top; the suggestions go best first.
   const own = mine.data?.itineraries ?? []
-  const ranked = [...own, ...rankItineraries(plan.itineraries, insights)]
+  const ranked = [...own, ...rankItineraries(plan.itineraries, insights, all)]
   // The full plan numbers its routes anew, so a route picked from the direct ones is found again by its lines.
   const active = all.find((i) => i.id === activeItin) ?? all.find((i) => sameLines(i.id, activeItin)) ?? ranked[0]
 
@@ -246,6 +246,8 @@ function recoText(m: Messages, why: RecoWhy[]) {
         return m.recoWhy.noTransfer
       case 'transfer':
         return m.recoWhy.transfer
+      case 'direct':
+        return m.recoWhy.direct(w.leaveLater)
       case 'overall':
         return m.recoWhy.overall
       case 'close':
