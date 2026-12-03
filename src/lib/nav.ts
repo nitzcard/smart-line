@@ -140,15 +140,16 @@ export function useRunPlan() {
     // Named destinations count toward "frequent destinations" (a bare map point has no name to show).
     if (s.to && !s.to.me && s.to.label)
       useHistory.getState().record({ lat: s.to.lat, lon: s.to.lon, label: s.to.label })
-    // The plan's key also matches its own-route plans (same trip plus `via`): drop them all, and their insights.
-    const planKey = queries.plan(tripOf(search)).queryKey
+    // The plan's key also matches its own-route plans (same trip plus `via`): drop them all, the quick direct-only
+    // plan shown while it loads (else the old one shows again), and their insights.
+    const planKeys = [queries.plan(tripOf(search)).queryKey, queries.planDirect(tripOf(search)).queryKey]
     const ids = new Set(
-      qc
-        .getQueriesData<Plan>({ queryKey: planKey })
+      planKeys
+        .flatMap((queryKey) => qc.getQueriesData<Plan>({ queryKey }))
         .flatMap(([, p]) => p?.itineraries ?? [])
         .map((it) => it.id),
     )
-    qc.removeQueries({ queryKey: planKey })
+    for (const queryKey of planKeys) qc.removeQueries({ queryKey })
     qc.removeQueries({
       queryKey: ['insights'],
       predicate: (q) => ids.has((q.queryKey[1] as { itinerary?: { id: string } } | undefined)?.itinerary?.id ?? ''),
