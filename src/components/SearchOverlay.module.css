@@ -135,6 +135,17 @@
 .main small {
   color: var(--ink-3);
 }
+/* "To <bdi>name</bdi>": the name cuts at its own end, so its start shows whichever way it reads (as in ui/Rows). */
+.main span:has(> bdi) {
+  display: flex;
+  white-space: pre;
+}
+.main span > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* The result that is already chosen: tinted, with a check at the far end. */
 .result[data-chosen] {
   background: var(--wash);

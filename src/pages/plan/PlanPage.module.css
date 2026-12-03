@@ -102,6 +102,17 @@
   white-space: nowrap;
   max-width: 100%;
 }
+/* "Board at <bdi>stop</bdi>": the stop's name cuts at its own end, so its start shows in either language. */
+.boardAt:has(> bdi) {
+  display: flex;
+  white-space: pre;
+}
+.boardAt > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* "Recommended" badge and the one reason it won */
 .reco {

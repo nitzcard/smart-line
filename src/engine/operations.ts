@@ -74,7 +74,7 @@ const answers: Answers = {
   lineLocal: ({ lineRef, stop }) => lineSketch(lineRef, stop),
   lineStops: ({ lineRef }) => lineStopsLocal(lineRef),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
-  timetable: ({ lineRef, operatorRef, stop }) => lineTimetable(lineRef, operatorRef, stop),
+  timetable: ({ lineRef, stop }) => lineTimetable(lineRef, stop),
   ride: async ({ id, at }) => {
     if (at)
       return rideFrom({
