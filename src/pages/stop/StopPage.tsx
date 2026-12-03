@@ -15,6 +15,7 @@ import { NO_OVERLAY, useStore } from '../../store'
 import type { Route, StopLine } from '../../types'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
+import { SkeletonRows } from '../../ui/SkeletonRows'
 import { cx } from '../../lib/cx'
 import textStyles from '../../styles/text.module.css'
 import styles from './StopPage.module.css'
@@ -104,25 +105,6 @@ export function StopPage({ code }: { code: number }) {
         {inactive.length ? <InactiveLines lines={inactive} code={code} /> : null}
       </SheetBody>
     </>
-  )
-}
-
-/** Placeholder line rows while the lines load: the real rows' height and columns, so nothing jumps when they come. */
-function SkeletonRows() {
-  return (
-    <ul className={status.skelList} aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <li key={i} className={status.skelItem}>
-          <span className={status.skel} style={{ width: 20, height: 20, borderRadius: '50%' }} />
-          <span className={status.skel} style={{ width: 40, height: 28 }} />
-          <span className={status.skelText}>
-            <span className={status.skel} style={{ width: '60%', height: 14 }} />
-            <span className={status.skel} style={{ width: '30%', height: 10 }} />
-          </span>
-          <span className={status.skel} style={{ width: 34, height: 22 }} />
-        </li>
-      ))}
-    </ul>
   )
 }
 

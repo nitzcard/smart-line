@@ -16,6 +16,7 @@ import buttons from '../../ui/Buttons.module.css'
 import rows from '../../ui/Rows.module.css'
 import { cx } from '../../lib/cx'
 import status from '../../ui/Status.module.css'
+import { SkeletonRows } from '../../ui/SkeletonRows'
 import { groupByNearestStop } from './favorites'
 import styles from './HomePage.module.css'
 
@@ -149,7 +150,7 @@ function FavoriteLines() {
       ) : (
         <div role="status">
           <span className="sr-only">{m.loading}</span>
-          <div className={status.loadingLine} aria-hidden="true" />
+          <SkeletonRows trailing={false} />
         </div>
       )}
     </>
