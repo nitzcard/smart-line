@@ -7,7 +7,7 @@
 //   leg i     = the first catchable ride of line i at a frontier stop → every later stop on that ride
 //   transfer  = from each of those stops, nearby stops within 350 m (ready after the walk + 90 s)
 //   last leg  = keep the stops near the destination, add the walk, take the earliest arrival.
-import type { LatLon, LineOption, LineOptions, Mode, RideStop, ViaError } from '../../shared/types.ts'
+import type { LatLon, LineOption, LineOptions, RideStop, ViaError } from '../../shared/types.ts'
 import { parseViaLine, type ViaLine } from '../../shared/via.ts'
 import { haversine, walkSec } from '../../shared/geo.ts'
 import {
@@ -253,16 +253,14 @@ export async function lineOptions(q: {
   const dNear = await nearbyStops(q.to.lat, q.to.lon, RAIL_RADIUS, 400, q.idx)
   const dDist = new Map(dNear.map((s) => [s.id, s.dist]))
   const from = Math.min(...[...frontier.values()].map((r) => r.at))
-  const dRows = dNear.length
-    ? await motCallsAt(
-        dNear.map((s) => s.id),
-        from,
-        from + 200 * MIN,
-        {},
-        q.idx,
-      )
-    : []
-  const reachesAfter = new Map<number, number>() // ride -> lowest stop_sequence near the destination
+  const dRows = await motCallsAt(
+    dNear.map((s) => s.id),
+    from,
+    from + 200 * MIN,
+    {},
+    q.idx,
+  )
+  const reachesAfter = new Map<number, number>() // ride -> highest stop_sequence near the destination
   for (const r of dRows) {
     const d = dDist.get(r.gtfs_stop_id) ?? Infinity
     if (r.drop_off_type === 1 || d > (isRail(r) ? RAIL_RADIUS : BUS_RADIUS)) continue
@@ -280,10 +278,10 @@ export async function lineOptions(q: {
     const at = t(r.departure_time)
     const prev = byLine.get(key)
     // Prefer a ride that reaches the destination, then the earliest.
-    if (prev && (prev.reaches && !reaches ? true : prev.reaches === reaches && prev.at <= at)) continue
+    if (prev && ((prev.reaches && !reaches) || (prev.reaches === reaches && prev.at <= at))) continue
     byLine.set(key, {
       name: route.short_name,
-      mode: route.mode as Mode,
+      mode: route.mode,
       line_ref: route.line_ref,
       operator_ref: route.operator_ref,
       headsign: route.headsign,
