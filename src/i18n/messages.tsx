@@ -196,8 +196,7 @@ const he = {
   noRidesSoon: 'אין נסיעות בשעתיים הקרובות',
   inactiveLines: 'קווים לא פעילים',
   noRidesSoonHint: 'נסו תחנה אחרת או שעה אחרת',
-  liveEtas: 'זמני הגעה בזמן אמת',
-  scheduleOnly: 'אין כאן נתוני זמן אמת, מוצג לוח הזמנים',
+  noLive: 'אין זמן אמת',
   liveAt: (time: string) => `${time} בזמן אמת`,
   scheduledAt: (times: string) => `לפי הלו״ז ${times}`,
 
@@ -624,8 +623,7 @@ const en: Messages = {
   noRidesSoon: 'No rides in the next two hours',
   inactiveLines: 'Inactive lines',
   noRidesSoonHint: 'Try another stop or another time',
-  liveEtas: 'Live arrival times',
-  scheduleOnly: 'No live data at this stop, showing the timetable',
+  noLive: 'no live times',
   liveAt: (time) => `${time} live`,
   scheduledAt: (times) => `Scheduled ${times}`,
 

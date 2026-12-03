@@ -85,8 +85,33 @@
   justify-content: flex-start;
   margin-top: 10px;
 }
+/* Placeholder list rows (a stop's lines): the real rows' height (ui/Rows: 11px padding, title and meta lines). */
+.skelList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.skelItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 63px;
+  border-bottom: 1px solid var(--rule);
+}
+.skelItem:nth-child(2) {
+  opacity: 0.7;
+}
+.skelItem:nth-child(3) {
+  opacity: 0.4;
+}
+.skelText {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
 .skel {
   display: block;
+  flex: none;
   border-radius: 5px;
   background: linear-gradient(90deg, var(--wash), var(--rule), var(--wash));
   background-size: 200% 100%;

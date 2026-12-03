@@ -50,7 +50,22 @@ export function StopPage({ code }: { code: number }) {
         <HeadRow
           back={<BackLink to="/" />}
           title={stop?.name ?? m.loading}
-          subtitle={stop?.city ? m.stopMeta(stop.city, code) : m.stopCode(code)}
+          // Whether the times are live goes on the subtitle's line (each row also says it), once live has answered.
+          subtitle={
+            <>
+              {stop?.city ? m.stopMeta(stop.city, code) : m.stopCode(code)}
+              {data?.lines.length && !live.isPending ? (
+                data.live_available ? (
+                  <span className={styles.liveNote}>
+                    <span className={status.liveDot} />
+                    {m.live}
+                  </span>
+                ) : (
+                  <span className={styles.liveNote}>{m.noLive}</span>
+                )
+              ) : null}
+            </>
+          }
         />
       </SheetHead>
       <SheetBody>
@@ -62,8 +77,7 @@ export function StopPage({ code }: { code: number }) {
         ) : !data ? (
           <div role="status">
             <span className="sr-only">{m.loading}</span>
-            <div className={status.loadingLine} aria-hidden="true" />
-            <div className={status.loadingLine} aria-hidden="true" style={{ width: '70%' }} />
+            <SkeletonRows />
           </div>
         ) : !data.lines.length ? (
           <div className={status.empty}>
@@ -71,31 +85,44 @@ export function StopPage({ code }: { code: number }) {
             {m.noRidesSoonHint}
           </div>
         ) : (
-          <>
-            <p className={status.statusLine}>
-              {data.live_available ? <span className={status.liveDot} /> : null}
-              {data.live_available ? m.liveEtas : m.scheduleOnly}
-            </p>
-            <ul className={rows.list}>
-              {data.lines.map((l) => (
-                <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
-                  <FavoriteButton line={lineSearch(l)} />
-                  <Link className={rows.row} data-ripple-on="li" to="/line" search={lineSearch(l, code)}>
-                    <Chip route={l} />
-                    <span className={rows.main}>
-                      <span className={rows.title}>{m.toward(l.headsign)}</span>
-                      <span className={rows.meta}>{l.agency || m.modes[l.mode]}</span>
-                    </span>
-                    <Eta line={l} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </>
+          <ul className={rows.list}>
+            {data.lines.map((l) => (
+              <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
+                <FavoriteButton line={lineSearch(l)} />
+                <Link className={rows.row} data-ripple-on="li" to="/line" search={lineSearch(l, code)}>
+                  <Chip route={l} />
+                  <span className={rows.main}>
+                    <span className={rows.title}>{m.toward(l.headsign)}</span>
+                    <span className={rows.meta}>{l.agency || m.modes[l.mode]}</span>
+                  </span>
+                  <Eta line={l} />
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
         {inactive.length ? <InactiveLines lines={inactive} code={code} /> : null}
       </SheetBody>
     </>
+  )
+}
+
+/** Placeholder line rows while the lines load: the real rows' height and columns, so nothing jumps when they come. */
+function SkeletonRows() {
+  return (
+    <ul className={status.skelList} aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className={status.skelItem}>
+          <span className={status.skel} style={{ width: 20, height: 20, borderRadius: '50%' }} />
+          <span className={status.skel} style={{ width: 40, height: 28 }} />
+          <span className={status.skelText}>
+            <span className={status.skel} style={{ width: '60%', height: 14 }} />
+            <span className={status.skel} style={{ width: '30%', height: 10 }} />
+          </span>
+          <span className={status.skel} style={{ width: 34, height: 22 }} />
+        </li>
+      ))}
+    </ul>
   )
 }
 

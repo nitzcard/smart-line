@@ -1,3 +1,13 @@
+/* "· live" (or "· no live times") at the end of the subtitle: costs no row of its own. */
+.liveNote {
+  white-space: nowrap;
+}
+.liveNote::before {
+  content: '·';
+  margin-inline: 6px;
+  color: var(--ink-3);
+}
+
 /* Minutes until the next vehicle, with the clock time under it. */
 .eta {
   text-align: end;
