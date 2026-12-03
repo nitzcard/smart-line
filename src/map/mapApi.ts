@@ -6,6 +6,8 @@ import type { LngLat } from '../types'
 let map: MlMap | null = null
 
 export const DESKTOP_MQ = '(min-width: 900px)'
+/** Stops are drawn from this zoom on; below it the map asks the user to zoom in (MapControls). */
+export const STOPS_MIN_ZOOM = 14
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const dur = (ms: number) => (reducedMotion.matches ? 0 : ms)
 
@@ -78,5 +80,9 @@ export const mapApi = {
   },
   zoom() {
     return map?.getZoom() ?? 0
+  },
+  /** Zooms in to `zoom` around the map's current centre. */
+  zoomTo(zoom: number) {
+    map?.easeTo({ zoom, duration: dur(500) })
   },
 }

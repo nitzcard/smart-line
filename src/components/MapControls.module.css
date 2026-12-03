@@ -86,6 +86,14 @@
   text-align: center;
   box-shadow: var(--lift);
 }
+/* "Zoom in for stops" is a button: a tap zooms the map in to where stops show. */
+.hintAction {
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  pointer-events: auto;
+}
 .spinner {
   flex: none;
   width: 14px;

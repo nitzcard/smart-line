@@ -13,7 +13,7 @@ import { EMPTY, useStore, type Point } from '../store'
 import { isDark, onThemeChange } from '../lib/theme'
 import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
-import { mapApi } from './mapApi'
+import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
 import styles from './MapView.module.css'
 
 // Hebrew needs bidi shaping for map labels. Registered once per page load.
@@ -99,8 +99,6 @@ const STATION = 'bus-stop'
 const STATION_SOLID = 'bus-stop-solid'
 /** The solid sign with a thicker stroke: drawn dark behind the white one, it is the sign's outline. */
 const STATION_EDGE = 'bus-stop-edge'
-/** Stops are drawn from this zoom on; below it the map asks the user to zoom in (MapControls). */
-export const STOPS_MIN_ZOOM = 14
 /**
  * A bus-stop sign: a plate with an arrow along the road (a dash when the direction is unknown) on a pole, drawn as an
  * SDF so each layer tints it with `icon-color`. The arrow is what tells the two stops of a street apart.

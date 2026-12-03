@@ -12,13 +12,15 @@ import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, Loc
 import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
+import { STOPS_MIN_ZOOM, mapApi } from '../map/mapApi'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
   const locating = useStore((s) => s.locating)
-  const zoomedOut = useStore((s) => s.zoomedOut)
+  // A line or route on the map draws its own stops at any zoom: then there is nothing to zoom in for.
+  const zoomedOut = useStore((s) => s.zoomedOut && !s.overlay.routeStops.features.length)
   const vehiclesLoading = useStore((s) => s.overlay.vehiclesLoading)
   const theme = useStore((s) => s.theme)
   const setTheme = useStore((s) => s.setTheme)
@@ -33,9 +35,13 @@ export function MapControls() {
             </div>
           )}
           {zoomedOut && (
-            <div className={styles.hint} role="status">
+            <button
+              type="button"
+              className={cx(styles.hint, styles.hintAction)}
+              onClick={() => mapApi.zoomTo(STOPS_MIN_ZOOM)}
+            >
               {m.zoomForStops}
-            </div>
+            </button>
           )}
         </div>
       )}
