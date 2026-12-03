@@ -38,10 +38,14 @@ function israelOffset(ms: number) {
   return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!) - Math.floor(ms / 60_000) * 60_000
 }
 
-/** Midnight in Israel at the start of `date` (YYYY-MM-DD), epoch ms: where a GTFS service day's times count from. */
+/**
+ * Where the GTFS times of service day `date` (YYYY-MM-DD) count from, epoch ms: noon minus 12 hours in Israel, as
+ * GTFS defines it. That is midnight, except on the two days a year the clocks change, when counting from midnight
+ * would put every ride after 02:00 an hour off (a ride timetabled at 10:00 must still leave at 10:00).
+ */
 export function israelMidnight(date: string) {
-  const utc = Date.parse(`${date}T00:00:00Z`)
-  return utc - israelOffset(utc - 2 * 3600_000)
+  const noon = Date.parse(`${date}T12:00:00Z`)
+  return noon - israelOffset(noon - 3 * 3600_000) - 12 * 3600_000
 }
 
 /** How far back to go from `at` to reach the same Israel wall-clock time `back` ms earlier, across DST changes. */

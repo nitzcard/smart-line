@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { pastDays } from './insights.ts'
-import { israelDate, sameClockShift } from './stops.ts'
+import { israelDate, israelMidnight, sameClockShift } from './stops.ts'
 
 const H = 3600_000
 const DAY = 24 * H
@@ -16,6 +16,15 @@ describe('Israel time helpers', () => {
     const shift = sameClockShift(at, 7 * DAY)
     expect(shift).toBe(7 * DAY - H)
     expect(israelDate(new Date(at - shift))).toBe('2026-03-25')
+  })
+
+  it('a service day counts from midnight, and keeps the timetabled clock time on DST-change days', () => {
+    expect(israelMidnight('2026-12-02')).toBe(Date.parse('2026-12-01T22:00:00Z'))
+    expect(israelMidnight('2026-07-02')).toBe(Date.parse('2026-07-01T21:00:00Z'))
+    // A ride timetabled 10:00:00 leaves at 10:00 local when the clocks go forward (Fri 26 Mar 2027) or back
+    // (Sun 25 Oct 2026) at 02:00 that night, not 11:00 or 09:00.
+    expect(israelMidnight('2027-03-26') + 10 * H).toBe(Date.parse('2027-03-26T07:00:00Z'))
+    expect(israelMidnight('2026-10-25') + 10 * H).toBe(Date.parse('2026-10-25T08:00:00Z'))
   })
 
   it('sameClockShift is a plain offset when no DST change is crossed', () => {
