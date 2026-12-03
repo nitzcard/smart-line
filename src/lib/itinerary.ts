@@ -43,7 +43,7 @@ export function trafficLegs(it: Itinerary, ins: Insights | null | undefined): Tr
     (sec ?? 0) >= 60 ? [{ kind: 'walk', min: Math.round((sec ?? 0) / 60), level: 'unknown', ratio: null }] : []
   const parts: TrafficPart[] = [...walk(it.walks[0])]
   it.legs.forEach((leg, i) => {
-    if (i > 0) parts.push(...walk(it.walks[1]))
+    if (i > 0) parts.push(...walk(it.walks[i])) // the walk of the change before ride i
     const live = ins?.legs[i]?.live
     const c = live?.congestion
     const rideMin = ins?.liveEstimate?.parts[i]?.rideMin ?? leg.scheduled_min

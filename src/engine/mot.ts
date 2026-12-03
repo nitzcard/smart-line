@@ -281,8 +281,3 @@ export async function motLineRides(lineRef: number, date: string): Promise<MotRi
   })
   return out.toSorted((a, b) => a.start - b.start)
 }
-
-/** The lines with rides calling at a stop in the window, by stop code. */
-export async function motStopLines(code: number): Promise<number[]> {
-  return (await motLines())?.stops[String(code)] ?? []
-}

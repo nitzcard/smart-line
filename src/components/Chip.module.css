@@ -32,16 +32,6 @@
   transform: scale(0.85);
 }
 
-.brt {
-  --mode-color: var(--m-brt);
-}
-.lrt {
-  --mode-color: var(--m-lrt);
-}
-.ondemand {
-  --mode-color: var(--m-ondemand);
-}
-
 /* Walk → line → line */
 .chain {
   display: flex;

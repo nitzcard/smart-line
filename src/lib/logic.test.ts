@@ -319,6 +319,22 @@ describe('measured trip time', () => {
   })
 })
 
+describe('trip parts', () => {
+  it('gives each change its own walk on a route of three lines', async () => {
+    const { trafficLegs } = await import('./itinerary')
+    const it3 = { ...itin('my-3', '2026-11-26T09:30:00Z', [leg('bus', '1'), leg('bus', '2'), leg('bus', '3')]) }
+    it3.walks = [120, 300, 0, 60] // to the first stop, two changes, from the last stop
+    expect(trafficLegs(it3, null).map((p) => (p.kind === 'walk' ? `walk ${p.min}` : p.route!.short_name))).toEqual([
+      'walk 2',
+      '1',
+      'walk 5',
+      '2',
+      '3',
+      'walk 1',
+    ])
+  })
+})
+
 describe('matchLive', () => {
   const t = (hhmm: string) => `2026-11-26T${hhmm}:00Z`
 

@@ -75,7 +75,9 @@
   width: 20px;
   height: 20px;
 }
-/* The "Back" arrow of a title row: pinned to the row's top, so a taller title never moves it. */
+/* The "Back" arrow of a title row: pinned to the row's top, so a taller title never moves it. It is a link, so it
+   takes the text's colour, not the browser's link blue. */
 .back {
   align-self: flex-start;
+  color: inherit;
 }

@@ -58,7 +58,7 @@ async function shoot(
   const shot = (name: string) =>
     page.screenshot({
       path: `docs/screenshots/${profile}/${name}.png`,
-      style: '[role=status][class*="zoomHint"] { display: none !important }',
+      style: '[class*="hints"] { display: none !important }',
     })
   const settle = (ms = 5000) => page.waitForTimeout(ms) // the basemap and the traffic colours draw in
 

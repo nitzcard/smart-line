@@ -615,6 +615,10 @@ export function rideShape(gtfsRideId: number): Promise<Shape> {
     return shapeAlong(rideStopsOf(rows), rows[0]?.gtfs_route__line_ref, `ride ${gtfsRideId}`)
   })()
   shapeCache.set(gtfsRideId, p)
+  // A failure (a line-stops file or Stride that didn't answer) is asked again next time, not kept.
+  p.catch(() => {
+    if (shapeCache.get(gtfsRideId) === p) shapeCache.delete(gtfsRideId)
+  })
   if (shapeCache.size > 3000) shapeCache.delete(shapeCache.keys().next().value!)
   return p
 }

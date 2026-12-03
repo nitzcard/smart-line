@@ -160,13 +160,16 @@ export class EngineError extends Error {
   }
 }
 
+/** An Operation's answer, from whichever adapter: its result, or why it failed. */
+export type EngineAnswer = { ok: true; result: unknown } | { ok: false; error: EngineErrorBody }
+
 /** One Operation sent to the Engine's Web Worker, and its answer. */
 export interface EngineRequest {
   id: number
   op: EngineOperation
   args: unknown
 }
-export type EngineReply = { id: number; ok: true; result: unknown } | { id: number; ok: false; error: EngineErrorBody }
+export type EngineReply = EngineAnswer & { id: number }
 
 // ---- What the Engine is fetching, so the screens can say why an answer is slow.
 

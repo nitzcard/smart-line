@@ -45,7 +45,7 @@
 
 /* While a finger drags the sheet, follow its edge at once: an eased `bottom` would trail behind it. */
 :global(body.sheet-dragging) .fabs,
-:global(body.sheet-dragging) .zoomHint {
+:global(body.sheet-dragging) .hints {
   transition: opacity 0.2s;
 }
 
@@ -55,8 +55,9 @@
   pointer-events: none;
 }
 
-/* Shown while the map is zoomed too far out for stops: a pill just above the button row, centred. */
-.zoomHint {
+/* Small pills over the map, just above the button row and centred: "zoom in for stops", "finding vehicles".
+   They sit on the map, so they take no room from the sheet. */
+.hints {
   position: fixed;
   z-index: 15;
   inset-inline: 0;
@@ -64,6 +65,19 @@
   bottom: calc(var(--sheet-h) + 68px);
   width: max-content;
   max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  transition:
+    bottom 0.22s ease,
+    opacity 0.2s;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
   background: var(--panel);
@@ -71,12 +85,27 @@
   font-size: 14px;
   text-align: center;
   box-shadow: var(--lift);
-  pointer-events: none;
-  transition:
-    bottom 0.22s ease,
-    opacity 0.2s;
 }
-:global(body.sheet-full) .zoomHint {
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+:global(body.sheet-full) .hints {
   opacity: 0;
 }
 
@@ -150,7 +179,7 @@
     inset-inline-start: 412px;
   }
   /* Centred over the map area, which starts past the side panel (flush to the inline start). */
-  .zoomHint {
+  .hints {
     inset-inline: 400px 0;
     bottom: 20px;
   }

@@ -62,11 +62,14 @@ function drawItineraries(drawn: Drawn[], args: PlanSearch) {
         [to.lon, to.lat],
       ],
     )
-    if (it.legs[1])
+    // Every change, not just the first: the user's own route can have up to MAX_VIA lines.
+    for (const [i, next] of it.legs.slice(1).entries()) {
+      const prev = it.legs[i]!
       walks.push([
-        [first.alight.lon, first.alight.lat],
-        [it.legs[1].board.lon, it.legs[1].board.lat],
+        [prev.alight.lon, prev.alight.lat],
+        [next.board.lon, next.board.lat],
       ])
+    }
   }
   const rides = drawn.flatMap(({ it, legs, color, side }) =>
     legs.map((l, i) => ({ ...l, side, color: color ?? lineColorValue(it.legs[i]!.route) })),
@@ -108,6 +111,7 @@ function drawItineraries(drawn: Drawn[], args: PlanSearch) {
 // Stable `combine` functions: TanStack then keeps the combined value's identity until a query result changes.
 const ridesOrNull = (rs: UseQueryResult<RideResponse>[]) => (rs.some((r) => r.isPending) ? null : rs.map((r) => r.data))
 const vehicleLists = (rs: UseQueryResult<Vehicle[]>[]) => rs.map((r) => r.data ?? [])
+const vehiclesPending = (rs: UseQueryResult<Vehicle[]>[]) => rs.some((r) => r.isPending)
 
 /** Every leg's path of each itinerary (pass a memoized array); null until every ride's stops/path request has finished (failed ones: drawn straight). */
 function useLegPaths(its: Itinerary[]): DrawnLeg[][] | null {
@@ -141,6 +145,10 @@ export function ItineraryOnMap({ it, args }: { it: Itinerary; args: PlanSearch }
     queries: it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
     combine: vehicleLists,
   })
+  const loading = useQueries({
+    queries: it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
+    combine: vehiclesPending,
+  })
   const its = useMemo(() => [it], [it])
   const all = useLegPaths(its)
   const legs = all ? all[0]! : null
@@ -156,9 +164,10 @@ export function ItineraryOnMap({ it, args }: { it: Itinerary; args: PlanSearch }
         route: l.route,
         vehicles: vehicles[i] ?? [],
       })),
+      vehiclesLoading: loading,
     })
-  }, [it, vehicles])
-  useEffect(() => () => useStore.getState().setOverlay({ vehicles: [] }), [])
+  }, [it, vehicles, loading])
+  useEffect(() => () => useStore.getState().setOverlay({ vehicles: [], vehiclesLoading: false }), [])
   return null
 }
 
