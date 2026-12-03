@@ -2,12 +2,16 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { BackLink } from '../../ui/BackLink'
 import { SheetBody, SheetHead, HeadRow } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { useStore } from '../../store'
 import { EngineError } from '../../lib/engine'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
 
-/** While the plan Operation runs (8–40s cold): progress copy that moves on every few seconds. */
-export function PlanningView({ back }: { back?: ReactNode }) {
+/**
+ * While the plan Operation runs (8–40s cold): progress copy that moves on every few seconds. `subtitle` replaces
+ * it while something comes before planning can start (the device's location).
+ */
+export function PlanningView({ back, subtitle }: { back?: ReactNode; subtitle?: string }) {
   const { m } = useI18n()
   const [stage, setStage] = useState(0)
   useEffect(() => {
@@ -17,7 +21,7 @@ export function PlanningView({ back }: { back?: ReactNode }) {
   return (
     <>
       <SheetHead>
-        <HeadRow back={back ?? <BackLink to="/" />} title={m.planning} subtitle={m.planStages[stage]} />
+        <HeadRow back={back ?? <BackLink to="/" />} title={m.planning} subtitle={subtitle ?? m.planStages[stage]} />
       </SheetHead>
       <SheetBody>
         <ul className={status.skelCards} aria-hidden="true">
@@ -53,6 +57,30 @@ export function PlanErrorView({ error, onRetry }: { error: unknown; onRetry: () 
           {detail}
           {detail ? <br /> : null}
           <button className={buttons.text} type="button" onClick={onRetry}>
+            {m.tryAgain}
+          </button>
+        </div>
+      </SheetBody>
+    </>
+  )
+}
+
+/** The trip starts from "my location", and the device gave none: try again, or choose a start instead. */
+export function NoLocationView() {
+  const { m } = useI18n()
+  return (
+    <>
+      <SheetHead>
+        <HeadRow back={<BackLink to="/" />} title={m.noLocation} />
+      </SheetHead>
+      <SheetBody>
+        <div className={status.empty} role="status">
+          {m.noLocationHint}
+          <br />
+          <button className={buttons.text} type="button" onClick={() => useStore.getState().openSearch('from')}>
+            {m.chooseStart}
+          </button>
+          <button className={buttons.text} type="button" onClick={() => useStore.getState().locate(false)}>
             {m.tryAgain}
           </button>
         </div>

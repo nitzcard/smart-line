@@ -14,7 +14,7 @@ import textStyles from '../../styles/text.module.css'
 import styles from './PlanPage.module.css'
 import { keyFact, measuredTrip, rankItineraries, recommend, type RecoWhy } from '../../lib/itinerary'
 import { itinLabel, lineName } from '../../lib/labels'
-import { parseVia, tripOf, type PlanSearch } from '../../lib/nav'
+import { parseVia, tripOf, useLocatedPlan, type PlanSearch } from '../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../lib/queries'
 import { useStore } from '../../store'
 import type { Insights, Itinerary, Mode, Plan } from '../../types'
@@ -24,13 +24,33 @@ import { MyRouteStatus, RemoveMyRoute } from './MyRoute'
 
 // The route builder pulls in react-aria's combobox: load it only when opened.
 const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default: mod.MyRouteForm })))
-import { PlanErrorView, PlanningView } from './StatusViews'
+import { NoLocationView, PlanErrorView, PlanningView } from './StatusViews'
 
 /**
  * /plan: trip options, loading while the planner runs (8–40s cold). The routes with no transfer come first and
  * show while the planner still looks for routes with one; the full plan then takes their place.
  */
 export function PlanPage({ args }: { args: PlanSearch }) {
+  // Opened before the device's location came: show the screen now and plan once it does.
+  const located = useLocatedPlan(args)
+  if (located === 'failed') return <NoLocationView />
+  if (located === 'locating') return <LocatingView />
+  return <TripPlan args={args} />
+}
+
+function LocatingView() {
+  const { m } = useI18n()
+  return (
+    <>
+      <p className="sr-only" role="status">
+        {m.findingLocation}
+      </p>
+      <PlanningView subtitle={m.findingLocation} />
+    </>
+  )
+}
+
+function TripPlan({ args }: { args: PlanSearch }) {
   const { m } = useI18n()
   const trip = tripOf(args)
   const { data: full, error, refetch } = useQuery(queries.plan(trip))
@@ -83,6 +103,10 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   const [editing, setEditing] = useState(false)
   // Checkboxes on the cards appear only in compare mode. Coming back from a comparison keeps the picks.
   const [comparing, setComparing] = useState(() => useStore.getState().selected.length > 0)
+  // Fetch the compare screen's code while routes are being picked, so "Compare" opens it at once.
+  useEffect(() => {
+    if (comparing) void import('./compare/ComparePage')
+  }, [comparing])
   const reco = recommend({ ...plan, itineraries: all }, insights)
   // The user's own route stays pinned on top; the suggestions go best first.
   const own = mine.data?.itineraries ?? []

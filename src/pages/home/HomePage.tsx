@@ -11,7 +11,7 @@ import { lineKey, useFrequentDestinations, useHistory } from '../../lib/history'
 import { routeFromSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
 import { mapApi } from '../../map/mapApi'
-import { NO_OVERLAY, resolvedEnds, useStore } from '../../store'
+import { NO_OVERLAY, endsChosen, useStore } from '../../store'
 import buttons from '../../ui/Buttons.module.css'
 import rows from '../../ui/Rows.module.css'
 import { cx } from '../../lib/cx'
@@ -26,8 +26,8 @@ export function HomePage() {
   const forget = useHistory((s) => s.forget)
   const goTo = (d: (typeof frequent)[number]) => {
     const s = useStore.getState()
-    s.setPoint('to', { lat: d.lat, lon: d.lon, label: d.label }) // plans if the start is known (useAutoPlan)
-    if (!resolvedEnds(useStore.getState())) mapApi.ease([d.lon, d.lat], 15.5)
+    s.setPoint('to', { lat: d.lat, lon: d.lon, label: d.label }) // plans if the start is chosen (useAutoPlan)
+    if (!endsChosen(useStore.getState())) mapApi.ease([d.lon, d.lat], 15.5)
   }
 
   // Home shows no route and no selected stop on the map.

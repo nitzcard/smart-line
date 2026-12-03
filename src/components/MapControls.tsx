@@ -17,6 +17,7 @@ import { fmtDateTime } from '../lib/format'
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
+  const locating = useStore((s) => s.locating)
   const zoomedOut = useStore((s) => s.zoomedOut)
   const vehiclesLoading = useStore((s) => s.overlay.vehiclesLoading)
   const theme = useStore((s) => s.theme)
@@ -44,6 +45,8 @@ export function MapControls() {
           type="button"
           aria-label={m.myLocation}
           title={m.myLocation}
+          // GPS can take seconds: the button pulses until the fix comes, so the tap visibly did something.
+          aria-busy={locating || undefined}
           onClick={() => locate(true)}
         >
           <LocateIcon />

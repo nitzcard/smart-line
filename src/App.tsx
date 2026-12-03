@@ -16,8 +16,16 @@ import { useStore } from './store'
 
 const COMPARE = '/plan/compare'
 
-// Opened on demand and the only users of react-aria besides the compare screen: keep them out of the first load.
-const SearchOverlay = lazy(() => import('./components/SearchOverlay').then((mod) => ({ default: mod.SearchOverlay })))
+// Opened on demand and the only users of react-aria besides the compare screen: keep them out of the first load,
+// but fetch them once the app is idle, so a tap on the search box opens it at once instead of after a download.
+const loadSearchOverlay = () => import('./components/SearchOverlay')
+const SearchOverlay = lazy(() => loadSearchOverlay().then((mod) => ({ default: mod.SearchOverlay })))
+function usePreloadOnIdle() {
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500))
+    idle(() => void loadSearchOverlay())
+  }, [])
+}
 
 /** The sheet reacts to the screen: full for comparing, back to half after it. */
 function useLayoutForScreen(pathname: string) {
@@ -108,6 +116,7 @@ export function App() {
   useLayoutForScreen(pathname)
   useFocusScreenTitle(href)
   useEscapeReset()
+  usePreloadOnIdle()
   useSwipeBack(pathname !== '/')
   useEffect(() => useStore.getState().locate(true, true), [])
   return (

@@ -24,7 +24,7 @@ import { lineSearch, parseLineSearch, routeFromSearch, type LineSearch } from '.
 import { queries } from '../lib/queries'
 import { useKeyboardInset } from '../lib/keyboardInset'
 import { mapApi } from '../map/mapApi'
-import { resolvedEnds, useStore, type SearchFor } from '../store'
+import { endsChosen, useStore, type SearchFor } from '../store'
 import type { SearchPart } from '../../shared/engine'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
@@ -135,9 +135,9 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
       return void navigate({ to: '/stop/$code', params: { code: c.stop.code } })
     }
     if (end === 'line') return
-    // With both ends known this plans the trip (useAutoPlan); otherwise show where the point is.
+    // With both ends chosen this plans the trip (useAutoPlan); otherwise show where the point is.
     setPoint(end, { lat: c.lat, lon: c.lon, label: c.label })
-    if (!resolvedEnds(useStore.getState())) mapApi.ease([c.lon, c.lat], 15.5)
+    if (!endsChosen(useStore.getState())) mapApi.ease([c.lon, c.lat], 15.5)
   }
 
   // Results for what's typed now; nothing while the debounced request catches up.

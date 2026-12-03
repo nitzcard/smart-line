@@ -244,6 +244,11 @@ const he = {
   noDestinationStops: 'אין תחנות ליד היעד',
   planFailed: 'חישוב המסלול נכשל',
   tryAgain: 'לנסות שוב',
+  // The plan screen opened before the device's location came (the trip starts from it).
+  findingLocation: 'מאתר את המיקום שלך…',
+  noLocation: 'המיקום שלך לא ידוע',
+  noLocationHint: 'אין גישה למיקום, או שהוא לא נמצא. אפשר לבחור נקודת יציאה.',
+  chooseStart: 'בחירת נקודת יציאה',
   /** Why an Operation failed. */
   errorCause: {
     'bad-input': 'פרטי הנסיעה לא תקינים',
@@ -676,6 +681,10 @@ const en: Messages = {
   noDestinationStops: 'No stops near your destination',
   planFailed: 'Route planning failed',
   tryAgain: 'Try again',
+  findingLocation: 'Finding your location…',
+  noLocation: 'Your location isn’t known',
+  noLocationHint: 'No access to your location, or it couldn’t be found. You can choose a start point instead.',
+  chooseStart: 'Choose a start point',
   errorCause: {
     'bad-input': "The trip details aren't valid",
     'not-found': 'Not found',

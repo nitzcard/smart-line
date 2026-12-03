@@ -455,7 +455,7 @@ export function MapView() {
 
   // A plain tap only matters while picking a trip end on the map.
   const onMapClick = useEffectEvent((at: maplibregl.LngLat) => {
-    useStore.getState().pickAt({ lat: at.lat, lon: at.lng }) // plans once both ends are known (useAutoPlan)
+    useStore.getState().pickAt({ lat: at.lat, lon: at.lng }) // plans once both ends are chosen (useAutoPlan)
   })
 
   const onTrafficClick = useEffectEvent((map: MlMap, e: MapLayerMouseEvent) => {

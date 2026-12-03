@@ -41,6 +41,10 @@ export const NO_OVERLAY: Overlay = {
 
 export interface State {
   me: LatLon | null
+  /** A location fix asked for and not come yet (the locate button pulses; a trip from here waits for it). */
+  locating: boolean
+  /** The last location fix failed (denied, or no fix in time): a trip from here can't be planned. */
+  meFailed: boolean
   from: Point | null
   to: Point | null
   /** Which end the next plain map tap sets. */
@@ -89,7 +93,7 @@ interface Actions {
   setTripOpen: (open: boolean) => void
   setTheme: (theme: Theme) => void
   pickOnMap: () => void
-  /** Sets the end being picked, if any. Returns true when both ends are now known (time to plan). */
+  /** Sets the end being picked, if any. Returns true when both ends are now chosen (time to plan). */
   pickAt: (p: LatLon) => boolean
   /** `delay`: plan only once the time has stayed put that long (a picker still turning). */
   setWhen: (when: State['when'], delay?: number) => void
@@ -106,12 +110,11 @@ interface Actions {
 
 export const resolvePoint = (p: Point | null, me: LatLon | null): LatLon | null => (p?.me ? me : p)
 
-/** Both trip ends as coordinates, or null while one is missing (or "my location" isn't known yet). */
-export function resolvedEnds(s: Pick<State, 'from' | 'to' | 'me'>) {
-  const from = resolvePoint(s.from, s.me)
-  const to = resolvePoint(s.to, s.me)
-  return from && to ? { from, to } : null
-}
+/**
+ * Both ends chosen, though "my location" may not be known yet: enough to open the plan screen, which waits there
+ * for the fix (a tap gets its screen at once, not after the GPS takes its time).
+ */
+export const endsChosen = (s: Pick<State, 'from' | 'to'>) => !!s.from && !!s.to && !(s.from.me && s.to.me)
 
 let toastSeq = 0
 
@@ -134,6 +137,8 @@ const bump = (s: State, delay = 0, keepTrip = false): Pick<State, 'planReq'> => 
 
 export const useStore = create<State & Actions>()((set, get) => ({
   me: null,
+  locating: false,
+  meFailed: false,
   from: { me: true },
   to: null,
   pickFor: null,
@@ -194,7 +199,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
     set(
       (s) => ({ [end]: { ...p, label: null }, pickFor: null, ...bump(s) }) as Pick<State, End | 'pickFor' | 'planReq'>,
     )
-    return !!resolvedEnds(get())
+    return endsChosen(get())
   },
   // A time is set with its own OK (or by choosing "now"): plan at once and show the routes.
   setWhen: (when, delay = 0) => set((s) => ({ when, ...bump(s, delay) })),
@@ -214,14 +219,18 @@ export const useStore = create<State & Actions>()((set, get) => ({
   setCmpTab: (cmpTab) => set({ cmpTab }),
 
   locate: (center, startup = false) => {
-    if (!navigator.geolocation) return
+    if (!navigator.geolocation) return set({ meFailed: true })
+    set({ locating: true })
     navigator.geolocation.getCurrentPosition(
       (p) => {
         const me = { lat: p.coords.latitude, lon: p.coords.longitude }
-        set({ me })
+        set({ me, locating: false, meFailed: false })
         if (center && (!startup || window.location.pathname === '/')) mapApi.ease([me.lon, me.lat], 16, 600)
       },
-      () => center && get().showToast((m) => m.locationDenied),
+      () => {
+        set({ locating: false, meFailed: true })
+        if (center) get().showToast((m) => m.locationDenied)
+      },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
     )
   },

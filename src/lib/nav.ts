@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { mapApi } from '../map/mapApi'
-import { NO_OVERLAY, resolvePoint, resolvedEnds, useStore, type Point } from '../store'
+import { endsChosen, NO_OVERLAY, resolvePoint, useStore, type Point } from '../store'
 import type { Trip } from '../../shared/engine'
 import { MODES } from '../../shared/types'
 import type { LatLon, Mode, Plan, Route } from '../types'
@@ -24,8 +24,15 @@ export function parseLl(s: string): LatLon | null {
   return Number.isFinite(lat) && Number.isFinite(lon) ? { lat: lat!, lon: lon! } : null
 }
 
+/**
+ * An end at "my location" not known yet: the plan screen opens at once with it, says it is finding the location,
+ * and puts the coordinates in the address once the device reports them (see useLocatedPlan).
+ */
+export const HERE = 'me'
+
 /** /plan?from=lat,lon&to=lat,lon[&at=ISO][&fl=label][&tl=label][&via=line,line] */
 export interface PlanSearch {
+  /** `lat,lon`, or HERE while the device's location is still coming. */
   from: string
   to: string
   /** ISO departure time; absent = now. */
@@ -127,11 +134,11 @@ export function useRunPlan() {
   /** `keepTrip`: leave the trip panel open (the time is being edited in it). */
   return ({ keepTrip = false }: { keepTrip?: boolean } = {}) => {
     const s = useStore.getState()
-    const ends = resolvedEnds(s)
-    if (!ends) return s.showToast((m) => m.chooseBoth)
+    if (!endsChosen(s)) return s.showToast((m) => m.chooseBoth)
+    const ends = { from: resolvePoint(s.from, s.me), to: resolvePoint(s.to, s.me) }
     const search: PlanSearch = {
-      from: llString(ends.from),
-      to: llString(ends.to),
+      from: ends.from ? llString(ends.from) : HERE,
+      to: ends.to ? llString(ends.to) : HERE,
       at: s.when.mode === 'at' && s.when.at ? israelWallToIso(s.when.at) : undefined,
       fl: urlLabel(s.from),
       tl: urlLabel(s.to),
@@ -155,24 +162,53 @@ export function useRunPlan() {
       predicate: (q) => ids.has((q.queryKey[1] as { itinerary?: { id: string } } | undefined)?.itinerary?.id ?? ''),
     })
     useStore.setState({ selected: [], activeItin: null, overlay: NO_OVERLAY, tripOpen: keepTrip && s.tripOpen })
-    mapApi.fit(
-      [
-        [ends.from.lon, ends.from.lat],
-        [ends.to.lon, ends.to.lat],
-      ],
-      15,
-    )
+    fitEnds(ends.from, ends.to)
     void navigate({ to: '/plan', search })
   }
 }
 
+/** Both ends in view; only the known one while the other (my location) is still coming. */
+function fitEnds(from: LatLon | null, to: LatLon | null) {
+  if (from && to)
+    mapApi.fit(
+      [
+        [from.lon, from.lat],
+        [to.lon, to.lat],
+      ],
+      15,
+    )
+  else if (from ?? to) mapApi.ease([(from ?? to)!.lon, (from ?? to)!.lat], 15.5)
+}
+
+/**
+ * A /plan address with an end at HERE: once the device's location comes, the same plan with its coordinates
+ * (replacing the address, so Back skips the wait). Until then: `locating`, or `failed` when no fix came.
+ */
+export function useLocatedPlan(args: PlanSearch): 'locating' | 'failed' | null {
+  const navigate = useNavigate()
+  const me = useStore((s) => s.me)
+  const failed = useStore((s) => s.meFailed && !s.locating)
+  const waiting = args.from === HERE || args.to === HERE
+  const locate = useEffectEvent(() => {
+    if (!me) return
+    const at = (v: string) => (v === HERE ? llString(me) : v)
+    const search = { ...args, from: at(args.from), to: at(args.to) }
+    fitEnds(parseLl(search.from), parseLl(search.to))
+    void navigate({ to: '/plan', search, replace: true })
+  })
+  useEffect(() => {
+    if (waiting && me) locate()
+  }, [waiting, me])
+  return !waiting ? null : failed && !me ? 'failed' : 'locating'
+}
+
 /**
  * No search button: every change to the trip (an end, a swap, the time) plans it again once both ends are
- * known. A start at "my location" that isn't known yet plans as soon as the device reports it.
+ * chosen. A start at "my location" that isn't known yet opens the plan screen at once, which waits there for it.
  */
 export function useAutoPlan() {
   const req = useStore((s) => s.planReq)
-  const ready = useStore((s) => !!resolvedEnds(s))
+  const ready = useStore(endsChosen)
   const runPlan = useEffectEvent(useRunPlan())
   const done = useRef(req.n)
   useEffect(() => {
@@ -194,6 +230,10 @@ export function useTripFromUrl({ from, to, at: atIso, fl, tl }: PlanSearch) {
     const s = useStore.getState()
     const patch: Partial<Pick<typeof s, 'from' | 'to' | 'when'>> = {}
     const sync = (end: 'from' | 'to', value: string, label: string | undefined) => {
+      if (value === HERE) {
+        if (!s[end]?.me) patch[end] = { me: true }
+        return
+      }
       const ll = parseLl(value)
       const cur = resolvePoint(s[end], s.me)
       if (ll && (!cur || llString(cur) !== llString(ll))) patch[end] = { ...ll, label: label ?? null }

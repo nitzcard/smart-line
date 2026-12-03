@@ -100,9 +100,21 @@
     rotate: 1turn;
   }
 }
+/* Waiting for a location fix. */
+.locate[aria-busy='true'] svg {
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.3;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation-duration: 2.4s;
+  }
+  .locate[aria-busy='true'] svg {
+    animation-duration: 2s;
   }
 }
 :global(body.sheet-full) .hints {
