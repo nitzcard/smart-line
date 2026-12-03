@@ -6,7 +6,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#F4F6F5" />
+    <!-- The browser's bar matches the device's theme from the first paint; lib/theme.ts keeps both on the chosen one. -->
+    <meta name="theme-color" content="#F4F6F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F1A28" media="(prefers-color-scheme: dark)" />
     <!-- Both themes are our own: the browser must not darken the page itself (see global.css). -->
     <meta name="color-scheme" content="light dark only" />
     <title>קו חכם</title>
