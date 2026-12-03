@@ -124,7 +124,10 @@ export function LinePage({ search }: { search: LineSearch }) {
     requestAnimationFrame(() =>
       scroller.current
         ?.querySelector(`[data-seq="${s.seq}"]`)
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+        ?.scrollIntoView({
+          block: 'nearest',
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        }),
     )
   })
   useEffect(

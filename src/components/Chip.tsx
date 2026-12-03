@@ -28,10 +28,17 @@ export function Chip({
     content = (
       <>
         <TramIcon />
+        <span className="sr-only">{m.modes.lrt} </span>
         {route.short_name}
       </>
     )
-  else if (mode === 'cable') content = <CableIcon />
+  else if (mode === 'cable')
+    content = (
+      <>
+        <CableIcon />
+        <span className="sr-only">{m.modes.cable}</span>
+      </>
+    )
   return (
     <span
       className={cx(styles.chip, small && styles.small)}
