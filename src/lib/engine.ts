@@ -8,7 +8,7 @@ import {
   type EdgeOperation,
   EngineError,
   type EngineActivity,
-  type EngineErrorBody,
+  type EngineAnswer,
   type EngineOperation,
   type EngineReply,
   type EngineRequest,
@@ -18,12 +18,10 @@ import {
 } from '../../shared/engine'
 import { useEngineStatus } from './engineStatus'
 
-type Answer = { ok: true; result: unknown } | { ok: false; error: EngineErrorBody }
-
 // ---- Worker adapter
 let worker: Worker | null = null
 let nextId = 1
-const pending = new Map<number, (a: Answer) => void>()
+const pending = new Map<number, (a: EngineAnswer) => void>()
 
 function startWorker() {
   const w = new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module', name: 'engine' })
@@ -35,7 +33,7 @@ function startWorker() {
   return w
 }
 
-function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Promise<Answer> {
+function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
   worker ??= startWorker()
   const id = nextId++
   return new Promise((resolve, reject) => {
@@ -51,7 +49,7 @@ function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Pr
 }
 
 // ---- Edge adapter: the Edge is a real web server, so its HTTP errors become error codes here.
-async function askEdge(op: EdgeOperation, args: unknown, signal?: AbortSignal): Promise<Answer> {
+async function askEdge(op: EdgeOperation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
   let res: Response
   if (op === 'reverse') {
     const { lat, lon, lang } = args as Args<'reverse'>
@@ -78,14 +76,14 @@ async function askEdge(op: EdgeOperation, args: unknown, signal?: AbortSignal): 
 // ---- Network adapter: e2e tests answer every Operation themselves.
 const overNetwork = () => (globalThis as { __engineOverNetwork?: boolean }).__engineOverNetwork === true
 
-async function askNetwork(op: Operation, args: unknown, signal?: AbortSignal): Promise<Answer> {
+async function askNetwork(op: Operation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
   const res = await fetch(`/__engine/${op}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
     signal,
   })
-  return (await res.json()) as Answer
+  return (await res.json()) as EngineAnswer
 }
 
 /**

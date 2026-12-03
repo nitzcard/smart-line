@@ -4,8 +4,8 @@
 // Address search still needs the Edge (worker/index.ts), so `search` asks it for places.
 import {
   type Args,
+  type EngineAnswer,
   EngineError,
-  type EngineErrorBody,
   type EngineOperation,
   MAX_TRAFFIC_PATHS,
   MAX_TRAFFIC_POINTS,
@@ -98,10 +98,8 @@ const answers: Answers = {
   },
 }
 
-export type Answer = { ok: true; result: unknown } | { ok: false; error: EngineErrorBody }
-
 /** Runs one Operation. Never throws: a failure comes back as its EngineErrorBody. */
-export async function answer<O extends EngineOperation>(op: O, args: Args<O>): Promise<Answer> {
+export async function answer<O extends EngineOperation>(op: O, args: Args<O>): Promise<EngineAnswer> {
   const run = answers[op] as ((a: Args<O>) => Result<O> | Promise<Result<O>>) | undefined
   if (!run) return { ok: false, error: { code: 'bad-input', message: `no operation ${op}` } }
   try {
