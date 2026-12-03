@@ -1,6 +1,7 @@
 // What the Engine is fetching right now, from where. The Worker passes every change to the screens
 // (EngineActivity), so a slow answer can say what it's waiting for.
 import type { Fetching, Source, Topic } from '../../shared/engine.ts'
+import { MOT_LINES, MOT_STOPS, STOP_BEARINGS } from './dataFormat.ts'
 
 interface Entry {
   source: Source
@@ -81,10 +82,10 @@ export function strideTopic(path: string): Topic {
 
 /** What one of our /data/ files holds. */
 export const fileTopic = (path: string): Topic =>
-  path.startsWith('stops/')
+  path === MOT_STOPS
     ? 'stops'
-    : path.startsWith('shapes/') || path.startsWith('stop-bearings')
+    : path.startsWith('shapes/') || path === STOP_BEARINGS
       ? 'shapes'
-      : path.startsWith('line-stops/')
+      : path.startsWith('line-stops/') || path === MOT_LINES
         ? 'timetable'
         : 'other'
