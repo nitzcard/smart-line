@@ -108,6 +108,28 @@ test('once the app is installed, the browser offering it again shows no banner (
   await expect(banner).toHaveCount(0)
 })
 
+test('the info dialog offers installing again after the app was installed and removed', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  // Installed once: the flag stays in storage after the app is removed from the phone.
+  await page.evaluate(() => localStorage.setItem('fb.installed', '1'))
+  await page.reload()
+  await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+  await expect(dialog.getByText(/הוספה למסך הבית/)).toBeVisible() // no offer from the browser yet: the steps
+  await dialog.getByRole('button', { name: 'סגירה' }).click()
+  await page.evaluate(() => {
+    const w = window as { prompted?: boolean }
+    const e = Object.assign(new Event('beforeinstallprompt'), { prompt: async () => (w.prompted = true) })
+    window.dispatchEvent(e)
+  })
+  await expect(page.getByRole('complementary', { name: 'התקנה' })).toHaveCount(0) // no banner
+  await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+  await dialog.getByRole('button', { name: 'התקנת האפליקציה' }).click()
+  await expect.poll(() => page.evaluate(() => (window as { prompted?: boolean }).prompted)).toBe(true)
+})
+
 test('opened as the installed app, it never offers installing', async ({ page }) => {
   await page.addInitScript(() => {
     const real = window.matchMedia.bind(window)

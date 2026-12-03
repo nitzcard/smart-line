@@ -251,7 +251,14 @@ export interface Insights {
   }
   liveEstimate: {
     arrive: string
-    parts: { board: string; source: 'live' | 'schedule'; rideMin: number; factor: number }[]
+    parts: {
+      board: string
+      source: 'live' | 'schedule'
+      rideMin: number
+      /** Whether rideMin rests on measured ride times (GPS history); false: the timetable's, only to keep the clock. */
+      measured: boolean
+      factor: number
+    }[]
     /** Door to door: leaving home in time for the first ride (walk, rides, changes), to arriving. */
     totalMin: number
   } | null

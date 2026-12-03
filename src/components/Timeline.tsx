@@ -12,7 +12,7 @@ import styles from './Timeline.module.css'
 
 /**
  * The trip on a time line: each part as long as the minutes it takes. Above, the walk's minutes or the ride's
- * line badge and minutes; below, a thin bar (dotted grey for walks, the line's colour for rides). A ride that is
+ * line badge and real minutes (measured, never the timetable's; none until measured); below, a thin bar (dotted grey for walks, the line's colour for rides). A ride that is
  * slow right now has its minutes in the traffic colour; the bar keeps the line's colour.
  */
 const LABEL_GAP = 10 // .labels column gap, px
@@ -23,7 +23,7 @@ export function Timeline({ it, ins }: { it: Itinerary; ins: Insights | null | un
   const spoken = parts
     .map((p) =>
       p.kind === 'walk'
-        ? m.timeline.walk(p.min)
+        ? m.timeline.walk(p.span)
         : m.timeline.ride(lineName(m, p.route!.mode ?? 'bus', p.route!.short_name), p.min),
     )
     .join(m.legArrow)
@@ -42,7 +42,7 @@ export function Timeline({ it, ins }: { it: Itinerary; ins: Insights | null | un
   const walksByLength = parts
     .map((p, i) => ({ p, i }))
     .filter(({ p }) => p.kind === 'walk')
-    .toSorted((a, b) => a.p.min - b.p.min)
+    .toSorted((a, b) => a.p.span - b.p.span)
     .map(({ i }) => i)
   const [hiddenN, setHiddenN] = useState(0)
   const hidden = new Set(walksByLength.slice(0, hiddenN))
@@ -72,12 +72,14 @@ export function Timeline({ it, ins }: { it: Itinerary; ins: Insights | null | un
     <span className={styles.timeline} role="img" aria-label={spoken}>
       <span className={styles.labels} ref={labelsRef}>
         {parts.map((p, i) => (
-          <span key={i} {...attrs(p)} data-gone={hidden.has(i) || undefined} style={{ flexGrow: p.min }}>
+          <span key={i} {...attrs(p)} data-gone={hidden.has(i) || undefined} style={{ flexGrow: p.span }}>
             {p.kind === 'walk' ? <WalkIcon /> : <Chip route={p.route!} small />}
-            <span className={cx(textStyles.num, styles.partMin)}>
-              {p.min}
-              <small>{m.minutes}</small>
-            </span>
+            {p.min != null && (
+              <span className={cx(textStyles.num, styles.partMin)}>
+                {p.min}
+                <small>{m.minutes}</small>
+              </span>
+            )}
           </span>
         ))}
       </span>
@@ -86,7 +88,7 @@ export function Timeline({ it, ins }: { it: Itinerary; ins: Insights | null | un
           <span
             key={i}
             {...attrs(p)}
-            style={{ flexGrow: p.min, ...(p.route && { '--c': lineColor(p.route) }) } as CSSProperties}
+            style={{ flexGrow: p.span, ...(p.route && { '--c': lineColor(p.route) }) } as CSSProperties}
           />
         ))}
       </span>

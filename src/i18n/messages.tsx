@@ -134,6 +134,8 @@ const he = {
   installApp: 'התקנה',
   installWhy: 'ממסך הבית, גם בלי רשת',
   installLater: 'לא עכשיו',
+  installAppLong: 'התקנת האפליקציה',
+  installHow: 'להתקנה: בתפריט הדפדפן (או "שיתוף" באייפון) ← "הוספה למסך הבית"',
   resizeSheet: 'שינוי גובה החלונית',
   back: 'חזרה',
 
@@ -334,7 +336,7 @@ const he = {
   tripTimes: (board: string, arrive: string) => `יציאה מהתחנה ${board}, הגעה ${arrive}`,
   timeline: {
     walk: (min: number) => `הליכה ${min} דק׳`,
-    ride: (line: string, min: number) => `${line}, ${min} דק׳`,
+    ride: (line: string, min: number | null) => (min == null ? line : `${line}, ${min} דק׳`),
   },
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
   keyFact: {
@@ -598,6 +600,8 @@ const en: Messages = {
   installApp: 'Install',
   installWhy: 'From your home screen, even offline',
   installLater: 'Not now',
+  installAppLong: 'Install the app',
+  installHow: 'To install: browser menu (or Share on iPhone) → "Add to Home Screen"',
   resizeSheet: 'Resize panel',
   back: 'Back',
 
@@ -797,7 +801,7 @@ const en: Messages = {
   tripTimes: (board, arrive) => `Leaves the stop ${board}, arrives ${arrive}`,
   timeline: {
     walk: (min) => `${min} min walk`,
-    ride: (line, min) => `${line}, ${min} min`,
+    ride: (line, min) => (min == null ? line : `${line}, ${min} min`),
   },
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
   keyFact: {
