@@ -27,10 +27,5 @@ export const setSheetHeight = (px: number) => document.documentElement.style.set
 
 /** Keep `--sheet-h` right when the desktop/mobile breakpoint is crossed. */
 export function useBreakpointSync() {
-  useEffect(() => {
-    const mq = window.matchMedia(DESKTOP_MQ)
-    const onChange = () => setSheetHeight(sheetHeights()[useStore.getState().snap])
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+  useEffect(() => onDesktopChange(() => setSheetHeight(sheetHeights()[useStore.getState().snap])), [])
 }
