@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { mapApi } from '../map/mapApi'
 import { NO_OVERLAY, resolvePoint, resolvedEnds, useStore, type Point } from '../store'
 import type { Trip } from '../../shared/engine'
@@ -173,17 +173,13 @@ export function useRunPlan() {
 export function useAutoPlan() {
   const req = useStore((s) => s.planReq)
   const ready = useStore((s) => !!resolvedEnds(s))
-  const runPlan = useRunPlan()
-  const latest = useRef(runPlan)
+  const runPlan = useEffectEvent(useRunPlan())
   const done = useRef(req.n)
-  useEffect(() => {
-    latest.current = runPlan
-  })
   useEffect(() => {
     if (req.n === done.current || !ready) return
     const h = setTimeout(() => {
       done.current = req.n
-      latest.current({ keepTrip: req.keepTrip })
+      runPlan({ keepTrip: req.keepTrip })
     }, req.delay)
     return () => clearTimeout(h)
   }, [req, ready])
