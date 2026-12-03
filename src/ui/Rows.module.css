@@ -40,6 +40,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* "To <bdi>name</bdi>": the name cuts short at its own end, so a Hebrew name in English (or a Latin one in Hebrew)
+   still shows its start, not its end. The space before the name is kept (pre); none is added. */
+.title:has(> bdi) {
+  display: flex;
+  white-space: pre;
+}
+.title > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .meta {
   display: block;
   font-size: 12px;

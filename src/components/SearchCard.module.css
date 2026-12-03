@@ -168,6 +168,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* "To <bdi>name</bdi>": the name cuts at its own end, so its start shows in either language (as in ui/Rows). */
+.lineTo:has(> bdi) {
+  display: flex;
+  white-space: pre;
+}
+.lineTo > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .brand {
   display: none;
 }
