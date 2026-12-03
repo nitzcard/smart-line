@@ -19,15 +19,7 @@ import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from './geo.ts'
 import { rideFromPatterns } from './linePatterns.ts'
-import {
-  isMotRide,
-  linePatterns,
-  motCallsAt,
-  motLineRides,
-  motLines,
-  motRideLine,
-  motRideStops,
-} from './mot.ts'
+import { isMotRide, linePatterns, motCallsAt, motLineRides, motLines, motRideLine, motRideStops } from './mot.ts'
 import { routeShapes } from './shapes.ts'
 import { cityCentroids, getStops, israelDate, stopByCode, type Index } from './stops.ts'
 import {
@@ -179,10 +171,23 @@ function rideStopsOf(rows: RideStopRow[]): RideStop[] {
     .toSorted((a, b) => a.seq - b.seq)
 }
 
-/** A stop's lines in the next ~2h from the timetable (our MOT files), without live data: see mergeStopLines. */
-export async function stopSchedule(code: number): Promise<StopLinesResponse> {
+/** A stop by its code (the number on the sign); `not-found` when there is none. */
+async function stopOrThrow(code: number) {
   const stop = await stopByCode(code)
   if (!stop) throw new EngineError('not-found', 'stop not found')
+  return stop
+}
+
+/** Calls at a stop over today's service day (rides after midnight included), of one line when given, from MOT. */
+async function callsToday(stopCode: number, lineRef?: number) {
+  const stop = await stopOrThrow(stopCode)
+  const from = israelDayStart(Date.now())
+  return motCallsAt([stop.id], from, from + SERVICE_DAY_END_H * 3600_000, { lineRef })
+}
+
+/** A stop's lines in the next ~2h from the timetable (our MOT files), without live data: see mergeStopLines. */
+export async function stopSchedule(code: number): Promise<StopLinesResponse> {
+  const stop = await stopOrThrow(code)
   const now = Date.now()
   const sched = await motCallsAt([stop.id], now - 2 * MIN, now + 120 * MIN)
   const lines = new Map<number, StopLine>()
@@ -209,10 +214,7 @@ export async function stopSchedule(code: number): Promise<StopLinesResponse> {
  * ride in the next two hours (not running now) under the ones that are. From our MOT files.
  */
 export async function stopDayLines(code: number): Promise<Route[]> {
-  const stop = await stopByCode(code)
-  if (!stop) throw new EngineError('not-found', 'stop not found')
-  const from = israelDayStart(Date.now())
-  const rows = await motCallsAt([stop.id], from, from + SERVICE_DAY_END_H * 3600_000)
+  const rows = await callsToday(code)
   const lines = new Map<number, Route>()
   for (const r of rows)
     if (r.pickup_type !== 1 && !lines.has(r.gtfs_route__line_ref)) lines.set(r.gtfs_route__line_ref, routeInfo(r))
@@ -223,8 +225,7 @@ export async function stopDayLines(code: number): Promise<Route[]> {
 
 /** A stop's lines from its live arrivals alone (curlbus), one per line_ref: see mergeStopLines. */
 export async function stopLive(code: number): Promise<StopLinesResponse> {
-  const stop = await stopByCode(code)
-  if (!stop) throw new EngineError('not-found', 'stop not found')
+  const stop = await stopOrThrow(code)
   const visits = await curlbusStop(stop.code)
   const lines = new Map<number, StopLine>()
   for (const v of visits) {
@@ -279,21 +280,9 @@ const SERVICE_DAY_END_H = 28
  * line's alternatives that call at the stop are all in the table. Live estimates are the stop's stopLive: the
  * table doesn't wait for curlbus.
  */
-export async function lineTimetable(
-  lineRef: number,
-  operatorRef: number,
-  stopCode: number,
-): Promise<TimetableResponse> {
-  const rows = await lineRowsAtStop(lineRef, operatorRef, stopCode)
+export async function lineTimetable(lineRef: number, stopCode: number): Promise<TimetableResponse> {
+  const rows = await callsToday(stopCode, lineRef)
   return { times: [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted() }
-}
-
-/** A line's calls at one stop over today's service day (the timetable, and the line screen's ride), from MOT. */
-async function lineRowsAtStop(lineRef: number, _operatorRef: number, stopCode: number) {
-  const stop = await stopByCode(stopCode)
-  if (!stop) throw new EngineError('not-found', 'stop not found')
-  const from = israelDayStart(Date.now())
-  return motCallsAt([stop.id], from, from + SERVICE_DAY_END_H * 3600_000, { lineRef })
 }
 
 /**
@@ -301,8 +290,8 @@ async function lineRowsAtStop(lineRef: number, _operatorRef: number, stopCode: n
  * the day's last. For a line opened from a stop with no ride id (known from live arrivals only): the ride surely
  * calls there.
  */
-async function rideAtStop(lineRef: number, operatorRef: number, stopCode: number): Promise<number | null> {
-  const rows = (await lineRowsAtStop(lineRef, operatorRef, stopCode).catch(() => [])).toSorted((a, b) =>
+async function rideAtStop(lineRef: number, stopCode: number): Promise<number | null> {
+  const rows = (await callsToday(stopCode, lineRef).catch(() => [])).toSorted((a, b) =>
     a.departure_time.localeCompare(b.departure_time),
   )
   const soon = Date.now() - 10 * MIN
@@ -365,9 +354,7 @@ export async function lineDetails(q: {
   // line's ride there nearest to now; else the line's ride running now (our files). A Stride route id (older links)
   // asks Stride only when our files don't know the line.
   const atStop =
-    !q.gtfs_ride_id && q.line_ref && q.operator_ref && q.stop_code
-      ? await rideAtStop(q.line_ref, q.operator_ref, q.stop_code)
-      : null
+    !q.gtfs_ride_id && q.line_ref && q.operator_ref && q.stop_code ? await rideAtStop(q.line_ref, q.stop_code) : null
   const now = !q.gtfs_ride_id && !atStop && q.line_ref ? await motCurrentRide(q.line_ref) : null
   const routeId = q.gtfs_ride_id || atStop || now ? null : (q.gtfs_route_id ?? null)
   const rideId = q.gtfs_ride_id ?? atStop ?? now ?? (routeId ? await currentRide(routeId) : null)
