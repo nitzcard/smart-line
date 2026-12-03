@@ -100,20 +100,17 @@ const queues: Record<Lane, Job[]> = { now: [], soon: [], later: [] }
 let running = 0
 let runningBackground = 0
 
+/** The job to start next, while a slot is free. */
 function next(): Job | undefined {
+  if (running >= MAX_CONCURRENT) return undefined
   if (queues.now.length) return queues.now.shift()
   if (runningBackground >= MAX_BACKGROUND) return undefined
   return queues.soon.shift() ?? queues.later.shift()
 }
 
 function pump() {
-  // job.start() raises `running`, which ends the loop once every slot is taken.
-  for (
-    let job = running < MAX_CONCURRENT ? next() : undefined;
-    job;
-    job = running < MAX_CONCURRENT ? next() : undefined
-  )
-    job.start()
+  // job.start() raises `running`, so next() stops handing out jobs once every slot is taken.
+  for (let job = next(); job; job = next()) job.start()
 }
 
 /** Runs fn when its lane gets a connection. `promote` moves it to the `now` lane while it still waits. */
