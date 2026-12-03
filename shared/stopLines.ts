@@ -1,6 +1,6 @@
-// A stop's lines come from two sources that answer at very different speeds: the timetable (Stride, up to half a
-// minute) and live arrivals (curlbus, about a second). Each is its own Operation (stop, stopLive), and the stop
-// screen merges whatever has come so far with this.
+// A stop's lines come from two sources that answer at different speeds: the timetable (our MOT files, at once) and
+// live arrivals (curlbus, about a second). Each is its own Operation (stop, stopLive), and the stop screen merges
+// whatever has come so far with this.
 import type { StopLine, StopLinesResponse } from './types.ts'
 
 const MIN = 60_000

@@ -83,7 +83,7 @@ export const queries = {
   ride: (id: number, at?: Args<'ride'>['at']) =>
     queryOptions({ ...operation('ride', at ? { id, at } : { id }), staleTime: Infinity }),
 
-  /** Trip options. Slow (8–40s cold) and tied to the moment it was asked, so never refetched on its own. */
+  /** Trip options. Tied to the moment it was asked, so never refetched on its own. */
   plan: (trip: Trip) => queryOptions({ ...operation('plan', trip), staleTime: Infinity, retry: false }),
 
   /** The plan's routes with no transfer: they come long before the full plan, which then replaces them. */

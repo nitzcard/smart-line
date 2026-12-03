@@ -92,7 +92,7 @@ export interface LineResponse {
 /** A stop of a line before its ride is known: where it calls, not when. */
 export type LineStop = Omit<RideStop, 'arrival' | 'departure' | 'dist'>
 
-/** lineLocal: a line's stops and path from our files (MOT), shown while Stride finds the ride and its times. */
+/** lineLocal: a line's stops and path from our files (MOT), shown while `line` finds the ride and its times. */
 export interface LineSketch {
   stops: LineStop[]
   shape: Shape | null

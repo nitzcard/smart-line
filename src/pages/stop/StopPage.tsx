@@ -21,7 +21,7 @@ import styles from './StopPage.module.css'
 
 export function StopPage({ code }: { code: number }) {
   const { m } = useI18n()
-  // Two sources at very different speeds: the timetable (Stride, up to half a minute) and live arrivals
+  // Two sources at different speeds: the timetable (our files, at once) and live arrivals
   // (curlbus, about a second). Each shows as soon as it comes, merged with the other once it's there too.
   const schedule = useQuery(queries.stop(code))
   const live = useQuery(queries.stopLive(code))
@@ -32,8 +32,8 @@ export function StopPage({ code }: { code: number }) {
   const data = merged && (merged.lines.length || (settled && !schedule.error)) ? merged : undefined
   const error = schedule.error
   const stop = merged?.stop
-  // Lines that stop here today but have no ride in the next two hours: listed under the running ones (Stride, its
-  // own query: the running lines never wait for it).
+  // Lines that stop here today but have no ride in the next two hours: listed under the running ones (its own
+  // query: the running lines never wait for it).
   const dayLines = useQuery(queries.stopDayLines(code))
   const running = new Set(merged?.lines.map((l) => l.line_ref))
   const inactive = data ? (dayLines.data ?? []).filter((l) => !running.has(l.line_ref)) : []
