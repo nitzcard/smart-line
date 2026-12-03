@@ -267,6 +267,12 @@ describe('frequent destinations', () => {
 })
 
 describe('frequent lines', () => {
+  it("keeps no ride id, so a line reopened later shows the ride of that moment, not an old one's times", async () => {
+    const { addLine } = await import('./history')
+    const list = addLine([], { ref: 10, op: 3, mode: 'bus', name: '5', to: 'A', ride: -123456, stop: 21005 }, 1)
+    expect(list[0]?.line).toEqual({ ref: 10, op: 3, mode: 'bus', name: '5', to: 'A' })
+  })
+
   it('counts a line once per direction, whatever stop it was opened from', async () => {
     const { addLine, byFrequency } = await import('./history')
     const l5 = { ref: 10, op: 3, mode: 'bus' as const, name: '5', to: 'A' }

@@ -78,7 +78,8 @@ export const addDestination = (list: Destination[], p: LatLon & { label: string 
 
 /** Adds one opening of `line`. Exported for tests. */
 export const addLine = (list: FrequentLine[], line: LineSearch, now: number) => {
-  const { stop: _, ...saved } = line
+  // Without the ride either: reopened later, the ride of the moment it was opened would show that ride's times.
+  const { stop: _s, ride: _r, ...saved } = line
   return addUse<FrequentLine>(list, { line: saved }, (f) => lineKey(f.line), now)
 }
 
@@ -102,7 +103,9 @@ export const useHistory = create<HistoryState>()((set, get) => ({
       Number.isFinite((d as Destination).lat) &&
       Number.isFinite((d as Destination).lon),
   ),
-  lines: loadList(LINES_KEY, (d): d is FrequentLine => isCounted(d) && isSavedLine((d as FrequentLine).line)),
+  lines: loadList(LINES_KEY, (d): d is FrequentLine => isCounted(d) && isSavedLine((d as FrequentLine).line)).map(
+    ({ line: { ride: _r, ...line }, ...f }) => ({ ...f, line }), // saved before rides were left out
+  ),
   record: (p) => {
     const destinations = addDestination(get().destinations, p, Date.now())
     saveList(DESTINATIONS_KEY, destinations)
