@@ -7,7 +7,6 @@ import {
   ArrowUpDown,
   CableCar,
   Footprints,
-  CalendarDays,
   History,
   Info,
   Search,
@@ -47,11 +46,9 @@ export const InfoIcon = () => <Info aria-hidden />
 export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
-export const CalendarIcon = () => <CalendarDays aria-hidden />
 export const CheckIcon = () => <CircleCheck aria-hidden />
 export const LightIcon = () => <Sun aria-hidden />
 export const DarkIcon = () => <Moon aria-hidden />
-/** Filled when `on` (a favorite). */
 /** The star's look (outline, or gold and filled) comes from its button: FavoriteButton.module.css. */
 export const StarIcon = () => <Star aria-hidden />
 export const AutoThemeIcon = () => <SunMoon aria-hidden />
