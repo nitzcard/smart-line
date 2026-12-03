@@ -13,7 +13,7 @@ export function sheetHeights(): Record<Snap, number> {
   const bar = document.getElementById('trip-bar')
   const grip = document.getElementById('sheet')?.firstElementChild as HTMLElement | null | undefined
   const min = bar ? (grip?.offsetHeight ?? 15) + bar.offsetHeight : 132
-  return { min: Math.min(min, avail), half: Math.min(Math.round(window.innerHeight * 0.6), avail), full: avail }
+  return { min: Math.min(min, avail), half: Math.min(Math.round(window.innerHeight * 0.55), avail), full: avail }
 }
 
 const desktopMq = window.matchMedia(DESKTOP_MQ)

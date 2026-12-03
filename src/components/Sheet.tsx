@@ -231,6 +231,7 @@ export function HeadRow({
   subtitle,
   lead,
   back,
+  end,
 }: {
   title: ReactNode
   /** An info button (`<InfoDialog>`) on the title's own line, so it costs no height of its own. */
@@ -239,6 +240,8 @@ export function HeadRow({
   lead?: ReactNode
   /** A `<BackLink>`: it always comes first in the row, ahead of `lead`. */
   back?: ReactNode
+  /** Small actions (`buttons.pill`) at the far end of the row: they take no line of their own. */
+  end?: ReactNode
 }) {
   const heading = (
     <h2 className={styles.title} id="sheet-title" tabIndex={-1} ref={titleRef}>
@@ -263,6 +266,7 @@ export function HeadRow({
           {subtitle ? <div className={styles.subtitle}>{subtitle}</div> : null}
         </div>
       </div>
+      {end ? <div className={styles.headEnd}>{end}</div> : null}
     </div>
   )
 }

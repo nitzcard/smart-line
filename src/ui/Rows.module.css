@@ -18,7 +18,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding: 11px var(--hit);
+  padding: 7px var(--hit);
   border: 0;
   background: none;
   text-align: start;
@@ -34,7 +34,7 @@
 /* A leading line badge: one width for one to three digits (and light rail's icon and number), so the titles
    beside the badges line up down the list. */
 .row > :first-child:not(.lead) {
-  min-width: 44px;
+  min-width: 40px;
 }
 .main {
   min-width: 0;

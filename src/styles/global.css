@@ -47,7 +47,7 @@
   /* Tappable rows reach this far past their text on each side, so hover and focus never touch the content. */
   --hit: 12px;
   /* The sheet's side margin: wider than --hit, so a highlight keeps a gap to the sheet's edge too. */
-  --gutter: 16px;
+  --gutter: 14px;
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
   /* Actions come in two weights, each tuned per theme so no control is the opposite of its surface (no black
      buttons on white paper, no white ones on the night sheet):
@@ -60,7 +60,7 @@
   --tonal: #dce7fa;
   --tonal-ink: #123a78;
 
-  --r-sheet: 22px;
+  --r-sheet: 18px;
   --r-ctl: 12px;
   --r-chip: 6px;
   --lift: 0 10px 30px rgba(19, 35, 58, 0.18), 0 1px 3px rgba(19, 35, 58, 0.12);
@@ -128,8 +128,9 @@ body {
 }
 body {
   font-family: var(--font);
-  font-size: 16px;
-  line-height: 1.45;
+  /* A phone screen holds more at 15px, the size Android and iOS transit apps use for list text. */
+  font-size: 15px;
+  line-height: 1.4;
   background: var(--paper);
   color: var(--ink);
   overflow: hidden;
@@ -157,6 +158,11 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+/* Text fields keep 16px whatever the body's size: below it, iOS zooms the page in on focus. */
+input,
+textarea {
+  font-size: 16px;
 }
 button {
   cursor: pointer;

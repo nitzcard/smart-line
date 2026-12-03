@@ -2,18 +2,18 @@
 .fabs {
   position: fixed;
   z-index: 15;
-  inset-inline-start: 12px;
+  inset-inline-start: 10px;
   bottom: calc(var(--sheet-h) + 12px);
   display: flex;
-  gap: 10px;
+  gap: 8px;
   transition:
     bottom 0.22s ease,
     opacity 0.2s;
 }
 .fab {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   border: 0;
@@ -30,17 +30,17 @@
 .fab::before {
   content: '';
   position: absolute;
-  inset: -5px;
+  inset: -4px;
   border-radius: 50%;
 }
 .fab svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 .lang {
   font-family: var(--font);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* While a finger drags the sheet, follow its edge at once: an eased `bottom` would trail behind it. */
@@ -62,7 +62,7 @@
   z-index: 15;
   inset-inline: 0;
   margin-inline: auto;
-  bottom: calc(var(--sheet-h) + 68px);
+  bottom: calc(var(--sheet-h) + 60px);
   width: max-content;
   max-width: calc(100vw - 32px);
   display: flex;
@@ -78,11 +78,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--panel);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
   box-shadow: var(--lift);
 }

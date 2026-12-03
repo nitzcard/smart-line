@@ -253,7 +253,7 @@
   flex: none;
   display: flex;
   gap: 8px;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);
   background: var(--panel);
 }
@@ -263,8 +263,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 46px;
-  padding: 0 14px;
+  min-height: 42px;
+  padding: 0 12px;
   border: 1px solid var(--rule);
   border-radius: var(--r-ctl);
   background: var(--field);
@@ -280,9 +280,9 @@
 }
 .barLine {
   flex: none;
-  min-width: 46px;
+  min-width: 42px;
   padding: 0 6px;
-  height: 46px;
+  height: 42px;
   display: grid;
   place-items: center;
   border: 1px solid var(--rule);

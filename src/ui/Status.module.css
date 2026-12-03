@@ -1,6 +1,6 @@
 /* Empty and error states: a bold headline and a hint under it. */
 .empty {
-  padding: 28px 8px;
+  padding: 20px 8px;
   text-align: center;
   color: var(--ink-2);
 }
@@ -56,7 +56,7 @@
   padding: 0;
 }
 .skelCard {
-  padding: 14px 0 12px;
+  padding: 8px 0;
   border-bottom: 1px solid var(--rule);
 }
 .skelCard:nth-child(2) {
@@ -73,9 +73,9 @@
 }
 .skelRow + .skelRow {
   justify-content: flex-start;
-  margin-top: 10px;
+  margin-top: 8px;
 }
-/* Placeholder list rows (a stop's lines): the real rows' height (ui/Rows: 11px padding, title and meta lines). */
+/* Placeholder list rows (a stop's lines): the real rows' height (ui/Rows: 7px padding, title and meta lines). */
 .skelList {
   list-style: none;
   margin: 0;
@@ -85,7 +85,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 63px;
+  height: 52px;
   border-bottom: 1px solid var(--rule);
 }
 .skelItem:nth-child(2) {

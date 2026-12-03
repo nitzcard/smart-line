@@ -2,7 +2,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
-  margin: 18px 0 4px;
+  margin: 12px 0 2px;
 }
 
 /* Frequent destination: the row, plus a "forget" button at its end (rows.actions). */

@@ -5,15 +5,15 @@
   justify-content: center;
   gap: 3px;
   flex: none;
-  min-width: 36px;
-  height: 28px;
-  padding: 0 7px;
+  min-width: 32px;
+  height: 24px;
+  padding: 0 6px;
   border-radius: var(--r-chip);
   background: var(--mode-color, var(--m-bus));
   color: #fff;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   direction: ltr;
 }

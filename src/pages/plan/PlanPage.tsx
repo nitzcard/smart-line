@@ -143,31 +143,17 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
       </>
     )
 
-  // Footer: "my own route" and "compare"; in compare mode, "cancel" and the comparison itself.
-  const foot = (canCompare: boolean) => (
+  const myRouteLabel = args.via ? m.myRoute.change : m.myRoute.open
+  // Compare mode only: "cancel" and the comparison itself, the screen's one main action, at the foot.
+  const compareFoot = (
     <SheetFoot>
       <div className={styles.footRow}>
-        {canCompare && comparing ? (
-          <>
-            <button className={buttons.secondary} type="button" onClick={stopComparing}>
-              {m.compareOff}
-            </button>
-            <button className={buttons.primary} type="button" disabled={selected.length !== 2} onClick={openCompare}>
-              {selected.length === 2 ? m.compareTwo : selected.length === 1 ? m.pickOneMore : m.pickTwo}
-            </button>
-          </>
-        ) : (
-          <>
-            <button className={buttons.secondary} type="button" onClick={openEditor}>
-              {args.via ? m.myRoute.change : m.myRoute.open}
-            </button>
-            {canCompare ? (
-              <button className={cx(buttons.secondary, styles.grow)} type="button" onClick={() => setComparing(true)}>
-                {m.compare}
-              </button>
-            ) : null}
-          </>
-        )}
+        <button className={buttons.secondary} type="button" onClick={stopComparing}>
+          {m.compareOff}
+        </button>
+        <button className={buttons.primary} type="button" disabled={selected.length !== 2} onClick={openCompare}>
+          {selected.length === 2 ? m.compareTwo : selected.length === 1 ? m.pickOneMore : m.pickTwo}
+        </button>
       </div>
     </SheetFoot>
   )
@@ -193,16 +179,41 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
           </div>
         </SheetBody>
         {/* No stops at one end: no line can help either. */}
-        {plan.errorCode ? null : foot(false)}
+        {plan.errorCode ? null : (
+          <SheetFoot>
+            <div className={styles.footRow}>
+              <button className={buttons.secondary} type="button" onClick={openEditor}>
+                {myRouteLabel}
+              </button>
+            </div>
+          </SheetFoot>
+        )}
       </>
     )
   }
 
+  // Comparing picks routes by id, and the full plan renumbers them: wait for it.
+  const canCompare = complete && all.length >= 2
   return (
     <>
       <SheetHead>
         <HeadRow
           back={<BackLink to="/" />}
+          // "My own route" and "compare" on the title's line: a footer of their own would cost the list a row.
+          end={
+            canCompare && comparing ? null : (
+              <>
+                <button className={buttons.pill} type="button" onClick={openEditor}>
+                  {myRouteLabel}
+                </button>
+                {canCompare ? (
+                  <button className={buttons.pill} type="button" onClick={() => setComparing(true)}>
+                    {m.compare}
+                  </button>
+                ) : null}
+              </>
+            )
+          }
           title={m.routesN(all.length)}
           subtitle={
             <span className={styles.sub}>
@@ -241,8 +252,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
           </>
         )}
       </SheetBody>
-      {/* Comparing picks routes by id, and the full plan renumbers them: wait for it. */}
-      {foot(complete && all.length >= 2)}
+      {canCompare && comparing ? compareFoot : null}
       {active ? <ItineraryOnMap it={active} args={args} /> : null}
     </>
   )

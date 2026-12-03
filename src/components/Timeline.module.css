@@ -4,8 +4,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 2px;
+  gap: 4px;
+  padding-top: 0;
 }
 .labels,
 .bars {
@@ -24,8 +24,8 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 26px;
+  gap: 3px;
+  min-height: 24px;
   white-space: nowrap;
 }
 .bars {

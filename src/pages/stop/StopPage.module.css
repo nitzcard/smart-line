@@ -15,7 +15,7 @@
   white-space: nowrap;
 }
 .minutes {
-  font-size: 22px;
+  font-size: 20px;
 }
 .live .minutes {
   color: var(--live);
@@ -34,8 +34,8 @@
 
 /* Lines that stop here today, but not in the next two hours. */
 .sectionTitle {
-  margin: 16px 0 4px;
-  font-size: 14px;
+  margin: 12px 0 2px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
 }

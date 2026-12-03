@@ -25,7 +25,7 @@
 /* Full-width main action at the bottom of the sheet. */
 .primary {
   width: 100%;
-  min-height: 48px;
+  min-height: 42px;
   border: 0;
   border-radius: var(--r-ctl);
   background: var(--accent);
@@ -47,8 +47,8 @@
 /* Outlined action beside the main one in the sheet's footer ("My own route", "Cancel"). */
 .secondary {
   flex: none;
-  min-height: 48px;
-  padding: 0 16px;
+  min-height: 42px;
+  padding: 0 14px;
   border: 1.5px solid var(--rule);
   border-radius: var(--r-ctl);
   background: var(--panel);
@@ -56,10 +56,12 @@
   font-weight: 600;
   white-space: nowrap;
 }
-/* Square icon-only button. */
+/* Square icon-only button: drawn small so it costs a header no height, touched across a 44px square (::before). */
 .icon {
+  position: relative;
+  flex: none;
   width: 44px;
-  min-height: 40px;
+  min-height: 36px;
   border-radius: var(--r-ctl);
   display: grid;
   place-items: center;
@@ -71,9 +73,46 @@
     background: var(--hover);
   }
 }
+.icon::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
 .icon svg {
   width: 20px;
   height: 20px;
+}
+/* A small action on an existing line (a sheet's title row): a pill drawn 32px high, touched across 44px. */
+.pill {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+.pill svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+@media (hover: hover) {
+  .pill:hover {
+    background: var(--wash);
+  }
 }
 /* The "Back" arrow of a title row: pinned to the row's top, so a taller title never moves it. It is a link, so it
    takes the text's colour, not the browser's link blue. */

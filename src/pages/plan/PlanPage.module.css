@@ -6,7 +6,7 @@
 }
 .card {
   position: relative;
-  padding: 14px 0 12px;
+  padding: 8px 0 7px;
   border-bottom: 1px solid var(--rule);
 }
 /* The card whose route is on the map: a bar at the inline start edge. */
@@ -14,8 +14,8 @@
   content: '';
   position: absolute;
   inset-inline-start: calc(-1 * var(--gutter));
-  top: 8px;
-  bottom: 8px;
+  top: 6px;
+  bottom: 6px;
   width: 4px;
   border-start-end-radius: 3px;
   border-end-end-radius: 3px;
@@ -31,9 +31,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 10px;
+  gap: 0 10px;
   width: 100%;
-  margin-top: 4px;
+  margin-top: 2px;
   padding: 0;
   border: 0;
   background: none;
@@ -72,16 +72,17 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 
 .top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
 }
 .times {
-  font-size: 15px;
+  font-size: 14px;
 }
 .clock {
   display: inline-flex;
@@ -115,24 +116,32 @@
 }
 
 /* "Recommended" badge and the one reason it won */
+/* The badge leads the reason's first line (inline, not a row of its own); the reason stops at two lines, and the
+   card's "i" holds the rest. */
 .reco {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 0 0 4px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.recoBadge,
+.myBadge {
+  margin-inline-end: 6px;
+  vertical-align: 1px;
 }
 .recoBadge {
-  flex: none;
-  padding: 2px 8px;
+  padding: 1px 6px;
   border-radius: var(--r-chip);
   background: var(--signal);
   color: var(--signal-ink);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 .recoWhy {
-  font-size: 13px;
   color: var(--ink-2);
 }
 
@@ -155,10 +164,10 @@
   margin-inline-start: 2px;
 }
 .minutes {
-  font-size: 28px;
+  font-size: 22px;
 }
 .unit {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--ink-2);
   margin-inline-start: 3px;
 }
@@ -182,7 +191,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 6px;
+  margin-top: 1px;
 }
 .factLoading {
   flex: 1;
@@ -194,7 +203,7 @@
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 13.5px;
+  font-size: 13px;
   min-width: 0;
 }
 .fact::before {
@@ -231,7 +240,7 @@
 .pickMark {
   position: absolute;
   inset-inline-end: 0;
-  bottom: 9px;
+  bottom: 7px;
   box-sizing: border-box;
   width: 18px;
   height: 18px;
@@ -270,19 +279,17 @@
 
 /* "My own route": its badge on the card, and the form that replaces the sheet's footer buttons */
 .myBadge {
-  flex: none;
-  padding: 1px 8px;
+  padding: 0 6px;
   border-radius: var(--r-chip);
   border: 1.5px solid var(--ink);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 .footRow {
   display: flex;
   gap: 8px;
 }
-.footRow > :last-child,
-.grow {
+.footRow > :last-child {
   flex: 1;
 }
 .foot .remove {
