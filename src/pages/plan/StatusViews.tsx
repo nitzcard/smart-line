@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BackLink } from '../../ui/BackLink'
+import { BackLink } from '../../components/BackLink'
 import { SheetBody, SheetHead, HeadRow } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { useStore } from '../../store'

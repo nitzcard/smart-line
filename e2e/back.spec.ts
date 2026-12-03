@@ -1,0 +1,140 @@
+// One Back (lib/back.ts): the phone's back button closes what is open over the screen first (search list, trip
+// panel, a sheet pulled up to full, the own-route builder, compare mode), then goes to the screen before. The
+// arrow in the title row goes to that same screen, so the two never disagree.
+import type { Page } from '@playwright/test'
+import type { StopLine } from '../shared/types.ts'
+import { expect, test } from './fixtures.ts'
+import { PLAN_LINK } from './places.ts'
+import type { MockApi } from './mock-api.ts'
+import { openTrip } from './trip.ts'
+
+const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
+const LINE: StopLine = {
+  line_ref: 987,
+  operator_ref: 15,
+  mode: 'bus',
+  short_name: '68',
+  long_name: 'א<->יפו',
+  route_type: 3,
+  headsign: 'יפו',
+  agency: 'דן',
+  gtfs_route_id: 1,
+  live: [],
+  scheduled: [],
+  next: null,
+  sample_ride_id: null,
+}
+const panel = (page: Page) => page.getByRole('dialog', { name: 'תכנון נסיעה' })
+const snap = (page: Page) => page.evaluate(() => (document.body.classList.contains('sheet-full') ? 'full' : 'not full'))
+const grip = (page: Page) => page.getByRole('button', { name: 'שינוי גובה החלונית' })
+const back = (page: Page) => page.getByRole('link', { name: 'חזרה' })
+
+/** Home, then a stop, then one of its lines, all inside the app. */
+async function homeStopLine(page: Page, api: MockApi) {
+  api.on('stop', () => ({ stop: STOP, lines: [LINE], live_available: false }))
+  await page.goto('/')
+  await page.goto(`/stop/${STOP.code}`)
+  await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
+  await page.locator('#sheet').getByRole('link', { name: /68/ }).first().click()
+  await expect(page).toHaveURL(/\/line\?/)
+}
+
+test('Back folds a full sheet to half before it leaves the screen', async ({ page, api }) => {
+  await homeStopLine(page, api)
+  await grip(page).click() // half → full
+  await expect.poll(() => snap(page)).toBe('full')
+  await page.goBack()
+  await expect.poll(() => snap(page)).toBe('not full')
+  await expect(page).toHaveURL(/\/line\?/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/stop\/25609$/)
+})
+
+test('a sheet folded by hand leaves no extra step for Back', async ({ page, api }) => {
+  await homeStopLine(page, api)
+  await grip(page).click() // half → full
+  await expect.poll(() => snap(page)).toBe('full')
+  await grip(page).click() // full → folded
+  await expect.poll(() => snap(page)).toBe('not full')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/stop\/25609$/)
+})
+
+test('the arrow goes where the back button goes, and adds no page to come back to', async ({ page, api }) => {
+  await homeStopLine(page, api)
+  await back(page).click()
+  await expect(page).toHaveURL(/\/stop\/25609$/)
+  // the line was left, not stacked again: the next Back goes on to home
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('Back closes the search list, then the trip panel, then leaves the screen', async ({ page, api }) => {
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  await page.goto('/')
+  await page.goto('/stop/25609')
+  await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
+  await openTrip(page)
+  await page.getByRole('button', { name: /^מוצא:/ }).click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await expect(panel(page)).toBeVisible()
+  await expect(page).toHaveURL(/\/stop\/25609$/)
+  await page.goBack()
+  await expect(panel(page)).toBeHidden()
+  await expect(page).toHaveURL(/\/stop\/25609$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('Back on home closes the search list instead of leaving the app', async ({ page, api }) => {
+  api.on('search', () => ({ lines: [], stops: [], places: [] }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^תכנון נסיעה:/ }).click()
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await expect(page.getByRole('searchbox')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('a new time on the plan screen changes it in place: Back leaves the plan', async ({ page, api }) => {
+  await page.goto('/')
+  await page.goto(PLAN_LINK)
+  await expect(page.locator('[data-itin]').first()).toBeVisible()
+  await openTrip(page)
+  await page.getByLabel('מועד יציאה').fill('2026-11-26T09:15')
+  await expect.poll(() => api.calls('plan').length).toBe(2)
+  await expect(panel(page)).toBeHidden()
+  await expect(page).toHaveURL(/at=/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('Back leaves compare mode, then the plan', async ({ page }) => {
+  await page.goto('/')
+  await page.goto(PLAN_LINK)
+  await expect(page.locator('[data-itin]').first()).toBeVisible()
+  await page.getByRole('button', { name: 'השוואה', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'ביטול' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'ביטול' })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/plan\?/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})
+
+test('Back closes the own-route builder, then leaves the plan', async ({ page }) => {
+  await page.goto('/')
+  await page.goto(PLAN_LINK)
+  await expect(page.locator('[data-itin]').first()).toBeVisible()
+  await page.getByRole('button', { name: 'מסלול משלי' }).click()
+  await expect(page.getByRole('searchbox', { name: 'קו ראשון' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('searchbox', { name: 'קו ראשון' })).toHaveCount(0)
+  await expect(page.locator('[data-itin]').first()).toBeVisible()
+  await expect.poll(() => snap(page)).toBe('not full')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})

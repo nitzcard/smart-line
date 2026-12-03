@@ -11,6 +11,7 @@ import { useBreakpointSync, useIsDesktop } from './lib/sheetLayout'
 import { useAutoPlan } from './lib/nav'
 import { useApplyTheme } from './lib/theme'
 import { useSwipeBack } from './lib/swipeBack'
+import { useBack } from './lib/back'
 import { MapView } from './map/MapView'
 import { useStore } from './store'
 
@@ -117,6 +118,7 @@ export function App() {
   useFocusScreenTitle(href)
   useEscapeReset()
   usePreloadOnIdle()
+  useBack()
   useSwipeBack(pathname !== '/')
   useEffect(() => useStore.getState().locate(true, true), [])
   return (

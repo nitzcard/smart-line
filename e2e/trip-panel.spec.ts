@@ -1,5 +1,5 @@
 // The trip on phones: one bar at the foot of the bottom sheet (the bottom of the screen, for one hand) opens a panel with start, destination and time.
-// There is no search button: every change plans again. Leaving the screen closes the panel and the search.
+// There is no search button: every change plans again. Back closes the search, then the panel (back.spec.ts).
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { PLAN_LINK } from './places.ts'
@@ -59,20 +59,6 @@ test('Escape closes the search list first, then the panel', async ({ page }) => 
   await page.keyboard.press('Escape')
   await expect(panel(page)).toBeHidden()
   await expect(page).toHaveURL(/\/$/)
-})
-
-test('going back from a stop also closes the start/destination search', async ({ page, api }) => {
-  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
-  await page.goto('/')
-  await page.goto('/stop/25609')
-  await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
-  await openTrip(page)
-  await page.getByRole('button', { name: /^מוצא:/ }).click()
-  await expect(page.getByRole('searchbox')).toBeVisible()
-  await page.goBack()
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('searchbox')).toHaveCount(0)
-  await expect(panel(page)).toHaveCount(0)
 })
 
 test('the stop screen has no "start here" / "go here" buttons', async ({ page, api }) => {

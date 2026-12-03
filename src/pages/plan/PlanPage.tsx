@@ -3,7 +3,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowIcon } from '../../ui/Icons'
 import { InfoDialog, InfoNote, InfoRows } from '../../ui/InfoDialog'
-import { BackLink } from '../../ui/BackLink'
+import { BackLink } from '../../components/BackLink'
+import { useBackLayer } from '../../lib/back'
 import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
 import type { Messages } from '../../i18n/messages'
 import { useI18n } from '../../i18n/useI18n'
@@ -144,6 +145,9 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
     setEditing(false)
     useStore.getState().setSnap('half')
   }
+  // Back closes the builder, or leaves compare mode, before it leaves the plan.
+  useBackLayer(editing, closeEditor)
+  useBackLayer(comparing && complete && all.length >= 2 && !editing, stopComparing)
 
   // "My own route" takes over the sheet: its own screen, back to the list when done.
   if (editing)
