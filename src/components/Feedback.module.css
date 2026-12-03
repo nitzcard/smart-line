@@ -23,9 +23,37 @@
 .note {
   font-size: 12px;
 }
-/* The picked file: the button of the browser's own picker, and a small preview of what will be sent. */
-.file {
-  padding: 8px;
+/* "Attach a screenshot": opens the browser's picker (its input is hidden inside), then a small preview. */
+.attach {
+  position: relative; /* holds the hidden input */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.attach svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .attach:hover {
+    background: var(--wash);
+  }
+}
+.attach:has(input:focus-visible) {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 .shot {
   display: grid;

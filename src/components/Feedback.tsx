@@ -9,7 +9,7 @@ import buttons from '../ui/Buttons.module.css'
 import styles from './Feedback.module.css'
 import dialogStyles from '../ui/InfoDialog.module.css'
 import mapStyles from './MapControls.module.css'
-import { AlertIcon, CloseIcon, FeedbackIcon } from '../ui/Icons'
+import { AlertIcon, AttachImageIcon, CloseIcon, FeedbackIcon } from '../ui/Icons'
 
 /** The speech-bubble map button and a small form. The server turns what's sent into a GitHub issue. */
 export function FeedbackButton() {
@@ -95,15 +95,8 @@ export function FeedbackButton() {
             <span>{m.feedback.contact}</span>
             <input type="text" maxLength={300} value={contact} onChange={(e) => setContact(e.target.value)} />
           </label>
-          <label className={styles.field}>
-            <span>{m.feedback.screenshot}</span>
-            <input
-              type="file"
-              accept="image/*"
-              className={styles.file}
-              onChange={(e) => void pickShot(e.target.files?.[0])}
-            />
-          </label>
+          {/* The browser's own file picker says "Choose file" in the browser's language: a button in the app's
+              language opens it instead (the input stays, unseen, for the keyboard and screen readers). */}
           {shot ? (
             <div className={styles.shot}>
               <img src={shot} alt={m.feedback.screenshot} />
@@ -111,7 +104,18 @@ export function FeedbackButton() {
                 {m.feedback.removeScreenshot}
               </button>
             </div>
-          ) : null}
+          ) : (
+            <label className={styles.attach}>
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => void pickShot(e.target.files?.[0])}
+              />
+              <AttachImageIcon />
+              {m.feedback.attachScreenshot}
+            </label>
+          )}
           {shotError ? (
             <p className={styles.error} role="alert">
               <AlertIcon />

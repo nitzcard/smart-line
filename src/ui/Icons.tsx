@@ -9,6 +9,7 @@ import {
   Footprints,
   Clock,
   History,
+  ImagePlus,
   Info,
   Search,
   LocateFixed,
@@ -46,6 +47,7 @@ export const CloseIcon = () => <X aria-hidden />
 export const InfoIcon = () => <Info aria-hidden />
 export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
+export const AttachImageIcon = () => <ImagePlus aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
 export const ClockIcon = () => <Clock aria-hidden />
 export const CheckIcon = () => <CircleCheck aria-hidden />
