@@ -10,19 +10,15 @@ import { openTrip } from './trip.ts'
 const TOMORROW_0800 = '2026-11-27T06:00:00.000Z' // Friday 08:00 in Israel (UTC+2 in November)
 
 // ---- Driving the search card, as a user would (roles and labels only).
-const whenGroup = (page: Page) => page.getByRole('group', { name: 'מתי יוצאים' })
-const mode = (page: Page, name: 'עכשיו' | 'מאוחר יותר') => whenGroup(page).getByRole('button', { name, exact: true })
-// One date-and-time field (the browser's own), read and filled as `YYYY-MM-DDTHH:mm`, and its OK button.
+// One chip over a date-and-time field (the browser's own), read and filled as `YYYY-MM-DDTHH:mm`; empty = now.
 const departure = (page: Page) => page.getByLabel('מועד יציאה')
-const ok = (page: Page) => page.getByRole('button', { name: 'אישור', exact: true })
+const backToNow = (page: Page) => page.getByRole('button', { name: 'חזרה ליציאה עכשיו' })
 
-/** "Later" at `wall` (Israel time), confirmed with OK. Defaults to Israel's tomorrow (Friday 27/11/2026) 08:00. */
+/** A later departure at `wall` (Israel time). Defaults to Israel's tomorrow (Friday 27/11/2026) 08:00. */
 async function chooseLater(page: Page, wall = '2026-11-27T08:00') {
   await openTrip(page)
-  await mode(page, 'מאוחר יותר').click()
   await departure(page).fill(wall)
   await expect(departure(page)).toHaveValue(wall)
-  await ok(page).click()
 }
 const routesHeading = (page: Page) => page.getByRole('heading', { name: '7 מסלולים' })
 
@@ -66,7 +62,7 @@ test.describe('choosing a future departure (case 1)', () => {
   test('tomorrow 08:00 reaches the server, the URL and the screen', { tag: '@critical' }, async ({ page, api }) => {
     await page.goto('/')
     await chooseLater(page)
-    await expect(mode(page, 'מאוחר יותר')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('group', { name: 'מתי יוצאים' })).toContainText('יום ו׳')
     await chooseDestination(page)
 
     await expect(routesHeading(page)).toBeVisible()
@@ -79,7 +75,6 @@ test.describe('choosing a future departure (case 1)', () => {
     await expect(page.getByText(/יוצאים ב־08:00/)).toBeVisible()
     // the trip, opened again on the results, still has the chosen time
     await openTrip(page)
-    await expect(mode(page, 'מאוחר יותר')).toHaveAttribute('aria-pressed', 'true')
     await expect(departure(page)).toHaveValue('2026-11-27T08:00')
     await expect(page.locator('[data-itin]').first().locator('[data-part=when]')).toContainText('08:06')
     // a trip for tomorrow can't have anything live on it
@@ -92,30 +87,31 @@ test.describe('choosing a future departure (case 1)', () => {
     await chooseDestination(page)
     await expect(routesHeading(page)).toBeVisible()
 
-    // no search button: choosing "now" plans again
+    // no search button: × plans for now again
     await openTrip(page)
-    await mode(page, 'עכשיו').click()
-    await expect(departure(page)).toHaveCount(0)
+    await backToNow(page).click()
 
     await expect.poll(() => sentTimes(api)).toEqual([TOMORROW_0800, null])
     await expect.poll(() => urlAt(page)).toBeNull()
     await expect(page.getByText(/יוצאים ב־07:00/)).toBeVisible()
+    // the trip, opened again, leaves now
+    await openTrip(page)
+    await expect(departure(page)).toHaveValue('')
+    await expect(page.getByRole('group', { name: 'מתי יוצאים' })).toContainText('יוצאים עכשיו')
   })
 
-  test('"later" starts half an hour from now, and nothing is planned until OK', async ({ page, api }) => {
+  test('a time at any minute plans once it stays put, then shows the routes', async ({ page, api }) => {
     await page.goto('/')
     await chooseDestination(page)
     await expect(routesHeading(page)).toBeVisible()
     await openTrip(page)
-    await mode(page, 'מאוחר יותר').click()
-    await expect(departure(page)).toHaveValue('2026-11-26T07:30')
-    await departure(page).fill('2026-11-26T18:45')
-    await page.waitForTimeout(1000)
-    expect(sentTimes(api)).toEqual([null]) // editing plans nothing
-    await ok(page).click()
+    await expect(departure(page)).toHaveValue('') // "now" until a time is picked
+    // 18:47: not on a 5-minute step, as a phone's picker allows
+    await departure(page).fill('2026-11-26T18:47')
+    await expect(page.getByRole('group', { name: 'מתי יוצאים' })).toContainText('היום 18:47')
+    await expect.poll(() => sentTimes(api)).toEqual([null, '2026-11-26T16:47:00.000Z'])
     await expect(routesHeading(page)).toBeVisible()
-    await expect.poll(() => sentTimes(api)).toEqual([null, '2026-11-26T16:45:00.000Z'])
-    await expect(page.getByRole('dialog', { name: 'תכנון נסיעה' })).toBeHidden() // OK shows the routes
+    await expect(page.getByRole('dialog', { name: 'תכנון נסיעה' })).toBeHidden() // the routes show
   })
 })
 
@@ -150,7 +146,6 @@ test.describe('the time survives re-planning (case 2)', () => {
     expect(sentTimes(api).at(-1)).toBe(TOMORROW_0800)
     // and the trip panel shows the restored time, not the default
     await openTrip(page)
-    await expect(mode(page, 'מאוחר יותר')).toHaveAttribute('aria-pressed', 'true')
     await expect(departure(page)).toHaveValue('2026-11-27T08:00')
   })
 })

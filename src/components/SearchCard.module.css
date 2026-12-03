@@ -96,52 +96,78 @@
   margin-top: 6px;
   align-items: center;
 }
-.time {
+/* When to leave: one chip over the browser's own date-and-time field (see WhenField), and × once a time is set. */
+.whenPick {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-basis: 100%;
-}
-/* The later departure: one date-and-time field (the browser's own), then OK. */
-.datetime {
-  flex: 1;
+  gap: 4px;
   min-width: 0;
-  /* The browser's own look adds its own box and height (mobile Chrome): one plain field, as tall as OK. */
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  height: 44px;
-  margin: 0;
-  color: var(--ink);
-  text-align: start;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-ctl);
-  background: var(--field);
-  font-family: var(--font-num);
-  font-size: 16px;
-  font-weight: 600;
-  /* Digits of one width: picking another hour never changes the field's size. */
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
 }
-.datetime::-webkit-calendar-picker-indicator {
+.whenChip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
-.apply {
+.whenChip svg {
+  width: 16px;
+  height: 16px;
   flex: none;
-  height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--r-ctl);
+}
+.whenChip:focus-within {
+  box-shadow: 0 0 0 2px var(--signal);
+}
+.whenSet {
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 600;
 }
-.apply:disabled {
-  opacity: 0.4;
-  cursor: default;
+.whenText {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* The real field covers the chip, unseen: a tap anywhere on it opens the picker. */
+.whenInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  /* 16px stops iOS zooming in on focus. */
+  font-size: 16px;
+}
+.whenInput::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+}
+.whenClear {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--ink-2);
+}
+.whenClear svg {
+  width: 16px;
+  height: 16px;
 }
 /* Find a line or stop: next to the trip fields, since it's the other way to start. */
 .line {

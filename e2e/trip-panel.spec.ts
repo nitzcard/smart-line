@@ -21,20 +21,15 @@ test('the map has the screen: no search card on top, one trip bar in the sheet',
   await expect(panel(page).getByRole('button', { name: /^יעד:/ })).toBeVisible()
 })
 
-test('a later time plans only when OK is pressed, then shows the routes', async ({ page, api }) => {
+test('a later time plans once picked, then shows the routes', async ({ page, api }) => {
   await page.goto(PLAN_LINK)
   await expect(page.locator('[data-itin]').first()).toBeVisible()
   expect(api.calls('plan')).toHaveLength(1)
   await openTrip(page)
   await expect(page.getByRole('button', { name: 'מצאו מסלול' })).toHaveCount(0)
 
-  // "later" and editing the time plan nothing...
-  await page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button', { name: 'מאוחר יותר' }).click()
+  // picking a time plans once, for that time, and shows the routes
   await page.getByLabel('מועד יציאה').fill('2026-11-26T09:15')
-  await page.waitForTimeout(1000)
-  expect(api.calls('plan')).toHaveLength(1)
-  // ...OK plans once, for that time, and shows the routes
-  await page.getByRole('button', { name: 'אישור', exact: true }).click()
   await expect.poll(() => api.calls('plan').length).toBe(2)
   expect(api.calls('plan')[1]!.time).toBe('2026-11-26T07:15:00.000Z')
   await expect(panel(page)).toBeHidden()

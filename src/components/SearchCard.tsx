@@ -1,29 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
-import { israelDate, israelWallAhead } from '../lib/format'
+import { israelDate } from '../lib/format'
 import { parseLineSearch, routeFromSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
-import { useStore, type Point, type State } from '../store'
-import { BackIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
+import { useStore, type Point } from '../store'
+import { BackIcon, ClockIcon, CloseIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
 import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
-import { Segmented } from '../ui/Segmented'
 import { Chip } from './Chip'
 import styles from './SearchCard.module.css'
 
 /** How far ahead a trip can be planned: the published timetable covers about two months. */
 const MAX_DAYS_AHEAD = 60
+/** A picked time plans the trip once it has stayed put this long. */
+const PICK_DELAY_MS = 800
 
 // Where the trip is set, by screen size:
 // - Phones: a single bar at the foot of the bottom sheet (`TripBar`), so the map keeps the whole screen and the
 //   search stays under the thumb at the bottom edge, at any sheet height. Tapping it opens `TripPanel` over the
 //   page, with start, destination and time gathered at the bottom. Everything is reachable with one hand.
 // - From 900px: the same fields always show at the top of the side panel (`SearchCard`).
-// Choosing an end or "now" plans the trip again at once (lib/nav useAutoPlan). A later departure is one date-and-time
-// field with its own OK button: nothing is planned while it is being edited, only when OK is pressed.
+// Choosing an end or a time plans the trip again (lib/nav useAutoPlan): there is no search or OK button.
 
 /** The street address of the device location, once known ("הרצל 1, תל אביב"). */
 function useMyAddress(enabled: boolean) {
@@ -58,23 +58,9 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
   const from = useStore((s) => s.from)
   const to = useStore((s) => s.to)
   const label = usePointLabel(!!(from?.me || to?.me))
-  const when = useStore((s) => s.when)
   const openSearch = useStore((s) => s.openSearch)
   const swap = useStore((s) => s.swap)
-  const setWhen = useStore((s) => s.setWhen)
   const openLine = useOpenLine()
-  // "Later" opens the date-and-time field; the time it holds is only a draft until OK (`when` is what is planned).
-  // `when.at` and the draft are Israel wall-clock time, `YYYY-MM-DDTHH:mm`.
-  const [editing, setEditing] = useState(false)
-  const later = when.mode === 'at' || editing
-  const setMode = (mode: State['when']['mode']) => {
-    if (mode === 'now') {
-      setEditing(false)
-      if (when.mode !== 'now') setWhen({ mode, at: when.at })
-      return
-    }
-    setEditing(true)
-  }
   const fromText = label(from, 'from')
   const toText = label(to, 'to')
 
@@ -116,16 +102,7 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
         </button>
       </div>
       <div className={styles.when}>
-        <Segmented
-          variant="compact"
-          label={m.whenAria}
-          value={later ? 'at' : 'now'}
-          onChange={setMode}
-          options={[
-            { value: 'now', label: m.whenNow },
-            { value: 'at', label: m.whenLater },
-          ]}
-        />
+        <WhenField />
         {lineButton ? (
           <button
             className={styles.line}
@@ -147,55 +124,63 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
             )}
           </button>
         ) : null}
-        {later ? (
-          <DepartureField
-            applied={when.mode === 'at' ? when.at : null}
-            onApply={(at) => {
-              setEditing(false)
-              setWhen({ mode: 'at', at })
-            }}
-          />
-        ) : null}
       </div>
     </>
   )
 }
 
 /**
- * A later departure: one field for the date and time (the browser's own: the phone's picker on touch screens), and
- * OK, which plans the trip for it. Until OK nothing is planned, so editing a digit never starts a search.
+ * When to leave: one chip, "Leave now" or the date and time chosen, over the browser's own date-and-time field, so a
+ * tap opens the phone's picker (on a desktop, the browser's). A time picked plans the trip once it stays put for
+ * PICK_DELAY_MS (a picker still turning, digits still typed); × goes back to now. Israel wall-clock time, any minute.
  */
-function DepartureField({ applied, onApply }: { applied: string | null; onApply: (at: string) => void }) {
-  const { m } = useI18n()
-  // Starts at the planned time, or half an hour from now if none is set (or it has passed).
-  const start = applied && applied >= israelWallAhead(0).slice(0, 16) ? applied : israelWallAhead(30).slice(0, 16)
-  const [draft, setDraft] = useState(start)
-  const min = `${israelDate(0)}T00:00`
+function WhenField() {
+  const { m, day } = useI18n()
+  const when = useStore((s) => s.when)
+  const setWhen = useStore((s) => s.setWhen)
+  const at = when.mode === 'at' ? when.at : ''
+  const today = israelDate(0)
+  const min = `${today}T00:00`
   const max = `${israelDate(MAX_DAYS_AHEAD)}T23:59`
-  const valid = draft.length >= 16 && draft >= min && draft <= max
+  const text = at ? `${at.slice(0, 10) === today ? m.whenToday : day(at.slice(0, 10))} ${at.slice(11, 16)}` : m.whenNow
   return (
-    <form
-      className={styles.time}
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (valid) onApply(draft.slice(0, 16))
-      }}
-    >
-      <input
-        className={styles.datetime}
-        type="datetime-local"
-        aria-label={m.departAria}
-        value={draft}
-        min={min}
-        max={max}
-        step={300}
-        required
-        onChange={(e) => setDraft(e.target.value)}
-      />
-      <button className={styles.apply} type="submit" disabled={!valid || draft.slice(0, 16) === applied}>
-        {m.applyTime}
-      </button>
-    </form>
+    <div className={styles.whenPick} role="group" aria-label={m.whenAria}>
+      <label className={cx(styles.whenChip, at && styles.whenSet)}>
+        <ClockIcon />
+        <span className={styles.whenText}>{text}</span>
+        <input
+          className={styles.whenInput}
+          type="datetime-local"
+          aria-label={m.departAria}
+          value={at}
+          min={min}
+          max={max}
+          onClick={(e) => {
+            // Desktop browsers only focus the field on a click: open their picker, as phones do.
+            try {
+              e.currentTarget.showPicker()
+            } catch {
+              // not supported, or already open
+            }
+          }}
+          onChange={(e) => {
+            const v = e.target.value.slice(0, 16)
+            if (v.length === 16 && v >= min && v <= max && v !== at) setWhen({ mode: 'at', at: v }, PICK_DELAY_MS)
+          }}
+        />
+      </label>
+      {at ? (
+        <button
+          className={styles.whenClear}
+          type="button"
+          aria-label={m.whenBackToNow}
+          title={m.whenBackToNow}
+          onClick={() => setWhen({ mode: 'now', at })}
+        >
+          <CloseIcon />
+        </button>
+      ) : null}
+    </div>
   )
 }
 

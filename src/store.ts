@@ -83,7 +83,8 @@ interface Actions {
   pickOnMap: () => void
   /** Sets the end being picked, if any. Returns true when both ends are now known (time to plan). */
   pickAt: (p: LatLon) => boolean
-  setWhen: (when: State['when']) => void
+  /** `delay`: plan only once the time has stayed put that long (a picker still turning). */
+  setWhen: (when: State['when'], delay?: number) => void
   toggleSelect: (id: string) => void
   setActiveItin: (id: string) => void
   setBasis: (basis: Basis) => void
@@ -188,7 +189,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
     return !!resolvedEnds(get())
   },
   // A time is set with its own OK (or by choosing "now"): plan at once and show the routes.
-  setWhen: (when) => set((s) => ({ when, ...bump(s) })),
+  setWhen: (when, delay = 0) => set((s) => ({ when, ...bump(s, delay) })),
 
   toggleSelect: (id) =>
     // Compare takes exactly two: a third pick is refused (the other cards' buttons are disabled) instead of

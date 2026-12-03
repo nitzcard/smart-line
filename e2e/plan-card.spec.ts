@@ -163,14 +163,14 @@ test('"find a line or stop" beside the trip bar opens a line search', async ({ p
 test.describe('on a desktop', () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 } })
 
-  test('"later" is one date-and-time field, limited to today onwards', async ({ page }) => {
+  test('the departure is one date-and-time field, limited to today onwards', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'מאוחר יותר' }).click()
     const field = page.getByLabel('מועד יציאה')
-    // starts half an hour from now (tests run Thursday 26.11, 07:00)
-    await expect(field).toHaveValue('2026-11-26T07:30')
+    // empty means now (tests run Thursday 26.11, 07:00)
+    await expect(field).toHaveValue('')
+    await expect(page.getByRole('group', { name: 'מתי יוצאים' })).toContainText('יוצאים עכשיו')
     await expect(field).toHaveAttribute('min', '2026-11-26T00:00')
-    await expect(page.getByRole('button', { name: 'אישור', exact: true })).toBeEnabled()
+    await expect(field).not.toHaveAttribute('step')
   })
 })
 

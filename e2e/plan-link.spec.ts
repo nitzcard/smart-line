@@ -61,18 +61,17 @@ test(
 )
 
 test.describe('a link for a day other than today or tomorrow', () => {
-  const dayButtons = (page: Page) => page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button')
+  const when = (page: Page) => page.getByRole('group', { name: 'מתי יוצאים' })
 
   test('a later day shows its date, not just a time that reads as today', async ({ page, api }) => {
     const WED_0800 = '2026-12-02T06:00:00.000Z' // Wednesday 2.12, 08:00 in Israel
     await page.goto(planLink(WED_0800))
     await expect(header(page)).toBeVisible()
     expect(api.calls('plan')[0]!.time).toBe(WED_0800)
-    // "later", with the link's date in the date field
+    // the link's day and time, in the departure chip and its field
     await openTrip(page)
-    await expect(dayButtons(page)).toHaveCount(2)
-    await expect(dayButtons(page).nth(0)).toHaveAttribute('aria-pressed', 'false')
-    await expect(dayButtons(page).nth(1)).toHaveAttribute('aria-pressed', 'true')
+    await expect(when(page)).toContainText('יום ד׳')
+    await expect(when(page)).toContainText('08:00')
     await expect(page.getByLabel('מועד יציאה')).toHaveValue('2026-12-02T08:00')
   })
 
@@ -83,9 +82,8 @@ test.describe('a link for a day other than today or tomorrow', () => {
     expect(api.calls('plan')).toHaveLength(1)
     expect(api.calls('plan')[0]!.time).toBeUndefined()
     await openTrip(page)
-    await expect(
-      page.getByRole('group', { name: 'מתי יוצאים' }).getByRole('button', { name: 'עכשיו', exact: true }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(when(page)).toContainText('יוצאים עכשיו')
+    await expect(page.getByLabel('מועד יציאה')).toHaveValue('')
   })
 
   // ...but an earlier time today is kept, so a plan doesn't jump to "now" while you're looking at it.

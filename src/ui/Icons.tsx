@@ -8,6 +8,7 @@ import {
   CableCar,
   Footprints,
   CalendarDays,
+  Clock,
   History,
   Info,
   Search,
@@ -47,6 +48,7 @@ export const InfoIcon = () => <Info aria-hidden />
 export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
+export const ClockIcon = () => <Clock aria-hidden />
 export const CalendarIcon = () => <CalendarDays aria-hidden />
 export const CheckIcon = () => <CircleCheck aria-hidden />
 export const LightIcon = () => <Sun aria-hidden />
