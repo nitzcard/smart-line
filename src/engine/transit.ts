@@ -200,12 +200,9 @@ export async function stopSchedule(code: number): Promise<StopLinesResponse> {
     }
     line.scheduled.push({ time: r.departure_time, gtfs_ride_id: r.gtfs_ride_id, seq: r.stop_sequence })
   }
-  for (const l of lines.values()) {
-    l.scheduled.sort((a, b) => a.time.localeCompare(b.time))
-    l.next = l.scheduled.find((s) => +new Date(s.time) >= now - MIN)?.time ?? null
-  }
-  const out = [...lines.values()].toSorted((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9'))
-  return { stop, lines: out, live_available: false }
+  for (const l of lines.values()) l.scheduled.sort((a, b) => a.time.localeCompare(b.time))
+  // Each line's next departure, soonest first: as the stop screen merges them.
+  return mergeStopLines({ stop, lines: [...lines.values()], live_available: false }, undefined, now)!
 }
 
 /**
