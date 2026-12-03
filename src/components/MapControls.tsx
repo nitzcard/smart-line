@@ -156,7 +156,7 @@ function MapCredits() {
               <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">
                 © OpenMapTiles
               </a>{' '}
-              Data from{' '}
+              {m.mapDataFrom}{' '}
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
                 OpenStreetMap
               </a>

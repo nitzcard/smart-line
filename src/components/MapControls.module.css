@@ -196,6 +196,10 @@
   inset-inline-end: 4px;
   z-index: 1;
 }
+/* The first line keeps clear of the close button. */
+.creditsClose + * {
+  padding-inline-end: 32px;
+}
 .dataNote {
   margin: 8px 0 6px;
   font-size: 12px;
@@ -211,16 +215,19 @@
 }
 .source h5 {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  column-gap: 8px;
   margin: 0;
   font-size: 13px;
 }
 
+/* "No change": whole, after the source's name or under it. */
 .result {
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 .failed {
   color: var(--warn);

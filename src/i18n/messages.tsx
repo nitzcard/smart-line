@@ -60,6 +60,7 @@ const he = {
     busy: 'הגיע הרבה משוב בשעה האחרונה. אפשר לנסות שוב מאוחר יותר.',
   },
   mapCredits: 'קרדיטים למפה',
+  mapDataFrom: 'נתונים:',
   appUpdate: {
     ready: 'גרסה חדשה מוכנה',
     hint: 'העדכון טוען את האפליקציה מחדש',
@@ -489,6 +490,7 @@ const en: Messages = {
     busy: 'A lot of feedback came in this hour. You can try again later.',
   },
   mapCredits: 'Map credits',
+  mapDataFrom: 'Data from',
   appUpdate: {
     ready: 'A new version is ready',
     hint: 'Updating reloads the app',
