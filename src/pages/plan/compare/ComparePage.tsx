@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSearch } from '@tanstack/react-router'
+import { Navigate, useSearch } from '@tanstack/react-router'
 import type { CSSProperties, ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
 import { AriaLocale } from '../../../ui/AriaLocale'
@@ -51,7 +51,8 @@ export function ComparePage({ search }: { search: PlanSearch & CompareSearch }) 
   const { a, b, ...planSearch } = search
   if (!plan || (search.via && mine.isPending))
     return <PlanningView back={<BackLink to="/plan" search={planSearch} />} />
-  if (!A || !B) return null
+  // A link whose routes the plan no longer has (opened later, the plan ranks anew): back to the plan's list.
+  if (!A || !B) return <Navigate to="/plan" search={planSearch} replace />
   const ia = insights[a]
   const ib = insights[b]
   const props = { A, B, ia, ib, loading: ia === undefined || ib === undefined }
