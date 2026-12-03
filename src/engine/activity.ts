@@ -74,8 +74,6 @@ export async function tracked<T>(source: Source, topic: Topic, run: () => Promis
 export function strideTopic(path: string): Topic {
   if (path.startsWith('/gtfs_ride_stops')) return 'timetable'
   if (path.startsWith('/siri_vehicle_locations')) return 'gps'
-  if (path.startsWith('/gtfs_stops')) return 'stops'
-  if (path.startsWith('/gtfs_routes')) return 'routes'
   if (path.startsWith('/gtfs_rides')) return 'rides'
   return 'other'
 }

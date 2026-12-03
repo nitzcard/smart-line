@@ -176,7 +176,7 @@ export type EngineReply = EngineAnswer & { id: number }
 /** Where the Engine gets its answers from. */
 export type Source = 'stride' | 'curlbus' | 'files' | 'places'
 /** What it's fetching there. */
-export type Topic = 'timetable' | 'gps' | 'stops' | 'routes' | 'rides' | 'live' | 'shapes' | 'places' | 'other'
+export type Topic = 'timetable' | 'gps' | 'stops' | 'rides' | 'live' | 'shapes' | 'places' | 'other'
 
 /** One kind of fetch in flight: `running` are on the wire, `queued` wait for a free slot (Stride only). */
 export interface Fetching {
