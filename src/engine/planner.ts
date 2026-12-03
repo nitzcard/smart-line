@@ -70,6 +70,13 @@ function checkEnds(from: LatLon, to: LatLon) {
     throw new EngineError('bad-input', 'bad "from" or "to"')
 }
 
+/** When the trip leaves: `time`, else now. An unreadable time must not silently become "now". */
+function departure(time: string | undefined) {
+  const t0 = time ? new Date(time) : new Date()
+  if (Number.isNaN(+t0)) throw new EngineError('bad-input', 'bad "time"')
+  return t0
+}
+
 /**
  * `via`: the user's own route, as line names in riding order (1 to MAX_VIA lines). Then the best trip on exactly
  * those lines is returned (see myroute.ts) instead of the suggestions.
@@ -92,9 +99,7 @@ export async function plan({
   checkEnds(from, to)
   if (via && (via.length < 1 || via.length > MAX_VIA || via.some((v) => !normLine(v))))
     throw new EngineError('bad-input', `bad "via": 1 to ${MAX_VIA} line names`)
-  const t0 = time ? new Date(time) : new Date()
-  // An unreadable time must not silently become "now".
-  if (Number.isNaN(+t0)) throw new EngineError('bad-input', 'bad "time"')
+  const t0 = departure(time)
   const { idx, shift, date } = await timetableFor(+t0)
   const at = new Date(+t0 - shift)
   const res = via
@@ -123,8 +128,7 @@ export async function nextLines({
   checkEnds(from, to)
   if (via.length >= MAX_VIA || via.some((v) => !normLine(v)))
     throw new EngineError('bad-input', `bad "via": up to ${MAX_VIA - 1} line names`)
-  const t0 = time ? new Date(time) : new Date()
-  if (Number.isNaN(+t0)) throw new EngineError('bad-input', 'bad "time"')
+  const t0 = departure(time)
   const { idx, shift } = await timetableFor(+t0)
   const res = await lineOptions({ from, to, t0: new Date(+t0 - shift), idx: idx ?? undefined, via: via.map(normLine) })
   return { ...res, options: res.options.map((o) => ({ ...o, depart: shiftIso(o.depart, shift) })) }
