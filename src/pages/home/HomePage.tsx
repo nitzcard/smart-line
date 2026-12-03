@@ -53,7 +53,9 @@ export function HomePage() {
                       <HistoryIcon />
                     </span>
                     <span className={rows.main}>
-                      <span className={rows.title}>{d.label}</span>
+                      <span className={rows.title} dir="auto">
+                        {d.label}
+                      </span>
                       <span className={rows.meta}>{m.tripsN(d.count)}</span>
                     </span>
                     <span />

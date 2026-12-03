@@ -173,6 +173,15 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* A name in its own direction (dir="auto": a Hebrew stop or place in English, or the reverse): a long one is cut at
+   its own end, so its start stays in view, while a short one still lines up with the page's start like the text
+   around it. (`text-align: match-parent` should do this, but Chrome aligns to the name's own start.) */
+html[dir='ltr'] [dir='auto'] {
+  text-align: left;
+}
+html[dir='rtl'] [dir='auto'] {
+  text-align: right;
+}
 /* Read by screen readers, not shown. A standard utility, so it stays global. */
 .sr-only {
   position: absolute !important;

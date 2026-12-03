@@ -122,12 +122,10 @@ export function LinePage({ search }: { search: LineSearch }) {
     mapApi.ease([s.lon, s.lat], Math.max(mapApi.zoom(), 15.5))
     if (useStore.getState().snap === 'min') useStore.getState().setSnap('half')
     requestAnimationFrame(() =>
-      scroller.current
-        ?.querySelector(`[data-seq="${s.seq}"]`)
-        ?.scrollIntoView({
-          block: 'nearest',
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        }),
+      scroller.current?.querySelector(`[data-seq="${s.seq}"]`)?.scrollIntoView({
+        block: 'nearest',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      }),
     )
   })
   useEffect(
@@ -237,7 +235,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                   }}
                 >
                   <span className={styles.node} />
-                  <span className={styles.name}>
+                  <span className={styles.name} dir="auto">
                     {s.name}
                     {s.code === stopCode ? <span className="sr-only">, {m.yourStop}</span> : null}
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}

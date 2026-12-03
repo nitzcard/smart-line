@@ -205,7 +205,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           { kind: 'point', lat: p.lat, lon: p.lon, label: p.name.split(',')[0] ?? p.name },
           p.name,
           <span className={styles.main}>
-            <span>{p.name}</span>
+            <span dir="auto">{p.name}</span>
           </span>,
         ),
       ),
@@ -219,7 +219,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           end === 'line' ? { kind: 'stop', stop: s } : { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
           s.name,
           <span className={styles.main}>
-            <span>{s.name}</span>
+            <span dir="auto">{s.name}</span>
             <small>{m.stopMeta(s.city, s.code)}</small>
           </span>,
         ),
@@ -313,7 +313,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
                       <>
                         <HistoryIcon />
                         <span className={styles.main}>
-                          <span>{d.label}</span>
+                          <span dir="auto">{d.label}</span>
                           <small>{m.tripsN(d.count)}</small>
                         </span>
                       </>,
