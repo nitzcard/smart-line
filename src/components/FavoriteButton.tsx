@@ -7,13 +7,13 @@ import { cx } from '../lib/cx'
 import styles from './FavoriteButton.module.css'
 
 /** Stars or unstars one direction of a line (its own line_ref): starred ones show on Home by the nearest stop. */
-export function FavoriteButton({ line, className }: { line: SavedLine; className?: string }) {
+export function FavoriteButton({ line }: { line: SavedLine }) {
   const { m } = useI18n()
   const on = useIsFavorite(line)
   return (
     <button
       type="button"
-      className={cx(buttons.icon, styles.star, className)}
+      className={cx(buttons.icon, styles.star)}
       aria-pressed={on}
       aria-label={m.favoriteLine(line.name, line.to)}
       onClick={() => useFavorites.getState().toggle(line)}

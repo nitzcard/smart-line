@@ -224,14 +224,13 @@ export function SheetBody({ children, ref }: { children: ReactNode; ref?: Ref<HT
 
 export const SheetFoot = ({ children }: { children: ReactNode }) => <div className={styles.foot}>{children}</div>
 
-/** Title row shared by every view: title + subtitle on one side, actions on the other. */
+/** Title row shared by every view: Back, a lead, then the title and subtitle. */
 export function HeadRow({
   title,
   titleInfo,
   subtitle,
   lead,
   back,
-  actions,
 }: {
   title: ReactNode
   /** An info button (`<InfoDialog>`) on the title's own line, so it costs no height of its own. */
@@ -240,8 +239,12 @@ export function HeadRow({
   lead?: ReactNode
   /** A `<BackLink>`: it always comes first in the row, ahead of `lead`. */
   back?: ReactNode
-  actions?: ReactNode
 }) {
+  const heading = (
+    <h2 className={styles.title} id="sheet-title" tabIndex={-1} ref={titleRef}>
+      {title}
+    </h2>
+  )
   return (
     <div className={styles.headRow}>
       <div className={styles.headLine}>
@@ -250,21 +253,16 @@ export function HeadRow({
         <div className={styles.headText}>
           {titleInfo ? (
             <div className={styles.titleLine}>
-              <h2 className={styles.title} id="sheet-title" tabIndex={-1} ref={titleRef}>
-                {title}
-              </h2>
+              {heading}
               {titleInfo}
             </div>
           ) : (
-            <h2 className={styles.title} id="sheet-title" tabIndex={-1} ref={titleRef}>
-              {title}
-            </h2>
+            heading
           )}
           {/* A div, not a p: subtitles may hold an info button with its dialog. */}
           {subtitle ? <div className={styles.subtitle}>{subtitle}</div> : null}
         </div>
       </div>
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
     </div>
   )
 }
