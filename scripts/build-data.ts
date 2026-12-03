@@ -39,23 +39,25 @@ const exists = (file: string) =>
     () => false,
   )
 
+/** One of our files in public/data/, read back; null when it isn't there or can't be read. */
+const readJson = <T>(file: string) =>
+  readFile(path.join(OUT, file), 'utf8')
+    .then((t) => JSON.parse(t) as T)
+    .catch(() => null)
+
 async function mot() {
   const rep = (level: Level, text: string) => report(level, text, 'mot-feed')
   const dir = path.join(OUT, 'shapes')
   const head = await fetch(FEED_URL, { method: 'HEAD', headers: { 'User-Agent': UA } })
   if (!head.ok) throw new Error(`MOT GTFS HEAD ${head.status}`)
   const feed = head.headers.get('last-modified') ?? new Date().toISOString().slice(0, 10)
-  const current = await readFile(path.join(OUT, SHAPES_INDEX), 'utf8')
-    .then((t) => (JSON.parse(t) as ShapeRoutes).feed)
-    .catch(() => null)
+  const current = (await readJson<ShapeRoutes>(SHAPES_INDEX))?.feed ?? null
   // A feed already imported is imported again for files an older version of this script didn't write, and when
   // its timetable window runs short.
   const complete = (
     await Promise.all([STOP_BEARINGS, lineStopsFile(0), MOT_STOPS].map((f) => exists(path.join(OUT, f))))
   ).every(Boolean)
-  const window = await readFile(path.join(OUT, MOT_LINES), 'utf8')
-    .then((t) => JSON.parse(t) as MotLines)
-    .catch(() => null)
+  const window = await readJson<MotLines>(MOT_LINES)
   const today = israelDate()
   const windowEnd = window ? israelDate(new Date(Date.parse(`${window.from}T12:00:00Z`) + window.days * DAY_MS)) : ''
   const ahead = window ? Math.round((Date.parse(windowEnd) - Date.parse(today)) / DAY_MS) : 0
@@ -111,9 +113,7 @@ console.log(`[data] ${headline}`)
 
 // The status the map's info dialog shows: per source, when it was last checked and what came of it, and when it last
 // brought new data (kept from the previous run, which the workflow's cache carries over).
-const previous = await readFile(path.join(OUT, STATUS_FILE), 'utf8')
-  .then((t) => JSON.parse(t) as Partial<DataStatus>)
-  .catch(() => ({}) as Partial<DataStatus>)
+const previous = (await readJson<Partial<DataStatus>>(STATUS_FILE)) ?? {}
 const now = new Date().toISOString()
 const sources = {} as DataStatus['sources']
 for (const source of SOURCES) {
