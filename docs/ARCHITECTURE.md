@@ -230,3 +230,9 @@ The token is a fine-grained GitHub token with **Issues: read and write** on that
 ```
 
 From a laptop: `npx wrangler login` once, then `npm run deploy`.
+
+How a deploy reaches phones (`public/sw.js`, `src/lib/pwa.ts`): opening the app always loads the newest version
+(pages come from the network first). An app left open finds a new version within 30 minutes or on coming back to it,
+and switches to it unasked in the first 15 s after it opens or returns from 10+ minutes away; otherwise an "Update"
+banner asks, since a reload drops a half-planned trip. The home-screen icon, name and the colour under the app come
+from `manifest.webmanifest`, which the browser re-reads on its own schedule (about a day); reinstalling applies it now.
