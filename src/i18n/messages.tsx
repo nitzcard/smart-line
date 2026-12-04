@@ -375,7 +375,10 @@ const he = {
     unreliable: (n: number, of: number) => `ב־${n} מתוך ${of} הימים האחרונים לא הגיע רכב בזמן`,
     longTransfer: (min: number) => `המתנה ארוכה להחלפה, בערך ${min} דק׳`,
     late: (line: string, min: number) => `${line} מאחר לרוב, בערך ${min} דק׳`,
-    nextArrives: (line: string, min: number) => (min <= 0 ? `${line} מגיע עכשיו` : `${line} הבא מגיע בעוד ${min} דק׳`),
+    nextArrives: (line: string, mins: number[]) =>
+      mins[0]! <= 0
+        ? `${line} מגיע לתחנה עכשיו${mins[1] != null ? `, הבא בעוד ${mins[1]} דק׳` : ''}`
+        : `${line} מגיע לתחנה בעוד ${mins.join(', ')} דק׳`,
   },
   details: {
     button: (min: number | null) => (min == null ? 'פרטים על המסלול' : `איך חושבו ${min} דק׳`),
@@ -870,7 +873,10 @@ const en: Messages = {
     unreliable: (n, of) => `On ${n} of the last ${of} days no bus came in time`,
     longTransfer: (min) => `Long transfer wait, about ${min} min`,
     late: (line, min) => `${line} usually runs about ${min} min late`,
-    nextArrives: (line, min) => (min <= 0 ? `${line} is arriving now` : `Next ${line} in ${min} min`),
+    nextArrives: (line, mins) =>
+      mins[0]! <= 0
+        ? `${line} is at your stop now${mins[1] != null ? `, next in ${mins[1]} min` : ''}`
+        : `${line} reaches your stop in ${mins.join(', ')} min`,
   },
   details: {
     button: (min) => (min == null ? 'Route details' : `How ${min} min was calculated`),

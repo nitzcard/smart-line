@@ -12,7 +12,7 @@ import {
   parseAt,
   pct,
 } from './format'
-import { keyFact, rankItineraries, recommend, tripBreakdown } from './itinerary'
+import { keyFact, liveArrival, rankItineraries, recommend, tripBreakdown } from './itinerary'
 import { DEFAULT_WEIGHTS } from '../../shared/ranking'
 import { itinLabel, lineName } from './labels'
 import { matchLive } from './timetable'
@@ -284,14 +284,25 @@ describe('keyFact', () => {
     })
     expect(jam).toEqual({ tone: 'bad', text: 'Bus 5 is stuck in traffic now' })
   })
-  it('flags long transfer waits, else says when the next bus comes', () => {
+  it('flags long transfer waits', () => {
     const wait = { ...insights('a', 0).summary, transferWaitMin: 14 }
     expect(keyFact(MESSAGES.en, { ...insights('a', 0), summary: wait })?.text).toBe('Long transfer wait, about 14 min')
-    const ok = keyFact(MESSAGES.he, {
-      ...insights('a', 0),
-      legs: [{ line: '5', mode: 'bus', gps: true, history: noHistory, live: live('normal') }],
+  })
+  it('always says when the first line reaches the stop, live, beside any problem', () => {
+    const legs = [{ line: '5', mode: 'bus' as const, gps: true, history: noHistory, live: live('heavy') }]
+    expect(liveArrival(MESSAGES.he, { ...insights('a', 0), legs })).toEqual({
+      tone: 'live',
+      text: 'אוטובוס 5 מגיע לתחנה בעוד 4 דק׳',
     })
-    expect(ok).toEqual({ tone: 'live', text: 'אוטובוס 5 הבא מגיע בעוד 4 דק׳' })
+    expect(keyFact(MESSAGES.en, { ...insights('a', 0), legs })?.text).toBe('Bus 5 is stuck in traffic now')
+    expect(liveArrival(MESSAGES.en, insights('a', 0))).toBeNull()
+  })
+  it('drops "usually late" once the live arrival is known', () => {
+    const history = { ...noHistory, delay: { p50: 600, p90: 900, onTimeRate: 0.2, earlyRate: 0 } }
+    const late = [{ line: '5', mode: 'bus' as const, gps: true, history, live: null }]
+    expect(keyFact(MESSAGES.en, { ...insights('a', 0), legs: late })?.text).toBe('Bus 5 usually runs about 10 min late')
+    const known = [{ ...late[0]!, live: live('normal') }]
+    expect(keyFact(MESSAGES.en, { ...insights('a', 0), legs: known })).toBeNull()
   })
   it('says nothing when there is nothing worth saying', () => {
     expect(keyFact(MESSAGES.en, insights('a', 0))).toBeNull()
