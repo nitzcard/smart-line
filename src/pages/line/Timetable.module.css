@@ -7,7 +7,7 @@
   background: var(--wash);
   font-size: 14px;
 }
-/* The next few departures, and "all day" at the end of their line. */
+/* The next few departures, and "all day" at the start of their line. */
 .nextRow {
   display: flex;
   align-items: center;
@@ -17,7 +17,7 @@
   flex: 1;
   min-width: 0;
 }
-.nextRow > :last-child {
+.nextRow > :first-child {
   flex: none;
 }
 /* The whole day, in the dialog. */

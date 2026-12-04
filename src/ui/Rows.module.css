@@ -79,7 +79,7 @@
 }
 
 /*
- * A row with its own buttons (a star at the start, "forget" at the end): the whole row is one surface. The <li> is
+ * A row with its own buttons (a star or "forget", at the start): the whole row is one surface. The <li> is
  * the box: it reaches --hit past the text on both sides, and hover, focus and the pressed wash (data-press-whole
  * on the row's link) all fill that same box, the buttons' area included. The row's link stretches over the box
  * (::after) so a tap anywhere outside the buttons opens it; the buttons sit above it and show their own press.

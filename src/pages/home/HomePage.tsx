@@ -60,6 +60,13 @@ export function HomePage() {
             <ul className={rows.list}>
               {frequent.map((d) => (
                 <li key={`${d.lat},${d.lon}`} className={rows.actions}>
+                  <Button
+                    className={cx(buttons.icon, styles.forget)}
+                    aria-label={m.forgetDestination(d.label)}
+                    onPress={() => forget(d)}
+                  >
+                    <CloseIcon />
+                  </Button>
                   <Button className={rows.row} data-press-whole onPress={() => goTo(d)}>
                     <span className={rows.lead}>
                       <HistoryIcon />
@@ -71,13 +78,6 @@ export function HomePage() {
                       <span className={rows.meta}>{m.tripsN(d.count)}</span>
                     </span>
                     <span />
-                  </Button>
-                  <Button
-                    className={cx(buttons.icon, styles.forget)}
-                    aria-label={m.forgetDestination(d.label)}
-                    onPress={() => forget(d)}
-                  >
-                    <CloseIcon />
                   </Button>
                 </li>
               ))}
