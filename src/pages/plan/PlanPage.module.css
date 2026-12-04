@@ -296,15 +296,25 @@
   margin-inline-start: auto;
 }
 
-/* The trip time as a sum (the card's calculator dialog). */
+/* The trip time and the score as sums (the card's "i" dialog), set like mathematics (#34): a math face, the
+   operators spaced out, the numbers upright and bold. */
+.equation,
+.equationRows dd {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Noto Sans Math', math, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .equation {
-  font-size: 14px;
+  font-size: 15.5px;
+  line-height: 1.7;
 }
 .equation b {
   font-weight: 700;
 }
-
-/* The ranking's weights (the list's calculator dialog): label and field on one line each. */
+.op {
+  padding: 0 0.3em;
+  color: var(--ink-3);
+}
+/* The ranking's weights (the list's "i" dialog): label and field on one line each. */
 .weights {
   margin: 12px 0 0;
   padding: 0;

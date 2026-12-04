@@ -9,7 +9,7 @@ import { lineColorValue } from '../lib/lineColor'
 import { useI18n } from '../i18n/useI18n'
 import { STOP_CAP } from '../../shared/engine'
 import { ask } from '../lib/engine'
-import { EMPTY, useStore, type Point } from '../store'
+import { EMPTY, lastMe, useStore, type Point } from '../store'
 import { isDark, onThemeChange } from '../lib/theme'
 import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
@@ -488,11 +488,13 @@ export function MapView() {
 
   // ---- create the map once
   useEffect(() => {
+    const start = window.location.pathname === '/' ? lastMe() : null
     const map = new maplibregl.Map({
       container: container.current!,
       style: styleUrl(),
-      center: [34.7818, 32.0853],
-      zoom: 14,
+      // Where the device last was, else central Tel Aviv: this visit's fix moves it on when it comes.
+      center: start ? [start.lon, start.lat] : [34.7818, 32.0853],
+      zoom: start ? 15.5 : 14,
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,

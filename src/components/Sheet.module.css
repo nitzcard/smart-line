@@ -103,21 +103,12 @@
   align-items: baseline;
   column-gap: 8px;
 }
-/* The row's own small actions (HeadRow's `end`), at the far end of the title's line. When the title would be left
-   too narrow for its subtitle (long labels, English), they move down to a line of their own, still at the end. */
-.headEnd {
+/* The row's own small actions (HeadRow's `actions`), at its start, after Back: in reach of the holding thumb. */
+.headActions {
   flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-inline-start: auto;
-}
-.headRow:has(> .headEnd) {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-.headRow:has(> .headEnd) > .headLine {
-  flex: 1 1 190px;
 }
 /* Focused by code after navigation so screen readers announce the new screen; not a control, so no ring. */
 .title:focus {

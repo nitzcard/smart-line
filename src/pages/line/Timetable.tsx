@@ -1,15 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { cx } from '../../lib/cx'
 import { ms } from '../../lib/format'
 import { queries } from '../../lib/queries'
 import { matchLive } from '../../lib/timetable'
+import { Button } from '../../ui/Button'
+import buttons from '../../ui/Buttons.module.css'
+import { DialogTrigger, Modal } from '../../ui/Dialog'
 import status from '../../ui/Status.module.css'
 import textStyles from '../../styles/text.module.css'
 import styles from './Timetable.module.css'
 
-/** One line's departures from one stop over the day, as full times. Departures already gone are dimmed, the next one stands out. */
+/**
+ * One line's departures from one stop: the next few, and the whole day (full times) in a dialog. There, departures
+ * already gone are dimmed and the next one stands out.
+ */
 export function Timetable({
   line,
   stop,
@@ -34,7 +40,6 @@ export function Timetable({
         .toSorted(),
     [stopLive, line.line_ref],
   )
-  const root = useRef<HTMLDivElement>(null)
   // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
   const now = dataUpdatedAt
 
@@ -44,17 +49,37 @@ export function Timetable({
     return (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched }))
   }, [data, liveTimes])
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
+  // Only the next few show at the stop (#31); the whole day opens in a dialog.
+  const next = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)).slice(0, NEXT_N) : []
 
-  // Opening the table brings the next departure into view; the 30s refreshes leave the scroll alone.
-  const opened = useRef(false)
-  useEffect(() => {
-    if (!data || opened.current) return
-    opened.current = true
-    root.current?.querySelector('[data-next]')?.scrollIntoView({ block: 'nearest' })
-  }, [data])
+  const list = (shown: Row[]) => (
+    <ul className={styles.times}>
+      {shown.map(({ sched, real, at }) => (
+        <li
+          key={sched}
+          className={cx(
+            textStyles.num,
+            styles.time,
+            ms(at) < now - 30_000 && styles.past,
+            at === nextAt && styles.next,
+            real && styles.real,
+          )}
+          data-next={at === nextAt ? '' : undefined}
+        >
+          {time(at)}
+          {real ? (
+            <>
+              <span className="sr-only">, {m.liveWord}</span>
+              {time(real) !== time(sched) ? <span className={styles.sched}>{time(sched)}</span> : null}
+            </>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
-    <div className={styles.table} ref={root} role="group" aria-label={m.timetableLabel(stopName)}>
+    <div className={styles.table} role="group" aria-label={m.timetableLabel(stopName)}>
       {error && !data ? (
         <p className={status.note}>{m.timetableFailed}</p>
       ) : !data ? (
@@ -65,32 +90,34 @@ export function Timetable({
       ) : !data.times.length ? (
         <p className={status.note}>{m.timetableEmpty}</p>
       ) : (
-        <>
-          <ul className={styles.times}>
-            {rows.map(({ sched, real, at }) => (
-              <li
-                key={sched}
-                className={cx(
-                  textStyles.num,
-                  styles.time,
-                  ms(at) < now - 30_000 && styles.past,
-                  at === nextAt && styles.next,
-                  real && styles.real,
-                )}
-                data-next={at === nextAt ? '' : undefined}
-              >
-                {time(at)}
-                {real ? (
-                  <>
-                    <span className="sr-only">, {m.liveWord}</span>
-                    {time(real) !== time(sched) ? <span className={styles.sched}>{time(sched)}</span> : null}
-                  </>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </>
+        <div className={styles.nextRow}>
+          {next.length ? list(next) : <p className={status.note}>{m.timetableDone}</p>}
+          <DialogTrigger>
+            <Button className={buttons.pill}>{m.timetableAll}</Button>
+            <Modal title={m.timetableLabel(stopName)}>
+              <FullDay>{list(rows)}</FullDay>
+            </Modal>
+          </DialogTrigger>
+        </div>
       )}
+    </div>
+  )
+}
+
+/** How many departures show at the stop before "all times". */
+const NEXT_N = 4
+
+type Row = { sched: string; real: string | null; at: string }
+
+/** The day's whole list, in the dialog: opens with the next departure in view. */
+function FullDay({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    root.current?.querySelector('[data-next]')?.scrollIntoView({ block: 'center' })
+  }, [])
+  return (
+    <div className={styles.full} ref={root}>
+      {children}
     </div>
   )
 }
