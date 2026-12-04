@@ -7,7 +7,7 @@ import type { Mode } from '../types'
 
 const he = {
   appName: 'קו חכם',
-  tagline: 'בוחרים מסלול לפי מה שקורה בכביש, לא רק לפי הלו״ז',
+  tagline: 'המסלול שבאמת מגיע בזמן, לא רק על הנייר',
   favoriteLines: 'הקווים שלי בסביבה',
   favoriteLinesEmpty: 'סמנו קו בכוכב (בדף הקו או בתחנה) והוא יופיע כאן, לפי התחנה הקרובה אליכם.',
   favoriteLine: (name: string, to: string) => `קו ${name} לכיוון ${to} במועדפים`,
@@ -501,7 +501,7 @@ const EN_UNITS: Record<Mode, [string, string]> = {
 
 const en: Messages = {
   appName: 'Smart Line',
-  tagline: 'Routes ranked by what happens on the road',
+  tagline: 'The route that’s really on time, not just on paper',
   favoriteLines: 'My lines nearby',
   favoriteLinesEmpty: 'Star a line (on its page or at a stop) and it shows here, under the stop nearest you.',
   favoriteLine: (name, to) => `Line ${name} toward ${to} in favorites`,
