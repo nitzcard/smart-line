@@ -1,4 +1,5 @@
-import { Link, useNavigate, type LinkProps } from '@tanstack/react-router'
+import { useNavigate, type LinkProps } from '@tanstack/react-router'
+import { Link } from './Link'
 import { useI18n } from '../i18n/useI18n'
 import { backToPreviousScreen } from '../lib/back'
 import { cx } from '../lib/cx'

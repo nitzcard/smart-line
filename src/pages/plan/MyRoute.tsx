@@ -4,6 +4,7 @@ import { parseVia, useSetVia, type PlanSearch } from '../../lib/nav'
 import type { Plan } from '../../types'
 import { parseViaLine } from '../../../shared/via'
 import styles from './PlanPage.module.css'
+import { Button } from '../../ui/Button'
 
 // "My own route": the user picks the lines in riding order (MyRouteForm, any number up to 5) and the planner
 // finds the best trip on exactly those lines. It joins the suggested routes as one more card, with history and compare.
@@ -13,14 +14,9 @@ export function RemoveMyRoute({ args }: { args: PlanSearch }) {
   const { m } = useI18n()
   const setVia = useSetVia(args)
   return (
-    <button
-      className={styles.remove}
-      type="button"
-      aria-label={m.myRoute.removeLabel}
-      onClick={() => setVia(undefined)}
-    >
+    <Button className={styles.remove} aria-label={m.myRoute.removeLabel} onPress={() => setVia(undefined)}>
       {m.myRoute.remove}
-    </button>
+    </Button>
   )
 }
 

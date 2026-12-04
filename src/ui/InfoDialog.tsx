@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
 import { CalcIcon, CloseIcon, InfoIcon } from './Icons'
 import styles from './InfoDialog.module.css'
+import { Button } from './Button'
 
 /**
  * A small "i" (or calculator) button that explains a number. Opens a native modal <dialog>: focus moves into it,
@@ -22,16 +23,15 @@ export function InfoDialog(props: {
   const titleId = useId()
   return (
     <>
-      <button
-        type="button"
+      <Button
         className={cx(styles.button, props.className)}
         aria-label={props.label}
         aria-haspopup="dialog"
         title={props.label}
-        onClick={() => dialog.current?.showModal()}
+        onPress={() => dialog.current?.showModal()}
       >
         {props.icon === 'calc' ? <CalcIcon /> : <InfoIcon />}
-      </button>
+      </Button>
       <dialog
         ref={dialog}
         className={styles.dialog}
@@ -44,9 +44,9 @@ export function InfoDialog(props: {
             <h3 id={titleId} className={styles.title}>
               {props.title}
             </h3>
-            <button type="button" className={styles.close} aria-label={m.close} onClick={() => dialog.current?.close()}>
+            <Button className={styles.close} aria-label={m.close} onPress={() => dialog.current?.close()}>
               <CloseIcon />
-            </button>
+            </Button>
           </div>
           {props.children}
         </div>

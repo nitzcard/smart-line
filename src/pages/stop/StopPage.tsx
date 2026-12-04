@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link } from '../../components/Link'
 import { useEffect } from 'react'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
@@ -90,7 +90,7 @@ export function StopPage({ code }: { code: number }) {
             {data.lines.map((l) => (
               <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
                 <FavoriteButton line={lineSearch(l)} />
-                <Link className={rows.row} data-ripple-on="li" to="/line" search={lineSearch(l, code)}>
+                <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
                   <Chip route={l} />
                   <span className={rows.main}>
                     <span className={rows.title}>{m.toward(l.headsign)}</span>
@@ -120,7 +120,7 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
         {lines.map((l) => (
           <li key={`${l.gtfs_route_id ?? 'r'}-${l.line_ref}`} className={cx(rows.actions, styles.inactive)}>
             <FavoriteButton line={lineSearch(l)} />
-            <Link className={rows.row} data-ripple-on="li" to="/line" search={lineSearch(l, code)}>
+            <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
               <Chip route={l} />
               <span className={rows.main}>
                 <span className={rows.title}>{m.toward(l.headsign)}</span>

@@ -15,6 +15,7 @@ import { fmtDateTime } from '../lib/format'
 import { STOPS_MIN_ZOOM, mapApi } from '../map/mapApi'
 import { runsAsApp, useInstall } from '../lib/install'
 import buttons from '../ui/Buttons.module.css'
+import { Button } from '../ui/Button'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
 export function MapControls() {
@@ -37,48 +38,41 @@ export function MapControls() {
             </div>
           )}
           {zoomedOut && (
-            <button
-              type="button"
-              className={cx(styles.hint, styles.hintAction)}
-              onClick={() => mapApi.zoomTo(STOPS_MIN_ZOOM)}
-            >
+            <Button className={cx(styles.hint, styles.hintAction)} onPress={() => mapApi.zoomTo(STOPS_MIN_ZOOM)}>
               {m.zoomForStops}
-            </button>
+            </Button>
           )}
         </div>
       )}
       <div className={styles.fabs} data-sheet-follow>
-        <button
+        <Button
           className={cx(styles.fab, styles.locate)}
-          type="button"
           aria-label={m.myLocation}
           title={m.myLocation}
           // GPS can take seconds: the button pulses until the fix comes, so the tap visibly did something.
           aria-busy={locating || undefined}
-          onClick={() => locate(true)}
+          onPress={() => locate(true)}
         >
           <LocateIcon />
-        </button>
-        <button
+        </Button>
+        <Button
           className={cx(styles.fab, styles.theme)}
-          type="button"
           aria-label={m.themeAria(m.themes[theme])}
           title={m.themeAria(m.themes[theme])}
-          onClick={() => setTheme(nextTheme(theme))}
+          onPress={() => setTheme(nextTheme(theme))}
         >
           {theme === 'light' ? <LightIcon /> : theme === 'dark' ? <DarkIcon /> : <AutoThemeIcon />}
-        </button>
+        </Button>
         <FeedbackButton />
-        <button
+        <Button
           className={cx(styles.fab, styles.lang)}
-          type="button"
           lang={lang === 'he' ? 'en' : 'he'}
           aria-label={m.languageAria}
           title={m.language}
-          onClick={() => setLang(lang === 'he' ? 'en' : 'he')}
+          onPress={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
           {lang === 'he' ? 'עב' : 'EN'}
-        </button>
+        </Button>
         <MapCredits />
       </div>
     </>
@@ -105,16 +99,15 @@ function MapCredits() {
   }
   return (
     <>
-      <button
-        type="button"
+      <Button
         className={cx(styles.fab, styles.credits)}
         aria-label={m.mapCredits}
         title={m.mapCredits}
         aria-haspopup="dialog"
-        onClick={open}
+        onPress={open}
       >
         <InfoIcon />
-      </button>
+      </Button>
       <dialog
         ref={dialog}
         className={dialogStyles.dialog}
@@ -124,14 +117,13 @@ function MapCredits() {
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       >
         <div className={cx(dialogStyles.inner, styles.creditsBody)}>
-          <button
-            type="button"
+          <Button
             className={cx(dialogStyles.close, styles.creditsClose)}
             aria-label={m.close}
-            onClick={() => dialog.current?.close()}
+            onPress={() => dialog.current?.close()}
           >
             <CloseIcon />
-          </button>
+          </Button>
           {status.data ? (
             SOURCES.map((source) => {
               const s = status.data!.sources[source]
@@ -191,9 +183,9 @@ function InstallLine() {
   return (
     <p className={styles.dataNote}>
       {install ? (
-        <button type="button" className={buttons.text} onClick={install}>
+        <Button className={buttons.text} onPress={install}>
           {m.installAppLong}
-        </button>
+        </Button>
       ) : (
         m.installHow
       )}

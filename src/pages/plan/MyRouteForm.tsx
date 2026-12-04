@@ -13,6 +13,7 @@ import { parseVia, tripOf, useSetVia, type PlanSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
 import type { LineOption } from '../../types'
 import styles from './MyRouteForm.module.css'
+import { Button } from '../../ui/Button'
 
 // Loaded on demand (see PlanPage): react-aria's autocomplete stays out of the plan screen's first load.
 
@@ -62,9 +63,9 @@ export function MyRouteForm({ args, onClose }: { args: PlanSearch; onClose: () =
         <SheetHead>
           <HeadRow
             lead={
-              <button type="button" className={cx(buttons.icon, buttons.back)} aria-label={m.back} onClick={onClose}>
+              <Button className={cx(buttons.icon, buttons.back)} aria-label={m.back} onPress={onClose}>
                 <BackIcon />
-              </button>
+              </Button>
             }
             title={m.myRoute.title}
           />
@@ -85,14 +86,13 @@ export function MyRouteForm({ args, onClose }: { args: PlanSearch; onClose: () =
                     {p.option ? m.toward(p.option.headsign) : null}
                     {p.option?.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}
                   </span>
-                  <button
-                    type="button"
+                  <Button
                     className={styles.removeLine}
                     aria-label={m.myRoute.removeLine(p.name, i < picked.length - 1)}
-                    onClick={() => setPicked(picked.slice(0, i))}
+                    onPress={() => setPicked(picked.slice(0, i))}
                   >
                     <CloseIcon />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ol>
@@ -124,12 +124,12 @@ export function MyRouteForm({ args, onClose }: { args: PlanSearch; onClose: () =
             </p>
           ) : null}
           <div className={styles.buttons}>
-            <button className={buttons.secondary} type="button" onClick={onClose}>
+            <Button className={buttons.secondary} onPress={onClose}>
               {m.myRoute.cancel}
-            </button>
-            <button className={buttons.primary} type="submit" disabled={!tokens.length}>
+            </Button>
+            <Button className={buttons.primary} type="submit" isDisabled={!tokens.length}>
               {m.myRoute.show}
-            </button>
+            </Button>
           </div>
         </SheetFoot>
       </form>

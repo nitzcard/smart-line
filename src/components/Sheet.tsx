@@ -78,7 +78,7 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
   useEffect(() => {
     const el = sheet.current!
     const desktop = window.matchMedia(DESKTOP_MQ)
-    let start: { x: number; y: number; scroller: HTMLElement | null } | null = null
+    let start: { x: number; y: number; scroller: HTMLElement | null; target: Element } | null = null
     let mode: 'undecided' | 'drag' | 'scroll' = 'scroll'
 
     const onStart = (e: TouchEvent) => {
@@ -88,7 +88,7 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
         return
       }
       const t = e.touches[0]!
-      start = { x: t.clientX, y: t.clientY, scroller: target.closest<HTMLElement>(`.${styles.body}`) }
+      start = { x: t.clientX, y: t.clientY, scroller: target.closest<HTMLElement>(`.${styles.body}`), target }
       mode = 'undecided'
     }
     const onMove = (e: TouchEvent) => {
@@ -106,6 +106,9 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
           return
         }
         mode = 'drag'
+        // The finger is moving the sheet, not pressing what it landed on, which moves along under it: end that
+        // press the way react-aria ends its own (a card would otherwise stay pressed for the whole drag).
+        start.target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))
         // Start from where the finger is now, so the sheet does not jump by the slop.
         drag.current = { y: t.clientY, h: el.offsetHeight, moved: true, vy: 0, t: e.timeStamp, ly: t.clientY }
         startDrag()

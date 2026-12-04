@@ -19,6 +19,7 @@ import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
 import styles from './LinePage.module.css'
 import { Timetable } from './Timetable'
+import { Button } from '../../ui/Button'
 
 /**
  * A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. The
@@ -225,11 +226,10 @@ export function LinePage({ search }: { search: LineSearch }) {
                 className={cls || undefined}
                 ref={s.code === stopCode ? centerHere : undefined}
               >
-                <button
+                <Button
                   className={styles.stop}
-                  type="button"
                   aria-expanded={s.seq === focusSeq}
-                  onClick={() => {
+                  onPress={() => {
                     mapApi.ease([s.lon, s.lat], 16.5)
                     setFocusSeq(s.seq === focusSeq ? null : s.seq)
                   }}
@@ -241,7 +241,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}
                   </span>
                   <span className={styles.time}>{'departure' in s ? time(s.departure as string) : null}</span>
-                </button>
+                </Button>
                 {s.seq === focusSeq ? (
                   <Timetable line={{ line_ref: search.ref, operator_ref: search.op }} stop={s.code} stopName={s.name} />
                 ) : null}

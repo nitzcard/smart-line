@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/useI18n'
 import buttons from '../../ui/Buttons.module.css'
 import { useStore } from '../../store'
 import styles from './PlanPage.module.css'
+import { Button } from '../../ui/Button'
 
 const KEYS = [
   'badDay',
@@ -40,9 +41,9 @@ export function WeightsForm() {
         </label>
       ))}
       {changed ? (
-        <button className={buttons.pill} type="button" onClick={() => setWeights(null)}>
+        <Button className={buttons.pill} onPress={() => setWeights(null)}>
           {m.weights.reset}
-        </button>
+        </Button>
       ) : null}
     </fieldset>
   )

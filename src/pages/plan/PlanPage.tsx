@@ -36,6 +36,7 @@ import { WeightsForm } from './Weights'
 // The route builder pulls in react-aria's combobox: load it only when opened.
 const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default: mod.MyRouteForm })))
 import { NoLocationView, PlanErrorView, PlanningView } from './StatusViews'
+import { Button } from '../../ui/Button'
 
 /**
  * /plan: trip options, loading while the planner runs (8–40s cold). The routes with no transfer come first and
@@ -165,12 +166,12 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   const compareFoot = (
     <SheetFoot>
       <div className={styles.footRow}>
-        <button className={buttons.secondary} type="button" onClick={stopComparing}>
+        <Button className={buttons.secondary} onPress={stopComparing}>
           {m.compareOff}
-        </button>
-        <button className={buttons.primary} type="button" disabled={selected.length !== 2} onClick={openCompare}>
+        </Button>
+        <Button className={buttons.primary} isDisabled={selected.length !== 2} onPress={openCompare}>
           {selected.length === 2 ? m.compareTwo : selected.length === 1 ? m.pickOneMore : m.pickTwo}
-        </button>
+        </Button>
       </div>
     </SheetFoot>
   )
@@ -199,9 +200,9 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
         {plan.errorCode ? null : (
           <SheetFoot>
             <div className={styles.footRow}>
-              <button className={buttons.secondary} type="button" onClick={openEditor}>
+              <Button className={buttons.secondary} onPress={openEditor}>
                 {myRouteLabel}
-              </button>
+              </Button>
             </div>
           </SheetFoot>
         )}
@@ -220,13 +221,13 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
           end={
             canCompare && comparing ? null : (
               <>
-                <button className={buttons.pill} type="button" onClick={openEditor}>
+                <Button className={buttons.pill} onPress={openEditor}>
                   {myRouteLabel}
-                </button>
+                </Button>
                 {canCompare ? (
-                  <button className={buttons.pill} type="button" onClick={() => setComparing(true)}>
+                  <Button className={buttons.pill} onPress={() => setComparing(true)}>
                     {m.compare}
-                  </button>
+                  </Button>
                 ) : null}
               </>
             )
@@ -365,22 +366,21 @@ function ItinCard(props: {
         <Timeline it={it} ins={ins} />
         <Duration it={it} ins={ins} rank={rank} />
       </div>
-      <button
+      <Button
         className={styles.show}
-        type="button"
         // Compare mode: the same button picks the card for comparing instead of showing it on the map.
         aria-pressed={comparing ? picked : active}
         aria-label={comparing ? m.compareThis(itinLabel(m, it)) : undefined}
-        disabled={comparing && !pickable}
+        isDisabled={comparing && !pickable}
         title={comparing && !pickable ? m.compareMax : undefined}
-        onClick={() => {
+        onPress={() => {
           if (comparing) return toggleSelect(it.id)
           setActiveItin(it.id)
           // Showing a route on the map: shrink the sheet so the map is visible.
           useStore.getState().setSnap('min')
         }}
         data-part="when"
-        data-ripple-on="li"
+        data-press-whole
       >
         <span className={styles.times}>
           <span className="sr-only">{m.tripTimes(board, arrive)}</span>
@@ -391,7 +391,7 @@ function ItinCard(props: {
           </span>
         </span>
         <span className={styles.boardAt}>{m.boardAt(first.board.name)}</span>
-      </button>
+      </Button>
       <div className={styles.foot}>
         {ins === undefined ? (
           <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />

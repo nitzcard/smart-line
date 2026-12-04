@@ -6,6 +6,7 @@ import { useStore } from '../../store'
 import { EngineError } from '../../lib/engine'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
+import { Button } from '../../ui/Button'
 
 /**
  * While the plan Operation runs (8–40s cold): progress copy that moves on every few seconds. `subtitle` replaces
@@ -56,9 +57,9 @@ export function PlanErrorView({ error, onRetry }: { error: unknown; onRetry: () 
         <div className={status.empty}>
           {detail}
           {detail ? <br /> : null}
-          <button className={buttons.text} type="button" onClick={onRetry}>
+          <Button className={buttons.text} onPress={onRetry}>
             {m.tryAgain}
-          </button>
+          </Button>
         </div>
       </SheetBody>
     </>
@@ -77,12 +78,12 @@ export function NoLocationView() {
         <div className={status.empty} role="status">
           {m.noLocationHint}
           <br />
-          <button className={buttons.text} type="button" onClick={() => useStore.getState().openSearch('from')}>
+          <Button className={buttons.text} onPress={() => useStore.getState().openSearch('from')}>
             {m.chooseStart}
-          </button>
-          <button className={buttons.text} type="button" onClick={() => useStore.getState().locate(false)}>
+          </Button>
+          <Button className={buttons.text} onPress={() => useStore.getState().locate(false)}>
             {m.tryAgain}
-          </button>
+          </Button>
         </div>
       </SheetBody>
     </>

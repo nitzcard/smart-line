@@ -10,6 +10,7 @@ import styles from './Feedback.module.css'
 import dialogStyles from '../ui/InfoDialog.module.css'
 import mapStyles from './MapControls.module.css'
 import { AlertIcon, AttachImageIcon, CloseIcon, FeedbackIcon } from '../ui/Icons'
+import { Button } from '../ui/Button'
 
 /** The speech-bubble map button and a small form. The server turns what's sent into a GitHub issue. */
 export function FeedbackButton() {
@@ -49,16 +50,15 @@ export function FeedbackButton() {
   })
   return (
     <>
-      <button
-        type="button"
+      <Button
         className={cx(mapStyles.fab, mapStyles.feedback)}
         aria-label={m.feedback.button}
         title={m.feedback.button}
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onPress={() => dialog.current?.showModal()}
       >
         <FeedbackIcon />
-      </button>
+      </Button>
       <dialog
         ref={dialog}
         className={dialogStyles.dialog}
@@ -77,14 +77,9 @@ export function FeedbackButton() {
             <h3 id={titleId} className={dialogStyles.title}>
               {m.feedback.title}
             </h3>
-            <button
-              type="button"
-              className={dialogStyles.close}
-              aria-label={m.close}
-              onClick={() => dialog.current?.close()}
-            >
+            <Button className={dialogStyles.close} aria-label={m.close} onPress={() => dialog.current?.close()}>
               <CloseIcon />
-            </button>
+            </Button>
           </div>
           <p>{m.feedback.intro}</p>
           <label className={styles.field}>
@@ -100,9 +95,9 @@ export function FeedbackButton() {
           {shot ? (
             <div className={styles.shot}>
               <img src={shot} alt={m.feedback.screenshot} />
-              <button type="button" className={buttons.text} onClick={() => setShot(null)}>
+              <Button className={buttons.text} onPress={() => setShot(null)}>
                 {m.feedback.removeScreenshot}
-              </button>
+              </Button>
             </div>
           ) : (
             <label className={styles.attach}>
@@ -135,13 +130,13 @@ export function FeedbackButton() {
           ) : (
             <p className={styles.note}>{m.feedback.attached}</p>
           )}
-          <button
+          <Button
             className={cx(buttons.primary, styles.send)}
             type="submit"
-            disabled={send.isPending || !message.trim()}
+            isDisabled={send.isPending || !message.trim()}
           >
             {send.isPending ? m.feedback.sending : m.feedback.send}
-          </button>
+          </Button>
         </form>
       </dialog>
     </>

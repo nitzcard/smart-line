@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link } from '../../components/Link'
 import { useEffect } from 'react'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
@@ -19,6 +19,7 @@ import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import { groupByNearestStop } from './favorites'
 import styles from './HomePage.module.css'
+import { Button } from '../../ui/Button'
 
 export function HomePage() {
   const { m } = useI18n()
@@ -48,7 +49,7 @@ export function HomePage() {
             <ul className={rows.list}>
               {frequent.map((d) => (
                 <li key={`${d.lat},${d.lon}`} className={rows.actions}>
-                  <button type="button" className={rows.row} data-ripple-on="li" onClick={() => goTo(d)}>
+                  <Button className={rows.row} data-press-whole onPress={() => goTo(d)}>
                     <span className={rows.lead}>
                       <HistoryIcon />
                     </span>
@@ -59,15 +60,14 @@ export function HomePage() {
                       <span className={rows.meta}>{m.tripsN(d.count)}</span>
                     </span>
                     <span />
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
                     className={cx(buttons.icon, styles.forget)}
                     aria-label={m.forgetDestination(d.label)}
-                    onClick={() => forget(d)}
+                    onPress={() => forget(d)}
                   >
                     <CloseIcon />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -134,7 +134,7 @@ function FavoriteLines() {
               {g.lines.map((l) => (
                 <li key={lineKey(l)} className={rows.actions}>
                   <FavoriteButton line={l} />
-                  <Link className={rows.row} data-ripple-on="li" to="/line" search={{ ...l, stop: g.stop.code }}>
+                  <Link className={rows.row} data-press-whole to="/line" search={{ ...l, stop: g.stop.code }}>
                     <Chip route={routeFromSearch(l)} />
                     <span className={rows.main}>
                       <span className={rows.title}>{m.toward(l.to)}</span>

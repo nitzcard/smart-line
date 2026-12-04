@@ -15,6 +15,7 @@ import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
 import styles from './MapView.module.css'
+import { Button } from '../ui/Button'
 
 // Hebrew needs bidi shaping for map labels. Registered once per page load.
 maplibregl
@@ -381,12 +382,8 @@ export function MapView() {
       map,
       at,
       <div className={styles.pointMenu}>
-        <button type="button" onClick={() => choose('from')}>
-          {m.startHere}
-        </button>
-        <button type="button" onClick={() => choose('to')}>
-          {m.goHere}
-        </button>
+        <Button onPress={() => choose('from')}>{m.startHere}</Button>
+        <Button onPress={() => choose('to')}>{m.goHere}</Button>
       </div>,
       8,
     )

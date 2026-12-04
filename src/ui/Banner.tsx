@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cx } from '../lib/cx'
 import { CloseIcon } from './Icons'
 import styles from './Banner.module.css'
+import { Button } from './Button'
 
 /** The column under the top edge that holds every notice and prompt, one under another, so none covers another. */
 export function Notices({ children }: { children: ReactNode }) {
@@ -29,29 +30,18 @@ export function Banner(props: {
   label?: string
 }) {
   return (
-    <aside
-      className={cx(styles.card, styles.banner)}
-      role={props.role}
-      aria-label={props.label}
-      data-ripple-local // dismissed, nothing is left behind it: its ink goes with it (lib/ripple.ts)
-    >
+    <aside className={cx(styles.card, styles.banner)} role={props.role} aria-label={props.label}>
       <img className={styles.icon} src="/icons/icon-192.png" alt="" width={40} height={40} />
       <p className={styles.text}>
         <b>{props.title}</b>
         <span>{props.hint}</span>
       </p>
-      <button type="button" className={styles.action} onClick={props.onAction}>
+      <Button className={styles.action} onPress={props.onAction}>
         {props.action}
-      </button>
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={props.closeLabel}
-        title={props.closeLabel}
-        onClick={props.onClose}
-      >
+      </Button>
+      <Button className={styles.close} aria-label={props.closeLabel} title={props.closeLabel} onPress={props.onClose}>
         <CloseIcon />
-      </button>
+      </Button>
     </aside>
   )
 }

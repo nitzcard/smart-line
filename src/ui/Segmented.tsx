@@ -1,5 +1,6 @@
 import { cx } from '../lib/cx'
 import styles from './Segmented.module.css'
+import { Button } from './Button'
 
 /**
  * A row of mutually exclusive options (like iOS segmented controls). Each option is a toggle button
@@ -17,15 +18,14 @@ export function Segmented<T extends string>(props: {
   return (
     <div className={cx(styles.group, props.variant && styles[props.variant])} role="group" aria-label={props.label}>
       {props.options.map((o) => (
-        <button
+        <Button
           key={o.value}
           className={styles.option}
-          type="button"
           aria-pressed={o.value === props.value}
-          onClick={() => props.onChange(o.value)}
+          onPress={() => props.onChange(o.value)}
         >
           {o.label}
-        </button>
+        </Button>
       ))}
     </div>
   )

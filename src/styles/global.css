@@ -236,52 +236,15 @@ html[dir='rtl'] [dir='auto'] {
   border-bottom-color: var(--panel);
 }
 
-/* Touch ripple (lib/ripple.ts): every button, link and option shows where it was pressed. */
-.ripple-host {
-  position: relative;
+/* Pressed: every control is react-aria's (ui/Button.tsx, components/Link.tsx, list options, tabs), which marks it
+   `data-pressed` only for a real press, never when the finger starts a scroll or drags the sheet. One wash in the
+   control's own text colour, over its own background and inside its own corners, so it reads on every surface.
+   `!important`: a control's own background (and its hover) must not hide it. A button stretched over its card
+   (`data-press-whole`, a route card or a list row) washes the whole card instead. */
+[data-pressed]:not([data-press-whole]) {
+  background-image: linear-gradient(color-mix(in srgb, currentColor 14%, transparent) 0 0) !important;
 }
-.ripple {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  transition: opacity 0.4s ease-out;
-}
-.ripple > span {
-  position: absolute;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.16;
-  transform: scale(0);
-  animation: ripple-spread 0.45s cubic-bezier(0.2, 0, 0, 1) forwards;
-}
-/* The ink after release, on <body> at the element's box (lib/ripple.ts). */
-.ripple-ghost {
-  position: fixed;
-  z-index: 70;
-  overflow: hidden;
-  pointer-events: none;
-  transition: opacity 0.4s ease-out;
-}
-.ripple-ghost > span {
-  position: absolute;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.16;
-  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1);
-}
-.ripple-out {
-  opacity: 0;
-}
-@keyframes ripple-spread {
-  to {
-    transform: scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ripple > span {
-    animation: none;
-    transform: none;
-  }
+/* A card keeps its own background (a list row's divider is one), so its wash is an inset shadow instead. */
+li:has(> [data-press-whole][data-pressed]) {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 14%, transparent);
 }

@@ -12,6 +12,7 @@ import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
 import { Chip } from './Chip'
 import styles from './SearchCard.module.css'
+import { Button } from '../ui/Button'
 
 /** How far ahead a trip can be planned: the published timetable covers about two months. */
 const MAX_DAYS_AHEAD = 60
@@ -67,12 +68,7 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
   return (
     <>
       <div className={styles.fields}>
-        <button
-          className={styles.field}
-          type="button"
-          onClick={() => openSearch('from')}
-          aria-label={`${m.fromField}: ${fromText}`}
-        >
+        <Button className={styles.field} onPress={() => openSearch('from')} aria-label={`${m.fromField}: ${fromText}`}>
           {from?.me ? (
             <span className={styles.me}>
               <LocateIcon />
@@ -81,13 +77,8 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
             <span className={cx(styles.dot, styles.dotFrom)} />
           )}
           <span className={cx(styles.label, !from && styles.placeholder)}>{fromText}</span>
-        </button>
-        <button
-          className={styles.field}
-          type="button"
-          onClick={() => openSearch('to')}
-          aria-label={`${m.toField}: ${toText}`}
-        >
+        </Button>
+        <Button className={styles.field} onPress={() => openSearch('to')} aria-label={`${m.toField}: ${toText}`}>
           {to?.me ? (
             <span className={styles.me}>
               <LocateIcon />
@@ -96,18 +87,17 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
             <span className={cx(styles.dot, styles.dotTo)} />
           )}
           <span className={cx(styles.label, !to && styles.placeholder)}>{toText}</span>
-        </button>
-        <button className={styles.swap} type="button" aria-label={m.swap} title={m.swap} onClick={swap}>
+        </Button>
+        <Button className={styles.swap} aria-label={m.swap} title={m.swap} onPress={swap}>
           <SwapIcon />
-        </button>
+        </Button>
       </div>
       <div className={styles.when}>
         <WhenField />
         {lineButton ? (
-          <button
+          <Button
             className={styles.line}
-            type="button"
-            onClick={() => openSearch('line')}
+            onPress={() => openSearch('line')}
             aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
             title={m.searchLineHint}
           >
@@ -122,7 +112,7 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
                 <span>{m.lineOrStop}</span>
               </>
             )}
-          </button>
+          </Button>
         ) : null}
       </div>
     </>
@@ -170,15 +160,14 @@ function WhenField() {
         />
       </label>
       {at ? (
-        <button
+        <Button
           className={styles.whenClear}
-          type="button"
           aria-label={m.whenBackToNow}
           title={m.whenBackToNow}
-          onClick={() => setWhen({ mode: 'now', at })}
+          onPress={() => setWhen({ mode: 'now', at })}
         >
           <CloseIcon />
-        </button>
+        </Button>
       ) : null}
     </div>
   )
@@ -226,9 +215,9 @@ function TripPanel() {
   return (
     <div className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="trip-title">
       <div className={styles.panelHead}>
-        <button className={buttons.icon} type="button" aria-label={m.back} onClick={closeTrip}>
+        <Button className={buttons.icon} aria-label={m.back} onPress={closeTrip}>
           <BackIcon />
-        </button>
+        </Button>
         <h2 className={styles.panelTitle} id="trip-title" tabIndex={-1} ref={title}>
           {m.trip}
         </h2>
@@ -255,25 +244,23 @@ export function TripBar() {
     .join(' · ')
   return (
     <div className={styles.bar} id="trip-bar">
-      <button
+      <Button
         className={styles.barField}
-        type="button"
         aria-haspopup="dialog"
         aria-label={`${m.trip}: ${summary}`}
-        onClick={() => setTripOpen(true)}
+        onPress={() => setTripOpen(true)}
       >
         <SearchIcon />
         <span className={cx(styles.label, !to && styles.placeholder)}>{summary}</span>
-      </button>
-      <button
+      </Button>
+      <Button
         className={styles.barLine}
-        type="button"
-        onClick={() => openSearch('line')}
+        onPress={() => openSearch('line')}
         aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
         title={m.searchLineHint}
       >
         {openLine ? <Chip route={routeFromSearch(openLine)} small /> : <LineIcon />}
-      </button>
+      </Button>
     </div>
   )
 }

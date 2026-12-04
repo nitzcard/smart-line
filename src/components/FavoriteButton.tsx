@@ -5,20 +5,20 @@ import buttons from '../ui/Buttons.module.css'
 import { StarIcon } from '../ui/Icons'
 import { cx } from '../lib/cx'
 import styles from './FavoriteButton.module.css'
+import { Button } from '../ui/Button'
 
 /** Stars or unstars one direction of a line (its own line_ref): starred ones show on Home by the nearest stop. */
 export function FavoriteButton({ line }: { line: SavedLine }) {
   const { m } = useI18n()
   const on = useIsFavorite(line)
   return (
-    <button
-      type="button"
+    <Button
       className={cx(buttons.icon, styles.star)}
       aria-pressed={on}
       aria-label={m.favoriteLine(line.name, line.to)}
-      onClick={() => useFavorites.getState().toggle(line)}
+      onPress={() => useFavorites.getState().toggle(line)}
     >
       <StarIcon />
-    </button>
+    </Button>
   )
 }
