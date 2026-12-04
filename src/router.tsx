@@ -11,6 +11,7 @@ import {
 import { App } from './App'
 import { replaceStepsWithScreens } from './lib/back'
 import { parseCompareSearch, parseLineSearch, parsePlanSearch, useTripFromUrl } from './lib/nav'
+import { DocsPage } from './pages/docs/DocsPage'
 import { HomePage } from './pages/home/HomePage'
 import { LinePage } from './pages/line/LinePage'
 import { PlanPage } from './pages/plan/PlanPage'
@@ -23,6 +24,7 @@ import { useStore } from './store'
 //   /line?ref=…&op=…       a line
 //   /plan?from=…&to=…      trip options
 //   /plan/compare?…&a&b    two options side by side
+//   /docs/README.md        hidden: the project's Markdown files
 // The map, search card and sheet stay mounted; only the sheet content changes.
 
 const rootRoute = createRootRoute({ component: App, notFoundComponent: () => <Navigate to="/" replace /> })
@@ -78,8 +80,18 @@ const compareRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/plan/compare/ComparePage'), 'CompareRoute'),
 })
 
+// Hidden (nothing links to it): the project's Markdown files, read in the app. /docs lists them, /docs/<path> reads one.
+const docsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/docs/$',
+  component: function DocsRoute() {
+    return <DocsPage path={decodeURI(docsRoute.useParams()._splat ?? '')} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   homeRoute,
+  docsRoute,
   stopRoute,
   lineRoute,
   planRoute.addChildren([planIndexRoute, compareRoute]),

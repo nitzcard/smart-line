@@ -98,6 +98,10 @@ scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPO
 Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **TanStack Router** (URL state: back button, shareable links),
 **react-aria-components** (the one component library: every button, link, dialog and choice, plus the search autocomplete and compare tabs: press, focus, keyboard, RTL), **lucide-react** (icons).
 
+## Docs inside the app
+
+A hidden page, `/docs`, lists every Markdown file of the project and reads them in place (links between files work). Nothing links to it. The files are bundled at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
+
 ## Known limits / next steps
 
 - Planner is limited to 1 transfer (rides starting within ~75 min). For 2+ transfers, run **OpenTripPlanner** on the MOT GTFS feed and keep this insight layer on top.
