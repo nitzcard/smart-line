@@ -14,6 +14,7 @@ import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
 import { STOPS_MIN_ZOOM, mapApi } from '../map/mapApi'
 import { runsAsApp, useInstall } from '../lib/install'
+import { checkAndUpdate } from '../lib/pwa'
 import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
 
@@ -129,7 +130,10 @@ function MapCredits() {
             {m.dataStatus.schedule} · {m.dataStatus.live}
           </p>
           <p className={styles.dataNote}>
-            {m.dataStatus.built} {fmtDateTime(BUILT_AT, lang)}
+            {m.dataStatus.built} {fmtDateTime(BUILT_AT, lang)} ·{' '}
+            <Button className={buttons.text} onPress={() => void checkAndUpdate()}>
+              {m.appUpdate.check}
+            </Button>
           </p>
           <InstallLine />
           <div className={styles.sources}>

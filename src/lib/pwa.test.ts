@@ -47,6 +47,15 @@ describe('watchForUpdates', () => {
     expect(watch(reg, true)).toEqual([reg.waiting])
   })
 
+  it('follows a version already installing when the page starts watching (the app opened cold)', () => {
+    const reg = new FakeRegistration()
+    const next = new FakeWorker()
+    reg.installing = next
+    const ready = watch(reg, true)
+    next.to('installed')
+    expect(ready).toEqual([next])
+  })
+
   it('says nothing for the first install: there is no older version to replace', () => {
     const reg = new FakeRegistration()
     const ready = watch(reg, false)
