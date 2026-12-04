@@ -329,9 +329,24 @@ export interface KeyFact {
 }
 
 /**
- * The one thing worth saying under a route card, or nothing: a problem first (a line stuck in traffic,
- * days when no bus came, a long transfer, a line that runs late), else when the next bus arrives.
- * Everything else lives in the card's details dialog, so a card never repeats itself.
+ * When the first line next reaches the boarding stop, live (the next two buses), or null without live data.
+ * Always shown on a route card, beside any problem `keyFact` names: it is the first thing a rider looks for.
+ */
+export function liveArrival(m: Messages, ins: Insights | null | undefined): KeyFact | null {
+  const l0 = ins?.legs[0]
+  const mins = (l0?.live?.etas ?? [])
+    .map((e) => minsUntil(e.eta))
+    .filter((n) => n >= -1)
+    .slice(0, 2)
+    .map((n) => Math.max(0, n))
+  if (!l0 || !mins.length) return null
+  return { tone: 'live', text: m.keyFact.nextArrives(lineName(m, l0.mode, l0.line), mins) }
+}
+
+/**
+ * The one problem worth saying under a route card, or nothing: a line stuck in traffic, days when no bus
+ * came, a long transfer, a line that runs late (unless its live arrival is known: that says it better).
+ * When the next bus comes is `liveArrival`'s; everything else lives in the card's details dialog.
  */
 export function keyFact(m: Messages, ins: Insights | null | undefined): KeyFact | null {
   if (!ins) return null
@@ -347,9 +362,7 @@ export function keyFact(m: Messages, ins: Insights | null | undefined): KeyFact 
     return { tone: 'warn', text: m.keyFact.longTransfer(Math.round(s.transferWaitMin)) }
   const l0 = ins.legs[0]
   const d = l0?.history.delay
-  if (l0 && d && d.onTimeRate < 0.4 && d.p50 >= 180)
+  if (l0 && d && d.onTimeRate < 0.4 && d.p50 >= 180 && !liveArrival(m, ins))
     return { tone: 'warn', text: m.keyFact.late(name(l0), Math.round(d.p50 / 60)) }
-  const eta = l0?.live?.etas[0]
-  if (l0 && eta) return { tone: 'live', text: m.keyFact.nextArrives(name(l0), Math.max(0, minsUntil(eta.eta))) }
   return null
 }

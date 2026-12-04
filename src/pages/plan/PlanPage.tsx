@@ -15,6 +15,7 @@ import textStyles from '../../styles/text.module.css'
 import styles from './PlanPage.module.css'
 import {
   keyFact,
+  liveArrival,
   measuredTrip,
   rankDetails,
   rankItineraries,
@@ -355,6 +356,7 @@ function ItinCard(props: {
   const board = time(ins?.liveEstimate?.parts[0]?.board ?? first.board.time)
   const arrive = time(trip.arrive)
   const fact = keyFact(m, ins)
+  const live = liveArrival(m, ins)
   return (
     <li
       className={cx(styles.card, active && !comparing && styles.active)}
@@ -411,10 +413,17 @@ function ItinCard(props: {
       <div className={styles.foot}>
         {ins === undefined ? (
           <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />
-        ) : fact ? (
-          <p className={styles.fact} data-tone={fact.tone}>
-            {fact.text}
-          </p>
+        ) : fact || live ? (
+          // The live arrival first, always: when the bus reaches the stop is what a rider looks for.
+          <div className={styles.facts}>
+            {[live, fact].map((f) =>
+              f ? (
+                <p key={f.tone + f.text} className={styles.fact} data-tone={f.tone}>
+                  {f.text}
+                </p>
+              ) : null,
+            )}
+          </div>
         ) : (
           <span />
         )}

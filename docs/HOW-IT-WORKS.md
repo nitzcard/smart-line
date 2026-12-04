@@ -73,6 +73,7 @@ Gotchas:
   whitelisted IP only               Elad Alfassa     Accept: application/json, cached 20 s
 ```
 
+- **Shown on every route card:** when its first line next reaches the boarding stop (the next two buses, live dot), always, beside any problem the card names; a known live arrival also replaces "usually runs late".
 - **We read:** `route_id` (= Stride `line_ref`, the join key), `line_name`, `eta`, `vehicle_ref`, `location`. curlbus adds names from MOT's GTFS (`static_info`).
 - **Limits:** hobby project, no SLA. HTTP 500 for some stops (e.g. Red Line stations), and HTTP 429 when asked for many stops at once → fall back to the timetable.
 - **Called by the Worker, not the browser:** curlbus doesn't allow browser calls (no CORS header). The engine asks `/api/curlbus/<code>`; the Worker (`worker/index.ts`) fetches curlbus and keeps each answer 15 s in Cloudflare's edge cache, so visitors watching the same stop share one call.
