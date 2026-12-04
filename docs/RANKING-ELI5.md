@@ -134,19 +134,23 @@ So a trip with a 33-min ride can show **55**: you also wait for a bus that leave
 
 ## 6. The score: one number per trip
 
+```math
+\begin{aligned}
+\text{score} &= \text{probable arrival} \\
+&+ \tfrac14\,(\text{busy day} - \text{usual}) && \text{unpredictable?} \\
+&+ P(\text{miss}) \times \text{wait for next B} && \text{cost of a miss}
+\end{aligned}
 ```
- score = when you'd probably arrive
-       + ¼ × (busy-day − usual minutes)                  ← how unpredictable?
-       + chance of missing the change × wait for next B  ← what a miss costs
 
+```
  Trip A  ├──────────── arrive 12:12 ────────────┤├2┤          = 12:14
  Trip B  ├────────── arrive 12:08 ──────────┤├1┤               = 12:09  ★ wins
                                                  lower is better
 ```
 
 - **Arrival:** live estimate, else "usually", else timetable. Measured beats the timetable: a trip timetabled at 15 min that usually takes 30 shouldn't win on paper.
-- **Unpredictability:** usually 40, busy day 50 → ¼ × 10 = **+2.5 min**. Steady beats a gamble.
-- **Missed change:** miss 30% of the time, next bus B 20 min later → 0.3 × 20 = **+6 min**. Next bus unknown → assume 12 min.
+- **Unpredictability:** usually 40, busy day 50 → $\tfrac14 \times 10 = 2.5$, so **+2.5 min**. Steady beats a gamble.
+- **Missed change:** miss 30% of the time, next bus B 20 min later → $0.3 \times 20 = 6$, so **+6 min**. Next bus unknown → assume 12 min.
 
 |                       | Trip A (bus 55) | Trip B (bus 116)   |
 | --------------------- | --------------- | ------------------ |

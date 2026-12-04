@@ -1,0 +1,21 @@
+/* `relative` keeps KaTeX's hidden MathML copy (absolutely placed) from stretching a scrolling dialog. */
+.inline,
+.block {
+  position: relative;
+  unicode-bidi: isolate;
+}
+.inline {
+  display: inline-block;
+  white-space: nowrap;
+}
+.block {
+  display: block;
+  max-width: 100%;
+}
+.inline :global(.katex),
+.block :global(.katex) {
+  font-size: 1.1em;
+}
+.block :global(.katex-display) {
+  margin: 0;
+}

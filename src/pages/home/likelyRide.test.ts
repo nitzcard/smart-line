@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Destination } from '../../lib/history'
 import type { Itinerary, Leg, Route } from '../../types'
-import { firstRides, likelyDestination } from './nextRide'
+import { firstRides, likelyDestination } from './likelyRide'
 
 const home: Destination = { lat: 32.08, lon: 34.78, label: 'Home', count: 9, last: 0 }
 const work: Destination = { lat: 32.1, lon: 34.8, label: 'Work', count: 7, last: 0 }

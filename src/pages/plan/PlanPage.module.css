@@ -302,23 +302,65 @@
   margin-inline-start: auto;
 }
 
-/* The trip time and the score as sums (the card's "i" dialog), set like mathematics (#34): a math face, the
-   operators spaced out, the numbers upright and bold. */
-.equation,
-.equationRows dd {
-  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Noto Sans Math', math, serif;
-  font-variant-numeric: lining-nums tabular-nums;
-}
+/* The trip time and the score as sums (the card's "i" dialog), typeset like LaTeX (ui/Tex). */
 .equation {
-  font-size: 15.5px;
-  line-height: 1.7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 6px;
+  padding-top: 4px;
 }
-.equation b {
-  font-weight: 700;
+.group {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
 }
-.op {
-  padding: 0 0.3em;
+.term {
+  display: grid;
+  justify-items: center;
+}
+.term small {
+  font-size: 11px;
+  line-height: 1.3;
   color: var(--ink-3);
+  border-top: 1px solid var(--rule);
+  padding: 1px 2px 0;
+  white-space: nowrap;
+}
+.equationRows dd {
+  white-space: nowrap;
+}
+/* The total, under the sum's line. */
+.equationRows dl > div:last-child {
+  border-top: 2px solid var(--ink-3);
+}
+.working {
+  display: block;
+  /* The arithmetic reads left to right but sits under its name, at the row's start. */
+  text-align: start;
+  color: var(--ink);
+}
+.formula :global(.katex-display) {
+  padding: 8px 0 2px;
+}
+.legend {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.legend div {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.legend dt {
+  color: var(--ink);
+}
+.legend dd {
+  margin: 0;
 }
 /* The ranking's weights (the list's "i" dialog): label and field on one line each. */
 .weights {

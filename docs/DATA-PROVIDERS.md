@@ -73,15 +73,20 @@ Details per job:
 
 The score today (HOW-IT-WORKS §2.9) gets one more term:
 
+```math
+\begin{aligned}
+\text{score} &= \text{live arrival} + 0.25 \times \text{busy-day spread} \\
+&+ \text{missed-transfer cost} \\
+&+ \sum_{\text{legs}} P(\text{disruption hits the leg}) \times \text{extra minutes}
+\end{aligned}
 ```
- score = live arrival + 0.25 × busy-day spread + missed-transfer cost
-       + Σ legs  P(disruption hits the leg) × extra minutes
 
-   announced cancellation     P = 1    → option removed
-   announced detour           P = 1    extra = learned from past detours of the line (default 10)
-   planned closure on route   P = 0.7  extra = 10 until measured
-   live off-route buses       P = share of the line's buses off-route now
-```
+| Disruption               | $P$                                     | Extra minutes                                      |
+| ------------------------ | --------------------------------------- | -------------------------------------------------- |
+| announced cancellation   | 1                                       | option removed                                     |
+| announced detour         | 1                                       | learned from past detours of the line (default 10) |
+| planned closure on route | 0.7                                     | 10 until measured                                  |
+| live off-route buses     | share of the line's buses off-route now |                                                    |
 
 ### What it takes
 

@@ -175,7 +175,6 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
    │ rail / light-rail stations ≤ 1.2 km (queried separately)        │
    ▼                                                                 ▼
  departures in the next 75 min you can walk to in time
- walk time = distance × 1.3 ÷ 1.2 m/s
 
  DIRECT       ●══════ line X ══════●
             origin stop        destination stop (later in the same ride)
@@ -195,6 +194,10 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
                 between the same two stops (R1 / R3) → the earlier only
               drop > 50 min worse than the best
               show 6  + best rail/light-rail if within 30 min of the fastest
+```
+
+```math
+t_{\text{walk}} = \frac{1.3 \times \text{distance}}{1.2\ \text{m/s}}
 ```
 
 **On the screen.** Pressing a route draws it on the map and opens its card into the route step by step; the sheet
@@ -301,10 +304,13 @@ It counts both "my first bus is late" and "the second bus is late too, which sav
 ```
  now ─walk─► board ═══════ ride ═══════► walk ─► board ═══ ride ═══► arrive
               │                 │
-              │                 └ usual ride (p50) × factor
-              │                   factor = 1 + (1/speed ratio − 1) × 0.5, clamped 0.8–1.6
+              │                 └ usual ride (p50) × factor (below)
               └ live ETA from curlbus (first after you reach the stop)
                 else scheduled time + usual boarding delay
+```
+
+```math
+\text{factor} = 1 + 0.5\left(\frac{1}{\text{speed ratio}} - 1\right), \qquad 0.8 \le \text{factor} \le 1.6
 ```
 
 Only half the congestion deviation is applied: a line-wide speed is a proxy for your segment.
@@ -319,17 +325,25 @@ Only half the congestion deviation is applied: a line-wide speed is a proxy for 
 
 ### 2.9 Recommendation ("מומלץ עכשיו" and the compare verdict)
 
+```math
+\begin{aligned}
+\text{score} = A &+ w_{\text{badDay}}\,(T_{\text{busy}} - T_{\text{usual}}) \\
+&+ \sum_{\text{changes}} (1 - p)\,h \\
+&+ w_{\text{walk}}\,t_{\text{walk}} + w_{\text{transfer}}\,n \\
+&+ \min(\text{directMaxMin},\; w_{\text{direct}}\,d)
+\end{aligned}
 ```
- score  =  expected arrival (live, else usual on past days, else timetable)
-        +  badDay × (busy-day − usual minutes)                         ← unpredictability
-        +  Σ (1 − change success) × minutes to the next ride            ← cost of missing a change
-              (0 when that line comes every ≤ safeHeadwayMin: light rail, frequent lines)
-              (minutes to the next ride: the timetable's, else USUAL_HEADWAY_MIN by mode)
-        +  walk × walking minutes  +  transfer × changes
-        +  min(directMaxMin, direct × extra minutes away from home)     ← longer / less direct (vs the other routes)
 
- ├────── arrival ──────┤├ risk ┤├ miss ┤├ direct ┤      lowest total wins
-```
+| Symbol                               | Meaning                                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| $A$                                  | expected arrival: live, else usual on past days, else timetable                                                     |
+| $T_{\text{busy}} - T_{\text{usual}}$ | unpredictability                                                                                                    |
+| $p$                                  | chance of making a change; the term is 0 when that line comes every ≤ `safeHeadwayMin` (light rail, frequent lines) |
+| $h$                                  | minutes to the next ride: the timetable's, else `USUAL_HEADWAY_MIN` by mode                                         |
+| $t_{\text{walk}},\ n$                | walking minutes, number of changes                                                                                  |
+| $d$                                  | extra minutes away from home, against the other routes (longer or less direct)                                      |
+
+The lowest score wins.
 
 Every weight lives in `shared/ranking.ts` (`DEFAULT_WEIGHTS`, `USUAL_HEADWAY_MIN`, `WALK_INSTEAD_MAX_MIN`). The Engine sends the facts (`Insights.facts`); the plan screen applies the weights, so a rider can change them in the list's calculator dialog (kept in `localStorage`, key `rank-weights`). Each card's calculator dialog prints the trip time as a sum (walk + wait + ride + … = total, door to door) and the score's terms.
 
@@ -373,7 +387,7 @@ Road traffic beyond buses: none yet; no free provider has flow or incident data 
 
 - Destinations come from trip history (`future-bus:destinations`, this browser only); nothing to set up.
 - Shown only with a location fix and such a destination. The card's place isn't repeated in the list below.
-- Code: `src/pages/home/nextRide.ts` (choice), `NextRide.tsx` (card). Perf: `e2e/engine/perf/home.spec.ts`.
+- Code: `src/pages/home/likelyRide.ts` (choice), `NextRide.tsx` (card). Perf: `e2e/engine/perf/home.spec.ts`.
 
 ---
 

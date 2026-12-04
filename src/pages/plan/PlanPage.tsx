@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
 import { ArrowIcon } from '../../ui/Icons'
 import { InfoDialog, InfoNote, InfoRows } from '../../ui/InfoDialog'
+import { Tex } from '../../ui/Tex'
 import { BackLink } from '../../components/BackLink'
 import { useBackLayer } from '../../lib/back'
 import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
@@ -245,7 +246,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
                 {m.howTimes.body.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
-                <InfoNote label={m.howTimes.rankHead}>{m.howTimes.rank}</InfoNote>
+                <RankFormula />
                 <WeightsForm />
               </InfoDialog>
             </span>
@@ -510,32 +511,64 @@ function Details({
   )
 }
 
-/** The trip time as a sum of its parts, door to door: "walk 4 + wait 2 + 56 25 + walk 3 = 34 min". */
+/** The trip time as a sum of its parts, door to door: each number with what it is under it. */
 function TimeEquation({ it, ins, loading }: { it: Itinerary; ins: Insights | null; loading: boolean }) {
   const { m } = useI18n()
   const { parts, total } = tripBreakdown(it, loading ? undefined : ins)
-  const term = (p: (typeof parts)[number]) =>
+  const label = (p: (typeof parts)[number]) =>
     p.kind === 'ride'
       ? lineName(m, it.legs[p.leg!]!.route.mode, it.legs[p.leg!]!.route.short_name)
       : p.kind === 'walk'
         ? m.details.walkTerm
         : m.details.waitTerm
+  const term = (op: string | null, min: number, under: string) => (
+    // The operator and its term stay together: a long sum wraps only before an operator.
+    <span className={styles.group}>
+      {op ? <Tex tex={op} /> : null}
+      <span className={styles.term}>
+        <Tex tex={String(min)} />
+        <small>{under}</small>
+      </span>
+    </span>
+  )
   return (
     <InfoNote label={m.details.timeHead}>
       <span className={styles.equation}>
         {parts.map((p, i) => (
-          <span key={i}>
-            {i ? <span className={styles.op}>+</span> : null}
-            {term(p)}
-            {/* A ride's line number and its minutes would read as one number: keep them apart. */}
-            {p.kind === 'ride' ? ' · ' : ' '}
-            <b>{p.min}</b>
-          </span>
+          <Fragment key={i}>{term(i ? '+' : null, p.min, label(p))}</Fragment>
         ))}
-        <span className={styles.op}>=</span>
-        <b>{m.minutesN(total)}</b>
+        {term('=', total, m.minutes)}
       </span>
     </InfoNote>
+  )
+}
+
+/** The ranking score as a formula, then what each letter in it stands for. */
+function RankFormula() {
+  const { m } = useI18n()
+  return (
+    <section className={styles.formula}>
+      <InfoNote label={m.howTimes.rankHead}>{m.howTimes.rankNote}</InfoNote>
+      <Tex
+        block
+        tex={String.raw`\begin{aligned}
+          S = A &+ w_b\,(T_{\text{busy}} - T_{\text{usual}}) \\
+          &+ \textstyle\sum (1 - p)\,h \\
+          &+ w_w\,t + w_c\,n \\
+          &+ \min(c,\; w_d\,d)
+        \end{aligned}`}
+      />
+      <dl className={styles.legend}>
+        {m.howTimes.symbols.map(([tex, meaning]) => (
+          <div key={tex}>
+            <dt>
+              <Tex tex={tex} />
+            </dt>
+            <dd>{meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -547,43 +580,62 @@ function RankEquation({ it, rank }: { it: Itinerary; rank: RankDetail }) {
   const { m, time } = useI18n()
   const weights = useStore((s) => s.weights)
   const { facts, parts } = rank
-  const plus = (min: number) => m.details.plusMin(num(min))
   const line = (k: number) => {
     const leg = it.legs[k + 1]
     return leg ? lineName(m, leg.route.mode, leg.route.short_name) : ''
   }
+  /** A term's name, with its arithmetic under it. */
+  const term = (name: string, tex?: string) => (
+    <>
+      {name}
+      {tex ? (
+        <span className={styles.working}>
+          <Tex tex={tex} />
+        </span>
+      ) : null}
+    </>
+  )
+  const plus = (min: number) => (
+    <>
+      <Tex tex={`+${num(min)}`} /> {m.minutes}
+    </>
+  )
+  const clock = (iso: string) => <Tex tex={`\\text{${time(iso)}}`} />
   return (
     <>
       <InfoNote label={m.details.rankHead}>{m.details.lowestWins}</InfoNote>
       <div className={styles.equationRows}>
         <InfoRows
           rows={[
-            [m.details.arrive(m.durSource[facts.source]), <bdi key="a">{time(facts.arrive)}</bdi>],
+            [m.details.arrive(m.durSource[facts.source]), clock(facts.arrive)],
             facts.badDayExtraMin != null &&
               parts.badDayMin > 0 && [
-                m.details.badDayTerm(num(weights.badDay), Math.round(facts.badDayExtraMin)),
+                term(m.details.badDayTerm, `${num(weights.badDay)} \\times ${Math.round(facts.badDayExtraMin)}`),
                 plus(parts.badDayMin),
               ],
             ...parts.transfers.map((t, k) =>
               t.safe
-                ? ([m.details.safeTerm(line(k), Math.round(t.headwayMin)), plus(0)] as const)
+                ? ([term(m.details.safeTerm(line(k), Math.round(t.headwayMin))), plus(0)] as const)
                 : t.successRate != null && t.min > 0
                   ? ([
-                      m.details.missTerm(line(k), Math.round(t.successRate * 100), Math.round(t.headwayMin)),
+                      term(
+                        m.details.missTerm(line(k)),
+                        `${100 - Math.round(t.successRate * 100)}\\% \\times ${Math.round(t.headwayMin)}`,
+                      ),
                       plus(t.min),
                     ] as const)
                   : null,
             ),
             parts.walkMin > 0 && [
-              m.details.walkWTerm(num(weights.walk), Math.round(facts.walkMin)),
+              term(m.details.walkWTerm, `${num(weights.walk)} \\times ${Math.round(facts.walkMin)}`),
               plus(parts.walkMin),
             ],
             parts.transferMin > 0 && [
-              m.details.transferWTerm(num(weights.transfer), parts.transfers.length),
+              term(m.details.transferWTerm, `${num(weights.transfer)} \\times ${parts.transfers.length}`),
               plus(parts.transferMin),
             ],
             parts.directMin > 0 && [m.details.directTerm, plus(parts.directMin)],
-            [m.details.score, <bdi key="s">{time(new Date(rank.score).toISOString())}</bdi>],
+            [m.details.score, clock(new Date(rank.score).toISOString())],
           ]}
         />
       </div>

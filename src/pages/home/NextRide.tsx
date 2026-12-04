@@ -13,7 +13,7 @@ import buttons from '../../ui/Buttons.module.css'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
-import { firstRides } from './nextRide'
+import { firstRides } from './likelyRide'
 import styles from './HomePage.module.css'
 
 /**
