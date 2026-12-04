@@ -9,6 +9,7 @@ import {
   stringifySearchWith,
 } from '@tanstack/react-router'
 import { App } from './App'
+import { replaceStepsWithScreens } from './lib/back'
 import { parseCompareSearch, parseLineSearch, parsePlanSearch, useTripFromUrl } from './lib/nav'
 import { HomePage } from './pages/home/HomePage'
 import { LinePage } from './pages/line/LinePage'
@@ -90,6 +91,8 @@ export const router = createRouter({
   parseSearch: parseSearchWith((v) => v),
   stringifySearch: stringifySearchWith(JSON.stringify),
 })
+
+replaceStepsWithScreens(router.history)
 
 declare module '@tanstack/react-router' {
   interface Register {

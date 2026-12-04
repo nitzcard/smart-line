@@ -1,6 +1,7 @@
-// One Back (lib/back.ts): the phone's back button closes what is open over the screen first (search list, trip
-// panel, a sheet pulled up to full, the own-route builder, compare mode), then goes to the screen before. The
-// arrow in the title row goes to that same screen, so the two never disagree.
+// One Back (lib/back.ts), the browser's own: each step is a history entry. The phone's back button closes what is
+// open over the screen first (search list, trip panel, a sheet pulled up to full, the own-route builder, compare
+// mode), undoes trip changes, then goes to the screen before; on the first screen it warns before leaving. The
+// arrow in the title row goes to the screen before, so the two never disagree.
 import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
@@ -88,7 +89,9 @@ test('Back closes the search list, then the trip panel, then leaves the screen',
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('home opens folded on the map; pulled up, the last Back before leaving folds it again', async ({ page }) => {
+test('home opens folded on the map; pulled up, Back on the first screen folds it and warns before leaving', async ({
+  page,
+}) => {
   const height = () => page.locator('#sheet').evaluate((el) => (el as HTMLElement).offsetHeight)
   await page.goto('/')
   await expect.poll(height).toBeLessThan(200)
@@ -96,7 +99,28 @@ test('home opens folded on the map; pulled up, the last Back before leaving fold
   await expect.poll(height).toBeGreaterThan(300)
   await page.goBack()
   await expect.poll(height).toBeLessThan(200)
+  await expect(page.getByText('לחצו שוב על חזרה כדי לצאת')).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
+})
+
+test('Back undoes a destination chosen on home: the plan goes and the field is empty again', async ({ page, api }) => {
+  api.on('search', () => ({
+    lines: [],
+    stops: [],
+    places: [{ name: 'דיזנגוף 5, תל אביב', lat: 32.0775, lon: 34.774 }],
+  }))
+  // Back on home, the place chosen is a usual destination now: home shows the next ride there.
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  await page.goto('/')
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('searchbox').fill('דיזנגוף')
+  await page.getByRole('option', { name: /דיזנגוף 5/ }).click()
+  await expect(page).toHaveURL(/\/plan\?/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('button', { name: /^תכנון נסיעה: לאן נוסעים\?/ })).toBeVisible()
+  await expect(panel(page)).toBeHidden()
 })
 
 test('Back on home closes the search list instead of leaving the app', async ({ page, api }) => {
@@ -110,7 +134,7 @@ test('Back on home closes the search list instead of leaving the app', async ({ 
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('a new time on the plan screen changes it in place: Back leaves the plan', async ({ page, api }) => {
+test('Back undoes a new time on the plan screen, then leaves the plan', async ({ page, api }) => {
   await page.goto('/')
   await page.goto(PLAN_LINK)
   await expect(page.locator('[data-itin]').first()).toBeVisible()
@@ -119,6 +143,9 @@ test('a new time on the plan screen changes it in place: Back leaves the plan', 
   await expect.poll(() => api.calls('plan').length).toBe(2)
   await expect(panel(page)).toBeHidden()
   await expect(page).toHaveURL(/at=/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/plan\?/)
+  await expect(page).not.toHaveURL(/at=/)
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
 })

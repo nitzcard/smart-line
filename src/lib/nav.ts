@@ -7,7 +7,6 @@ import type { Trip } from '../../shared/engine'
 import { MODES } from '../../shared/types'
 import type { LatLon, Mode, Plan, Route } from '../types'
 import { isoToIsraelWall, israelWallToIso, parseAt } from './format'
-import { replaceScreen } from './back'
 import { useHistory } from './history'
 import { queries } from './queries'
 
@@ -164,9 +163,8 @@ export function useRunPlan() {
     })
     useStore.setState({ selected: [], activeItin: null, overlay: NO_OVERLAY, tripOpen: keepTrip && s.tripOpen })
     fitEnds(ends.from, ends.to)
-    // Planning again on the plan screen (a new time, end or swap) changes that screen: Back still leaves it.
-    if (window.location.pathname === '/plan') replaceScreen(() => void navigate({ to: '/plan', search, replace: true }))
-    else void navigate({ to: '/plan', search })
+    // The trip change is already a step of its own (lib/back.ts): the plan it asks for takes that step's place.
+    void navigate({ to: '/plan', search, replace: window.location.pathname === '/plan' })
   }
 }
 
@@ -197,7 +195,7 @@ export function useLocatedPlan(args: PlanSearch): 'locating' | 'failed' | null {
     const at = (v: string) => (v === HERE ? llString(me) : v)
     const search = { ...args, from: at(args.from), to: at(args.to) }
     fitEnds(parseLl(search.from), parseLl(search.to))
-    replaceScreen(() => void navigate({ to: '/plan', search, replace: true }))
+    void navigate({ to: '/plan', search, replace: true })
   })
   useEffect(() => {
     if (waiting && me) locate()
@@ -250,13 +248,13 @@ export function useTripFromUrl({ from, to, at: atIso, fl, tl }: PlanSearch) {
   }, [from, to, atIso, fl, tl])
 }
 
-/** The same plan with another own route (or none), in place: Back still leaves the plan. Drops the old one's selection. */
+/** The same plan with another own route (or none), in place of the builder: Back undoes it. Drops the old one's selection. */
 export function useSetVia(args: PlanSearch) {
   const navigate = useNavigate()
   return (via: string | undefined) => {
     const s = useStore.getState()
     const keep = (id: string | null) => (id && !id.startsWith('my-') ? id : null)
     useStore.setState({ selected: s.selected.filter((id) => !id.startsWith('my-')), activeItin: keep(s.activeItin) })
-    replaceScreen(() => void navigate({ to: '/plan', search: { ...args, via }, replace: true }))
+    void navigate({ to: '/plan', search: { ...args, via }, replace: true })
   }
 }
