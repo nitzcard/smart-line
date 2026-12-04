@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { DESKTOP_MQ } from '../map/mapApi'
+import { runsAsApp } from './install'
 import { useStore, type Snap } from '../store'
 
 const desktopMq = window.matchMedia(DESKTOP_MQ)
@@ -27,7 +28,9 @@ export function sheetHeights(): Record<Snap, number> {
  */
 export function hiddenBottom() {
   const vv = window.visualViewport
-  if (!vv || vv.scale > 1.01 || desktopMq.matches) return 0
+  // The installed app has no browser bar. There the visual viewport can still end above the page's bottom (the
+  // system's navigation bar), and lifting the sheet by that opened a strip of the window's light background under it.
+  if (!vv || vv.scale > 1.01 || desktopMq.matches || runsAsApp()) return 0
   const el = document.activeElement
   if (
     el instanceof HTMLInputElement ||
