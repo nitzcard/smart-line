@@ -6,8 +6,8 @@ import { useStore } from '../store'
 // One Back for the whole app, the same whether it comes from the phone's back button (or the browser's), the
 // arrow at the start of the title row, or a sideways trackpad swipe:
 //
-//   1. Something open over the screen closes first, the last-opened kind first: the search list, picking a point
-//      on the map, the trip panel, a mode of the screen itself (the own-route builder, picking routes to compare),
+//   1. Something open over the screen closes first, the last-opened kind first: a dialog, the search list, a popup
+//      on the map, picking a point on the map, the trip panel, a mode of the screen itself (the own-route builder, picking routes to compare),
 //      then a sheet pulled up to full height on a phone, which goes back to half.
 //   2. With nothing open, Back goes to the screen the person came from, as the browser's Back does. The arrow
 //      goes there too, so the two never disagree; on a screen opened from a link (nothing to go back to) the arrow
@@ -49,8 +49,34 @@ const storeLayers: Layer[] = [
 const screenLayers = new Set<Layer>()
 const SCREEN_RANK = 20
 
+/**
+ * Things open outside the store and the screens: a dialog (ui/Dialog.tsx) and a popup on the map (map/MapView.tsx).
+ * Each is a layer for as long as it is registered.
+ */
+const otherLayers = new Set<Layer>()
+export const DIALOG_RANK = 50
+export const MAP_POPUP_RANK = 35
+
+/** Registers something open that Back (and Escape) closes; call the result when it has closed. */
+export function addBackLayer(rank: number, close: () => void): () => void {
+  const layer: Layer = { rank, open: () => true, close }
+  otherLayers.add(layer)
+  scheduleSync()
+  return () => void otherLayers.delete(layer)
+}
+
+// ui/ may not import this module, so its dialogs announce themselves with a DOM event: `detail.close` when one
+// opens, then the same event with `detail.closed` when it is gone (see ui/Dialog.tsx).
+const dialogs = new Map<unknown, () => void>()
+window.addEventListener('app:overlay', (e) => {
+  const d = (e as CustomEvent<{ id: unknown; close?: () => void }>).detail
+  dialogs.get(d.id)?.()
+  dialogs.delete(d.id)
+  if (d.close) dialogs.set(d.id, addBackLayer(DIALOG_RANK, d.close))
+})
+
 const topLayer = () =>
-  [...storeLayers, ...screenLayers]
+  [...storeLayers, ...screenLayers, ...otherLayers]
     .filter((l) => l.open())
     .reduce<Layer | null>((top, l) => (!top || l.rank > top.rank ? l : top), null)
 
@@ -158,11 +184,15 @@ export function useBackLayer(open: boolean, close: () => void) {
   }, [])
 }
 
-/** Back from a trackpad swipe or the like: closes the top thing open, if any. True when it did. */
-export function closeTopLayer() {
+/**
+ * Back from a trackpad swipe or the like: closes the top thing open, if any. True when it did. `minRank`: only
+ * something at least that high (Escape closes what is open over the screen, not a sheet pulled up to full).
+ */
+export function closeTopLayer(minRank = 0) {
   const top = topLayer()
-  top?.close()
-  return !!top
+  if (!top || top.rank < minRank) return false
+  top.close()
+  return true
 }
 
 export const anyLayerOpen = () => !!topLayer()

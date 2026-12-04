@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Dialog as AriaDialog, DialogTrigger, Heading, Modal as AriaModal, ModalOverlay } from 'react-aria-components'
 import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
@@ -19,6 +19,25 @@ import { CloseIcon } from './Icons'
 // For one opened from code, give the Modal `isOpen` and `onOpenChange` instead of wrapping it in a trigger.
 
 export { DialogTrigger }
+
+/**
+ * While a dialog is open, the app's Back (the phone's back button, lib/back.ts) closes it before anything else, as
+ * a window's would. ui/ can't reach that module, so the dialog announces itself with an `app:overlay` event.
+ */
+function AnnounceToBack({ close }: { close: () => void }) {
+  const id = useId()
+  const latest = useRef(close)
+  useLayoutEffect(() => {
+    latest.current = close
+  })
+  useEffect(() => {
+    const announce = (detail: { id: string; close?: () => void }) =>
+      window.dispatchEvent(new CustomEvent('app:overlay', { detail }))
+    announce({ id, close: () => latest.current() })
+    return () => void announce({ id })
+  }, [id])
+  return null
+}
 
 export function Modal(props: {
   /** The dialog's heading and accessible name. Without one, give `label`. */
@@ -49,16 +68,21 @@ export function Modal(props: {
     <ModalOverlay className={styles.overlay} isDismissable isOpen={props.isOpen} onOpenChange={props.onOpenChange}>
       <AriaModal className={styles.dialog}>
         <AriaDialog aria-label={props.title ? undefined : props.label} className={styles.box}>
-          {props.onSubmit ? (
-            <form className={cx(styles.inner, props.className)} onSubmit={props.onSubmit}>
-              {head}
-              {props.children}
-            </form>
-          ) : (
-            <div className={cx(styles.inner, props.className)}>
-              {head}
-              {props.children}
-            </div>
+          {({ close }) => (
+            <>
+              <AnnounceToBack close={close} />
+              {props.onSubmit ? (
+                <form className={cx(styles.inner, props.className)} onSubmit={props.onSubmit}>
+                  {head}
+                  {props.children}
+                </form>
+              ) : (
+                <div className={cx(styles.inner, props.className)}>
+                  {head}
+                  {props.children}
+                </div>
+              )}
+            </>
           )}
         </AriaDialog>
       </AriaModal>

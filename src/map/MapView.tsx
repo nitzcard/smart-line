@@ -16,6 +16,7 @@ import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
 import styles from './MapView.module.css'
 import { Button } from '../ui/Button'
+import { addBackLayer, MAP_POPUP_RANK } from '../lib/back'
 
 // Hebrew needs bidi shaping for map labels. Registered once per page load.
 maplibregl
@@ -50,7 +51,12 @@ function reactPopup(map: MlMap, at: maplibregl.LngLatLike, content: ReactNode, o
   const root = createRoot(el)
   root.render(content)
   const pop = new maplibregl.Popup({ closeButton: false, offset }).setLngLat(at).setDOMContent(el).addTo(map)
-  pop.on('close', () => setTimeout(() => root.unmount()))
+  // Open over the map, like a small window: the phone's Back and Escape close it before anything else does.
+  const offBack = addBackLayer(MAP_POPUP_RANK, () => pop.remove())
+  pop.on('close', () => {
+    offBack()
+    setTimeout(() => root.unmount())
+  })
   return pop
 }
 

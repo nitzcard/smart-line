@@ -11,7 +11,7 @@ import { useBreakpointSync, useIsDesktop } from './lib/sheetLayout'
 import { useAutoPlan } from './lib/nav'
 import { useApplyTheme } from './lib/theme'
 import { useSwipeBack } from './lib/swipeBack'
-import { useBack } from './lib/back'
+import { closeTopLayer, MAP_POPUP_RANK, useBack } from './lib/back'
 import { MapView } from './map/MapView'
 import { useStore } from './store'
 
@@ -69,6 +69,8 @@ function useEscapeReset() {
         )
       )
         return
+      // A popup on the map closes first, as Back would close it (lib/back.ts).
+      if (closeTopLayer(MAP_POPUP_RANK)) return e.preventDefault()
       const s = useStore.getState()
       const initial = !s.to && !!s.from?.me && s.when.mode === 'now' && !s.pickFor
       if (initial && window.location.pathname === '/') return
