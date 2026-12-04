@@ -7,7 +7,7 @@ import { CloseIcon, HistoryIcon, WalkIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { useFavorites } from '../../lib/favorites'
-import { lineKey, useFrequentDestinations, useHistory } from '../../lib/history'
+import { lineKey, useFrequentDestinations, useHistory, type Destination } from '../../lib/history'
 import { routeFromSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
 import { mapApi } from '../../map/mapApi'
@@ -18,18 +18,28 @@ import { cx } from '../../lib/cx'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import { groupByNearestStop } from './favorites'
+import { likelyDestination } from './nextRide'
+import { NextRide } from './NextRide'
 import styles from './HomePage.module.css'
 import { Button } from '../../ui/Button'
 
+/** A trip to `d`: plans if the start is chosen (useAutoPlan), else shows where it is. */
+function goTo(d: Destination) {
+  useStore.getState().setPoint('to', { lat: d.lat, lon: d.lon, label: d.label })
+  if (!endsChosen(useStore.getState())) mapApi.ease([d.lon, d.lat], 15.5)
+}
+
 export function HomePage() {
   const { m } = useI18n()
-  const frequent = useFrequentDestinations(4)
+  const all = useFrequentDestinations(5)
   const forget = useHistory((s) => s.forget)
-  const goTo = (d: (typeof frequent)[number]) => {
-    const s = useStore.getState()
-    s.setPoint('to', { lat: d.lat, lon: d.lon, label: d.label }) // plans if the start is chosen (useAutoPlan)
-    if (!endsChosen(useStore.getState())) mapApi.ease([d.lon, d.lat], 15.5)
-  }
+  // Round to ~10m so GPS jitter doesn't pick again.
+  const lat = useStore((s) => (s.me ? Math.round(s.me.lat * 1e4) / 1e4 : null))
+  const lon = useStore((s) => (s.me ? Math.round(s.me.lon * 1e4) / 1e4 : null))
+  const me = lat != null && lon != null ? { lat, lon } : null
+  // Where the user most likely heads now gets its lines with live times on top; the other places stay a list.
+  const likely = me ? likelyDestination(all, me) : null
+  const frequent = all.filter((d) => d !== likely).slice(0, 4)
 
   // Home shows no route and no selected stop on the map.
   useEffect(() => {
@@ -43,6 +53,7 @@ export function HomePage() {
         <HeadRow title={m.appName} subtitle={m.tagline} />
       </SheetHead>
       <SheetBody>
+        {me && likely ? <NextRide me={me} dest={likely} onAll={() => goTo(likely)} /> : null}
         {frequent.length ? (
           <>
             <h3 className={styles.sectionTitle}>{m.frequentDestinations}</h3>

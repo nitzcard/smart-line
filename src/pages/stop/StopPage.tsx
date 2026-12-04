@@ -2,22 +2,21 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '../../components/Link'
 import { useEffect } from 'react'
 import { Chip } from '../../components/Chip'
+import { Eta, NoEta } from '../../components/Eta'
 import { FavoriteButton } from '../../components/FavoriteButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
-import { minsUntil } from '../../lib/format'
 import { lineSearch } from '../../lib/nav'
 import { EngineError } from '../../lib/engine'
 import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
-import type { Route, StopLine } from '../../types'
+import type { Route } from '../../types'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import { cx } from '../../lib/cx'
-import textStyles from '../../styles/text.module.css'
 import styles from './StopPage.module.css'
 
 export function StopPage({ code }: { code: number }) {
@@ -126,44 +125,11 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
                 <span className={rows.title}>{m.toward(l.headsign)}</span>
                 <span className={rows.meta}>{l.agency || m.modes[l.mode]}</span>
               </span>
-              <span className={styles.eta}>—</span>
+              <NoEta />
             </Link>
           </li>
         ))}
       </ul>
     </section>
-  )
-}
-
-function Eta({ line }: { line: StopLine }) {
-  const { m, time } = useI18n()
-  const live = line.live.find((v) => v.eta && minsUntil(v.eta) >= -1)
-  if (live?.eta) {
-    const mins = Math.max(0, minsUntil(live.eta))
-    return (
-      <span className={cx(styles.eta, styles.live)}>
-        {mins === 0 ? (
-          <span className={cx(textStyles.num, styles.minutes)}>{m.now}</span>
-        ) : (
-          <>
-            <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
-            <span className={styles.unit}>{m.minutes}</span>
-          </>
-        )}
-        <span className={styles.at}>
-          <span className={status.liveDot} />
-          {m.liveAt(time(live.eta))}
-        </span>
-      </span>
-    )
-  }
-  const sched = line.scheduled.filter((s) => minsUntil(s.time) >= -1).slice(0, 3)
-  if (!sched[0]) return <span className={styles.eta}>—</span>
-  return (
-    <span className={styles.eta}>
-      <span className={cx(textStyles.num, styles.minutes)}>{Math.max(0, minsUntil(sched[0].time))}</span>
-      <span className={styles.unit}>{m.minutes}</span>
-      <span className={styles.at}>{m.scheduledAt(sched.map((s) => time(s.time)).join(', '))}</span>
-    </span>
   )
 }

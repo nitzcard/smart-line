@@ -1,0 +1,49 @@
+import { useI18n } from '../i18n/useI18n'
+import { cx } from '../lib/cx'
+import { minsUntil } from '../lib/format'
+import textStyles from '../styles/text.module.css'
+import type { StopLine } from '../types'
+import status from '../ui/Status.module.css'
+import styles from './Eta.module.css'
+
+/** No time to show: the row's trailing column keeps its place. */
+export function NoEta() {
+  return <span className={styles.eta}>—</span>
+}
+
+/**
+ * When a line next comes to a stop, at the end of its row: minutes until the next live arrival (green, with its
+ * clock time), or else until the next timetable ones.
+ */
+export function Eta({ line }: { line: Pick<StopLine, 'live' | 'scheduled'> }) {
+  const { m, time } = useI18n()
+  const live = line.live.find((v) => v.eta && minsUntil(v.eta) >= -1)
+  if (live?.eta) {
+    const mins = Math.max(0, minsUntil(live.eta))
+    return (
+      <span className={cx(styles.eta, styles.live)}>
+        {mins === 0 ? (
+          <span className={cx(textStyles.num, styles.minutes)}>{m.now}</span>
+        ) : (
+          <>
+            <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
+            <span className={styles.unit}>{m.minutes}</span>
+          </>
+        )}
+        <span className={styles.at}>
+          <span className={status.liveDot} />
+          {m.liveAt(time(live.eta))}
+        </span>
+      </span>
+    )
+  }
+  const sched = line.scheduled.filter((s) => minsUntil(s.time) >= -1).slice(0, 3)
+  if (!sched[0]) return <NoEta />
+  return (
+    <span className={styles.eta}>
+      <span className={cx(textStyles.num, styles.minutes)}>{Math.max(0, minsUntil(sched[0].time))}</span>
+      <span className={styles.unit}>{m.minutes}</span>
+      <span className={styles.at}>{m.scheduledAt(sched.map((s) => time(s.time)).join(', '))}</span>
+    </span>
+  )
+}

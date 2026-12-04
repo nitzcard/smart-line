@@ -32,3 +32,16 @@
 .stopDist {
   color: var(--ink-3);
 }
+
+/* The next ride card's title, with "All routes" at its end. */
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cardHead > h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
