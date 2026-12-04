@@ -15,8 +15,9 @@ test('a card says one thing, and the details dialog explains the time', async ({
   await expect(card.locator('[data-source=loading]')).toHaveCount(0)
   // at most one fact line, and no "no live traffic data" noise
   await expect(page.getByText('אין נתון חי על התנועה')).toHaveCount(0)
-  // the trip as parts, spoken as words
-  await expect(card.getByRole('img')).toHaveAccessibleName(/אוטובוס 24, 9 דק׳/)
+  // the trip as parts, spoken as words; the ride's minutes are measured ones (median of past rides: 899.5 s), not
+  // the timetable's 9
+  await expect(card.getByRole('img')).toHaveAccessibleName(/אוטובוס 24, 15 דק׳/)
 
   // keyboard: reach the "usually" button, open it, read it, close with Escape, focus comes back
   const info = card.getByRole('button', { name: /איך חושבו/ })

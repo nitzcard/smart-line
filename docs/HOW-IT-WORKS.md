@@ -352,6 +352,20 @@ Road traffic beyond buses: none yet; no free provider has flow or incident data 
  BRT (Haifa Metronit) is route_type 3 in the feed → detected by name "מטרונית"
 ```
 
+### 2.12 Next ride on home
+
+```
+ where to:  the most frequent destination ≥ 1 km from me   (at home → work, at work → home)
+ lines:     planDirect(me → there)  ── none? ──► plan (full)   our files, no Stride
+            → first line of each route, at its boarding stop, once each, at most 4
+ times:     each boarding stop's timetable + curlbus live ETAs (as §2.1), matched by line_ref
+            until they come: the plan's boarding time
+```
+
+- Destinations come from trip history (`future-bus:destinations`, this browser only); nothing to set up.
+- Shown only with a location fix and such a destination. The card's place isn't repeated in the list below.
+- Code: `src/pages/home/nextRide.ts` (choice), `NextRide.tsx` (card). Perf: `e2e/engine/perf/home.spec.ts`.
+
 ---
 
 ## 3. Known limits

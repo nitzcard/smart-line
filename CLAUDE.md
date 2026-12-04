@@ -2,14 +2,21 @@
 
 Mobile-first Israeli public-transport app that ranks routes by what actually happens on the road. Hebrew (RTL) and English. See `README.md`, `docs/HOW-IT-WORKS.md`, `docs/DATA-PROVIDERS.md`.
 
+## Answering
+
+- Answer the owner very short: a few lines, no long reports. What changed, test result, anything blocked.
+- Explanations of how a feature works go in the docs (`docs/HOW-IT-WORKS.md`, a README row), not in chat.
+
 ## Commands
 
 - Data: `npm run data` (once, builds `public/data/`) · Dev: `npm run dev` (:5173) · Deploy: `npm run deploy`
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
 - Unit tests: `npm test` · E2E: `npm run e2e:critical` · Engine specs' recordings: `npm run e2e:record` (at a busy hour) · Everything: `npm run check`
+- Cloud sessions: Playwright's pinned browser isn't installed; run with `PLAYWRIGHT_BROWSERS_PATH` pointing at a folder of links to `/opt/pw-browsers/*` plus `chromium_headless_shell-<pinned>` → the installed one. Recording: `E2E_DATA_ORIGIN=https://smart.scion-legible-tusk.workers.dev NODE_USE_ENV_PROXY=1`
+- E2E clock is frozen at `NOW` (`e2e/fixtures.ts`): build fake times from `NOW`, never `Date.now()`
 - Performance: `npm run e2e:perf` (replayed sources, one held back per scenario, with budgets) · `npm run e2e:perf:live` (real sources, timings only)
 
-Run typecheck, lint and tests before reporting a task complete, and paste the output. If a test fails, fix the code, not the test.
+Run typecheck, lint and tests before reporting a task complete, and paste the output (the summary lines only). If a test fails, fix the code, not the test.
 
 ## Layout
 
