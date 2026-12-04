@@ -24,8 +24,11 @@ import { getStops, israelDate, nearbyStops, sameClockShift, type Index } from '.
 import type { RideStopRow } from './stride.ts'
 import { rideStopsFrom } from './transit.ts'
 
-/** Candidate lines on each side of a transfer. Their stops come from our files, so this costs no query. */
-const MAX_ROUTES_EACH_SIDE = 40
+/**
+ * Candidate lines on each side of a transfer. Their stops come from our files, so this costs no query. Scaled with
+ * MAX_STOPS_EACH_END: at 40, the 80-stop search crowded out transfers (Petah Tikva → Herzliya lost 2 of 6 routes).
+ */
+const MAX_ROUTES_EACH_SIDE = 80
 /** Bus stops searched at each end, nearest first (within BUS_RADIUS). */
 const MAX_STOPS_EACH_END = 80
 
