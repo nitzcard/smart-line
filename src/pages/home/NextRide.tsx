@@ -57,12 +57,12 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
   return (
     <section aria-labelledby="next-ride">
       <div className={styles.cardHead}>
-        <h3 id="next-ride" className={styles.sectionTitle}>
-          <span className={rows.title}>{m.toward(dest.label)}</span>
-        </h3>
         <Button className={buttons.text} aria-label={m.allRoutesTo(dest.label)} onPress={onAll}>
           {m.allRoutes}
         </Button>
+        <h3 id="next-ride" className={styles.sectionTitle}>
+          <span className={rows.title}>{m.toward(dest.label)}</span>
+        </h3>
       </div>
       {rides.length ? (
         <ul className={rows.list}>

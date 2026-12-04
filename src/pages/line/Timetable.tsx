@@ -91,13 +91,13 @@ export function Timetable({
         <p className={status.note}>{m.timetableEmpty}</p>
       ) : (
         <div className={styles.nextRow}>
-          {next.length ? list(next) : <p className={status.note}>{m.timetableDone}</p>}
           <DialogTrigger>
             <Button className={buttons.pill}>{m.timetableAll}</Button>
             <Modal title={m.timetableLabel(stopName)}>
               <FullDay>{list(rows)}</FullDay>
             </Modal>
           </DialogTrigger>
+          {next.length ? list(next) : <p className={status.note}>{m.timetableDone}</p>}
         </div>
       )}
     </div>

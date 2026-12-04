@@ -5,7 +5,7 @@
   margin: 12px 0 2px;
 }
 
-/* Frequent destination: the row, plus a "forget" button at its end (rows.actions). */
+/* Frequent destination: the row, plus a "forget" button at its start (rows.actions). */
 .forget {
   align-self: stretch;
   color: var(--ink-3);
@@ -33,7 +33,7 @@
   color: var(--ink-3);
 }
 
-/* The next ride card's title, with "All routes" at its end. */
+/* The next ride card's title, with "All routes" at its start. */
 .cardHead {
   display: flex;
   align-items: center;
