@@ -11,6 +11,9 @@ const AWAY_MS = 10 * 60_000
 const FRESH_MS = 15_000
 
 let waiting: ServiceWorker | null = null
+let registration: ServiceWorkerRegistration | null = null
+/** Until when a new version is switched to without asking. */
+let switchUntil = 0
 
 /**
  * Watches a registration for a new version: once it has installed (and an older one runs this page), it waits,
@@ -21,13 +24,15 @@ export function watchForUpdates(
   container: ServiceWorkerContainer,
   onReady: (worker: ServiceWorker) => void,
 ) {
-  if (reg.waiting && container.controller) onReady(reg.waiting)
-  reg.addEventListener('updatefound', () => {
-    const worker = reg.installing
+  const follow = (worker: ServiceWorker | null) =>
     worker?.addEventListener('statechange', () => {
       if (worker.state === 'installed' && container.controller) onReady(worker)
     })
-  })
+  if (reg.waiting && container.controller) onReady(reg.waiting)
+  // Opening the app makes the browser look for a new version itself, so one is often already installing by the
+  // time we watch: its 'updatefound' has gone by (the installed app opens cold, so it missed the banner every time).
+  follow(reg.installing)
+  reg.addEventListener('updatefound', () => follow(reg.installing))
 }
 
 /**
@@ -41,16 +46,23 @@ export function watchForUpdates(
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const container = navigator.serviceWorker
-  // Until when a new version is switched to without asking.
-  let switchUntil = Date.now() + FRESH_MS
+  switchUntil = Date.now() + FRESH_MS
   container
     .register('/sw.js')
     .then((reg) => {
+      registration = reg
       watchForUpdates(reg, container, (worker) => {
         waiting = worker
         if (Date.now() < switchUntil) applyUpdate()
         else useAppUpdate.setState({ ready: true })
       })
+      // The app icon's "Check for updates" shortcut (manifest.webmanifest) opens /?update.
+      const url = new URL(location.href)
+      if (url.searchParams.has('update')) {
+        url.searchParams.delete('update')
+        history.replaceState(history.state, '', url)
+        void checkAndUpdate()
+      }
       const check = () => void reg.update().catch(() => {}) // offline: try again next time
       setInterval(check, CHECK_EVERY_MS)
       let hiddenAt = 0
@@ -84,4 +96,41 @@ export function applyUpdate() {
   // A ServiceWorker's postMessage takes no target origin (the rule is about window.postMessage).
   // eslint-disable-next-line unicorn/require-post-message-target-origin
   waiting.postMessage('update')
+}
+
+export type UpdateCheck = 'ready' | 'latest' | 'offline'
+
+/** "Check for updates", pressed in the info dialog or from the app icon: a ready version is switched to at once. */
+export async function checkAndUpdate() {
+  const result = await checkForUpdate()
+  if (result === 'ready') return applyUpdate()
+  // Loaded here, not at the top: the store pulls in the map, and this module is also loaded without one (tests).
+  const { useStore } = await import('../store')
+  useStore.getState().showToast((m) => m.appUpdate[result], result === 'latest')
+}
+
+/**
+ * Looks for a new version now ("Check for updates"): 'ready' once it has downloaded (the switch follows, or the
+ * banner, as for any new version), 'latest' when this is the newest, 'offline' when the check could not run.
+ */
+export async function checkForUpdate(): Promise<UpdateCheck> {
+  const reg = registration
+  if (!reg) return import.meta.env.PROD ? 'offline' : 'latest'
+  if (waiting) return 'ready'
+  try {
+    await reg.update()
+  } catch {
+    return 'offline'
+  }
+  const next = reg.installing ?? reg.waiting
+  if (!next) return 'latest'
+  // A pressed check is a request to switch: no need to ask again once it is there.
+  const before = switchUntil
+  switchUntil = Infinity
+  await new Promise<void>((done) => {
+    if (next.state !== 'installing') return done()
+    next.addEventListener('statechange', () => next.state !== 'installing' && done())
+  })
+  switchUntil = before
+  return next.state === 'redundant' ? 'offline' : 'ready'
 }

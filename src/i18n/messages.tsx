@@ -66,6 +66,9 @@ const he = {
     hint: 'העדכון טוען את האפליקציה מחדש',
     action: 'עדכון',
     later: 'אחר כך',
+    check: 'בדיקת עדכונים',
+    latest: 'זו הגרסה העדכנית',
+    offline: 'אי אפשר לבדוק עדכונים כרגע',
   },
   slow: {
     title: (what: string) => `עדיין טוען ${what}…`,
@@ -559,6 +562,9 @@ const en: Messages = {
     hint: 'Updating reloads the app',
     action: 'Update',
     later: 'Later',
+    check: 'Check for updates',
+    latest: 'You have the latest version',
+    offline: 'Couldn’t check for updates just now',
   },
   slow: {
     title: (what) => `Still loading ${what}…`,

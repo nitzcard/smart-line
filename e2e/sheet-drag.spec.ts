@@ -38,6 +38,8 @@ const settled = (page: Page) =>
 
 test('the sheet drags from its title, and the map buttons follow without lag @critical', async ({ page }) => {
   await page.goto('/')
+  // With no places yet, home opens folded: up to half first.
+  await page.getByRole('button', { name: 'שינוי גובה החלונית' }).click()
   const title = page.locator('#sheet-title')
   await expect(title).toBeVisible()
   const location = page.getByRole('button', { name: 'המיקום שלי', exact: true })

@@ -40,6 +40,7 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 | **Traffic on your line**                                        | Only on the line you're viewing: its path cut into ~150 m pieces, each read from buses that just drove it (vs last week). The line splits lengthwise: half its own colour, half traffic (green / orange / red, grey unknown)                  |
 | Search by line                                                  | **Find a line or stop** on the home screen (or type a line number in "Where to?") to see its path and where its vehicles are now                                                                                                              |
 | Live vs past comparison                                         | Pick 2 routes → "Now" tab (live ETA + risk-adjusted recommendation) and "Past" tab (day-by-day replay)                                                                                                                                        |
+| Map first, Back to the map                                      | With nothing saved yet, home opens folded: the map and "Where to?". The last Back before leaving folds the sheet down to the map (code: `src/lib/back.ts`)                                                                                    |
 
 ## Data sources (all free, no keys)
 
