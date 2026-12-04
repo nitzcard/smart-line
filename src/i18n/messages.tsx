@@ -217,6 +217,8 @@ const he = {
   timetableFailed: 'טעינת לוח הזמנים נכשלה',
   timetableEmpty: 'אין יציאות של הקו מהתחנה הזו היום',
   timetableLabel: (stop: string) => `לוח זמנים בתחנה ${stop}`,
+  timetableAll: 'כל היום',
+  timetableDone: 'אין עוד יציאות היום',
   kmh: (n: number) => `${n} קמ״ש`,
   vehicleId: (id: string) => `מזהה ${id}`,
   updatedAgo: (s: number) => (s < 90 ? `עודכן לפני ${s} שניות` : `עודכן לפני ${Math.round(s / 60)} דק׳`),
@@ -342,6 +344,26 @@ const he = {
   timeline: {
     walk: (min: number) => `הליכה ${min} דק׳`,
     ride: (line: string, min: number | null) => (min == null ? line : `${line}, ${min} דק׳`),
+  },
+  steps: {
+    label: 'המסלול שלב אחר שלב',
+    walkTo: (min: number, meters: string) => `הליכה ${min} דק׳ (${meters}) לתחנה`,
+    walkChange: (min: number, meters: string) => `הליכה ${min} דק׳ (${meters}) להחלפה`,
+    walkEnd: (min: number, meters: string) => `הליכה ${min} דק׳ (${meters}) ליעד`,
+    wait: (min: number) => `המתנה משוערת ${min} דק׳`,
+    toward: (headsign: string) => `לכיוון ${headsign}`,
+    board: (stop: string): ReactNode => (
+      <>
+        עולים ב<bdi>{stop}</bdi>
+      </>
+    ),
+    alight: (stop: string): ReactNode => (
+      <>
+        יורדים ב<bdi>{stop}</bdi>
+      </>
+    ),
+    showOnMap: (stop: string) => `${stop}: הצגה במפה`,
+    stopsN: (n: number) => (n === 1 ? 'תחנה אחת בדרך' : `${n} תחנות בדרך`),
   },
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
   keyFact: {
@@ -688,6 +710,8 @@ const en: Messages = {
   timetableFailed: 'Loading the timetable failed',
   timetableEmpty: 'This line has no departures from this stop today',
   timetableLabel: (stop) => `Timetable at ${stop}`,
+  timetableAll: 'All day',
+  timetableDone: 'No more departures today',
   kmh: (n) => `${n} km/h`,
   vehicleId: (id) => `ID ${id}`,
   updatedAgo: (s) => (s < 90 ? `Updated ${s} s ago` : `Updated ${Math.round(s / 60)} min ago`),
@@ -812,6 +836,26 @@ const en: Messages = {
   timeline: {
     walk: (min) => `${min} min walk`,
     ride: (line, min) => (min == null ? line : `${line}, ${min} min`),
+  },
+  steps: {
+    label: 'The route step by step',
+    walkTo: (min, meters) => `${min} min walk (${meters}) to the stop`,
+    walkChange: (min, meters) => `${min} min walk (${meters}) to the change`,
+    walkEnd: (min, meters) => `${min} min walk (${meters}) to the destination`,
+    wait: (min) => `About ${min} min wait`,
+    toward: (headsign) => `to ${headsign}`,
+    board: (stop) => (
+      <>
+        Board at <bdi>{stop}</bdi>
+      </>
+    ),
+    alight: (stop) => (
+      <>
+        Get off at <bdi>{stop}</bdi>
+      </>
+    ),
+    showOnMap: (stop) => `${stop}: show on map`,
+    stopsN: (n) => (n === 1 ? '1 stop on the way' : `${n} stops on the way`),
   },
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
   keyFact: {

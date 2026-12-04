@@ -1,0 +1,117 @@
+/* The chosen route, step by step, under its card. Lifted above the card's stretched button so it stays pressable. */
+.steps {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 6px 0 2px;
+  padding: 0;
+  font-size: 13.5px;
+}
+.leg > p,
+.ride > p {
+  margin: 0;
+}
+.walk,
+.wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  color: var(--ink-2);
+}
+.walk svg,
+.wait svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+/* A ride: a bar in the line's colour down its inline start, from the boarding station to the one you get off at. */
+.ride {
+  margin: 2px 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--c, var(--ink-3));
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+.toward {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.stop > b {
+  flex: none;
+  min-width: 40px;
+  font-weight: 700;
+}
+/* A station's name: shows it on the map. Padded so its hover never touches the text. */
+.station,
+.between {
+  min-width: 0;
+  margin: 0 -6px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+}
+.station {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.between {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 42px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+@media (hover: hover) {
+  .station:hover,
+  .between:hover {
+    background: var(--hover);
+  }
+}
+.station:focus-visible,
+.between:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 0;
+}
+/* A small chevron, turned when the stops are open. */
+.chev {
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 0.15s;
+}
+.chev[data-open] {
+  rotate: 225deg;
+  translate: 0 1px;
+}
+.passed {
+  list-style: none;
+  margin: 0 0 2px;
+  padding-inline-start: 48px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.7;
+}

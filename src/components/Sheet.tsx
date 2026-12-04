@@ -242,7 +242,7 @@ export function HeadRow({
   subtitle,
   lead,
   back,
-  end,
+  actions,
 }: {
   title: ReactNode
   /** An info button (`<InfoDialog>`) on the title's own line, so it costs no height of its own. */
@@ -251,8 +251,11 @@ export function HeadRow({
   lead?: ReactNode
   /** A `<BackLink>`: it always comes first in the row, ahead of `lead`. */
   back?: ReactNode
-  /** Small actions (`buttons.pill`) at the far end of the row: they take no line of their own. */
-  end?: ReactNode
+  /**
+   * Small actions (`buttons.pill`) at the start of the row, right after Back: they take no line of their own, and
+   * sit where the thumb of the hand holding the phone reaches (#33).
+   */
+  actions?: ReactNode
 }) {
   const heading = (
     <h2 className={styles.title} id="sheet-title" tabIndex={-1} ref={titleRef}>
@@ -264,6 +267,7 @@ export function HeadRow({
       <div className={styles.headLine}>
         {back}
         {lead}
+        {actions ? <div className={styles.headActions}>{actions}</div> : null}
         <div className={styles.headText}>
           {titleInfo ? (
             <div className={styles.titleLine}>
@@ -277,7 +281,6 @@ export function HeadRow({
           {subtitle ? <div className={styles.subtitle}>{subtitle}</div> : null}
         </div>
       </div>
-      {end ? <div className={styles.headEnd}>{end}</div> : null}
     </div>
   )
 }

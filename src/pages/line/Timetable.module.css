@@ -7,12 +7,29 @@
   background: var(--wash);
   font-size: 14px;
 }
+/* The next few departures, and "all day" at the end of their line. */
+.nextRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nextRow > .times {
+  flex: 1;
+  min-width: 0;
+}
+.nextRow > :last-child {
+  flex: none;
+}
+/* The whole day, in the dialog. */
+.full {
+  max-height: 60dvh;
+  overflow-y: auto;
+  font-size: 14px;
+}
 .times {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 40dvh;
-  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
   gap: 4px;

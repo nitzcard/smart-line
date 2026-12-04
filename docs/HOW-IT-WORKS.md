@@ -170,7 +170,7 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
 
 ```
  origin                                                         destination
-   │ bus stops ≤ 700 m (25 nearest)                                  │ same radii
+   │ bus stops ≤ 700 m (80 nearest: a dense centre has 25 in 300 m)  │ same radii
    │ rail / light-rail stations ≤ 1.2 km (queried separately)        │
    ▼                                                                 ▼
  departures in the next 75 min you can walk to in time
@@ -190,9 +190,17 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
 
  KEEP         sort by arrival
               ≤ 2 options starting with the same line
+              one option per stretch: the same first line, then another line
+                between the same two stops (R1 / R3) → the earlier only
               drop > 50 min worse than the best
               show 6  + best rail/light-rail if within 30 min of the fastest
 ```
+
+**On the screen.** Pressing a route draws it on the map and opens its card into the route step by step; the sheet
+stays open. Each line: the walk to its stop, the estimated wait there (from the same live / usual / timetable
+breakdown as the card's minutes), the line and its direction, the station to board at and the one to get off at with
+their times (live when there is a live estimate), and the stops in between, folded behind their count. A station's
+name shows it on the map. Pressing the card again folds the steps away.
 
 ### 2.3b "My route": the user's own lines (`src/engine/myroute.ts`)
 

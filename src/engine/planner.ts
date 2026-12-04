@@ -26,6 +26,8 @@ import { rideStopsFrom } from './transit.ts'
 
 /** Candidate lines on each side of a transfer. Their stops come from our files, so this costs no query. */
 const MAX_ROUTES_EACH_SIDE = 40
+/** Bus stops searched at each end, nearest first (within BUS_RADIUS). */
+const MAX_STOPS_EACH_END = 80
 
 const HOUR = 60 * MIN
 const WEEK = 7 * 24 * HOUR
@@ -166,8 +168,10 @@ async function planOn({
       itineraries: [],
       errorCode: !oAll.length ? 'no-origin-stops' : 'no-destination-stops',
     }
-  const oStops = oAll.filter((s) => s.dist <= BUS_RADIUS).slice(0, 25)
-  const dStops = dAll.filter((s) => s.dist <= BUS_RADIUS).slice(0, 25)
+  // In a dense centre the nearest 25 stops lie within ~300m: lines stopping farther in the walking radius were missed
+  // (#29). 80 reaches the whole radius there and costs no more time.
+  const oStops = oAll.filter((s) => s.dist <= BUS_RADIUS).slice(0, MAX_STOPS_EACH_END)
+  const dStops = dAll.filter((s) => s.dist <= BUS_RADIUS).slice(0, MAX_STOPS_EACH_END)
 
   const oDistMap = new Map(oAll.map((s) => [s.id, s.dist]))
   const dDistMap = new Map(dAll.map((s) => [s.id, s.dist]))
@@ -361,6 +365,10 @@ export function walkInstead(d: Draft, from: LatLon, to: LatLon, t0: number): Dra
 function finish(t0: Date, itineraries: Draft[], via?: string[]): Plan {
   itineraries.sort((x, y) => x.arrive - y.arrive || x.legs.length - y.legs.length)
   const sigOf = (it: Draft) => it.legs.map((l) => l.route.line_ref).join('>')
+  // The same first line, then the same stretch on another line (R1 or R3 between the same two light-rail stations):
+  // one option to the rider, not two. The earlier one stays.
+  const stretchOf = (it: Draft) =>
+    [it.legs[0]!.route.line_ref, ...it.legs.slice(1).map((l) => `${l.board.stop_id}-${l.alight.stop_id}`)].join('>')
   const picked: (Draft & { sig: string })[] = []
   if (via) {
     if (!itineraries.length) return { t0: t0.toISOString(), itineraries: [], errorCode: 'via-no-route' }
@@ -369,7 +377,7 @@ function finish(t0: Date, itineraries: Draft[], via?: string[]): Plan {
   const firstLegCount = new Map<number, number>()
   for (const it of via ? [] : itineraries) {
     const sig = sigOf(it)
-    if (picked.some((p) => p.sig === sig)) continue
+    if (picked.some((p) => p.sig === sig || (p.legs.length > 1 && stretchOf(p) === stretchOf(it)))) continue
     const f = it.legs[0]!.route.line_ref
     if ((firstLegCount.get(f) ?? 0) >= 2) continue
     // drop transfers that are much worse than the best option

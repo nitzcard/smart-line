@@ -123,6 +123,24 @@ export const endsChosen = (s: Pick<State, 'from' | 'to'>) => !!s.from && !!s.to 
 
 let toastSeq = 0
 
+const LAST_ME_KEY = 'lastMe'
+/** Where the device last was: the map opens there, before this visit's fix comes (#30). */
+export function lastMe(): LatLon | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_ME_KEY) ?? 'null') as LatLon | null
+    return v && Number.isFinite(v.lat) && Number.isFinite(v.lon) ? v : null
+  } catch {
+    return null
+  }
+}
+function saveLastMe(me: LatLon) {
+  try {
+    localStorage.setItem(LAST_ME_KEY, JSON.stringify({ lat: +me.lat.toFixed(4), lon: +me.lon.toFixed(4) }))
+  } catch {
+    // private mode: the map opens on the default view
+  }
+}
+
 const THEME_KEY = 'theme'
 function savedWeights(): Weights {
   try {
@@ -243,11 +261,31 @@ export const useStore = create<State & Actions>()((set, get) => ({
   locate: (center, startup = false) => {
     if (!navigator.geolocation) return set({ meFailed: true })
     set({ locating: true })
+    let centred = false
+    const show = (me: LatLon) => {
+      if (!center || centred || (startup && window.location.pathname !== '/')) return
+      centred = true
+      mapApi.ease([me.lon, me.lat], 16, 600)
+    }
+    // At startup a precise fix can take many seconds on a phone indoors: a quick rough one shows where you are first
+    // (#30), and the precise one then takes over the dot.
+    if (startup)
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          const me = { lat: p.coords.latitude, lon: p.coords.longitude }
+          if (!get().me) set({ me })
+          saveLastMe(me)
+          show(me)
+        },
+        () => {},
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 10 * 60_000 },
+      )
     navigator.geolocation.getCurrentPosition(
       (p) => {
         const me = { lat: p.coords.latitude, lon: p.coords.longitude }
         set({ me, locating: false, meFailed: false })
-        if (center && (!startup || window.location.pathname === '/')) mapApi.ease([me.lon, me.lat], 16, 600)
+        saveLastMe(me)
+        show(me)
       },
       () => {
         set({ locating: false, meFailed: true })

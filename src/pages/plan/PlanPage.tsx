@@ -29,6 +29,7 @@ import { queries, useInsights, useMyRoute } from '../../lib/queries'
 import { useStore } from '../../store'
 import type { Insights, Itinerary, Mode, Plan } from '../../types'
 import { ItineraryOnMap } from './ItineraryOnMap'
+import { RouteSteps } from './RouteSteps'
 import { Timeline } from '../../components/Timeline'
 import { MyRouteStatus, RemoveMyRoute } from './MyRoute'
 import { WeightsForm } from './Weights'
@@ -113,6 +114,8 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   const selected = useStore((s) => s.selected)
   const activeItin = useStore((s) => s.activeItin)
   const [editing, setEditing] = useState(false)
+  // The route opened into its steps (#37); none at first, so the list shows as many routes as it can.
+  const [open, setOpen] = useState<string | null>(null)
   // Checkboxes on the cards appear only in compare mode. Coming back from a comparison keeps the picks.
   const [comparing, setComparing] = useState(() => useStore.getState().selected.length > 0)
   // Fetch the compare screen's code while routes are being picked, so "Compare" opens it at once.
@@ -121,7 +124,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   }, [comparing])
   const weights = useStore((s) => s.weights)
   const reco = recommend({ ...plan, itineraries: all }, insights, weights)
-  // Each route's score and its terms, for the card's calculator dialog.
+  // Each route's score and its terms, for the card's details dialog.
   const details = rankDetails(all, insights, all, weights)
   // The user's own route stays pinned on top; the suggestions go best first.
   const own = mine.data?.itineraries ?? []
@@ -217,8 +220,9 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
       <SheetHead>
         <HeadRow
           back={<BackLink to="/" />}
-          // "My own route" and "compare" on the title's line: a footer of their own would cost the list a row.
-          end={
+          // "My own route" and "compare" on the title's line, at its start where the thumb reaches (#33): a footer of
+          // their own would cost the list a row.
+          actions={
             canCompare && comparing ? null : (
               <>
                 <Button className={buttons.pill} onPress={openEditor}>
@@ -236,7 +240,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
           subtitle={
             <span className={styles.sub}>
               {m.planSub(time(plan.t0))}
-              <InfoDialog label={m.howTimes.button} title={m.howTimes.title} icon="calc">
+              <InfoDialog label={m.howTimes.button} title={m.howTimes.title}>
                 {m.howTimes.body.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
@@ -259,6 +263,8 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
               ins={insights[it.id]}
               rank={details.get(it.id)}
               active={it.id === active?.id}
+              open={!comparing && (it.id === open || sameLines(it.id, open))}
+              onOpen={setOpen}
               reco={it.id === reco?.id ? reco.why : null}
               comparing={comparing}
               picked={selected.includes(it.id)}
@@ -328,6 +334,9 @@ function ItinCard(props: {
   /** Its ranking score and terms, once its insights are in. */
   rank: RankDetail | undefined
   active: boolean
+  /** Opened into its steps, under the card. */
+  open: boolean
+  onOpen: (id: string | null) => void
   /** Why this card is the recommended one; null on the others. */
   reco: RecoWhy[] | null
   /** Compare mode: pressing the card picks it, and a picked card is styled as picked. */
@@ -336,7 +345,7 @@ function ItinCard(props: {
   /** False once two other routes are picked: compare takes exactly two. */
   pickable: boolean
 }) {
-  const { args, it, ins, rank, active, reco, comparing, picked, pickable } = props
+  const { args, it, ins, rank, active, open, onOpen, reco, comparing, picked, pickable } = props
   const mine = it.id.startsWith('my-')
   const { m, time } = useI18n()
   const setActiveItin = useStore((s) => s.setActiveItin)
@@ -371,13 +380,20 @@ function ItinCard(props: {
         // On when its route is the one on the map. Compare mode: the same button picks the card for comparing instead of showing it on the map.
         isSelected={comparing ? picked : active}
         aria-label={comparing ? m.compareThis(itinLabel(m, it)) : undefined}
+        aria-expanded={comparing ? undefined : open}
         isDisabled={comparing && !pickable}
         title={comparing && !pickable ? m.compareMax : undefined}
         onChange={() => {
           if (comparing) return toggleSelect(it.id)
+          if (open) return onOpen(null)
           setActiveItin(it.id)
-          // Showing a route on the map: shrink the sheet so the map is visible.
-          useStore.getState().setSnap('min')
+          onOpen(it.id)
+          // The route shows on the map and its steps in the sheet (#37): the sheet stays open, with room for them.
+          const s = useStore.getState()
+          if (s.snap === 'min') s.setSnap('half')
+          requestAnimationFrame(() =>
+            document.querySelector(`[data-itin="${CSS.escape(it.id)}"]`)?.scrollIntoView({ block: 'nearest' }),
+          )
         }}
         data-part="when"
         data-press-whole
@@ -404,6 +420,7 @@ function ItinCard(props: {
         )}
         {mine ? <RemoveMyRoute args={args} /> : null}
       </div>
+      {open ? <RouteSteps it={it} ins={ins} /> : null}
       {/* Compare mode: a plain circle in the card's bottom corner, out of the layout so nothing moves. */}
       {comparing ? <span className={styles.pickMark} aria-hidden="true" /> : null}
     </li>
@@ -420,7 +437,7 @@ function Duration({ it, ins, rank }: { it: Itinerary; ins: Insights | null | und
         <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
         <span className={styles.unit}>{m.minutes}</span>
         {/* Always there: while past days' times are still coming, it says so and explains the rest. */}
-        <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title} icon="calc">
+        <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
           <Details it={it} ins={ins ?? null} rank={rank} loading={ins === undefined} />
         </InfoDialog>
       </span>
@@ -499,15 +516,15 @@ function TimeEquation({ it, ins, loading }: { it: Itinerary; ins: Insights | nul
       <span className={styles.equation}>
         {parts.map((p, i) => (
           <span key={i}>
-            {i ? ' + ' : null}
+            {i ? <span className={styles.op}>+</span> : null}
             {term(p)}
             {/* A ride's line number and its minutes would read as one number: keep them apart. */}
             {p.kind === 'ride' ? ' · ' : ' '}
-            <b className={textStyles.num}>{p.min}</b>
+            <b>{p.min}</b>
           </span>
         ))}
-        {' = '}
-        <b className={textStyles.num}>{m.minutesN(total)}</b>
+        <span className={styles.op}>=</span>
+        <b>{m.minutesN(total)}</b>
       </span>
     </InfoNote>
   )
@@ -529,33 +546,38 @@ function RankEquation({ it, rank }: { it: Itinerary; rank: RankDetail }) {
   return (
     <>
       <InfoNote label={m.details.rankHead}>{m.details.lowestWins}</InfoNote>
-      <InfoRows
-        rows={[
-          [m.details.arrive(m.durSource[facts.source]), <bdi key="a">{time(facts.arrive)}</bdi>],
-          facts.badDayExtraMin != null &&
-            parts.badDayMin > 0 && [
-              m.details.badDayTerm(num(weights.badDay), Math.round(facts.badDayExtraMin)),
-              plus(parts.badDayMin),
+      <div className={styles.equationRows}>
+        <InfoRows
+          rows={[
+            [m.details.arrive(m.durSource[facts.source]), <bdi key="a">{time(facts.arrive)}</bdi>],
+            facts.badDayExtraMin != null &&
+              parts.badDayMin > 0 && [
+                m.details.badDayTerm(num(weights.badDay), Math.round(facts.badDayExtraMin)),
+                plus(parts.badDayMin),
+              ],
+            ...parts.transfers.map((t, k) =>
+              t.safe
+                ? ([m.details.safeTerm(line(k), Math.round(t.headwayMin)), plus(0)] as const)
+                : t.successRate != null && t.min > 0
+                  ? ([
+                      m.details.missTerm(line(k), Math.round(t.successRate * 100), Math.round(t.headwayMin)),
+                      plus(t.min),
+                    ] as const)
+                  : null,
+            ),
+            parts.walkMin > 0 && [
+              m.details.walkWTerm(num(weights.walk), Math.round(facts.walkMin)),
+              plus(parts.walkMin),
             ],
-          ...parts.transfers.map((t, k) =>
-            t.safe
-              ? ([m.details.safeTerm(line(k), Math.round(t.headwayMin)), plus(0)] as const)
-              : t.successRate != null && t.min > 0
-                ? ([
-                    m.details.missTerm(line(k), Math.round(t.successRate * 100), Math.round(t.headwayMin)),
-                    plus(t.min),
-                  ] as const)
-                : null,
-          ),
-          parts.walkMin > 0 && [m.details.walkWTerm(num(weights.walk), Math.round(facts.walkMin)), plus(parts.walkMin)],
-          parts.transferMin > 0 && [
-            m.details.transferWTerm(num(weights.transfer), parts.transfers.length),
-            plus(parts.transferMin),
-          ],
-          parts.directMin > 0 && [m.details.directTerm, plus(parts.directMin)],
-          [m.details.score, <bdi key="s">{time(new Date(rank.score).toISOString())}</bdi>],
-        ]}
-      />
+            parts.transferMin > 0 && [
+              m.details.transferWTerm(num(weights.transfer), parts.transfers.length),
+              plus(parts.transferMin),
+            ],
+            parts.directMin > 0 && [m.details.directTerm, plus(parts.directMin)],
+            [m.details.score, <bdi key="s">{time(new Date(rank.score).toISOString())}</bdi>],
+          ]}
+        />
+      </div>
     </>
   )
 }

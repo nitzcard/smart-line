@@ -1,4 +1,4 @@
-// Tapping a stop on a line opens that line's timetable at the stop: full times, the next departure marked.
+// Tapping a stop on a line shows that line's next departures there; "all day" opens the whole day, the next marked.
 import { expect, test } from './fixtures.ts'
 
 // NOW is 07:00 in Israel (05:00Z).
@@ -58,10 +58,19 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
   const live = table.getByRole('listitem').filter({ hasText: '07:12' })
   await expect(live).toContainText('07:10')
   await expect(live).toHaveClass(/real/)
-  // 06:50 is already gone, so that live departure is the highlighted "next" one
+  // 06:50 is already gone, so that live departure is the highlighted "next" one, and only the next four show
   await expect(table.locator('[data-next]')).toContainText('07:12')
-  // after-midnight departures come last
-  await expect(table.getByRole('listitem').last()).toHaveText('00:20')
+  await expect(table.getByRole('listitem')).toHaveCount(4)
+  await expect(table.getByRole('listitem').first()).toContainText('07:12')
+
+  // "all day": the whole day in a dialog, gone ones included and after-midnight departures last
+  await table.getByRole('button', { name: 'כל היום' }).click()
+  const day = page.getByRole('dialog', { name: 'לוח זמנים בתחנה תחנה 2' })
+  await expect(day.getByRole('listitem')).toHaveCount(6)
+  await expect(day.locator('[data-next]')).toContainText('07:12')
+  await expect(day.getByRole('listitem').last()).toHaveText('00:20')
+  await page.keyboard.press('Escape')
+  await expect(day).toHaveCount(0)
 
   // tapping it again closes it
   await page.getByRole('button', { name: /תחנה 2/ }).click()
