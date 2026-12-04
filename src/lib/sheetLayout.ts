@@ -23,7 +23,7 @@ export function sheetHeights(): Record<Snap, number> {
 /**
  * How much of the bottom of the page the browser's own bar covers: Edge on Android draws its bottom address bar over
  * the page instead of shrinking it, so a sheet anchored to the bottom had its last row (the trip bar) hidden under it.
- * The visual viewport ends where the bar starts. 0 while a field has focus (that gap is the keyboard, handled by
+ * The visual viewport ends where the bar starts, or (Edge) the small viewport does. 0 while a field has focus (that gap is the keyboard, handled by
  * keyboardInset.ts) or the page is pinch-zoomed.
  */
 export function hiddenBottom() {
@@ -38,7 +38,21 @@ export function hiddenBottom() {
     (el instanceof HTMLElement && el.isContentEditable)
   )
     return 0
-  return Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+  // Edge leaves the visual viewport full height under its bar, but its small viewport (100svh: the page with the
+  // browser's bars shown) still ends where the bar starts.
+  return Math.max(0, Math.round(window.innerHeight - Math.min(vv.height + vv.offsetTop, smallViewport())))
+}
+
+let probe: HTMLDivElement | undefined
+/** The height of 100svh in px; innerHeight where the browser has no such unit. */
+function smallViewport() {
+  if (typeof CSS === 'undefined' || !CSS.supports('height', '100svh')) return window.innerHeight
+  if (!probe) {
+    probe = document.createElement('div')
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'
+    document.body.append(probe)
+  }
+  return probe.offsetHeight || window.innerHeight
 }
 
 const onDesktopChange = (fn: () => void) => {
