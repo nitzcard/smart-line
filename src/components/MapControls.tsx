@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SOURCES } from '../../shared/dataStatus'
 import { useI18n } from '../i18n/useI18n'
 import { Notice } from '../ui/Banner'
 import { cx } from '../lib/cx'
 import { useStore } from '../store'
-import dialogStyles from '../ui/InfoDialog.module.css'
+import { DialogTrigger, Modal } from '../ui/Dialog'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
-import { AutoThemeIcon, CheckIcon, CloseIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
+import { AutoThemeIcon, CheckIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
 import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
@@ -83,7 +83,6 @@ export function MapControls() {
 
 function MapCredits() {
   const { m, lang } = useI18n()
-  const dialog = useRef<HTMLDialogElement>(null)
   // The data status is read only while the dialog is open, fresh each time it opens.
   const [opened, setOpened] = useState(false)
   const status = useQuery({
@@ -93,37 +92,18 @@ function MapCredits() {
     staleTime: 0,
     gcTime: 0,
   })
-  const open = () => {
-    setOpened(true)
-    dialog.current?.showModal()
-  }
   return (
     <>
-      <Button
-        className={cx(styles.fab, styles.credits)}
-        aria-label={m.mapCredits}
-        title={m.mapCredits}
-        aria-haspopup="dialog"
-        onPress={open}
-      >
-        <InfoIcon />
-      </Button>
-      <dialog
-        ref={dialog}
-        className={dialogStyles.dialog}
-        aria-label={m.mapCredits}
-        onClose={() => setOpened(false)}
-        // A click on the backdrop lands on the <dialog> itself; clicks on its content land on children.
-        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      >
-        <div className={cx(dialogStyles.inner, styles.creditsBody)}>
-          <Button
-            className={cx(dialogStyles.close, styles.creditsClose)}
-            aria-label={m.close}
-            onPress={() => dialog.current?.close()}
-          >
-            <CloseIcon />
-          </Button>
+      <DialogTrigger onOpenChange={setOpened}>
+        <Button
+          className={cx(styles.fab, styles.credits)}
+          aria-label={m.mapCredits}
+          title={m.mapCredits}
+          aria-haspopup="dialog"
+        >
+          <InfoIcon />
+        </Button>
+        <Modal label={m.mapCredits} className={styles.creditsBody}>
           {status.data ? (
             SOURCES.map((source) => {
               const s = status.data!.sources[source]
@@ -166,8 +146,8 @@ function MapCredits() {
               </a>
             </p>
           </div>
-        </div>
-      </dialog>
+        </Modal>
+      </DialogTrigger>
     </>
   )
 }

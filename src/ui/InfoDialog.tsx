@@ -1,14 +1,11 @@
-import { useId, useRef, type ReactNode } from 'react'
-import { useI18n } from '../i18n/useI18n'
+import type { ReactNode } from 'react'
 import { cx } from '../lib/cx'
-import { CalcIcon, CloseIcon, InfoIcon } from './Icons'
-import styles from './InfoDialog.module.css'
 import { Button } from './Button'
+import { DialogTrigger, Modal } from './Dialog'
+import { CalcIcon, InfoIcon } from './Icons'
+import styles from './InfoDialog.module.css'
 
-/**
- * A small "i" (or calculator) button that explains a number. Opens a native modal <dialog>: focus moves into it,
- * Escape or a click outside closes it, and focus returns to the button. No library needed.
- */
+/** A small "i" (or calculator) button that explains a number, in the app's dialog (ui/Dialog.tsx). */
 export function InfoDialog(props: {
   /** Accessible name of the button, e.g. "How 51 min was calculated". */
   label: string
@@ -18,40 +15,18 @@ export function InfoDialog(props: {
   /** `calc`: a calculator instead of the "i", for a dialog that shows how a number was calculated. */
   icon?: 'info' | 'calc'
 }) {
-  const { m } = useI18n()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
   return (
-    <>
+    <DialogTrigger>
       <Button
         className={cx(styles.button, props.className)}
         aria-label={props.label}
         aria-haspopup="dialog"
         title={props.label}
-        onPress={() => dialog.current?.showModal()}
       >
         {props.icon === 'calc' ? <CalcIcon /> : <InfoIcon />}
       </Button>
-      <dialog
-        ref={dialog}
-        className={styles.dialog}
-        aria-labelledby={titleId}
-        // A click on the backdrop lands on the <dialog> itself; clicks on its content land on children.
-        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      >
-        <div className={styles.inner}>
-          <div className={styles.head}>
-            <h3 id={titleId} className={styles.title}>
-              {props.title}
-            </h3>
-            <Button className={styles.close} aria-label={m.close} onPress={() => dialog.current?.close()}>
-              <CloseIcon />
-            </Button>
-          </div>
-          {props.children}
-        </div>
-      </dialog>
-    </>
+      <Modal title={props.title}>{props.children}</Modal>
+    </DialogTrigger>
   )
 }
 

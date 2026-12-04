@@ -210,16 +210,6 @@
   position: relative;
   padding: 12px 14px 12px;
 }
-.creditsClose {
-  position: absolute;
-  inset-block-start: 4px;
-  inset-inline-end: 4px;
-  z-index: 1;
-}
-/* The first line keeps clear of the close button. */
-.creditsClose + * {
-  padding-inline-end: 32px;
-}
 .dataNote {
   margin: 8px 0 6px;
   font-size: 12px;
