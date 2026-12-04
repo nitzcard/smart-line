@@ -88,6 +88,17 @@ test('Back closes the search list, then the trip panel, then leaves the screen',
   await expect(page).toHaveURL(/\/$/)
 })
 
+test('home opens folded on the map; pulled up, the last Back before leaving folds it again', async ({ page }) => {
+  const height = () => page.locator('#sheet').evaluate((el) => (el as HTMLElement).offsetHeight)
+  await page.goto('/')
+  await expect.poll(height).toBeLessThan(200)
+  await grip(page).click() // folded → half
+  await expect.poll(height).toBeGreaterThan(300)
+  await page.goBack()
+  await expect.poll(height).toBeLessThan(200)
+  await expect(page).toHaveURL(/\/$/)
+})
+
 test('Back on home closes the search list instead of leaving the app', async ({ page, api }) => {
   api.on('search', () => ({ lines: [], stops: [], places: [] }))
   await page.goto('/')

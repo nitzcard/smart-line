@@ -9,6 +9,8 @@ import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
 import { useBreakpointSync, useIsDesktop } from './lib/sheetLayout'
 import { useAutoPlan } from './lib/nav'
+import { useHistory } from './lib/history'
+import { useFavorites } from './lib/favorites'
 import { useApplyTheme } from './lib/theme'
 import { useSwipeBack } from './lib/swipeBack'
 import { closeTopLayer, MAP_POPUP_RANK, useBack } from './lib/back'
@@ -28,7 +30,11 @@ function usePreloadOnIdle() {
   }, [])
 }
 
-/** The sheet reacts to the screen: full for comparing, back to half after it. */
+/**
+ * The sheet reacts to the screen: full for comparing, back to half after it. With nothing of the person's own yet (no
+ * places, no starred lines), the app opens on home folded, with the map and the destination field; with them, home's
+ * half shows their next lines. The sheet comes up to half on the first screen after it.
+ */
 function useLayoutForScreen(pathname: string) {
   const prev = useRef<string | null>(null)
   useEffect(() => {
@@ -36,7 +42,17 @@ function useLayoutForScreen(pathname: string) {
     prev.current = pathname
     useStore.setState((s) => ({
       snap:
-        pathname === COMPARE ? 'full' : was === COMPARE ? 'half' : was !== null && s.snap === 'min' ? 'half' : s.snap,
+        pathname === COMPARE
+          ? 'full'
+          : was === COMPARE
+            ? 'half'
+            : was === null
+              ? pathname === '/' && !useHistory.getState().destinations.length && !useFavorites.getState().lines.length
+                ? 'min'
+                : s.snap
+              : s.snap === 'min'
+                ? 'half'
+                : s.snap,
     }))
   }, [pathname])
 }

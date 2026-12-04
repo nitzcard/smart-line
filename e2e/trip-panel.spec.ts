@@ -72,7 +72,8 @@ test('the sheet folds down to its grip and the trip bar, leaving the map', async
   await page.goto('/')
   const grip = page.getByRole('button', { name: 'שינוי גובה החלונית' })
   const sheet = page.locator('#sheet')
-  // half → full → folded
+  // Home opens folded with nothing saved; then half → full → folded
+  await grip.click()
   await grip.click()
   await grip.click()
   await expect.poll(() => sheet.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(90)

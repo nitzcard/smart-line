@@ -8,7 +8,9 @@ import { useStore } from '../store'
 //
 //   1. Something open over the screen closes first, the last-opened kind first: a dialog, the search list, a popup
 //      on the map, picking a point on the map, the trip panel, a mode of the screen itself (the own-route builder, picking routes to compare),
-//      then a sheet pulled up to full height on a phone, which goes back to half.
+//      then a sheet pulled up to full height on a phone, which goes back to half; and on the home screen the app
+//      opened on, the sheet folds down to the search card before Back leaves the app, so the last Back before
+//      leaving shows the whole map.
 //   2. With nothing open, Back goes to the screen the person came from, as the browser's Back does. The arrow
 //      goes there too, so the two never disagree; on a screen opened from a link (nothing to go back to) the arrow
 //      goes up to its parent screen instead, in place of the link's entry.
@@ -43,6 +45,16 @@ const storeLayers: Layer[] = [
     // The compare screen is full height by design: its Back leaves it.
     open: () => store().snap === 'full' && !desktop.matches && hist?.location.pathname !== '/plan/compare',
     close: () => store().setSnap('half'),
+  },
+  {
+    rank: 5,
+    // Home, first screen of the visit (nothing before it to go back to), sheet not folded: fold it first.
+    open: () =>
+      store().snap !== 'min' &&
+      !desktop.matches &&
+      hist?.location.pathname === '/' &&
+      index() - (onLayerEntry() ? 1 : 0) === 0,
+    close: () => store().setSnap('min'),
   },
 ]
 /** A screen's own modes, registered with useBackLayer. */
