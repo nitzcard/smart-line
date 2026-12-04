@@ -36,7 +36,7 @@ import { WeightsForm } from './Weights'
 // The route builder pulls in react-aria's combobox: load it only when opened.
 const MyRouteForm = lazy(() => import('./MyRouteForm').then((mod) => ({ default: mod.MyRouteForm })))
 import { NoLocationView, PlanErrorView, PlanningView } from './StatusViews'
-import { Button } from '../../ui/Button'
+import { Button, ToggleButton } from '../../ui/Button'
 
 /**
  * /plan: trip options, loading while the planner runs (8–40s cold). The routes with no transfer come first and
@@ -366,14 +366,14 @@ function ItinCard(props: {
         <Timeline it={it} ins={ins} />
         <Duration it={it} ins={ins} rank={rank} />
       </div>
-      <Button
+      <ToggleButton
         className={styles.show}
-        // Compare mode: the same button picks the card for comparing instead of showing it on the map.
-        aria-pressed={comparing ? picked : active}
+        // On when its route is the one on the map. Compare mode: the same button picks the card for comparing instead of showing it on the map.
+        isSelected={comparing ? picked : active}
         aria-label={comparing ? m.compareThis(itinLabel(m, it)) : undefined}
         isDisabled={comparing && !pickable}
         title={comparing && !pickable ? m.compareMax : undefined}
-        onPress={() => {
+        onChange={() => {
           if (comparing) return toggleSelect(it.id)
           setActiveItin(it.id)
           // Showing a route on the map: shrink the sheet so the map is visible.
@@ -391,7 +391,7 @@ function ItinCard(props: {
           </span>
         </span>
         <span className={styles.boardAt}>{m.boardAt(first.board.name)}</span>
-      </Button>
+      </ToggleButton>
       <div className={styles.foot}>
         {ins === undefined ? (
           <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />

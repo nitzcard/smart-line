@@ -19,8 +19,9 @@ test('the choice of past days is labelled, not a second row of tabs', async ({ p
   // a visible caption (not only a screen-reader name), directly above the two options
   const caption = page.getByText('אילו ימים להשוות', { exact: true })
   await expect(caption).toBeVisible()
-  const group = page.getByRole('group', { name: 'אילו ימים להשוות' })
-  await expect(group.getByRole('button')).toHaveText(['אותו יום, 4 שבועות', '5 ימים אחרונים'])
+  // one choice of two: a radio group (react-aria's ToggleButtonGroup)
+  const group = page.getByRole('radiogroup', { name: 'אילו ימים להשוות' })
+  await expect(group.getByRole('radio')).toHaveText(['אותו יום, 4 שבועות', '5 ימים אחרונים'])
   const [c, g] = await Promise.all([caption.boundingBox(), group.boundingBox()])
   expect(c!.y + c!.height).toBeLessThanOrEqual(g!.y + 1)
   // and it is a different kind of control from the tabs above it: rounded chips, not a grey track

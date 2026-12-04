@@ -124,6 +124,16 @@ export default defineConfig({
       'oxc/no-map-spread': 'off',
       'no-underscore-dangle': 'off',
       'vite-plus/prefer-vite-plus-imports': 'error',
+      // One component library (CLAUDE.md): presses and dialogs go through react-aria's, via ui/Button and ui/Dialog.
+      'react/forbid-elements': [
+        'error',
+        {
+          forbid: [
+            { element: 'button', message: 'Use ui/Button (react-aria): one press behaviour and look everywhere.' },
+            { element: 'dialog', message: 'Use ui/Dialog (react-aria Modal).' },
+          ],
+        },
+      ],
     },
     // UI layers import downward only: pages/ → components/ → ui/ (see CLAUDE.md, Layout).
     overrides: [

@@ -92,7 +92,7 @@ scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPO
 ```
 
 Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **TanStack Router** (URL state: back button, shareable links),
-**react-aria-components** (search dialog/autocomplete and compare tabs: focus, keyboard, RTL; lazy-loaded with those screens), **lucide-react** (icons).
+**react-aria-components** (the one component library: every button, link, dialog and choice, plus the search autocomplete and compare tabs: press, focus, keyboard, RTL), **lucide-react** (icons).
 
 ## Known limits / next steps
 

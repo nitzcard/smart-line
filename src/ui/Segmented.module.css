@@ -17,7 +17,7 @@
   color: var(--ink-2);
   font-weight: 600;
 }
-.option[aria-pressed='true'],
+.option[data-selected],
 .tab[data-selected] {
   background: var(--panel);
   color: var(--ink);
@@ -49,7 +49,7 @@
   background: var(--panel);
   font-size: 13px;
 }
-.chips .option[aria-pressed='true'] {
+.chips .option[data-selected] {
   border-color: transparent;
   background: var(--tonal);
   color: var(--tonal-ink);
