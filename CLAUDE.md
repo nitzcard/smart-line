@@ -16,7 +16,7 @@ Mobile-first Israeli public-transport app that ranks routes by what actually hap
 - E2E clock is frozen at `NOW` (`e2e/fixtures.ts`): build fake times from `NOW`, never `Date.now()`
 - Performance: `npm run e2e:perf` (replayed sources, one held back per scenario, with budgets) · `npm run e2e:perf:live` (real sources, timings only)
 
-Run typecheck, lint and tests before reporting a task complete, and paste the output (the summary lines only). If a test fails, fix the code, not the test.
+Don't run typecheck, lint and tests yourself before committing: the commit gate (`.claude/hooks/gate-commands.txt`) already runs them and blocks the commit if they fail, and the edit hook checks each file as you go. Run them by hand only to reproduce a failure the gate or hook reported, or for checks the gate doesn't cover (E2E). In the report, say the gate passed (or paste what failed). If a test fails, fix the code, not the test.
 
 ## Layout
 
