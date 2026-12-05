@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n/useI18n'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
+import { israelDate } from '../../lib/format'
 import textStyles from '../../styles/text.module.css'
 import styles from './PlanPage.module.css'
 import {
@@ -109,6 +110,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   const { m, time, day } = useI18n()
   const navigate = useNavigate()
   const basis = useStore((s) => s.basis)
+  const when = useStore((s) => s.when)
   // The user's own route (if the URL names one) comes first, then the suggestions.
   const mine = useMyRoute(tripOf(args), parseVia(args.via))
   const all = [...(mine.data?.itineraries ?? []), ...plan.itineraries]
@@ -182,6 +184,9 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   )
 
   if (!all.length) {
+    // Nothing more today (late at night, Shabbat): one press asks tomorrow at 08:00 instead.
+    const tomorrow = `${israelDate(1)}T08:00`
+    const offerTomorrow = when.mode === 'now' || when.at.slice(0, 10) === israelDate(0)
     const why =
       plan.errorCode === 'no-origin-stops'
         ? m.noOriginStops
@@ -205,6 +210,14 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
         {plan.errorCode ? null : (
           <SheetFoot>
             <div className={styles.footRow}>
+              {offerTomorrow ? (
+                <Button
+                  className={buttons.primary}
+                  onPress={() => useStore.getState().setWhen({ mode: 'at', at: tomorrow })}
+                >
+                  {m.tryTomorrow}
+                </Button>
+              ) : null}
               <Button className={buttons.secondary} onPress={openEditor}>
                 {myRouteLabel}
               </Button>

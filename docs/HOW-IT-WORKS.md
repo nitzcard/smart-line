@@ -206,6 +206,9 @@ breakdown as the card's minutes), the line and its direction, the station to boa
 their times (live when there is a live estimate), and the stops in between, folded behind their count. A station's
 name shows it on the map. Pressing the card again folds the steps away.
 
+**No route.** When nothing is found for now or later today (late at night, Shabbat), the foot of the screen offers
+"Search tomorrow at 08:00": one press sets the departure time to 08:00 Israel time tomorrow and plans again.
+
 ### 2.3b "My route": the user's own lines (`src/engine/myroute.ts`)
 
 The user names up to 5 lines in order. Both the plan and the suggestions walk a frontier of stops:
