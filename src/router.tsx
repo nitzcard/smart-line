@@ -51,7 +51,9 @@ const lineRoute = createRoute({
     if (useStore.getState().to) useStore.setState({ to: null })
   },
   component: function LineRoute() {
-    return <LinePage search={lineRoute.useSearch()} />
+    const search = lineRoute.useSearch()
+    // Another direction is a fresh screen: its path, stops and camera are drawn again.
+    return <LinePage key={search.dir} search={search} />
   },
 })
 

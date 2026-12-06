@@ -2,6 +2,7 @@
 // from our MOT files (mot.ts) at once; Stride gives the live vehicles (and the stops of its own rides, from older
 // links).
 import type {
+  LineDirection,
   LineResponse,
   LineSketch,
   LineStop,
@@ -26,6 +27,7 @@ import {
   lineStop,
   motCallsAt,
   motLineRides,
+  motRidePattern,
   motLines,
   motRideLine,
   motRideStops,
@@ -380,15 +382,20 @@ export async function lineDetails(q: {
   operator_ref?: number
   mode?: Mode
   stop_code?: number
+  /** A stop sequence of the line (lineDirections): the ride is one of its. */
+  dir?: number
 }): Promise<LineResponse> {
   // A ride id picks the ride (ours from MOT, or Stride's from an older link). Without one: opened from a stop, the
   // line's ride there nearest to now; else the line's ride running now (our files). A Stride route id (older links)
   // asks Stride only when our files don't know the line.
+  const byDir = !q.gtfs_ride_id && q.dir != null && q.line_ref ? await motCurrentRide(q.line_ref, q.dir) : null
   const atStop =
-    !q.gtfs_ride_id && q.line_ref && q.operator_ref && q.stop_code ? await rideAtStop(q.line_ref, q.stop_code) : null
-  const now = !q.gtfs_ride_id && !atStop && q.line_ref ? await motCurrentRide(q.line_ref) : null
-  const routeId = q.gtfs_ride_id || atStop || now ? null : (q.gtfs_route_id ?? null)
-  const rideId = q.gtfs_ride_id ?? atStop ?? now ?? (routeId ? await currentRide(routeId) : null)
+    !q.gtfs_ride_id && !byDir && q.dir == null && q.line_ref && q.operator_ref && q.stop_code
+      ? await rideAtStop(q.line_ref, q.stop_code)
+      : null
+  const now = !q.gtfs_ride_id && !atStop && !byDir && q.line_ref ? await motCurrentRide(q.line_ref) : null
+  const routeId = q.gtfs_ride_id || byDir || atStop || now ? null : (q.gtfs_route_id ?? null)
+  const rideId = q.gtfs_ride_id ?? byDir ?? atStop ?? now ?? (routeId ? await currentRide(routeId) : null)
   // The vehicles are a separate Operation: Stride can take half a minute for either, and the stops shouldn't
   // wait for the vehicles (or the other way round).
   const [stops, shape] = await Promise.all([rideId ? rideStops(rideId) : [], rideId ? rideShape(rideId) : null])
@@ -399,17 +406,18 @@ export async function lineDetails(q: {
  * A line's stops and path from our files alone (see the lineLocal Operation): the line's stop sequence through
  * `stopCode` (else its most common one) and the MOT shape that fits it. No Stride query, so no times.
  */
-export async function lineSketch(lineRef: number, stopCode?: number): Promise<LineSketch> {
-  const stops = await lineStopsLocal(lineRef, stopCode)
+export async function lineSketch(lineRef: number, stopCode?: number, dir?: number): Promise<LineSketch> {
+  const stops = await lineStopsLocal(lineRef, stopCode, dir)
   if (stops.length < 2) return { stops, shape: null }
   return { stops, shape: await shapeAlong(stops, lineRef, `line ${lineRef}`) }
 }
 
 /** A line's stops from our files (MOT's line-stops); through `stopCode` when given. Empty when they don't know it. */
-export async function lineStopsLocal(lineRef: number, stopCode?: number): Promise<LineStop[]> {
+export async function lineStopsLocal(lineRef: number, stopCode?: number, dir?: number): Promise<LineStop[]> {
   const patterns = await linePatterns(lineRef)
   if (!patterns?.length) return []
-  const pattern = (stopCode != null && patterns.find((p) => p.c.includes(stopCode))) || patterns[0]!
+  const pattern =
+    (dir != null && patterns[dir]) || (stopCode != null && patterns.find((p) => p.c.includes(stopCode))) || patterns[0]!
   const idx = await getStops()
   const stops: LineStop[] = []
   pattern.c.forEach((code, i) => {
@@ -419,14 +427,33 @@ export async function lineStopsLocal(lineRef: number, stopCode?: number): Promis
   return stops
 }
 
-/** A line's ride closest to now, from our files: running now, else the next to start, else today's last. */
-async function motCurrentRide(lineRef: number): Promise<number | null> {
+/** A line's directions from our files: one per different last stop, in the order of the stop sequences. */
+export async function lineDirections(lineRef: number): Promise<LineDirection[]> {
+  const patterns = await linePatterns(lineRef)
+  if (!patterns?.length) return []
+  const idx = await getStops()
+  const out: LineDirection[] = []
+  patterns.forEach((p, dir) => {
+    const last = p.c.at(-1)
+    const stop = last == null ? null : idx.byCode.get(last)
+    if (last != null && stop && p.c.length > 1 && !out.some((d) => d.last === last))
+      out.push({ dir, last, headsign: stop.name })
+  })
+  return out
+}
+
+/**
+ * A line's ride closest to now, from our files: running now, else the next to start, else today's last. `dir`:
+ * only those of that stop sequence.
+ */
+async function motCurrentRide(lineRef: number, dir?: number): Promise<number | null> {
   const now = Date.now()
   const day = israelDate(new Date(now))
-  const rides = [
+  const all = [
     ...(await motLineRides(lineRef, israelDate(new Date(israelDayStart(now) - 3600_000)))),
     ...(await motLineRides(lineRef, day)),
   ]
+  const rides = all.filter((r) => dir == null || motRidePattern(r.id) === dir)
   const running = rides.filter((r) => r.start <= now && r.end >= now)
   return (running.at(-1) ?? rides.find((r) => r.start > now) ?? rides.at(-1))?.id ?? null
 }

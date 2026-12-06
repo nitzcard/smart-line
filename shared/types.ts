@@ -308,3 +308,10 @@ export interface ApiErrorBody {
   error: string
   code: string | null
 }
+
+/** One direction of a line: `dir` is the stop sequence's index (the `dir` of line and lineLocal), `last` its last stop. */
+export interface LineDirection {
+  dir: number
+  last: number
+  headsign: string
+}

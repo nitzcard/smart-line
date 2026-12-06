@@ -9,6 +9,7 @@ import type {
   LatLon,
   LineOptions,
   LineResponse,
+  LineDirection,
   LineSketch,
   LineStop,
   LngLat,
@@ -85,13 +86,18 @@ export interface Operations {
   stopLive: { args: { code: number }; result: StopLinesResponse }
   /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */
   /** `stop`: the stop it was opened from; without a ride or route id, the line's ride there nearest to now. */
-  line: { args: LineId & { mode: Mode; ride?: number; route?: number; stop?: number }; result: LineResponse }
+  line: {
+    args: LineId & { mode: Mode; ride?: number; route?: number; stop?: number; dir?: number }
+    result: LineResponse
+  }
   /**
    * A line's stops and path from our files alone (MOT's line-stops and shapes): at once, with no times, while `line`
    * picks the ride. `stop`: the stop it was opened from, so the stop sequence through it is chosen.
    * Empty when our files don't know the line.
    */
-  lineLocal: { args: LineId & { stop?: number }; result: LineSketch }
+  lineLocal: { args: LineId & { stop?: number; dir?: number }; result: LineSketch }
+  /** A line's directions (its stop sequences with different last stops) from our files; empty when they don't know it. */
+  lineDirections: { args: LineId; result: LineDirection[] }
   /** A line's stops from our files alone (no path, no Stride): at once. Empty when our files don't know the line. */
   lineStops: { args: { lineRef: number }; result: LineStop[] }
   /** A line's live vehicles only. */

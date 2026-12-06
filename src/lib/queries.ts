@@ -58,6 +58,10 @@ export const queries = {
   lineLocal: (args: Args<'lineLocal'>) =>
     queryOptions({ ...operation('lineLocal', args), staleTime: Infinity, retry: false }),
 
+  /** A line's directions from our files. They don't change. */
+  lineDirections: (args: Args<'lineDirections'>) =>
+    queryOptions({ ...operation('lineDirections', args), staleTime: Infinity, retry: false }),
+
   /** A line's stops from our files alone (Home's starred lines). They don't change. */
   lineStops: (lineRef: number) =>
     queryOptions({ ...operation('lineStops', { lineRef }), staleTime: Infinity, retry: false }),

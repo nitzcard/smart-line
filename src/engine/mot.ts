@@ -241,6 +241,9 @@ export const rideStop = (s: Stop, seq: number, time: string): RideStop => ({
 /** The line a ride id is of. */
 export const motRideLine = (id: number) => decodeRide(id).line
 
+/** The index of the stop sequence a ride id is of. */
+export const motRidePattern = (id: number) => decodeRide(id).pattern
+
 /** A ride's start and end on one service day, as motLineRides gives them. */
 export interface MotRide {
   id: number

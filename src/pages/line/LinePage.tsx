@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
@@ -20,6 +21,8 @@ import { lineColorValue } from '../../lib/lineColor'
 import styles from './LinePage.module.css'
 import { Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
+import buttons from '../../ui/Buttons.module.css'
+import { SwapIcon } from '../../ui/Icons'
 
 /**
  * A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. The
@@ -37,11 +40,14 @@ export function LinePage({ search }: { search: LineSearch }) {
       ride: search.ride,
       route: search.route,
       stop: search.stop,
+      dir: search.dir,
     }),
   )
   const { data: local } = useQuery(
-    queries.lineLocal({ lineRef: search.ref, operatorRef: search.op, stop: search.stop }),
+    queries.lineLocal({ lineRef: search.ref, operatorRef: search.op, stop: search.stop, dir: search.dir }),
   )
+  const { data: directions } = useQuery(queries.lineDirections({ lineRef: search.ref, operatorRef: search.op }))
+  const navigate = useNavigate()
   // The ride's stops once Stride has them; until then the line's stops from our files.
   const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
   const { data: vehicles, isError: vehiclesFailed } = useQuery(queries.vehicles(search.ref, search.op))
@@ -153,6 +159,19 @@ export function LinePage({ search }: { search: LineSearch }) {
     if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 2
   }, [])
 
+  // The line's other direction, once our files know both: the next one after the shown ride's last stop.
+  const lastCode = shown?.stops.at(-1)?.code
+  const here = directions?.findIndex((d) => d.last === lastCode) ?? -1
+  const other = directions && directions.length > 1 ? directions[(here + 1) % directions.length] : undefined
+  const reverse = () => {
+    if (!other) return
+    void navigate({
+      to: '/line',
+      search: { ...search, to: other.headsign, dir: other.dir, ride: undefined, route: undefined },
+      replace: true,
+    })
+  }
+
   const n = vehicles?.length ?? 0
   const avg = n ? Math.round(vehicles!.reduce((a, v) => a + v.velocity, 0) / n) : 0
 
@@ -166,6 +185,14 @@ export function LinePage({ search }: { search: LineSearch }) {
               <FavoriteButton line={search} />
               <Chip route={line} />
             </>
+          }
+          // Next to the star, where the thumb reaches; the pill takes no line of its own.
+          actions={
+            other ? (
+              <Button className={buttons.pill} onPress={reverse} aria-label={m.switchDirection(other.headsign)}>
+                <SwapIcon />
+              </Button>
+            ) : undefined
           }
           title={m.toward(line.headsign)}
           // The line's vehicles now, on the operator's line: no row of its own.

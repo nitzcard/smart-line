@@ -21,6 +21,7 @@ import { nearbyStops, searchStops, stopsInBbox } from './stops.ts'
 import { pathTraffic } from './traffic.ts'
 import {
   lineDetails,
+  lineDirections,
   lineSketch,
   lineStopsLocal,
   lineTimetable,
@@ -62,7 +63,7 @@ const answers: Answers = {
   stop: ({ code }) => stopSchedule(code),
   stopDayLines: ({ code }) => stopDayLines(code),
   stopLive: ({ code }) => stopLive(code),
-  line: ({ lineRef, operatorRef, mode, ride, route, stop }) =>
+  line: ({ lineRef, operatorRef, mode, ride, route, stop, dir }) =>
     lineDetails({
       gtfs_ride_id: ride,
       gtfs_route_id: ride ? undefined : route,
@@ -70,8 +71,10 @@ const answers: Answers = {
       operator_ref: operatorRef,
       mode,
       stop_code: stop,
+      dir,
     }),
-  lineLocal: ({ lineRef, stop }) => lineSketch(lineRef, stop),
+  lineLocal: ({ lineRef, stop, dir }) => lineSketch(lineRef, stop, dir),
+  lineDirections: ({ lineRef }) => lineDirections(lineRef),
   lineStops: ({ lineRef }) => lineStopsLocal(lineRef),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
   timetable: ({ lineRef, stop }) => lineTimetable(lineRef, stop),

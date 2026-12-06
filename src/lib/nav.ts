@@ -89,6 +89,8 @@ export interface LineSearch {
   route?: number
   /** Code of the stop the user came from, highlighted on the line. */
   stop?: number
+  /** The line's direction (lineDirections), when the user switched it on the screen. */
+  dir?: number
 }
 export const parseLineSearch = (s: Record<string, unknown>): LineSearch => ({
   ref: int(s.ref) ?? 0,
@@ -100,6 +102,7 @@ export const parseLineSearch = (s: Record<string, unknown>): LineSearch => ({
   ride: int(s.ride),
   route: int(s.route),
   stop: int(s.stop),
+  dir: int(s.dir),
 })
 
 export const lineSearch = (l: Route & { sample_ride_id?: number | null }, stopCode?: number): LineSearch => ({
