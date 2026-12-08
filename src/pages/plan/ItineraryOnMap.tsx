@@ -52,24 +52,23 @@ function drawItineraries(drawn: Drawn[], args: PlanSearch) {
   for (const { it } of drawn) {
     const first = it.legs[0]!
     const last = it.legs.at(-1)!
-    walks.push(
+    // Start → first stop, every change (the user's own route can have up to MAX_VIA lines), last stop → end: along
+    // the streets when the router answered, else straight.
+    const ends: LngLat[][] = [
       [
         [from.lon, from.lat],
         [first.board.lon, first.board.lat],
       ],
+      ...it.legs.slice(1).map((next, i): LngLat[] => [
+        [it.legs[i]!.alight.lon, it.legs[i]!.alight.lat],
+        [next.board.lon, next.board.lat],
+      ]),
       [
         [last.alight.lon, last.alight.lat],
         [to.lon, to.lat],
       ],
-    )
-    // Every change, not just the first: the user's own route can have up to MAX_VIA lines.
-    for (const [i, next] of it.legs.slice(1).entries()) {
-      const prev = it.legs[i]!
-      walks.push([
-        [prev.alight.lon, prev.alight.lat],
-        [next.board.lon, next.board.lat],
-      ])
-    }
+    ]
+    walks.push(...ends.map((straight, i) => it.walkPaths?.[i] ?? straight))
   }
   const rides = drawn.flatMap(({ it, legs, color, side }) =>
     legs.map((l, i) => ({ ...l, side, color: color ?? lineColorValue(it.legs[i]!.route) })),

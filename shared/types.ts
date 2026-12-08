@@ -112,6 +112,12 @@ export interface RideResponse {
 }
 
 // ---- plan
+/** A walk along real streets (the Edge's /api/walk). */
+export interface StreetWalk {
+  meters: number
+  path: LngLat[]
+}
+
 export interface LegStop extends LatLon {
   stop_id: number
   code: number
@@ -142,6 +148,8 @@ export interface Itinerary {
   /** Walking seconds: [to first stop, (transfer), from last stop]. */
   walks: number[]
   walkMeters: number[]
+  /** The street path of each walk, same order as `walks` (null: no street route came, the walk is a straight line). */
+  walkPaths?: (LngLat[] | null)[]
   leave: string
   arrive: string
   durationMin: number

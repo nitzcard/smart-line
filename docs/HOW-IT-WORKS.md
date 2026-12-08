@@ -200,6 +200,12 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
 t_{\text{walk}} = \frac{1.3 \times \text{distance}}{1.2\ \text{m/s}}
 ```
 
+The planner picks and ranks stops with that straight-line estimate (1.3 stands in for the street detour). The
+options it returns are then re-timed with real street routes: each walk is asked from the Edge (`/api/walk`, OpenStreetMap's
+foot router, answers cached a day), so the walk's distance is the street distance at 1.2 m/s and the map draws the walk
+along the streets. You leave earlier or later because of it; an option whose street walk makes you miss a change, or
+start before now, is dropped. A walk the router can't answer within 3 s keeps its straight-line estimate and line.
+
 **On the screen.** Pressing a route draws it on the map and opens its card into the route step by step; the sheet
 stays open. Each line: the walk to its stop, the estimated wait there (from the same live / usual / timetable
 breakdown as the card's minutes), the line and its direction, the station to board at and the one to get off at with

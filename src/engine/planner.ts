@@ -23,6 +23,7 @@ import { motCallsAt, motLines } from './mot.ts'
 import { getStops, israelDate, nearbyStops, sameClockShift, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
 import { rideStopsFrom } from './transit.ts'
+import { withStreets } from './streets.ts'
 
 /**
  * Candidate lines on each side of a transfer. Their stops come from our files, so this costs no query. Scaled with
@@ -111,12 +112,13 @@ export async function plan({
   const res = via
     ? await planVia(from, to, at, idx ?? undefined, via.map(normLine))
     : await planOn({ from, to, t0: at, idx: idx ?? undefined, direct })
-  return {
+  const shifted: Plan = {
     ...res,
     t0: t0.toISOString(),
     itineraries: res.itineraries.map((it) => shiftItinerary(it, shift)),
     ...(shift && date ? { timetableDate: date } : {}),
   }
+  return withStreets(shifted, from, to)
 }
 
 /** Lines that can come after `via` in the user's own route (the first line when `via` is empty). */

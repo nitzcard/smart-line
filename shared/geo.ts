@@ -10,8 +10,14 @@ export function haversine(lat1: number, lon1: number, lat2: number, lon2: number
   return 2 * R * Math.asin(Math.sqrt(a))
 }
 
-/** Walking time in seconds: 1.2 m/s with a 1.3 street-detour factor. */
-export const walkSec = (meters: number) => Math.round((meters * 1.3) / 1.2)
+/** Walking speed, m/s. */
+export const WALK_SPEED = 1.2
+
+/** Walking time in seconds for a straight-line distance: 1.3 stands in for the street detour. Used to pick and rank candidates; the shown walks are street-routed (streetSec). */
+export const walkSec = (meters: number) => Math.round((meters * 1.3) / WALK_SPEED)
+
+/** Walking time in seconds for a distance already measured along streets. */
+export const streetSec = (meters: number) => Math.round(meters / WALK_SPEED)
 
 /** Linear-interpolated quantile of an ascending, non-empty array. */
 export function quantile(sorted: number[], q: number) {

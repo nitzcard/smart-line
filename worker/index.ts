@@ -2,6 +2,7 @@
 // everything else is static files (the app and /data/) or runs in the browser (src/engine/).
 //   GET  /api/geocode?q&lang     places for a text (Nominatim asks for no search-as-you-type straight from browsers)
 //   GET  /api/reverse?lat&lon&lang  { name } of the street at a point
+//   GET  /api/walk?from=lat,lon&to=lat,lon  { meters, path } along real streets (OSRM foot)
 //   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
 //   GET  /api/feedback-image/<key>  a feedback screenshot, from the FEEDBACK_IMAGES bucket
@@ -11,6 +12,9 @@ import { HttpError } from './httpError.ts'
 import { UA } from '../shared/ua.ts'
 import { type FeedbackEnv, sendFeedback } from './feedback.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
+import { MAX_WALK_M, streetWalk } from './walk.ts'
+import { haversine } from '../shared/geo.ts'
+import type { LngLat } from '../shared/types.ts'
 
 export type Env = FeedbackEnv
 
@@ -56,6 +60,14 @@ async function curlbus(code: string) {
   return answer
 }
 
+/** "lat,lon" → [lon, lat]. */
+const point = (u: URL, name: string): LngLat => {
+  const [lat, lon] = (u.searchParams.get(name) ?? '').split(',').map(Number)
+  if (lat === undefined || lon === undefined || !Number.isFinite(lat) || !Number.isFinite(lon))
+    throw new HttpError(400, `bad or missing "${name}"`)
+  return [lon, lat]
+}
+
 async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown>> {
   const text = await req.text()
   if (text.length > max) throw new HttpError(413, 'request body too large')
@@ -82,6 +94,11 @@ async function route(req: Request, env: Env): Promise<Response> {
       () => null,
     )
     return json({ name }, 200, name ? 3600 : 0)
+  }
+  if (at === 'GET /api/walk') {
+    const [from, to] = [point(u, 'from'), point(u, 'to')]
+    if (haversine(from[1], from[0], to[1], to[0]) > MAX_WALK_M) throw new HttpError(400, 'too far to walk')
+    return json(await streetWalk(from, to), 200, 3600)
   }
   if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
   if (at === 'POST /api/feedback')
