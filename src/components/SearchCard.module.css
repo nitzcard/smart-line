@@ -281,10 +281,15 @@
 .barLine {
   flex: none;
   min-width: 42px;
-  padding: 0 6px;
+  padding: 0 8px;
   height: 42px;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  /* Its name under the icon: an icon alone didn't say "search for a line". */
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
   border: 1px solid var(--rule);
   border-radius: var(--r-ctl);
   background: var(--panel);

@@ -248,9 +248,9 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
             <LocateIcon />
             {m.myLocation}
           </Button>
-          <Button onPress={pickOnMap}>
+          <Button onPress={pickOnMap} aria-label={m.pickOnMap}>
             <HoldIcon />
-            {m.pickOnMap}
+            {m.pickOnMapShort}
           </Button>
           {/* Lines have their own search: this switches to it, keeping what was typed (same panel, new kind). */}
           <Button

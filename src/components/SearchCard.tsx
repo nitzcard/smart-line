@@ -227,7 +227,7 @@ function TripPanel() {
   )
 }
 
-/** Phones: the single trip field at the foot of the bottom sheet, and line search beside it. */
+/** Phones: the single trip field at the foot of the bottom sheet, and line search, named, beside it. */
 export function TripBar() {
   const { m, day: fmtDay } = useI18n()
   const to = useStore((s) => s.to)
@@ -259,7 +259,8 @@ export function TripBar() {
         aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
         title={m.searchLineHint}
       >
-        {openLine ? <Chip route={routeFromSearch(openLine)} small /> : <LineIcon />}
+        <LineIcon />
+        <span>{m.lineOrStop}</span>
       </Button>
     </div>
   )
