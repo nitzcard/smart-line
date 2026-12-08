@@ -10,6 +10,15 @@ import { queryClient } from './lib/queries'
 import { router } from './router'
 import './styles/global.css'
 
+// After a deploy, an open page may ask for old hashed chunks the server no longer has (it answers index.html).
+// Reload once to pick up the new version.
+window.addEventListener('vite:preloadError', (e) => {
+  e.preventDefault()
+  if (sessionStorage.getItem('reloaded')) return
+  sessionStorage.setItem('reloaded', '1')
+  window.location.reload()
+})
+
 warmEngine()
 registerServiceWorker()
 keepInstallPrompt()

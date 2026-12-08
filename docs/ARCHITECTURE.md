@@ -237,4 +237,6 @@ and switches to it unasked in the first 15 s after it opens or returns from 10+ 
 banner asks, since a reload drops a half-planned trip. "Check for updates" (info dialog, next to the build date; or a
 long press on the app icon, which opens `/?update`) looks now and switches at once. The icon, name, shortcuts and the
 colour under the app come from `manifest.webmanifest`, which the browser re-reads on its own schedule (about a day);
-reinstalling applies it now.
+reinstalling applies it now. The service worker never caches a file fetched after install, and its cache name carries
+the build version, so an old build's files cannot be poisoned by the SPA fallback's `index.html`. An open page that asks
+for a chunk of a replaced build (`vite:preloadError`) reloads once per tab session instead of staying blank.
