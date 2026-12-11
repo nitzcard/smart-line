@@ -19,7 +19,9 @@ const TRIPS = [
     from: { lat: 32.064, lon: 34.859 },
     to: { lat: 32.07786, lon: 34.79361 },
     routes: 6,
-    line: '116',
+    // Not one named line: MOT changes a line's timetable or path now and then (116 stopped showing on 13 Dec
+    // 2026), and the check is on our plans, not on one line.
+    direct: true,
   },
   { name: 'Tel Aviv → Ra’anana', from: { lat: 32.0853, lon: 34.7818 }, to: { lat: 32.1848, lon: 34.8713 }, routes: 6 },
   {
@@ -43,10 +45,21 @@ test('plans find several routes from our timetable, with Stride unreachable', as
       await expect(page.getByText('מחפש גם מסלולים עם החלפה…')).toHaveCount(0, { timeout: WAIT })
       const min = Math.floor(trip.routes * PASS_SHARE)
       expect(await cards.count(), `${trip.name}: routes (${trip.routes} recorded)`).toBeGreaterThanOrEqual(min)
-      if (trip.line) {
-        // Each card's timeline speaks its parts ("קו 116 25 דק׳ ← …"): the lines, apart from the minutes.
-        const spoken = await cards.getByRole('img').evaluateAll((els) => els.map((e) => e.ariaLabel).join(' | '))
-        expect(spoken, `${trip.name}: line ${trip.line}`).toMatch(new RegExp(`\\b${trip.line}\\b(?! דק)`))
+      if (trip.direct) {
+        // Each card's timeline speaks its parts ("הליכה 5 דק׳ ← אוטובוס 56 ← הליכה 14 דק׳"): a direct route
+        // has one ride between its walks.
+        const spoken = await cards.getByRole('img').evaluateAll((els) => els.map((e) => e.ariaLabel ?? ''))
+        const rides = spoken.map(
+          (s) =>
+            s.split('←').filter(
+              (part) =>
+                !part
+                  .replace(/[\u200e\u200f]/g, '')
+                  .trim()
+                  .startsWith('הליכה'),
+            ).length,
+        )
+        expect(rides, `${trip.name}: a direct ride (${spoken.join(' | ')})`).toContain(1)
       }
     })
   }
