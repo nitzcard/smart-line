@@ -25,7 +25,8 @@
     "e2e:record": "node scripts/e2e-record.ts",
     "e2e:perf": "playwright test e2e/engine/perf --reporter=list",
     "e2e:perf:live": "E2E_LIVE=1 playwright test e2e/engine/perf --reporter=list --workers=1",
-    "check": "tsc -b && vp lint --deny-warnings && vp test run && vp build && npm run e2e:critical"
+    "check": "tsc -b && vp lint --deny-warnings && vp test run && vp build && npm run e2e:critical",
+    "holidays": "node scripts/holidays.ts"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",
@@ -42,6 +43,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@hebcal/core": "^6.17.1",
     "@playwright/test": "1.65.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.2",

@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { HOLIDAY_TO } from './holidayDates.ts'
+import { dayKind } from './holidays.ts'
 import { pastDays } from './insights.ts'
 import { israelDate, israelMidnight, sameClockShift } from './stops.ts'
 
@@ -48,5 +50,46 @@ describe('Israel time helpers', () => {
     const at = Date.parse('2026-11-25T22:30:00Z')
     const days = pastDays(at, 'daily', 5).map((s) => israelDate(new Date(at - s)))
     expect(days).toEqual(['2026-11-25', '2026-11-24', '2026-11-23', '2026-11-22', '2026-11-19'])
+  })
+
+  it('pastDays skips holidays on a usual weekday', () => {
+    vi.useFakeTimers({ now: new Date('2026-10-20T08:00:00Z'), toFake: ['Date'] })
+    try {
+      const at = Date.parse('2026-10-18T05:00:00Z')
+      const days = pastDays(at, 'weekday', 4).map((s) => israelDate(new Date(at - s)))
+      // Sun 2026-10-18 08:00: left out are 09-27 (chol hamoed Sukkot), 09-20 (Erev Yom Kippur), 09-13 (Rosh Hashana).
+      expect(days).toEqual(['2026-10-11', '2026-10-04', '2026-09-06', '2026-08-30'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('pastDays on a chag compares with Saturdays and other chagim', () => {
+    vi.useFakeTimers({ now: new Date('2027-06-12T08:00:00Z'), toFake: ['Date'] })
+    try {
+      const at = Date.parse('2027-06-11T07:00:00Z') // Shavuot, a Friday
+      const days = pastDays(at, 'weekday', 3).map((s) => israelDate(new Date(at - s)))
+      expect(days).toEqual(['2027-06-05', '2027-05-29', '2027-05-22'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('service day kinds', () => {
+  it('weekdays, eves, chagim and chol hamoed', () => {
+    expect(dayKind('2026-12-13')).toBe('workday') // Sunday
+    expect(dayKind('2026-12-11')).toBe('eve') // Friday
+    expect(dayKind('2026-12-12')).toBe('rest') // Saturday
+    expect(dayKind('2026-09-21')).toBe('rest') // Yom Kippur, a Monday
+    expect(dayKind('2026-09-25')).toBe('eve') // Erev Sukkot, a Friday
+    expect(dayKind('2027-04-21')).toBe('eve') // Erev Pesach, a Wednesday
+    expect(dayKind('2027-04-25')).toBe('break') // chol hamoed Pesach, a Sunday
+    expect(dayKind('2027-04-23')).toBe('eve') // chol hamoed on a Friday stays a Friday
+  })
+
+  it('the holiday table reaches at least a year ahead (rerun npm run holidays)', () => {
+    const ahead = new Date(Date.now() + 365 * DAY).toISOString().slice(0, 10)
+    expect(HOLIDAY_TO >= ahead).toBe(true)
   })
 })

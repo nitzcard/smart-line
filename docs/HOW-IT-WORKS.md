@@ -257,6 +257,8 @@ Suggestions (the `nextLines` Operation): the chain up to the last chosen line, t
  usual speed    = distance along the route ÷ time driven in those windows (2.7)
 ```
 
+**Holidays** (`src/engine/holidays.ts`): every date has a service kind: *workday* (Sun–Thu), *eve* (Friday, or the eve of a chag), *rest* (Saturday, or a chag) or *break* (chol hamoed, Purim). Past days of another kind than the trip's are skipped, so Rosh Hashana never counts as a usual Sunday. A trip on a holiday is compared day by day with days of its kind (a chag with Saturdays and other chagim). The dates come from `src/engine/holidayDates.ts`, generated from the Hebrew calendar by `npm run holidays` (a test fails once it reaches less than a year ahead).
+
 ### 2.5 Replay: if I had left at this time on each past day
 
 ```

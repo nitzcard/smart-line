@@ -5,6 +5,7 @@
 import type { Basis, Insights, Itinerary, Leg, LegHistory, LegLive, ReplayDay, ReplayLeg } from '../../shared/types.ts'
 import { haversine, quantile } from '../../shared/geo.ts'
 import { DEFAULT_WEIGHTS, scoreOf, USUAL_HEADWAY_MIN, type ScoreFacts } from '../../shared/ranking.ts'
+import { dayKind, weekdayKind } from './holidays.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 import { curlbusStop, iso, parseCurlbusTime, stride, type VehicleRow } from './stride.ts'
 import { liveVehicles, progress, progressKmh, rideStopsFrom } from './transit.ts'
@@ -31,25 +32,29 @@ export interface Pass {
 /** `pinged`: the line reported GPS at all on those days (even if no ping was usable for our stops). */
 export type History = LegHistory & { passes: Pass[]; pinged: boolean }
 
-/** Past days to sample: same weekday N weeks back, or the last N service days of the same kind. */
+/**
+ * Past days to sample: same weekday N weeks back, or the last N service days of the same kind. Either way only
+ * days of the trip's service kind (src/engine/holidays.ts): a holiday on a usual Sunday is skipped, and a trip on a
+ * holiday is compared with days that ran the same way (a chag with Saturdays and other chagim, and so on).
+ */
 export function pastDays(at: number, basis: Basis = 'weekday', n = 4) {
   const out: number[] = []
-  const dow = (ms: number) => new Date(`${dayOf(ms)}T12:00:00Z`).getUTCDay() // Israel local weekday, DST-safe
-  const weekend = (d: number) => d === 5 || d === 6
+  const kind = dayKind(dayOf(at))
+  const kindAt = (back: number) => dayKind(dayOf(at - back))
   // Only days that have happened can have GPS history: for a trip weeks ahead, the comparison days are the
   // matching days before today, not the future ones between.
   const happened = (back: number) => at - back < Date.now()
-  if (basis === 'weekday') {
+  // Same weekday works only while the trip's day is what its weekday usually is; a holiday looks day by day.
+  if (basis === 'weekday' && kind === weekdayKind(dayOf(at))) {
     for (let k = 1; out.length < n && k < 200; k++) {
       const back = sameClockShift(at, k * 7 * DAY)
-      if (happened(back)) out.push(back)
+      if (happened(back) && kindAt(back) === kind) out.push(back)
     }
   } else {
-    const targetWeekend = weekend(dow(at))
-    for (let k = 1; out.length < n && k < 200; k++) {
-      if (weekend(dow(at - k * DAY)) !== targetWeekend) continue
+    // A year and a bit: chol hamoed comes twice a year, so a break day still finds the last one.
+    for (let k = 1; out.length < n && k < 400; k++) {
       const back = sameClockShift(at, k * DAY)
-      if (happened(back)) out.push(back)
+      if (happened(back) && kindAt(back) === kind) out.push(back)
     }
   }
   return out
