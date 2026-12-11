@@ -115,8 +115,12 @@ comes back as an `EngineError` with a code (`bad-input`, `not-found`, `unavailab
 | `reverse`     | the address at a point                          | Worker      |
 | `feedback`    | opens a GitHub issue from the feedback form     | Worker      |
 
-The engine itself calls the Worker's `GET /api/geocode` (addresses for a text) and `GET /api/curlbus/<code>`
-(live ETAs).
+The engine itself calls the Worker's `GET /api/geocode` (addresses for a text), `GET /api/walk` (street walks) and
+`GET /api/curlbus/<code>` (live ETAs).
+
+Every `/api` endpoint, its URL and its answer type are one table in `shared/edge.ts`: the Worker types its answers
+against it, and the app calls the endpoints only through its `askEdge`, which turns any failure into an `EngineError`
+(the Worker's own `code`, else 4xx `bad-input`, anything else or no connection `unavailable`).
 
 ## 5. The browser app
 
