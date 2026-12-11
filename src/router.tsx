@@ -11,7 +11,6 @@ import {
 import { App } from './App'
 import { replaceStepsWithScreens } from './lib/back'
 import { parseCompareSearch, parseLineSearch, parsePlanSearch, useTripFromUrl } from './lib/nav'
-import { DocsPage } from './pages/docs/DocsPage'
 import { HomePage } from './pages/home/HomePage'
 import { LinePage } from './pages/line/LinePage'
 import { PlanPage } from './pages/plan/PlanPage'
@@ -86,9 +85,8 @@ const compareRoute = createRoute({
 const docsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/docs/$',
-  component: function DocsRoute() {
-    return <DocsPage path={decodeURI(docsRoute.useParams()._splat ?? '')} />
-  },
+  // Lazy: Markdown rendering (marked) is only for this hidden screen.
+  component: lazyRouteComponent(() => import('./pages/docs/DocsPage'), 'DocsRoute'),
 })
 
 const routeTree = rootRoute.addChildren([

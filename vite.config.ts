@@ -55,6 +55,21 @@ function precacheServiceWorker(): Plugin {
   }
 }
 
+/**
+ * KaTeX's stylesheet names each font three times (woff2, woff, ttf), so the build emitted, and the service worker
+ * precached, all three (~1.1 MB). Every browser the app runs on takes woff2: keep only that.
+ */
+function katexWoff2Only(): Plugin {
+  return {
+    name: 'katex-woff2-only',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/katex[\\/]dist[\\/]katex(\.min)?\.css/.test(id)) return
+      return code.replaceAll(/,url\([^)]+\.(?:woff|ttf)\) format\("(?:woff|truetype)"\)/g, '')
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // The app version's time: the map's info dialog shows it (src/lib/dataStatus.ts).
@@ -172,5 +187,5 @@ export default defineConfig({
     ignorePatterns: ['dist', 'coverage', 'data', 'public/data', 'scripts', '.claude', '.agents', 'node_modules'],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
   },
-  plugins: lazyPlugins(() => [react(), edgeDev(), precacheServiceWorker()]),
+  plugins: lazyPlugins(() => [katexWoff2Only(), react(), edgeDev(), precacheServiceWorker()]),
 })

@@ -30,9 +30,12 @@
     <meta name="apple-mobile-web-app-title" content="קו חכם" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The fonts' stylesheet doesn't hold up the first paint (the map shows with the system font, then swaps). -->
     <link
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400..700&family=Roboto:wght@400..700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
   </head>
   <body>

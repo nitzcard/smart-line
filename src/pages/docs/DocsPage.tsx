@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { BackLink } from '../../components/BackLink'
 import { Link } from '../../components/Link'
@@ -6,6 +6,10 @@ import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { docPaths, loadDoc, renderDoc } from '../../lib/docs'
 import rows from '../../ui/Rows.module.css'
 import styles from './DocsPage.module.css'
+
+export function DocsRoute() {
+  return <DocsPage path={decodeURI(useParams({ from: '/docs/$' })._splat ?? '')} />
+}
 
 /** Hidden: nothing links here. `/docs` lists the project's Markdown files, `/docs/<path>` reads one. */
 export function DocsPage({ path }: { path: string }) {
