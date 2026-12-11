@@ -85,6 +85,7 @@ const he = {
       lineDirections: 'את כיווני הקו',
       lineStops: 'את תחנות הקו',
       vehicles: 'את מיקומי הרכבים',
+      vehiclesLive: 'את מיקומי הרכבים בזמן אמת',
       timetable: 'את לוח הזמנים',
       ride: 'את מסלול הנסיעה',
       plan: 'מסלולים',
@@ -218,8 +219,8 @@ const he = {
   scheduledAt: (times: string) => `לפי הלו״ז ${times}`,
 
   locatingVehicles: 'מאתר את הרכבים של הקו…',
-  vehiclesActive: (n: number, kmh: number, _mode: Mode) =>
-    `${n === 1 ? 'רכב אחד' : `${n} רכבים`} עכשיו, ממוצע ${kmh} קמ״ש`,
+  vehiclesActive: (n: number, kmh: number | null, _mode: Mode) =>
+    `${n === 1 ? 'רכב אחד' : `${n} רכבים`} עכשיו${kmh == null ? '' : `, ממוצע ${kmh} קמ״ש`}`,
   noVehicles: 'אין כרגע רכבים בקו',
   noStopList: 'רשימת התחנות של הקו עוד לא פורסמה להיום. הרכבים על המפה מתעדכנים בזמן אמת.',
   liveWord: 'בזמן אמת',
@@ -617,6 +618,7 @@ const en: Messages = {
       lineDirections: "the line's directions",
       lineStops: "the line's stops",
       vehicles: 'vehicle positions',
+      vehiclesLive: 'live vehicle positions',
       timetable: 'the timetable',
       ride: 'the ride’s path',
       plan: 'routes',
@@ -710,7 +712,8 @@ const en: Messages = {
   noResultsLineHint: 'Try another line number, or a stop name or number',
   pointOnMap: 'Point on the map',
   locationDenied: 'No access to your location. Long-press the map to choose a point instead',
-  locationRough: 'Your location is only approximate and may be wrong. Long-press or right-click the map to choose a point instead',
+  locationRough:
+    'Your location is only approximate and may be wrong. Long-press or right-click the map to choose a point instead',
   startHere: 'Start here',
   goHere: 'Go here',
   chooseBoth: 'Choose a start point and a destination',
@@ -750,7 +753,7 @@ const en: Messages = {
   locatingVehicles: 'finding this line’s buses…',
   vehiclesActive: (n, kmh, mode) => {
     const [one, many] = EN_UNITS[mode]
-    return `${n === 1 ? `1 ${one}` : `${n} ${many}`} now, avg ${kmh} km/h`
+    return `${n === 1 ? `1 ${one}` : `${n} ${many}`} now${kmh == null ? '' : `, avg ${kmh} km/h`}`
   },
   noVehicles: 'none running now',
   noStopList: 'Today’s stop list for this line isn’t published yet. Buses on the map are live.',

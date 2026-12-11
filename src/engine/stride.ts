@@ -65,6 +65,10 @@ export interface CurlbusVisit {
   operator_id: string
   vehicle_ref: string
   eta: string | null
+  /** When MOT made this prediction (SIRI RecordedAtTime), curlbus's time format. */
+  timestamp?: string
+  /** The ride's planned departure from its first stop, curlbus's time format. */
+  departed?: string | null
   location?: { lat: string; lon: string }
   static_info?: { route?: { destination?: { name?: { HE?: string } } } }
 }

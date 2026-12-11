@@ -101,8 +101,10 @@ export interface Operations {
   lineDirections: { args: LineId; result: LineDirection[] }
   /** A line's stops from our files alone (no path, no Stride): at once. Empty when our files don't know the line. */
   lineStops: { args: { lineRef: number }; result: LineStop[] }
-  /** A line's live vehicles only. */
+  /** A line's vehicles from Stride (~7 min behind, with speed). Merge with vehiclesLive: mergeVehicles. */
   vehicles: { args: LineId; result: Vehicle[] }
+  /** A line's vehicles from MOT's live arrivals at a few of its stops (curlbus, about a minute old, no speed). */
+  vehiclesLive: { args: { lineRef: number }; result: Vehicle[] }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */
   timetable: { args: LineId & { stop: number }; result: TimetableResponse }
   /**

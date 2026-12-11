@@ -8,6 +8,7 @@ import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { useStore } from '../../store'
 import type { Itinerary, LngLat, RideResponse, Vehicle } from '../../types'
+import { mergeVehicles } from '../../lib/vehicles'
 
 type DrawnLeg = {
   coords: LngLat[]
@@ -109,8 +110,12 @@ function drawItineraries(drawn: Drawn[], args: PlanSearch) {
 
 // Stable `combine` functions: TanStack then keeps the combined value's identity until a query result changes.
 const ridesOrNull = (rs: UseQueryResult<RideResponse>[]) => (rs.some((r) => r.isPending) ? null : rs.map((r) => r.data))
-const vehicleLists = (rs: UseQueryResult<Vehicle[]>[]) => rs.map((r) => r.data ?? [])
-const vehiclesPending = (rs: UseQueryResult<Vehicle[]>[]) => rs.some((r) => r.isPending)
+/** Per leg: its merged buses (empty until known), and whether any leg's are still unknown. */
+function vehicleLists(rs: UseQueryResult<Vehicle[]>[]) {
+  const legs = rs.length / 2
+  const lists = rs.slice(0, legs).map((s, i) => mergeVehicles(s.data, rs[legs + i]!.data, s.isError))
+  return { lists: lists.map((l) => l ?? []), loading: lists.some((l) => !l) }
+}
 
 /** Every leg's path of each itinerary (pass a memoized array); null until every ride's stops/path request has finished (failed ones: drawn straight). */
 function useLegPaths(its: Itinerary[]): DrawnLeg[][] | null {
@@ -140,13 +145,13 @@ const trafficKey = (its: Itinerary[]) =>
 
 /** Draws the active itinerary (walks, road-snapped rides, stops) and keeps its vehicles and traffic live. */
 export function ItineraryOnMap({ it, args }: { it: Itinerary; args: PlanSearch }) {
-  const vehicles = useQueries({
-    queries: it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
+  // Each leg's buses from Stride and from curlbus (live), merged per leg: queries [stride…, live…].
+  const { lists: vehicles, loading } = useQueries({
+    queries: [
+      ...it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
+      ...it.legs.map((l) => queries.vehiclesLive(l.route.line_ref)),
+    ],
     combine: vehicleLists,
-  })
-  const loading = useQueries({
-    queries: it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
-    combine: vehiclesPending,
   })
   const its = useMemo(() => [it], [it])
   const all = useLegPaths(its)

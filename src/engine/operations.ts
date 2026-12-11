@@ -26,6 +26,7 @@ import {
   lineStopsLocal,
   lineTimetable,
   lineVehicles,
+  lineVehiclesLive,
   rideFrom,
   rideShape,
   rideStops,
@@ -77,6 +78,7 @@ const answers: Answers = {
   lineDirections: ({ lineRef }) => lineDirections(lineRef),
   lineStops: ({ lineRef }) => lineStopsLocal(lineRef),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
+  vehiclesLive: ({ lineRef }) => lineVehiclesLive(lineRef),
   timetable: ({ lineRef, stop }) => lineTimetable(lineRef, stop),
   ride: async ({ id, at }) => {
     if (at)

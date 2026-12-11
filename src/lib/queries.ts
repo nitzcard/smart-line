@@ -88,6 +88,9 @@ export const queries = {
   /** Live vehicles of a line (the line screen, the plan map). Vehicles move: refreshed every 15s. */
   vehicles: (lineRef: number, operatorRef: number) =>
     queryOptions({ ...operation('vehicles', { lineRef, operatorRef }), refetchInterval: 15_000 }),
+  /** The same line's buses where they are now (curlbus, at a few of its stops). Merge: mergeVehicles. */
+  vehiclesLive: (lineRef: number) =>
+    queryOptions({ ...operation('vehiclesLive', { lineRef }), refetchInterval: LIVE_POLL_MS, retry: false }),
 
   /** Live traffic along the drawn rides' paths, cut into pieces. `key` names the paths. Refreshed every minute. */
   pathTraffic: (key: string, paths: LngLat[][]) =>

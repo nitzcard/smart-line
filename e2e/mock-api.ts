@@ -130,6 +130,7 @@ export class MockApi {
     this.on('lineStops', () => [])
     this.on('lineDirections', () => [])
     this.on('vehicles', () => [])
+    this.on('vehiclesLive', () => [])
     this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
   }
 

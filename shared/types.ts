@@ -63,7 +63,8 @@ export interface Vehicle extends LatLon {
   ride_id: number
   vehicle_ref: string
   bearing: number | null
-  velocity: number
+  /** km/h; null from curlbus, whose positions carry no speed. */
+  velocity: number | null
   recorded_at: string
   scheduled_start: string
 }

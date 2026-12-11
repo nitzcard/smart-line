@@ -638,8 +638,12 @@ export function MapView() {
             <>
               <b>{lineName(m, route.mode, route.short_name)}</b>
               <br />
-              {m.kmh(v.velocity)}
-              <br />
+              {v.velocity == null ? null : (
+                <>
+                  {m.kmh(v.velocity)}
+                  <br />
+                </>
+              )}
               <small>
                 {m.vehicleId(v.vehicle_ref)} · {m.updatedAgo(age)}
               </small>

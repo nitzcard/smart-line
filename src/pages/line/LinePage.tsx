@@ -21,6 +21,7 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
+import { mergeVehicles } from '../../lib/vehicles'
 import styles from './LinePage.module.css'
 import { Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
@@ -53,7 +54,12 @@ export function LinePage({ search }: { search: LineSearch }) {
   const navigate = useNavigate()
   // The ride's stops once Stride has them; until then the line's stops from our files.
   const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
-  const { data: vehicles, isError: vehiclesFailed } = useQuery(queries.vehicles(search.ref, search.op))
+  const strideVehicles = useQuery(queries.vehicles(search.ref, search.op))
+  const liveVehicles = useQuery(queries.vehiclesLive(search.ref))
+  const vehicles = useMemo(
+    () => mergeVehicles(strideVehicles.data, liveVehicles.data, strideVehicles.isError),
+    [strideVehicles.data, liveVehicles.data, strideVehicles.isError],
+  )
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
@@ -82,8 +88,8 @@ export function LinePage({ search }: { search: LineSearch }) {
   })
   useEffect(() => {
     if (vehicles) drawVehicles(vehicles)
-    useStore.getState().setOverlay({ vehiclesLoading: !vehicles && !vehiclesFailed })
-  }, [vehicles, vehiclesFailed])
+    useStore.getState().setOverlay({ vehiclesLoading: !vehicles })
+  }, [vehicles])
 
   // The path and stops go to the map as soon as they come (then the camera fits them, with the vehicles known by
   // then); the ride's own replace the line's from our files once, without moving the camera again.
@@ -180,7 +186,9 @@ export function LinePage({ search }: { search: LineSearch }) {
   }
 
   const n = vehicles?.length ?? 0
-  const avg = n ? Math.round(vehicles!.reduce((a, v) => a + v.velocity, 0) / n) : 0
+  // Speed only from Stride (curlbus's positions carry none): the line's average over the last minutes.
+  const speeds = (strideVehicles.data ?? []).flatMap((v) => (v.velocity == null ? [] : [v.velocity]))
+  const avg = speeds.length ? Math.round(speeds.reduce((a, b) => a + b, 0) / speeds.length) : null
 
   return (
     <>

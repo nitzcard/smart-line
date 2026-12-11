@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { fitShape, gtfsShortName, lineQuery, lineShortName, progress, progressKmh, routeCities } from './transit.ts'
-import type { VehicleRow } from './stride.ts'
+import {
+  fitShape,
+  gtfsShortName,
+  liveSampleStops,
+  lineQuery,
+  lineShortName,
+  progress,
+  progressKmh,
+  routeCities,
+  vehiclesFromVisits,
+} from './transit.ts'
+import type { CurlbusVisit, VehicleRow } from './stride.ts'
 
 describe('routeCities', () => {
   it('reads both end cities from a GTFS long name', () => {
@@ -265,5 +275,48 @@ describe("a line's average speed (progress)", () => {
 
   it('says nothing from under 3 min of driving', () => {
     expect(progressKmh(progress([ping(1, 0, 0), ping(1, 2, 300)]))).toBeNull()
+  })
+})
+
+describe('liveSampleStops', () => {
+  it('asks the end, two thirds and a third of each stop sequence, at most six stops', () => {
+    expect(liveSampleStops([{ c: [1, 2, 3, 4, 5, 6, 7, 8, 9] }])).toEqual([9, 6, 3])
+    expect(liveSampleStops([{ c: [1, 2] }])).toEqual([2, 1])
+    const many = [{ c: [1, 2, 3] }, { c: [4, 5, 6] }, { c: [7, 8, 9] }]
+    expect(liveSampleStops(many)).toHaveLength(6)
+  })
+})
+
+describe('vehiclesFromVisits', () => {
+  const visit = (o: Partial<CurlbusVisit>): CurlbusVisit => ({
+    route_id: '10',
+    line_name: '5',
+    operator_id: '3',
+    vehicle_ref: 'A',
+    eta: '2026-12-11 23:40:00+02:00',
+    timestamp: '2026-12-11 23:30:00+02:00',
+    departed: '2026-12-11 23:00:00+02:00',
+    location: { lat: '32.1', lon: '34.8' },
+    ...o,
+  })
+  it("keeps the line's buses with a position, the newest prediction of each", () => {
+    const got = vehiclesFromVisits(10, [
+      visit({}),
+      visit({ timestamp: '2026-12-11 23:31:00+02:00', location: { lat: '32.2', lon: '34.8' } }),
+      visit({ vehicle_ref: 'B', route_id: '11' }),
+      visit({ vehicle_ref: 'C', location: undefined }),
+    ])
+    expect(got).toEqual([
+      {
+        ride_id: 0,
+        vehicle_ref: 'A',
+        lat: 32.2,
+        lon: 34.8,
+        bearing: null,
+        velocity: null,
+        recorded_at: '2026-12-11T21:31:00.000Z',
+        scheduled_start: '2026-12-11T21:00:00.000Z',
+      },
+    ])
   })
 })

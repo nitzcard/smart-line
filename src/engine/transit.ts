@@ -41,6 +41,7 @@ import {
   parseCurlbusTime,
   stride,
   type RideRow,
+  type CurlbusVisit,
   type RideStopRow,
   type VehicleRow,
 } from './stride.ts'
@@ -370,6 +371,61 @@ export const progressKmh = (p: { meters: number; seconds: number }) =>
 
 /** How far back the line view looks for vehicles: Stride's feed runs ~7 min behind, so 6 min showed none. */
 const LINE_VIEW_WINDOW_MIN = 20
+
+/** How many stops along each of a line's stop sequences are asked for live positions (the last stop always). */
+const LIVE_SAMPLES = 3
+/** At most this many stops per line, however many stop sequences it has: each is one curlbus call. */
+const LIVE_MAX_STOPS = 6
+
+/** The stops whose live arrivals show a line's buses: a third, two thirds and the end of each stop sequence. */
+export function liveSampleStops(patterns: { c: number[] }[]): number[] {
+  const codes = new Set<number>()
+  for (const p of patterns)
+    for (let k = LIVE_SAMPLES; k >= 1; k--) {
+      const code = p.c[Math.ceil((k * p.c.length) / LIVE_SAMPLES) - 1]
+      if (code != null) codes.add(code)
+    }
+  return [...codes].slice(0, LIVE_MAX_STOPS)
+}
+
+/** One bus per vehicle from these stops' arrivals: the line's own, with a position, the newest prediction of each. */
+export function vehiclesFromVisits(lineRef: number, visits: CurlbusVisit[]): Vehicle[] {
+  const byVehicle = new Map<string, Vehicle>()
+  for (const v of visits) {
+    if (Number(v.route_id ?? v.line_id) !== lineRef || !v.vehicle_ref || !v.location) continue
+    const lat = Number(v.location.lat)
+    const lon = Number(v.location.lon)
+    if (!lat || !lon || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
+    const at = v.timestamp ? parseCurlbusTime(v.timestamp) : NaN
+    const recorded_at = Number.isFinite(at) ? new Date(at).toISOString() : new Date().toISOString()
+    const prev = byVehicle.get(v.vehicle_ref)
+    if (prev && prev.recorded_at >= recorded_at) continue
+    const start = v.departed ? parseCurlbusTime(v.departed) : NaN
+    byVehicle.set(v.vehicle_ref, {
+      ride_id: 0,
+      vehicle_ref: v.vehicle_ref,
+      lat,
+      lon,
+      bearing: null,
+      velocity: null,
+      recorded_at,
+      scheduled_start: Number.isFinite(start) ? new Date(start).toISOString() : '',
+    })
+  }
+  return [...byVehicle.values()]
+}
+
+/**
+ * A line's buses where they are now, from MOT's live arrivals (curlbus) at a few stops along it: each stop's
+ * arrivals carry the position of every bus heading there. About a minute old, where Stride's run ~7 minutes behind.
+ * Empty when our files don't know the line or curlbus has nothing (light rail and trains, often).
+ */
+export async function lineVehiclesLive(lineRef: number): Promise<Vehicle[]> {
+  const patterns = await linePatterns(lineRef)
+  if (!patterns?.length) return []
+  const visits = await Promise.all(liveSampleStops(patterns).map((code) => curlbusStop(code)))
+  return vehiclesFromVisits(lineRef, visits.flat())
+}
 
 /** A line's live vehicles, as the line view and the plan map show them. */
 export const lineVehicles = async (lineRef: number, operatorRef: number) =>
