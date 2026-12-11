@@ -23,12 +23,15 @@ export function Timetable({
   stop,
   stopName,
   rideTime,
+  lead,
 }: {
   line: { line_ref: number; operator_ref: number }
   stop: number
   stopName: string
   /** The departure the stop's row shows (the ride on screen), left out of the next few. */
   rideTime?: string
+  /** An action at the strip's start, before "all day" (the get-off bell). */
+  lead?: ReactNode
 }) {
   const { m, time } = useI18n()
   const { data, error, dataUpdatedAt } = useQuery(
@@ -86,6 +89,7 @@ export function Timetable({
 
   return (
     <div className={styles.strip} role="group" aria-label={m.timetableLabel(stopName)}>
+      {lead}
       {error && !data ? (
         <p className={styles.note}>{m.timetableFailed}</p>
       ) : !data ? (

@@ -415,6 +415,18 @@ MOT announces detours, cancelled and moved stops and changed times as GTFS-RT se
 
 The line opens every alert's full text (`src/components/AlertNote.tsx`, matching in `src/lib/alerts.ts`). Not done yet: dropping or penalising a route the alert breaks (DATA-PROVIDERS §2).
 
+### 2.14 Get off soon
+
+The bell (on a line's open stop, at the start of its departures; on each ride of a route's steps) watches the **phone's own location**: bus GPS reaches us about 7 minutes late, too late to wake anyone. `src/lib/getOff.ts`:
+
+```
+ each location fix ─► within 150 m of the stop before?  ─┐
+                      within 500 m of the rider's stop?  ─┴─► buzz (vibrate), three beeps, a notification,
+                                                              the notice turns gold: "your stop is next"
+```
+
+While it watches, the notice under the top edge shows the stop and the distance, with ✕ to stop; it stops by itself 10 minutes after waking. The screen is kept on (Wake Lock), because browsers stop location updates for a page in the background, so the app must stay open. iPhones don't vibrate for web pages: the beep and the notification stand in.
+
 ## 3. Known limits
 
 | Limit                                                          | Way out                                                         |

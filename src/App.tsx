@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
 import { SearchCard, TripBar } from './components/SearchCard'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { GetOffNotice } from './components/GetOffNotice'
 import { InstallPrompt } from './components/InstallPrompt'
 import { Notices } from './ui/Banner'
 import { Sheet } from './components/Sheet'
@@ -154,6 +155,7 @@ export function App() {
         </Suspense>
       ) : null}
       <Notices>
+        <GetOffNotice />
         <Toast />
         <UpdatePrompt />
         <InstallPrompt />

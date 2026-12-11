@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type
 import { AlertNote } from '../../components/AlertNote'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
+import { GetOffButton } from '../../components/GetOffButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
@@ -248,7 +249,7 @@ export function LinePage({ search }: { search: LineSearch }) {
         ) : null}
         {shown && !shown.stops.length ? <p className={status.note}>{m.noStopList}</p> : null}
         <ul className={styles.timeline} style={{ '--line-color': color } as CSSProperties}>
-          {shown?.stops.map((s) => {
+          {shown?.stops.map((s, i) => {
             const busNear = (vehicles ?? []).some(
               (v) => Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 94_000) < 250,
             )
@@ -289,6 +290,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     stop={s.code}
                     stopName={s.name}
                     rideTime={'departure' in s ? (s.departure as string) : undefined}
+                    lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}
                   />
                 ) : null}
               </li>

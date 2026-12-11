@@ -387,6 +387,15 @@ const he = {
     stopsN: (n: number) => (n === 1 ? 'תחנה אחת בדרך' : `${n} תחנות בדרך`),
   },
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
+  getOff: {
+    set: 'להתריע לפני התחנה',
+    cancel: 'לבטל את ההתראה לפני התחנה',
+    watching: 'אזמזם לפני התחנה שלך',
+    wakeTitle: 'התחנה שלך הבאה',
+    noLocation: 'צריך הרשאת מיקום',
+    stop: 'לבטל את ההתראה',
+    km: (n: string) => `${n} ק״מ`,
+  },
   alerts: {
     title: 'שינויים בשירות',
     more: (n: number) => `ועוד ${n}`,
@@ -909,6 +918,15 @@ const en: Messages = {
     stopsN: (n) => (n === 1 ? '1 stop on the way' : `${n} stops on the way`),
   },
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
+  getOff: {
+    set: 'Buzz me before this stop',
+    cancel: 'Stop buzzing before this stop',
+    watching: 'I’ll buzz before your stop',
+    wakeTitle: 'Your stop is next',
+    noLocation: 'needs location access',
+    stop: 'Stop the alert',
+    km: (n: string) => `${n} km`,
+  },
   alerts: {
     title: 'Service changes',
     more: (n: number) => `+${n} more`,

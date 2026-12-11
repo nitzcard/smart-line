@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
+  Bell,
+  BellRing,
   CableCar,
   Footprints,
   Clock,
@@ -55,4 +57,6 @@ export const LightIcon = () => <Sun aria-hidden />
 export const DarkIcon = () => <Moon aria-hidden />
 /** The star's look (outline, or gold and filled) comes from its button: FavoriteButton.module.css. */
 export const StarIcon = () => <Star aria-hidden />
+export const BellIcon = () => <Bell aria-hidden />
+export const BellRingIcon = () => <BellRing aria-hidden />
 export const AutoThemeIcon = () => <SunMoon aria-hidden />

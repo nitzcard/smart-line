@@ -1,6 +1,7 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Chip } from '../../components/Chip'
+import { GetOffButton } from '../../components/GetOffButton'
 import { useI18n } from '../../i18n/useI18n'
 import { MIN, ms } from '../../lib/format'
 import { tripBreakdown } from '../../lib/itinerary'
@@ -70,6 +71,9 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
             ) : null}
             <div className={styles.ride} style={{ '--c': lineColor(leg.route) } as CSSProperties}>
               <p className={styles.line}>
+                {/* At the ride's first line, where the thumb reaches: wakes the rider before getting off, at the stop
+                    before (the boarding one when there's none between). */}
+                <GetOffButton stop={leg.alight} before={between?.at(-1) ?? (between ? leg.board : null)} />
                 <Chip route={leg.route} small />
                 <span className={styles.toward}>{m.steps.toward(leg.route.headsign)}</span>
               </p>

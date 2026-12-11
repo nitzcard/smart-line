@@ -1,0 +1,26 @@
+/* An icon button the size of a target, its fill padded round the bell; gold while it watches. */
+.bell {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -4px calc(-1 * (var(--hit) - 6px));
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+}
+.bell svg {
+  width: 18px;
+  height: 18px;
+}
+@media (hover: hover) {
+  .bell:hover {
+    background: var(--hover);
+  }
+}
+.bell[data-selected] {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
