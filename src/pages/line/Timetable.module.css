@@ -40,6 +40,12 @@
 .inline > li {
   white-space: nowrap;
 }
+/* "Also at", before the times: they're the line's other departures, not the row's ride. */
+.label {
+  flex: none;
+  margin-inline-end: -6px; /* closer to its times than "All day" is */
+  color: var(--ink-3);
+}
 /* The next departure: the one to catch. */
 .first {
   color: var(--ink);

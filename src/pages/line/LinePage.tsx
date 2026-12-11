@@ -275,7 +275,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     line={{ line_ref: search.ref, operator_ref: search.op }}
                     stop={s.code}
                     stopName={s.name}
-                    shown={'departure' in s ? (s.departure as string) : undefined}
+                    rideTime={'departure' in s ? (s.departure as string) : undefined}
                   />
                 ) : null}
               </li>

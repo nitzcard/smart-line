@@ -14,21 +14,21 @@ import styles from './Timetable.module.css'
 
 /**
  * One line's departures from one stop, as a second line of the stop's row: "all day" first (where the thumb is), then
- * the next few, as many as fit on that one line. The ride the row already shows (`shown`, its time on the row) is
- * left out, so no time shows twice. The whole day (full times) opens in a dialog, gone ones dimmed and the next one
- * standing out.
+ * "also at" and the next few, as many as fit on that one line, live ones with the live dot. The ride the row already
+ * shows (`rideTime`) is left out, so no time shows twice. The whole day (full times) opens in a dialog, gone ones
+ * dimmed and the next one standing out.
  */
 export function Timetable({
   line,
   stop,
   stopName,
-  shown,
+  rideTime,
 }: {
   line: { line_ref: number; operator_ref: number }
   stop: number
   stopName: string
   /** The departure the stop's row shows (the ride on screen), left out of the next few. */
-  shown?: string
+  rideTime?: string
 }) {
   const { m, time } = useI18n()
   const { data, error, dataUpdatedAt } = useQuery(
@@ -56,7 +56,7 @@ export function Timetable({
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
   // Only the next few show at the stop (#31), without the one the row already shows; the whole day opens in a dialog.
   const upcoming = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)) : []
-  const next = upcoming.filter((r) => !sameMinute(r.sched, shown)).slice(0, NEXT_N)
+  const next = upcoming.filter((r) => !sameMinute(r.sched, rideTime)).slice(0, NEXT_N)
 
   const list = (shown: Row[]) => (
     <ul className={styles.times}>
@@ -105,23 +105,28 @@ export function Timetable({
           </DialogTrigger>
           {next.length ? (
             // One line: a time that doesn't fit wraps onto the hidden second line, so none is ever cut in half.
-            <ul className={styles.inline}>
-              {next.map(({ sched, real, at }) => (
-                <li
-                  key={sched}
-                  className={cx(textStyles.num, at === nextAt && styles.first, real && styles.real)}
-                  data-next={at === nextAt ? '' : undefined}
-                >
-                  {time(at)}
-                  {real ? (
-                    <>
-                      <span className="sr-only">, {m.liveWord}</span>
-                      {time(real) !== time(sched) ? <s className={styles.was}>{time(sched)}</s> : null}
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            // "Also at" says these are the line's other departures, not this ride's.
+            <>
+              <span className={styles.label}>{m.timetableAlso}</span>
+              <ul className={styles.inline}>
+                {next.map(({ sched, real, at }) => (
+                  <li
+                    key={sched}
+                    className={cx(textStyles.num, at === nextAt && styles.first, real && styles.real)}
+                    data-next={at === nextAt ? '' : undefined}
+                  >
+                    {real ? <span className={status.liveDot} aria-hidden="true" /> : null}
+                    {time(at)}
+                    {real ? (
+                      <>
+                        <span className="sr-only">, {m.liveWord}</span>
+                        {time(real) !== time(sched) ? <s className={styles.was}>{time(sched)}</s> : null}
+                      </>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
             <p className={styles.note}>{upcoming.length ? m.timetableNoOther : m.timetableDone}</p>
           )}
