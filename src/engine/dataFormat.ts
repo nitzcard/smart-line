@@ -10,7 +10,7 @@
 //   stops.json              Stop[]: every stop a ride calls at in the window (id, code, name, city, position)
 import type { LngLat, Stop } from '../../shared/types.ts'
 
-export const SHAPE_SCALE = 1e5
+const SHAPE_SCALE = 1e5
 export const SHAPES_INDEX = 'shapes/index.json'
 export const STOP_BEARINGS = 'stop-bearings.json'
 export const MOT_LINES = 'mot-lines.json'
@@ -18,7 +18,7 @@ export const MOT_STOPS = 'stops.json'
 export const shapeFile = (id: string) => `shapes/${encodeURIComponent(id)}.json`
 
 /** The lines' stops come in this many files (a planner asks for a few dozen lines; ~7.8k lines in all). */
-export const LINE_STOP_FILES = 256
+const LINE_STOP_FILES = 256
 export const lineStopsFile = (routeId: number) => `line-stops/${routeId % LINE_STOP_FILES}.json`
 
 /**

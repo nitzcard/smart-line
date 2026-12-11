@@ -42,7 +42,7 @@ const WEEK = 7 * 24 * HOUR
  * local clock time, and shifted forward (`date`: the service day used then). Rides after midnight belong to the
  * previous service day, hence the 3h offset. The stops are today's.
  */
-export async function timetableFor(t0: number): Promise<{ idx: Index | null; shift: number; date?: string }> {
+async function timetableFor(t0: number): Promise<{ idx: Index | null; shift: number; date?: string }> {
   const [idx, lines] = await Promise.all([getStops().catch(() => null), motLines()])
   if (!lines) return { idx, shift: 0 }
   const last = israelDate(new Date(Date.parse(`${lines.from}T12:00:00Z`) + (lines.days - 1) * 24 * HOUR))

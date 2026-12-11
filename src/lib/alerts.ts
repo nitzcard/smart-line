@@ -4,10 +4,10 @@ import type { Itinerary, ServiceAlert } from '../types'
 
 const HOUR = 3600_000
 /** A line or stop screen also shows what starts soon: a detour from this evening matters this afternoon. */
-export const SOON = 12 * HOUR
+const SOON = 12 * HOUR
 
 /** Whether one of its periods overlaps [from, to] (no periods: always). */
-export function activeBetween(a: ServiceAlert, from: number, to = from) {
+function activeBetween(a: ServiceAlert, from: number, to = from) {
   if (!a.periods.length) return true
   return a.periods.some(([start, end]) => (start == null || start <= to) && (end == null || end >= from))
 }

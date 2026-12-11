@@ -3,9 +3,9 @@ import type { LatLon, LineStop } from '../../types'
 import type { SavedLine } from '../../lib/history'
 
 /** Farthest a favorite line's stop can be from the user and still show on Home, in metres. */
-export const FAVORITE_RANGE_M = 1000
+const FAVORITE_RANGE_M = 1000
 
-export interface FavoriteStopGroup {
+interface FavoriteStopGroup {
   stop: LineStop
   /** Metres from the user. */
   dist: number

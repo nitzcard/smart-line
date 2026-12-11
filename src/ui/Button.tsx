@@ -28,13 +28,13 @@ const useTitle = (title: string | undefined) =>
     [title],
   )
 
-export type ButtonProps = Omit<AriaButtonProps, 'className'> & Extra
+type ButtonProps = Omit<AriaButtonProps, 'className'> & Extra
 export function Button({ title, ...props }: ButtonProps) {
   return <AriaButton {...props} ref={useTitle(title)} />
 }
 
 /** A button that stays on or off (a star, a picked card): `isSelected` gives it `aria-pressed` and `data-selected`. */
-export type ToggleButtonProps = Omit<AriaToggleButtonProps, 'className'> & Extra
+type ToggleButtonProps = Omit<AriaToggleButtonProps, 'className'> & Extra
 export function ToggleButton({ title, ...props }: ToggleButtonProps) {
   return <AriaToggleButton {...props} ref={useTitle(title)} />
 }

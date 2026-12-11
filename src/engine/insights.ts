@@ -64,7 +64,7 @@ export function pastDays(at: number, basis: Basis = 'weekday', n = 4) {
  * Fill in the ride's scheduled start and the stop offsets when the planner couldn't (Stride publishes a
  * ride's start time only after the day is over). Without them the history window lands in 1970: no GPS at all.
  */
-export async function withRideStart(leg: Leg): Promise<Leg> {
+async function withRideStart(leg: Leg): Promise<Leg> {
   if (leg.ride_start && leg.board_offset_sec != null) return leg
   const call = {
     gtfs_ride_id: leg.gtfs_ride_id,
@@ -335,7 +335,7 @@ export function transferRisk(h1: History, h2: History, itin: Itinerary, k = 0) {
 }
 
 /** Every transfer's risk, in order (null where data is missing). */
-export function transferRisks(hists: History[], itin: Itinerary) {
+function transferRisks(hists: History[], itin: Itinerary) {
   return itin.legs.slice(1).map((_, k) => {
     const [a, b] = [hists[k], hists[k + 1]]
     return a && b ? transferRisk(a, b, itin, k) : null
@@ -350,7 +350,7 @@ export function combineTransfers(risks: ReturnType<typeof transferRisk>[]) {
 }
 
 /** Minutes to the next ride of the line changed to at change k: from the timetable, else how often that kind of line comes. */
-export function headwayMin(itin: Itinerary, k: number) {
+function headwayMin(itin: Itinerary, k: number) {
   const next = itin.legs[k + 1]
   if (!next) return 0
   const gap = next.next_departure ? (t(next.next_departure) - t(next.board.time)) / MIN : 0
@@ -361,7 +361,7 @@ export function headwayMin(itin: Itinerary, k: number) {
  * The facts the score is made of (shared/ranking.ts): the expected arrival (live, else the usual measured one, else
  * the timetable's), the bad-day spread, and each change's chance and frequency.
  */
-export function scoreFacts(
+function scoreFacts(
   itin: Itinerary,
   summary: Insights['summary'],
   liveEstimate: Insights['liveEstimate'],

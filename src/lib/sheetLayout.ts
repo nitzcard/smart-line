@@ -26,7 +26,7 @@ export function sheetHeights(): Record<Snap, number> {
  * The visual viewport ends where the bar starts, or (Edge) the small viewport does. 0 while a field has focus (that gap is the keyboard, handled by
  * keyboardInset.ts) or the page is pinch-zoomed.
  */
-export function hiddenBottom() {
+function hiddenBottom() {
   const vv = window.visualViewport
   // The installed app has no browser bar. There the visual viewport can still end above the page's bottom (the
   // system's navigation bar), and lifting the sheet by that opened a strip of the window's light background under it.

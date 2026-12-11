@@ -6,7 +6,7 @@ import type { Fetching, Operation } from '../../shared/engine'
 /** Refreshed behind the screen's back (map colours, a sent form): never worth a "still loading" notice. */
 const QUIET: ReadonlySet<Operation> = new Set(['trafficPath', 'feedback', 'reverse', 'vehicles', 'stopDayLines'])
 
-export interface Waiting {
+interface Waiting {
   op: Operation
   /** performance.now() when it was asked: elapsed time, unmoved by clock changes. */
   since: number

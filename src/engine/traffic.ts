@@ -15,7 +15,7 @@ export type Reading = Omit<PathTrafficPiece, 'coords' | 'level' | 'source'> & {
  * Reads the pieces of each path: per path, per piece, a reading or null (no data there now).
  * `wanted` marks the pieces earlier sources left unread; a source may skip the others.
  */
-export type TrafficSource = (pieces: LngLat[][][], wanted: boolean[][]) => Promise<(Reading | null)[][]>
+type TrafficSource = (pieces: LngLat[][][], wanted: boolean[][]) => Promise<(Reading | null)[][]>
 
 const PIECE_M = 150
 const MAX_GAP = 2 // pieces

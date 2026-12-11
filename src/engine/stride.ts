@@ -78,7 +78,7 @@ export interface CurlbusVisit {
  * arrivals, a line, a plan). `soon`: past days' history for a plan already on screen. `later`: the map's traffic
  * colours, dozens of slow GPS queries a minute.
  */
-export type Lane = 'now' | 'soon' | 'later'
+type Lane = 'now' | 'soon' | 'later'
 
 // A waiting request always starts before any waiting request of a later lane, and `soon`/`later` together never
 // take the last few slots, so tapping a stop doesn't wait behind the traffic layer or a plan's history. (Stride
@@ -205,7 +205,7 @@ function cached<T>(
   return promise
 }
 
-export type Params = Record<string, string | number | (string | number)[] | null | undefined>
+type Params = Record<string, string | number | (string | number)[] | null | undefined>
 
 function qs(params: Params) {
   const p = new URLSearchParams()

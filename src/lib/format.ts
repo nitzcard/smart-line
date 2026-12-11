@@ -1,6 +1,6 @@
 import type { Lang } from '../types'
 
-export const TZ = 'Asia/Jerusalem'
+const TZ = 'Asia/Jerusalem'
 export const MIN = 60_000
 
 export const ms = (iso: string) => +new Date(iso)

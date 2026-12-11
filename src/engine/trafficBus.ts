@@ -69,7 +69,7 @@ const cellOf = (seg: Segment, size = CELL) =>
 
 // Last resort when there is no history here: absolute bus speed (buses stop often, so thresholds are low).
 const absLevel = (kmh: number): TrafficLevel => (kmh < 6 ? 'heavy' : kmh < 14 ? 'mod' : 'ok')
-export const ratioLevel = (ratio: number): TrafficLevel => (ratio < 0.6 ? 'heavy' : ratio < 0.85 ? 'mod' : 'ok')
+const ratioLevel = (ratio: number): TrafficLevel => (ratio < 0.6 ? 'heavy' : ratio < 0.85 ? 'mod' : 'ok')
 
 /** Live bus segments in one fetch tile, each compared with the usual speed at that spot. */
 async function classified(s: number, w: number, n: number, e: number): Promise<Classified[]> {

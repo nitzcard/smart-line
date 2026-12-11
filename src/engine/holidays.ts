@@ -3,7 +3,7 @@
 import { HOLIDAYS } from './holidayDates.ts'
 
 /** workday: Sun–Thu · eve: Friday or the eve of a chag · rest: Saturday or a chag · break: chol hamoed, Purim. */
-export type DayKind = 'workday' | 'eve' | 'rest' | 'break'
+type DayKind = 'workday' | 'eve' | 'rest' | 'break'
 
 /** The weekday's own kind, holidays aside. `date` is an Israel calendar date, YYYY-MM-DD. */
 export function weekdayKind(date: string): DayKind {

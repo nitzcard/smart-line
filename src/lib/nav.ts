@@ -18,7 +18,7 @@ const int = (v: unknown) => {
   return v == null || v === '' || !Number.isFinite(n) ? undefined : n
 }
 
-export const llString = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
+const llString = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
 export function parseLl(s: string): LatLon | null {
   const [lat, lon] = s.split(',').map(Number)
   return Number.isFinite(lat) && Number.isFinite(lon) ? { lat: lat!, lon: lon! } : null
@@ -28,7 +28,7 @@ export function parseLl(s: string): LatLon | null {
  * An end at "my location" not known yet: the plan screen opens at once with it, says it is finding the location,
  * and puts the coordinates in the address once the device reports them (see useLocatedPlan).
  */
-export const HERE = 'me'
+const HERE = 'me'
 
 /** /plan?from=lat,lon&to=lat,lon[&at=ISO][&fl=label][&tl=label][&via=line,line] */
 export interface PlanSearch {
@@ -131,7 +131,7 @@ export const routeFromSearch = (s: LineSearch): Route => ({
 const urlLabel = (p: Point | null) => (p && !p.me ? (p.label ?? undefined) : undefined)
 
 /** "Find routes": plan from the current trip ends and time, always fresh. */
-export function useRunPlan() {
+function useRunPlan() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   /** `keepTrip`: leave the trip panel open (the time is being edited in it). */

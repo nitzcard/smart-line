@@ -44,7 +44,7 @@ export interface Trip {
 }
 
 /** One line in one direction. */
-export interface LineId {
+interface LineId {
   lineRef: number
   operatorRef: number
 }
@@ -52,7 +52,7 @@ export interface LineId {
 /** Longest screenshot the form sends, as a data: URL (base64 characters). Larger ones are shrunk first. */
 export const MAX_SCREENSHOT = 450_000
 
-export interface FeedbackArgs {
+interface FeedbackArgs {
   message: string
   contact?: string
   lang?: string

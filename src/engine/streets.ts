@@ -12,7 +12,7 @@ const TIMEOUT_MS = 3000
 const ll = (p: LatLon) => `${p.lat},${p.lon}`
 
 /** The street route between two points; null when the router can't say (offline, no route, too far). */
-export const streetWalk = (a: LatLon, b: LatLon): Promise<StreetWalk | null> =>
+const streetWalk = (a: LatLon, b: LatLon): Promise<StreetWalk | null> =>
   tracked('places', 'other', async () => {
     try {
       const res = await fetch(edgeUrl(`walk?${new URLSearchParams({ from: ll(a), to: ll(b) })}`), {

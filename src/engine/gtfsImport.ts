@@ -62,7 +62,7 @@ function csvReader(row: (cols: string[], col: (name: string, optional?: boolean)
 }
 
 /** The service days the timetable files cover: `days` days from `from` (YYYY-MM-DD). */
-export interface TimetableWindow {
+interface TimetableWindow {
   from: string
   days: number
 }

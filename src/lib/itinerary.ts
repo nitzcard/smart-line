@@ -14,12 +14,12 @@ import { MIN, minsUntil, ms } from './format'
 import { lineName } from './labels'
 
 /** Door-to-door trip time by timetable: leaving home to arriving. Comparable with the replayed trip times. */
-export const tripMin = (it: Itinerary) => Math.round((ms(it.arrive) - ms(it.leave)) / MIN)
+const tripMin = (it: Itinerary) => Math.round((ms(it.arrive) - ms(it.leave)) / MIN)
 
-export type TripSource = 'live' | 'usual' | 'timetable' | 'loading'
+type TripSource = 'live' | 'usual' | 'timetable' | 'loading'
 
 /** One term of the trip-time equation: walking, waiting at a stop (or a change), or a ride. */
-export interface TripPart {
+interface TripPart {
   kind: 'walk' | 'wait' | 'ride'
   min: number
   /** The ride's leg (index into it.legs). */
@@ -99,9 +99,9 @@ export function measuredTrip(
   return { min: tripMin(it), source: 'timetable', arrive: it.arrive }
 }
 
-export type TrafficLevel = 'heavy' | 'slow' | 'ok' | 'unknown'
+type TrafficLevel = 'heavy' | 'slow' | 'ok' | 'unknown'
 
-export interface TrafficPart {
+interface TrafficPart {
   kind: 'walk' | 'ride'
   /** Minutes to show: a ride's real (measured) minutes, null when none were measured. */
   min: number | null
@@ -117,7 +117,7 @@ export interface TrafficPart {
  * Leg i's ride time as buses really drive it, never the timetable's: the live estimate (the usual measured ride
  * × today's congestion), else the median of the rides measured on past days. Null when no ride was measured.
  */
-export function realRideMin(ins: Insights | null | undefined, i: number): number | null {
+function realRideMin(ins: Insights | null | undefined, i: number): number | null {
   const live = ins?.liveEstimate?.parts[i]
   if (live?.measured) return Math.max(1, live.rideMin)
   const p50 = ins?.legs[i]?.history.duration?.p50
@@ -176,7 +176,7 @@ export type RecoWhy =
   /** The runner-up scored almost the same: say so, so the badge doesn't overstate the difference. */
   | { kind: 'close'; other: Itinerary }
 
-export interface Recommendation {
+interface Recommendation {
   id: string
   why: RecoWhy[]
 }
@@ -252,7 +252,7 @@ export function rankDetails(
 }
 
 /** Scores to rank by, lower first (see rankDetails). */
-export function rankScores(
+function rankScores(
   its: Itinerary[],
   insights: InsightsById,
   among = its,
@@ -322,8 +322,8 @@ export function rankItineraries(
   return its.toSorted((a, b) => (score.get(a.id) ?? Infinity) - (score.get(b.id) ?? Infinity))
 }
 
-export type Tone = 'good' | 'warn' | 'bad' | 'live'
-export interface KeyFact {
+type Tone = 'good' | 'warn' | 'bad' | 'live'
+interface KeyFact {
   tone: Tone
   text: string
 }

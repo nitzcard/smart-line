@@ -87,7 +87,7 @@ function storeKeys(): string[] {
 /** Open outside the store: dialogs, a popup on the map, a screen's own modes. */
 const layers = new Map<string, Layer>()
 let layerSeq = 0
-export const DIALOG_RANK = 50
+const DIALOG_RANK = 50
 export const MAP_POPUP_RANK = 35
 const SCREEN_RANK = 20
 

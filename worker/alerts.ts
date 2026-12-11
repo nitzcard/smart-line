@@ -6,7 +6,7 @@ import type { ServiceAlert } from '../shared/types.ts'
 import { UA } from '../shared/ua.ts'
 import { HttpError } from './httpError.ts'
 
-export const ALERTS_URL = 'https://bus-alerts.com/api/all_alerts'
+const ALERTS_URL = 'https://bus-alerts.com/api/all_alerts'
 
 /** The parts of a bus-alerts.com alert we read (src_node/apiTypes.ts AlertForApi there). */
 interface SourceAlert {

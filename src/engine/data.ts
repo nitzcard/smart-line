@@ -3,7 +3,7 @@
 import { fileTopic, tracked } from './activity.ts'
 
 /** A file the nightly data job publishes under /data/. */
-export const dataUrl = (path: string) => `/data/${path}`
+const dataUrl = (path: string) => `/data/${path}`
 
 /** One of the Cloudflare Worker's endpoints (worker/index.ts): geocoding, live ETAs, feedback. */
 export const edgeUrl = (path: string) => `/api/${path}`

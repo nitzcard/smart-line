@@ -52,7 +52,7 @@ const MIN = 60_000
  * Israeli GTFS marks BRT (Haifa "Metronit") as plain buses (route_type 3), so we detect it by name.
  * Other types in the feed today: 0 light rail, 2 rail, 3 bus, 5 cable car (Haifa), 715 on-demand.
  */
-export function modeOf(routeType: string | number, longName = ''): Mode {
+function modeOf(routeType: string | number, longName = ''): Mode {
   const rt = Number(routeType)
   if (rt === 2) return 'train'
   if (rt === 0) return 'lrt'
@@ -63,7 +63,7 @@ export function modeOf(routeType: string | number, longName = ''): Mode {
 }
 
 /** Where the line is heading: the destination half of GTFS long_name ("A-City<->B-City-1#"), without the direction suffix. */
-export function headsign(longName = '') {
+function headsign(longName = '') {
   const parts = String(longName).split('<->')
   return (parts[1] ?? parts[0] ?? '').replace(/-\d+[#א-ת]?$/, '').trim()
 }
@@ -107,7 +107,7 @@ export async function rideStops(gtfsRideId: number): Promise<RideStop[]> {
 }
 
 /** One call of a ride at a stop: what a timetable row (or a planned leg) tells about the ride. */
-export type RideCall = Pick<
+type RideCall = Pick<
   RideStopRow,
   'gtfs_ride_id' | 'gtfs_route__line_ref' | 'gtfs_stop__code' | 'stop_sequence' | 'departure_time'
 >
@@ -254,7 +254,7 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
 }
 
 /** Start of the Israel service day containing `at` (epoch ms). */
-export function israelDayStart(at: number) {
+function israelDayStart(at: number) {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Jerusalem',
@@ -333,7 +333,7 @@ export async function liveVehicles(lineRef: number, operatorRef: number, windowM
 /** Gaps longer than this between two pings of a bus are not counted: the feed lost it, it didn't stand still. */
 const MAX_PING_GAP_SEC = 5 * 60
 /** Less driving than this, summed over every bus, says too little about the line's speed. */
-export const MIN_PROGRESS_SEC = 3 * 60
+const MIN_PROGRESS_SEC = 3 * 60
 
 /**
  * How far the buses actually got along their routes, and in how long: consecutive pings of each ride, distance along
@@ -605,7 +605,7 @@ export async function searchLines(q: string, near?: { lat: number; lon: number }
 }
 
 /** The GTFS ride of a route that is closest to "now" (running now, or next to start). */
-export async function currentRide(gtfsRouteId: number) {
+async function currentRide(gtfsRouteId: number) {
   const now = Date.now()
   const rides = await stride<RideRow>(
     '/gtfs_rides/list',

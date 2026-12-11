@@ -11,7 +11,7 @@ export function haversine(lat1: number, lon1: number, lat2: number, lon2: number
 }
 
 /** Walking speed, m/s. */
-export const WALK_SPEED = 1.2
+const WALK_SPEED = 1.2
 
 /** Walking time in seconds for a straight-line distance: 1.3 stands in for the street detour. Used to pick and rank candidates; the shown walks are street-routed (streetSec). */
 export const walkSec = (meters: number) => Math.round((meters * 1.3) / WALK_SPEED)
@@ -26,5 +26,3 @@ export function quantile(sorted: number[], q: number) {
   const hi = sorted[Math.ceil(pos)]!
   return lo + (hi - lo) * (pos - Math.floor(pos))
 }
-
-export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)

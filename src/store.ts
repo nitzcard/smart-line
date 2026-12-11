@@ -15,7 +15,7 @@ export type SearchFor = End | 'line'
 export type Snap = 'min' | 'half' | 'full'
 export type Theme = 'system' | 'light' | 'dark'
 
-export interface VehicleGroup {
+interface VehicleGroup {
   route: Pick<Route, 'mode' | 'short_name'> & { operator_ref?: number }
   vehicles: Vehicle[]
 }
@@ -124,7 +124,7 @@ export const endsChosen = (s: Pick<State, 'from' | 'to'>) => !!s.from && !!s.to 
 let toastSeq = 0
 
 /** A fix less sure than this (metres) came from Wi-Fi or the IP address, not GPS: often another neighbourhood or city. */
-export const ROUGH_FIX_M = 2000
+const ROUGH_FIX_M = 2000
 
 const LAST_ME_KEY = 'lastMe'
 /** Where the device last was: the map opens there, before this visit's fix comes (#30). */

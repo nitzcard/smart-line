@@ -12,15 +12,15 @@ export interface GetOffStop {
   lon: number
 }
 
-export interface GetOffTarget extends GetOffStop {
+interface GetOffTarget extends GetOffStop {
   /** The stop before it on the ride: reaching it means "yours is next". */
   before?: { lat: number; lon: number } | null
 }
 
 /** Within this of the stop before, the rider is at it. */
-export const AT_STOP_M = 150
+const AT_STOP_M = 150
 /** Within this of their own stop, wake them even if no fix came at the stop before. */
-export const WAKE_M = 500
+const WAKE_M = 500
 /** Stops watching this long after the alarm: they got off (or rode on). */
 const AFTER_ALARM_MS = 10 * 60_000
 

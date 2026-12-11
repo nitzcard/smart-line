@@ -17,7 +17,7 @@ export interface Destination extends LatLon, Counted {
 
 /** A line as it opens (no stop: that depends on where it was opened from). */
 export type SavedLine = Omit<LineSearch, 'stop'>
-export interface FrequentLine extends Counted {
+interface FrequentLine extends Counted {
   line: SavedLine
 }
 

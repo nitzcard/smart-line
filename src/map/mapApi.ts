@@ -12,7 +12,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const dur = (ms: number) => (reducedMotion.matches ? 0 : ms)
 
 /** Keeps map content clear of the search card and the sheet, wherever they sit in the current direction. */
-export function mapPadding(): PaddingOptions {
+function mapPadding(): PaddingOptions {
   const sheet = document.getElementById('sheet')?.getBoundingClientRect()
   const search = document.getElementById('search')?.getBoundingClientRect()
   const w = window.innerWidth

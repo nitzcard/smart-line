@@ -65,7 +65,7 @@ export interface ScoreFacts {
   walkMin: number
 }
 
-export function transferPart(t: ScoreFacts['transfers'][number], w: Weights = DEFAULT_WEIGHTS): TransferPart {
+function transferPart(t: ScoreFacts['transfers'][number], w: Weights = DEFAULT_WEIGHTS): TransferPart {
   const safe = t.headwayMin <= w.safeHeadwayMin
   const p = safe ? 1 : (t.successRate ?? 1)
   return { successRate: safe ? 1 : t.successRate, headwayMin: t.headwayMin, safe, min: (1 - p) * t.headwayMin }

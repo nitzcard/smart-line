@@ -126,7 +126,7 @@ export function linePatternCollector() {
 }
 
 /** One stop of a ride worked out from its line's pattern. */
-export interface PatternStop {
+interface PatternStop {
   seq: number
   code: number
   /** Seconds after the ride's call at the known stop (negative before it). */

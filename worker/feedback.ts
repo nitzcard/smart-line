@@ -69,7 +69,7 @@ export interface FeedbackEnv {
 }
 
 /** Where a stored screenshot is served from: the Worker's own address, so the issue link works from GitHub. */
-export const imageUrl = (origin: string, key: string) => `${origin}/api/feedback-image/${key}`
+const imageUrl = (origin: string, key: string) => `${origin}/api/feedback-image/${key}`
 
 export async function sendFeedback(
   body: Record<string, unknown>,

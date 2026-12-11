@@ -98,7 +98,7 @@ export function applyUpdate() {
   waiting.postMessage('update')
 }
 
-export type UpdateCheck = 'ready' | 'latest' | 'offline'
+type UpdateCheck = 'ready' | 'latest' | 'offline'
 
 /** "Check for updates", pressed in the info dialog or from the app icon: a ready version is switched to at once. */
 export async function checkAndUpdate() {
@@ -113,7 +113,7 @@ export async function checkAndUpdate() {
  * Looks for a new version now ("Check for updates"): 'ready' once it has downloaded (the switch follows, or the
  * banner, as for any new version), 'latest' when this is the newest, 'offline' when the check could not run.
  */
-export async function checkForUpdate(): Promise<UpdateCheck> {
+async function checkForUpdate(): Promise<UpdateCheck> {
   const reg = registration
   if (!reg) return import.meta.env.PROD ? 'offline' : 'latest'
   if (waiting) return 'ready'

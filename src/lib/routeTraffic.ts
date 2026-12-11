@@ -9,7 +9,7 @@ import { queries } from './queries'
  * Every piece of the path as a map feature, with its level (null = unknown, drawn grey), so traffic covers the whole
  * line. `sides[i]` is the side of the road path i's line keeps (compare: -1 / 1), so its traffic follows it.
  */
-export function jamFeatures(res: PathTrafficResponse | undefined, sides?: readonly number[]): FeatureCollection {
+function jamFeatures(res: PathTrafficResponse | undefined, sides?: readonly number[]): FeatureCollection {
   if (!res) return EMPTY
   return {
     type: 'FeatureCollection',

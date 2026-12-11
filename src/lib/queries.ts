@@ -22,7 +22,7 @@ export const queryClient = new QueryClient({
  * since TanStack matches keys by their leading part) from the same arguments. `keyArgs` stands in for `args`
  * when they are too big to hash on every render (traffic paths).
  */
-export const operation = <O extends Operation>(op: O, args: Args<O>, keyArgs: unknown = args) => ({
+const operation = <O extends Operation>(op: O, args: Args<O>, keyArgs: unknown = args) => ({
   queryKey: [op, keyArgs] as const,
   // A refetch of data already on screen is quiet: no "still loading" notice for it.
   queryFn: ({ signal, queryKey }: { signal: AbortSignal; queryKey: readonly unknown[] }) =>

@@ -103,7 +103,7 @@ function routeFields(lines: MotLines, line: number, r: MotRoute) {
   }
 }
 
-export interface CallFilter {
+interface CallFilter {
   /** Only lines of this GTFS route_type ("0" light rail, "2" train, "3" bus …). */
   routeType?: string
   /** Only lines with this GTFS short name (Stride's: "1" for R1). */
@@ -245,7 +245,7 @@ export const motRideLine = (id: number) => decodeRide(id).line
 export const motRidePattern = (id: number) => decodeRide(id).pattern
 
 /** A ride's start and end on one service day, as motLineRides gives them. */
-export interface MotRide {
+interface MotRide {
   id: number
   start: number
   end: number

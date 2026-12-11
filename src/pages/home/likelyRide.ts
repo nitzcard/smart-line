@@ -3,9 +3,9 @@ import type { Destination } from '../../lib/history'
 import type { LatLon, LegStop, Plan, Route } from '../../types'
 
 /** A frequent destination closer than this, in metres, is where the user already is: home doesn't offer it. */
-export const HERE_M = 1000
+const HERE_M = 1000
 /** Most rows the next ride card shows. */
-export const MAX_RIDES = 4
+const MAX_RIDES = 4
 
 /**
  * Where the user is most likely going now: the most frequent destination that isn't where they are. At home that's
@@ -16,7 +16,7 @@ export function likelyDestination(destinations: Destination[], me: LatLon): Dest
 }
 
 /** The line to catch first on the way, and where: one row of the next ride card. */
-export interface FirstRide {
+interface FirstRide {
   route: Route
   board: LegStop
   /** Minutes on foot to the stop. */

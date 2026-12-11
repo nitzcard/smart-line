@@ -3,16 +3,16 @@
 import type { LngLat } from '../../shared/types.ts'
 
 // Local flat projection, metres. Israel spans ~29.5°–33.3°N, so one reference latitude is plenty.
-export const KX = 111_320 * Math.cos((31.8 * Math.PI) / 180)
+const KX = 111_320 * Math.cos((31.8 * Math.PI) / 180)
 export const KY = 110_540
-export const xy = ([lon, lat]: LngLat) => [lon * KX, lat * KY] as const
+const xy = ([lon, lat]: LngLat) => [lon * KX, lat * KY] as const
 
 const SAMPLE_M = 25
 const NEAR_M = 22 // a probe this close to the path is on the same road
 const MAX_TURN = 40 // degrees between the probe's heading and the path's: same direction of travel
 const CELL_M = 50
 
-export function distToSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+function distToSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax
   const dy = by - ay
   const len2 = dx * dx + dy * dy
