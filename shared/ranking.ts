@@ -42,7 +42,7 @@ export const USUAL_HEADWAY_MIN: Record<Mode, number> = {
 export const WALK_INSTEAD_MAX_MIN = 10
 
 /** One change's share of the score: what missing it costs (the wait for the next ride), times the chance of missing. */
-export interface TransferPart {
+interface TransferPart {
   /** Chance of making it, from past days' delays; null when unknown (then it counts as made). */
   successRate: number | null
   /** Minutes to the next ride of the line changed to (its frequency). */

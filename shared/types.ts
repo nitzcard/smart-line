@@ -43,7 +43,7 @@ export interface NearStop extends Stop {
 }
 
 // ---- stop
-export interface LiveEta extends LatLon {
+interface LiveEta extends LatLon {
   eta: string | null
   vehicle_ref: string
 }
@@ -195,7 +195,7 @@ export interface LineOptions {
 
 // ---- insights
 export type Basis = 'weekday' | 'daily'
-export type Congestion = 'heavy' | 'moderate' | 'normal' | 'light' | 'unknown'
+type Congestion = 'heavy' | 'moderate' | 'normal' | 'light' | 'unknown'
 
 export interface LegHistory {
   days: number
@@ -215,7 +215,7 @@ export interface LegLive {
   congestion: Congestion
 }
 
-export interface InsightLeg {
+interface InsightLeg {
   line: string
   mode: Mode
   /** Whether any GPS history was found for this line. */

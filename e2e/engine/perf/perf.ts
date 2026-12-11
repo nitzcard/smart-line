@@ -8,7 +8,7 @@ import type { Locator, TestInfo } from '@playwright/test'
 import { expect, LIVE, outsideIdle, RECORDING, test as base } from '../fixtures.ts'
 
 /** Where an outside request goes, as fine as the scenarios need. */
-export type Source =
+type Source =
   | 'stride-stop-times' // a stop's departures (gtfs_ride_stops by stop)
   | 'stride-ride-stops' // one ride's stops (gtfs_ride_stops by ride)
   | 'stride-gps' // bus GPS positions (siri_vehicle_locations)
@@ -18,7 +18,7 @@ export type Source =
   | 'places' // address search (our Edge)
   | 'files' // our /data/ files
 
-export function sourceOf(url: string): Source | null {
+function sourceOf(url: string): Source | null {
   const u = new URL(url)
   if (u.hostname.startsWith('open-bus-stride-api')) {
     if (u.pathname.startsWith('/gtfs_ride_stops')) {
@@ -45,7 +45,7 @@ export const STRIDE: Source[] = [
 ]
 
 /** How long a slow source takes in a scenario: Stride often takes this long, and worse. */
-export const SLOW_MS = 8000
+const SLOW_MS = 8000
 /**
  * How soon a part must show once its own sources have answered (at once, when replayed): the app's start, the
  * Engine's Worker and the country's stops file included. Well under SLOW_MS, so waiting for a slow source fails.

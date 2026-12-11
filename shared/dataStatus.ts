@@ -9,7 +9,7 @@ export type DataSource = (typeof SOURCES)[number]
  * `new`: this run fetched something new. `unchanged`: checked, nothing new. `warn`: checked, with a gap to note.
  * `failed`: the check failed (the last successful data stays in place).
  */
-export type SourceResult = 'new' | 'unchanged' | 'warn' | 'failed'
+type SourceResult = 'new' | 'unchanged' | 'warn' | 'failed'
 
 export interface SourceStatus {
   /** When this source was last checked (the last scheduled run that reached it). ISO time. */

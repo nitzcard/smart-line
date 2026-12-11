@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "vite": false,
+  "entry": [
+    "src/main.tsx",
+    "src/engine/worker.ts",
+    "worker/index.ts",
+    "scripts/*.{ts,mjs}",
+    "src/**/*.test.{ts,tsx}",
+    "worker/**/*.test.ts",
+    "e2e/**/*.spec.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "worker/**/*.ts",
+    "shared/**/*.ts",
+    "e2e/**/*.ts",
+    "scripts/**/*.{ts,mjs}"
+  ],
+  "ignore": [
+    "src/engine/holidayDates.ts"
+  ],
+  "ignoreDependencies": [
+    "jsdom",
+    "vitest",
+    "geojson"
+  ]
+}

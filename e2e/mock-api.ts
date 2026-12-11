@@ -14,7 +14,7 @@ import { SOURCE } from './places.ts'
 const RECORDED = planFixture as Plan
 const INSIGHTS = insightsFixture as unknown as Record<string, Insights | null>
 
-export interface Call<O extends Operation = Operation> {
+interface Call<O extends Operation = Operation> {
   op: O
   args: Args<O>
 }
@@ -55,10 +55,10 @@ export function planAt(t0: string, extra: Partial<Plan> = {}): Plan {
  * to 1 (reaches) or 5, after 26,5 to 18 (reaches). Anything else has no continuation.
  */
 /** A made-up line_ref per line (the real ones are the line's id in one direction). */
-export const lineRefOf = (name: string, mode: LineOption['mode'] = 'bus') =>
+const lineRefOf = (name: string, mode: LineOption['mode'] = 'bus') =>
   (mode === 'lrt' ? 90000 : 0) + Number.parseInt(name, 10) * 100
 
-export function lineOptionsFor(via: string[], t0: string): LineOptions {
+function lineOptionsFor(via: string[], t0: string): LineOptions {
   const at = (min: number) => new Date(+new Date(t0) + min * 60_000).toISOString()
   const opt = (
     name: string,

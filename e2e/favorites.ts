@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import type { RideStop } from '../shared/types.ts'
 import type { MockApi } from './mock-api.ts'
 
-export const FAVORITE = { ref: 987, op: 15, mode: 'bus', name: '68', to: 'יפו', agency: 'דן' } as const
+const FAVORITE = { ref: 987, op: 15, mode: 'bus', name: '68', to: 'יפו', agency: 'דן' } as const
 
 export const rideStop = (
   s: { id: number; code: number; name: string; city: string; lat: number; lon: number },

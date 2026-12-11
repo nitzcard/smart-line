@@ -2,3 +2,4 @@
 tsc -b
 vp lint --deny-warnings
 vp test run --reporter=agent
+knip

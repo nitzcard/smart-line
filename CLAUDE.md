@@ -10,7 +10,7 @@ Mobile-first Israeli public-transport app that ranks routes by what actually hap
 ## Commands
 
 - Data: `npm run data` (once, builds `public/data/`) · Dev: `npm run dev` (:5173) · Deploy: `npm run deploy`
-- Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
+- Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Unused files, exports, deps: `npm run knip` (`knip.json`) · Format: `npm run fmt`
 - Unit tests: `npm test` · E2E: `npm run e2e:critical` · Engine specs' recordings: `npm run e2e:record` (at a busy hour) · Everything: `npm run check`
 - Cloud sessions: Playwright's pinned browser isn't installed; run with `PLAYWRIGHT_BROWSERS_PATH` pointing at a folder of links to `/opt/pw-browsers/*` plus `chromium_headless_shell-<pinned>` → the installed one. Recording: `E2E_DATA_ORIGIN=https://smart.scion-legible-tusk.workers.dev NODE_USE_ENV_PROXY=1`
 - E2E clock is frozen at `NOW` (`e2e/fixtures.ts`): build fake times from `NOW`, never `Date.now()`

@@ -57,7 +57,7 @@ export interface ApiErrorBody {
 }
 
 /** A failed answer's EngineError: the Edge's own code, else 4xx is `bad-input` and anything else `unavailable`. */
-export function edgeError(status: number, body: Partial<ApiErrorBody>): EngineError {
+function edgeError(status: number, body: Partial<ApiErrorBody>): EngineError {
   const code: ErrorCode =
     body.code && EDGE_CODES.includes(body.code)
       ? body.code

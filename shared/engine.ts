@@ -65,7 +65,7 @@ interface FeedbackArgs {
 /** The parts of a search, each its own answer (see the search Operation). */
 export type SearchPart = 'stops' | 'places' | 'lines'
 
-export interface Operations {
+interface Operations {
   /** Stops within `radius` metres of a point, nearest first. */
   nearStops: { args: LatLon & { radius: number }; result: NearStop[] }
   /** Stops in a box, at most STOP_CAP. */
@@ -135,7 +135,7 @@ export type Args<O extends Operation> = Operations[O]['args']
 export type Result<O extends Operation> = Operations[O]['result']
 
 /** Operations the Edge answers; the Engine answers the rest. */
-export const EDGE_OPERATIONS = ['reverse', 'feedback', 'alerts'] as const satisfies readonly Operation[]
+const EDGE_OPERATIONS = ['reverse', 'feedback', 'alerts'] as const satisfies readonly Operation[]
 export type EdgeOperation = (typeof EDGE_OPERATIONS)[number]
 export type EngineOperation = Exclude<Operation, EdgeOperation>
 export const isEdgeOperation = (op: Operation): op is EdgeOperation =>

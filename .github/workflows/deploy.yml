@@ -35,11 +35,12 @@ jobs:
 
       # The code's checks (in Claude sessions, .claude/hooks runs the same before each commit). An hourly run
       # deploys the code a push already checked, so only pushes run them.
-      - name: Typecheck, lint, unit tests
+      - name: Typecheck, lint, unused code, unit tests
         if: github.event_name != 'schedule'
         run: |
           npm run typecheck
           npm run lint
+          npm run knip
           npm test
 
       # The last good data: MOT is imported again only when its feed changed (or the timetable runs short).

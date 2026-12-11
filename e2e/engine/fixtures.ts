@@ -106,7 +106,7 @@ export async function outsideIdle(page: Page, quietMs = 500) {
   }
 }
 
-export interface OutsideOptions {
+interface OutsideOptions {
   /** Milliseconds to hold each answer back (by its URL), as a slow source would. Not applied when LIVE. */
   delay?: (url: string) => number
 }
