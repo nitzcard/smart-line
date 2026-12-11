@@ -5,6 +5,7 @@
   "description": "Mobile-first Israeli transit app that compares routes using live and historical bus data",
   "type": "module",
   "scripts": {
+    "prepare": "vp config",
     "dev": "vp dev",
     "data": "node scripts/build-data.ts",
     "data:log": "node scripts/data-log.ts",

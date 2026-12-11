@@ -38,7 +38,8 @@ Don't run typecheck, lint and tests yourself before committing: the commit gate 
 ## Claude hooks (`.claude/`)
 
 - After every edit: `vp check --fix` (format + lint) on that file and only the tests related to it. Silent when green; fix whatever it reports.
-- Before `git commit` / `gh pr create`: the gate in `.claude/hooks/gate-commands.txt` must pass.
+- Before `git commit` / `gh pr create`: the gate in `.claude/hooks/gate-commands.txt` must pass. The hooks find the repo from the file or command's folder, so they work when a cloud session starts above the clone.
+- Git pre-push hook (`.vite-hooks/pre-push`, installed by `npm install`): typecheck, lint and unit tests, as CI runs them. Nothing red reaches `main`: never push with `--no-verify`, merge commits included (they skip the commit gate, not pre-push).
 - Blocked: generated output (`dist/`, `coverage/`, lockfile), `.env*`, and hard-coded credentials.
 - Bug-fix task? `touch .claude/fix-mode` stops edits to test files (fix the code, not the test); `rm` it afterwards.
 - `verifier` subagent (`.claude/agents/verifier.md`): ask it to check finished work in a fresh context.

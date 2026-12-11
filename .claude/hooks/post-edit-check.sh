@@ -8,7 +8,7 @@ set -u
 f=$(jq -r '.tool_input.file_path // empty')
 [ -n "$f" ] || exit 0
 
-root="${CLAUDE_PROJECT_DIR:-$PWD}"
+root=$(git -C "$(dirname "$f")" rev-parse --show-toplevel 2>/dev/null) || root="${CLAUDE_PROJECT_DIR:-$PWD}"
 case "$f" in "$root"/*) rel="${f#"$root"/}" ;; *) exit 0 ;; esac
 case "$rel" in
   node_modules/*|dist/*|coverage/*|test-results/*) exit 0 ;;
