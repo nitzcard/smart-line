@@ -96,6 +96,8 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
+  /* Same end inset as .fields (the swap button's column), so the line button lines up with the fields above. */
+  padding-inline-end: 40px;
   align-items: center;
 }
 /* When to leave: one chip over the browser's own date-and-time field (see WhenField), and × once a time is set. */
