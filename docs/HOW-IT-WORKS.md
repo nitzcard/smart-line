@@ -76,7 +76,8 @@ Gotchas:
 - **Shown on every route card:** when its first line next reaches the boarding stop (the next two buses, live dot), always, beside any problem the card names; a known live arrival also replaces "usually runs late".
 - **We read:** `route_id` (= Stride `line_ref`, the join key), `line_name`, `eta`, `vehicle_ref`, `location`. curlbus adds names from MOT's GTFS (`static_info`).
 - **Limits:** hobby project, no SLA. HTTP 500 for some stops (e.g. Red Line stations), and HTTP 429 when asked for many stops at once → fall back to the timetable.
-- **Called by the Worker, not the browser:** curlbus doesn't allow browser calls (no CORS header). The engine asks `/api/curlbus/<code>`; the Worker (`worker/index.ts`) fetches curlbus and keeps each answer 15 s in Cloudflare's edge cache, so visitors watching the same stop share one call.
+- **Called by the Worker, not the browser:** curlbus doesn't allow browser calls (no CORS header). The engine asks `/api/curlbus/<code>`; the Worker (`worker/index.ts`) fetches curlbus and keeps each answer 5 s in Cloudflare's edge cache, so visitors watching the same stop share one call.
+- **Freshness (age of a shown ETA):** buses report to MOT about once a minute (Hasadna's retriever gets a GPS fix per bus ~every minute) → curlbus keeps each stop 30 s (`cache_ttl=30` in its `siri.py`) → our edge 5 s → the screen asks again every 15 s (stop screen, home's next ride) or 30 s (route cards' live estimate, while the trip leaves within the hour). So 0–50 s on top of MOT's own minute. Calling MOT SIRI directly would save only curlbus's 30 s. Bus positions on the map are another matter: they come from Stride, ~7 min behind (§ above).
 
 ### Ministry of Transport GTFS zip: the timetable, route shapes and stop directions
 

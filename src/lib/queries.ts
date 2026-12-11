@@ -4,6 +4,9 @@ import type { Basis, Itinerary, LngLat } from '../types'
 import { ask } from './engine'
 import type { InsightsById } from './itinerary'
 
+/** Live ETAs: curlbus holds each stop 30 s and the Worker 5 s more, so polling slower than 15 s only adds age. */
+const LIVE_POLL_MS = 15_000
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     // The Engine already retries Stride; one more try here covers a flaky connection.
@@ -55,9 +58,9 @@ export const queries = {
   /** Every line that picks up at a stop today (no times). The day's lines don't change. */
   stopDayLines: (code: number) =>
     queryOptions({ ...operation('stopDayLines', { code }), staleTime: 3600_000, retry: false }),
-  /** A stop's lines from its live arrivals alone. Refreshed every 30s. */
+  /** A stop's lines from its live arrivals alone. Refreshed every 15 s. */
   stopLive: (code: number) =>
-    queryOptions({ ...operation('stopLive', { code }), refetchInterval: 30_000, retry: false }),
+    queryOptions({ ...operation('stopLive', { code }), refetchInterval: LIVE_POLL_MS, retry: false }),
 
   /** A line's stops and path. A ride's stops don't change: asked again only while the list isn't published. */
   line: (args: Args<'line'>) =>
@@ -114,11 +117,15 @@ export const queries = {
   lineOptions: (trip: Trip, via: string[]) =>
     queryOptions({ ...operation('nextLines', { ...trip, via }), staleTime: 5 * 60_000, retry: false }),
 
-  /** History, replay and live estimate of one itinerary of a plan. */
+  /**
+   * History, replay and live estimate of one itinerary of a plan. The history is cached by the Engine for the day,
+   * so a refresh only asks again for the live part: while the trip leaves within the hour (when it has one).
+   */
   insights: (itinerary: Itinerary, basis: Basis) =>
     queryOptions({
       ...operation('insights', { itinerary, basis, n: basis === 'weekday' ? 4 : 5 }),
       staleTime: Infinity,
+      refetchInterval: () => (Math.abs(+new Date(itinerary.leave) - Date.now()) <= 3600_000 ? 30_000 : false),
       retry: false,
     }),
 }
