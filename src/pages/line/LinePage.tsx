@@ -12,7 +12,7 @@ import { alertsForLine } from '../../lib/alerts'
 import { signDirection } from '../../lib/bearing'
 import { lineKey, useHistory } from '../../lib/history'
 import { routeFromSearch, type LineSearch } from '../../lib/nav'
-import { EngineError } from '../../lib/engine'
+import { errorText } from '../../lib/engine'
 import { queries } from '../../lib/queries'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
@@ -234,7 +234,7 @@ export function LinePage({ search }: { search: LineSearch }) {
       <SheetBody ref={scroller}>
         <AlertNote alerts={lineAlerts} />
         {error && !shown?.stops.length ? (
-          <p className={status.note}>{error instanceof EngineError ? m.errorCause[error.code] : error.message}</p>
+          <p className={status.note}>{errorText(error, m.errorCause)}</p>
         ) : null}
         {!shown && !error ? (
           <div role="status">

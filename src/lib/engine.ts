@@ -11,11 +11,13 @@ import {
   type EngineAnswer,
   type EngineOperation,
   type EngineReply,
+  type ErrorCode,
   type EngineRequest,
   isEdgeOperation,
   type Operation,
   type Result,
 } from '../../shared/engine'
+import { askEdge } from '../../shared/edge'
 import { useEngineStatus } from './engineStatus'
 
 // ---- Worker adapter
@@ -48,31 +50,15 @@ function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Pr
   })
 }
 
-// ---- Edge adapter: the Edge is a real web server, so its HTTP errors become error codes here.
-async function askEdge(op: EdgeOperation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
-  let res: Response
-  if (op === 'alerts') {
-    res = await fetch('/api/alerts', { signal })
-  } else if (op === 'reverse') {
-    const { lat, lon, lang } = args as Args<'reverse'>
-    res = await fetch(`/api/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lon), lang })}`, { signal })
-  } else {
-    res = await fetch('/api/feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(args),
-      signal,
-    })
+// ---- Edge adapter: the Edge is a real web server; askEdge turns its HTTP failures into EngineErrors.
+async function askEdgeOperation(op: EdgeOperation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
+  if (op === 'alerts') return { ok: true, result: await askEdge('alerts', [], { signal }) }
+  if (op === 'reverse') {
+    const { lang, ...at } = args as Args<'reverse'>
+    return { ok: true, result: await askEdge('reverse', [at, lang], { signal }) }
   }
-  const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string | null }
-  if (res.ok) return { ok: true, result: body }
-  const code =
-    body.code === 'feedback-off' || body.code === 'rate-limit'
-      ? body.code
-      : res.status >= 400 && res.status < 500
-        ? 'bad-input'
-        : 'unavailable'
-  return { ok: false, error: { code, message: body.error ?? `HTTP ${res.status}` } }
+  const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal }
+  return { ok: true, result: await askEdge('feedback', [], init) }
 }
 
 // ---- Network adapter: e2e tests answer every Operation themselves.
@@ -111,7 +97,7 @@ export async function ask<O extends Operation>(
     const a = overNetwork()
       ? await askNetwork(op, args, signal)
       : isEdgeOperation(op)
-        ? await askEdge(op, args, signal)
+        ? await askEdgeOperation(op, args, signal)
         : await askWorker(op as EngineOperation, args, signal)
     if (!a.ok) throw EngineError.from(a.error)
     return a.result as Result<O>
@@ -119,5 +105,9 @@ export async function ask<O extends Operation>(
     done()
   }
 }
+
+/** What a failed Operation says on screen: its cause, in the screen's language (`causes`: m.errorCause). */
+export const errorText = (error: unknown, causes: Record<ErrorCode, string>) =>
+  error instanceof EngineError ? causes[error.code] : error instanceof Error ? error.message : ''
 
 export { EngineError }

@@ -10,7 +10,8 @@ import {
   routeCities,
   vehiclesFromVisits,
 } from './transit.ts'
-import type { CurlbusVisit, VehicleRow } from './stride.ts'
+import type { CurlbusVisit } from '../../shared/edge.ts'
+import type { VehicleRow } from './stride.ts'
 
 describe('routeCities', () => {
   it('reads both end cities from a GTFS long name', () => {

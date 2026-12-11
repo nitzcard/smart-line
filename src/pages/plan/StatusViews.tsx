@@ -3,7 +3,7 @@ import { BackLink } from '../../components/BackLink'
 import { SheetBody, SheetHead, HeadRow } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { useStore } from '../../store'
-import { EngineError } from '../../lib/engine'
+import { errorText } from '../../lib/engine'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
 import { Button } from '../../ui/Button'
@@ -47,7 +47,7 @@ export function PlanningView({ back, subtitle }: { back?: ReactNode; subtitle?: 
 
 export function PlanErrorView({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { m } = useI18n()
-  const detail = error instanceof EngineError ? m.errorCause[error.code] : error instanceof Error ? error.message : ''
+  const detail = errorText(error, m.errorCause)
   return (
     <>
       <SheetHead>

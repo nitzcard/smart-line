@@ -2,27 +2,18 @@
 // the itineraries it returns are then re-timed here with the street route of each of their few walks.
 import type { Itinerary, LatLon, Plan, StreetWalk } from '../../shared/types.ts'
 import { streetSec } from '../../shared/geo.ts'
+import { askEdge } from '../../shared/edge.ts'
 import { tracked } from './activity.ts'
-import { edgeUrl } from './data.ts'
 import { MIN, t, TRANSFER_BUFFER_SEC } from './legs.ts'
 
 /** How long a street route may take before the straight-line estimate stands in. */
 const TIMEOUT_MS = 3000
 
-const ll = (p: LatLon) => `${p.lat},${p.lon}`
-
 /** The street route between two points; null when the router can't say (offline, no route, too far). */
 const streetWalk = (a: LatLon, b: LatLon): Promise<StreetWalk | null> =>
-  tracked('places', 'other', async () => {
-    try {
-      const res = await fetch(edgeUrl(`walk?${new URLSearchParams({ from: ll(a), to: ll(b) })}`), {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      })
-      return res.ok ? ((await res.json()) as StreetWalk) : null
-    } catch {
-      return null
-    }
-  })
+  tracked('places', 'other', () =>
+    askEdge('walk', [a, b], { signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null),
+  )
 
 /** The two points of each walk of an itinerary: start → first stop, each change, last stop → end. */
 export const walkEnds = (it: Itinerary, from: LatLon, to: LatLon): [LatLon, LatLon][] => {

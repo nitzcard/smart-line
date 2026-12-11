@@ -41,10 +41,10 @@ import {
   parseCurlbusTime,
   stride,
   type RideRow,
-  type CurlbusVisit,
   type RideStopRow,
   type VehicleRow,
 } from './stride.ts'
+import type { CurlbusVisit } from '../../shared/edge.ts'
 
 const MIN = 60_000
 

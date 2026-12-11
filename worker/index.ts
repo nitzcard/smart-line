@@ -7,8 +7,9 @@
 //   GET  /api/alerts                announced service changes that name lines or stops (worker/alerts.ts)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
 //   GET  /api/feedback-image/<key>  a feedback screenshot, from the FEEDBACK_IMAGES bucket
+// Each answer is typed against shared/edge.ts, which the app calls these endpoints with.
 // `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
-import type { ApiErrorBody } from '../shared/types.ts'
+import type { ApiErrorBody, EdgeAnswers, Endpoint } from '../shared/edge.ts'
 import { HttpError } from './httpError.ts'
 import { UA } from '../shared/ua.ts'
 import { fetchAlerts } from './alerts.ts'
@@ -33,6 +34,9 @@ const json = (body: unknown, status = 200, cacheSec = 0) =>
       'Cache-Control': cacheSec ? `public, max-age=${cacheSec}` : 'no-store',
     },
   })
+
+/** An endpoint's answer, typed against what the app expects of it (shared/edge.ts). */
+const answer = <E extends Endpoint>(_endpoint: E, body: EdgeAnswers[E], cacheSec = 0) => json(body, 200, cacheSec)
 
 const num = (u: URL, name: string) => {
   const n = Number(u.searchParams.get(name) ?? '')
@@ -61,9 +65,9 @@ async function curlbus(code: string) {
     signal: AbortSignal.timeout(15_000),
   })
   if (!res.ok) throw new HttpError(502, `curlbus answered ${res.status}`)
-  const answer = json(await res.json(), 200, 2)
-  await edgeCache?.put(url, answer.clone())
-  return answer
+  const visits = answer('curlbus', (await res.json()) as EdgeAnswers['curlbus'], 2)
+  await edgeCache?.put(url, visits.clone())
+  return visits
 }
 
 /** Service alerts change every few minutes: every visitor shares one fetch per edge location for 5 minutes. */
@@ -71,9 +75,9 @@ async function alerts() {
   const key = 'https://smart-line.internal/api/alerts'
   const hit = await edgeCache?.match(key)
   if (hit) return hit
-  const answer = json(await fetchAlerts(), 200, 300)
-  await edgeCache?.put(key, answer.clone())
-  return answer
+  const list = answer('alerts', await fetchAlerts(), 300)
+  await edgeCache?.put(key, list.clone())
+  return list
 }
 
 /** "lat,lon" → [lon, lat]. */
@@ -103,23 +107,23 @@ async function route(req: Request, env: Env): Promise<Response> {
   const at = `${req.method} ${u.pathname}`
   if (at === 'GET /api/geocode') {
     const q = u.searchParams.get('q')?.trim() ?? ''
-    return json(q ? await geocode(q, u.searchParams.get('lang') ?? undefined) : [], 200, 3600)
+    return answer('geocode', q ? await geocode(q, u.searchParams.get('lang') ?? undefined) : [], 3600)
   }
   if (at === 'GET /api/reverse') {
     const name = await reverseGeocode(num(u, 'lat'), num(u, 'lon'), u.searchParams.get('lang') ?? undefined).catch(
       () => null,
     )
-    return json({ name }, 200, name ? 3600 : 0)
+    return answer('reverse', { name }, name ? 3600 : 0)
   }
   if (at === 'GET /api/walk') {
     const [from, to] = [point(u, 'from'), point(u, 'to')]
     if (haversine(from[1], from[0], to[1], to[0]) > MAX_WALK_M) throw new HttpError(400, 'too far to walk')
-    return json(await streetWalk(from, to), 200, 3600)
+    return answer('walk', await streetWalk(from, to), 3600)
   }
   if (at === 'GET /api/alerts') return alerts()
   if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
   if (at === 'POST /api/feedback')
-    return json(await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), env, u.origin))
+    return answer('feedback', await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), env, u.origin))
   if (req.method === 'GET' && u.pathname.startsWith('/api/feedback-image/')) {
     const key = u.pathname.slice('/api/feedback-image/'.length)
     const image = IMAGE_KEY.test(key) ? await env.FEEDBACK_IMAGES?.get(key) : null

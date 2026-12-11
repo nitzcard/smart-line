@@ -11,7 +11,8 @@ import {
   type Pass,
 } from './insights.ts'
 import type * as StrideModule from './stride.ts'
-import { curlbusStop, stride, type CurlbusVisit, type VehicleRow } from './stride.ts'
+import type { CurlbusVisit } from '../../shared/edge.ts'
+import { curlbusStop, stride, type VehicleRow } from './stride.ts'
 import type * as TransitModule from './transit.ts'
 import { liveVehicles } from './transit.ts'
 

@@ -10,7 +10,7 @@ import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { alertsForLine, alertsForStop } from '../../lib/alerts'
 import { lineSearch } from '../../lib/nav'
-import { EngineError } from '../../lib/engine'
+import { errorText } from '../../lib/engine'
 import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
@@ -82,7 +82,7 @@ export function StopPage({ code }: { code: number }) {
         {error && !data && settled ? (
           <div className={status.empty}>
             <b>{m.linesFailed}</b>
-            {error instanceof EngineError ? m.errorCause[error.code] : error.message}
+            {errorText(error, m.errorCause)}
           </div>
         ) : !data ? (
           <div role="status">

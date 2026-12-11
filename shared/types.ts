@@ -7,6 +7,9 @@ import type { ScoreFacts } from './ranking.ts'
 export const MODES = ['bus', 'brt', 'train', 'lrt', 'cable', 'ondemand'] as const
 export type Mode = (typeof MODES)[number]
 export type LngLat = [lon: number, lat: number]
+/** The app's languages: Hebrew (the default) and English. */
+export type Lang = 'he' | 'en'
+
 export interface LatLon {
   lat: number
   lon: number
@@ -328,12 +331,6 @@ export interface PathTrafficResponse {
   generated: string
   /** Per requested path, in order: the path cut into consecutive pieces. */
   paths: PathTrafficPiece[][]
-}
-
-/** Error body of a failed Edge call (worker/index.ts). The Engine client turns its `code` into an EngineError. */
-export interface ApiErrorBody {
-  error: string
-  code: string | null
 }
 
 /** One direction of a line: `dir` is the stop sequence's index (the `dir` of line and lineLocal), `last` its last stop. */

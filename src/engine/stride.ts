@@ -3,7 +3,7 @@
 import { UA } from '../../shared/ua.ts'
 import { EngineError, type Topic } from '../../shared/engine.ts'
 import { strideTopic, track, tracked } from './activity.ts'
-import { edgeUrl } from './data.ts'
+import { askEdge, type CurlbusVisit, edgeUrl } from '../../shared/edge.ts'
 
 const STRIDE = 'https://open-bus-stride-api.hasadna.org.il'
 /** Browsers send their own User-Agent, and a custom one would cost every request a CORS preflight. */
@@ -55,22 +55,6 @@ export interface VehicleRow {
   siri_ride__id: number
   siri_ride__vehicle_ref: string
   siri_ride__scheduled_start_time: string
-}
-
-/** One arrival from curlbus (SIRI StopMonitoring). Numbers arrive as strings. */
-export interface CurlbusVisit {
-  route_id?: string
-  line_id?: string
-  line_name: string
-  operator_id: string
-  vehicle_ref: string
-  eta: string | null
-  /** When MOT made this prediction (SIRI RecordedAtTime), curlbus's time format. */
-  timestamp?: string
-  /** The ride's planned departure from its first stop, curlbus's time format. */
-  departed?: string | null
-  location?: { lat: string; lon: string }
-  static_info?: { route?: { destination?: { name?: { HE?: string } } } }
 }
 
 /**
@@ -227,11 +211,10 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
  * it never waits in Stride's queues.
  */
 export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> {
-  const url = edgeUrl(`curlbus/${encodeURIComponent(stopCode)}`)
-  return cached(url, 4, () => ({
-    promise: tracked('curlbus', 'live', () => fetchJson(url, 15_000, 1)).then(
-      (j) => (j as { visits?: Record<string, CurlbusVisit[]> } | null)?.visits?.[String(stopCode)] ?? [],
-    ),
+  return cached(edgeUrl.curlbus(stopCode), 4, () => ({
+    promise: tracked('curlbus', 'live', () =>
+      askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) }),
+    ).then((j) => j?.visits?.[String(stopCode)] ?? []),
   })).catch(() => [])
 }
 
