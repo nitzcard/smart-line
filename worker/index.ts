@@ -42,7 +42,8 @@ const num = (u: URL, name: string) => {
 
 /**
  * Cloudflare's edge cache (absent in local dev): visitors watching the same stop share one curlbus call. Kept short
- * (5 s on curlbus answers): curlbus already holds each stop 30 s, and every second here adds to the ETA's age.
+ * (2 s on curlbus answers, just enough to share a burst): curlbus already holds each stop 30 s, and every second
+ * here adds to the ETA's age.
  */
 const edgeCache = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default
 interface EdgeCache {
@@ -60,7 +61,7 @@ async function curlbus(code: string) {
     signal: AbortSignal.timeout(15_000),
   })
   if (!res.ok) throw new HttpError(502, `curlbus answered ${res.status}`)
-  const answer = json(await res.json(), 200, 5)
+  const answer = json(await res.json(), 200, 2)
   await edgeCache?.put(url, answer.clone())
   return answer
 }

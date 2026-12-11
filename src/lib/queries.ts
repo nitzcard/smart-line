@@ -4,8 +4,11 @@ import type { Basis, Itinerary, LngLat } from '../types'
 import { ask } from './engine'
 import type { InsightsById } from './itinerary'
 
-/** Live ETAs: curlbus holds each stop 30 s and the Worker 5 s more, so polling slower than 15 s only adds age. */
-const LIVE_POLL_MS = 15_000
+/**
+ * Live ETAs and positions: curlbus holds each stop 30 s and the Worker 2 s more, so every 5 s adds at most 5 s to
+ * their age; asking faster would mostly get the same answer again (and risk curlbus's rate limit).
+ */
+const LIVE_POLL_MS = 5_000
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -58,7 +61,7 @@ export const queries = {
   /** Every line that picks up at a stop today (no times). The day's lines don't change. */
   stopDayLines: (code: number) =>
     queryOptions({ ...operation('stopDayLines', { code }), staleTime: 3600_000, retry: false }),
-  /** A stop's lines from its live arrivals alone. Refreshed every 15 s. */
+  /** A stop's lines from its live arrivals alone. Refreshed every 5 s. */
   stopLive: (code: number) =>
     queryOptions({ ...operation('stopLive', { code }), refetchInterval: LIVE_POLL_MS, retry: false }),
 
@@ -128,7 +131,7 @@ export const queries = {
     queryOptions({
       ...operation('insights', { itinerary, basis, n: basis === 'weekday' ? 4 : 5 }),
       staleTime: Infinity,
-      refetchInterval: () => (Math.abs(+new Date(itinerary.leave) - Date.now()) <= 3600_000 ? 30_000 : false),
+      refetchInterval: () => (Math.abs(+new Date(itinerary.leave) - Date.now()) <= 3600_000 ? 15_000 : false),
       retry: false,
     }),
 }

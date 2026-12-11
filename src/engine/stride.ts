@@ -228,7 +228,7 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
  */
 export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> {
   const url = edgeUrl(`curlbus/${encodeURIComponent(stopCode)}`)
-  return cached(url, 10, () => ({
+  return cached(url, 4, () => ({
     promise: tracked('curlbus', 'live', () => fetchJson(url, 15_000, 1)).then(
       (j) => (j as { visits?: Record<string, CurlbusVisit[]> } | null)?.visits?.[String(stopCode)] ?? [],
     ),
