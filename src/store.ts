@@ -123,6 +123,9 @@ export const endsChosen = (s: Pick<State, 'from' | 'to'>) => !!s.from && !!s.to 
 
 let toastSeq = 0
 
+/** A fix less sure than this (metres) came from Wi-Fi or the IP address, not GPS: often another neighbourhood or city. */
+export const ROUGH_FIX_M = 2000
+
 const LAST_ME_KEY = 'lastMe'
 /** Where the device last was: the map opens there, before this visit's fix comes (#30). */
 export function lastMe(): LatLon | null {
@@ -262,36 +265,49 @@ export const useStore = create<State & Actions>()((set, get) => ({
     if (!navigator.geolocation) return set({ meFailed: true })
     set({ locating: true })
     let centred = false
-    const show = (me: LatLon) => {
+    let warned = false
+    const show = (me: LatLon, rough: boolean) => {
+      // A desktop without GPS places you by Wi-Fi or by IP address, which can be another city: say so, and offer
+      // the long-press instead of trusting it.
+      if (rough && center && !warned) {
+        warned = true
+        get().showToast((m) => m.locationRough)
+      }
       if (!center || centred || (startup && window.location.pathname !== '/')) return
       centred = true
-      mapApi.ease([me.lon, me.lat], 16, 600)
+      mapApi.ease([me.lon, me.lat], rough ? 12 : 16, 600)
     }
+    const fix = (p: GeolocationPosition) => ({
+      me: { lat: p.coords.latitude, lon: p.coords.longitude },
+      rough: !(p.coords.accuracy <= ROUGH_FIX_M),
+    })
     // At startup a precise fix can take many seconds on a phone indoors: a quick rough one shows where you are first
     // (#30), and the precise one then takes over the dot.
     if (startup)
       navigator.geolocation.getCurrentPosition(
         (p) => {
-          const me = { lat: p.coords.latitude, lon: p.coords.longitude }
+          const { me, rough } = fix(p)
           if (!get().me) set({ me })
-          saveLastMe(me)
-          show(me)
+          // A guess by IP is not kept: the map would open in the wrong city on every visit.
+          if (!rough) saveLastMe(me)
+          show(me, rough)
         },
         () => {},
         { enableHighAccuracy: false, timeout: 5000, maximumAge: 10 * 60_000 },
       )
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        const me = { lat: p.coords.latitude, lon: p.coords.longitude }
+        const { me, rough } = fix(p)
         set({ me, locating: false, meFailed: false })
-        saveLastMe(me)
-        show(me)
+        if (!rough) saveLastMe(me)
+        show(me, rough)
       },
       () => {
         set({ locating: false, meFailed: true })
         if (center) get().showToast((m) => m.locationDenied)
       },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+      // No cached fix: the startup's rough one (or an old IP guess) would come back as if it were precise.
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
     )
   },
 

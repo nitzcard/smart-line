@@ -428,6 +428,10 @@ The bell (on a line's open stop, at the start of its departures; on each ride of
 
 While it watches, the notice under the top edge shows the stop and the distance, with ✕ to stop; it stops by itself 10 minutes after waking. The screen is kept on (Wake Lock), because browsers stop location updates for a page in the background, so the app must stay open. iPhones don't vibrate for web pages: the beep and the notification stand in.
 
+### 2.15 Your location
+
+`locate` in `src/store.ts`. At startup a quick rough fix shows the dot first, then a precise one (GPS, never a cached fix) takes over. A fix less sure than 2 km (`ROUGH_FIX_M`, from the browser's `coords.accuracy`) came from Wi-Fi or the IP address, which on a desktop without GPS is often another city: the app still uses it, but zooms out less, says it may be wrong (long-press or right-click the map to choose a point), and doesn't remember it as where the map opens next time.
+
 ## 3. Known limits
 
 | Limit                                                          | Way out                                                         |

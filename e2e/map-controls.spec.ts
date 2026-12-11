@@ -35,6 +35,18 @@ test.describe('desktop map buttons', () => {
     expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThan(0.5)
   })
 
+  test('a rough location (Wi-Fi or IP, often another city) is flagged, not trusted or remembered', async ({
+    page,
+    context,
+  }) => {
+    await context.setGeolocation({ latitude: 31.7683, longitude: 35.2137, accuracy: 25_000 })
+    await stubStyle(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'המיקום שלי', exact: true }).click()
+    await expect(page.getByText('המיקום משוער בלבד')).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('lastMe'))).toBeNull()
+  })
+
   test('map credits open in a modal with the attribution text', async ({ page }) => {
     await stubStyle(page)
     await page.goto('/')

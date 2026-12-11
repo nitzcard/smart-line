@@ -178,6 +178,7 @@ const he = {
   noResultsLineHint: 'נסו מספר קו אחר, או שם או מספר של תחנה',
   pointOnMap: 'נקודה על המפה',
   locationDenied: 'אין גישה למיקום. אפשר לבחור נקודה בלחיצה ארוכה על המפה',
+  locationRough: 'המיקום משוער בלבד וייתכן שאינו נכון. אפשר לבחור נקודה בלחיצה ארוכה או בקליק ימני על המפה',
   // The map's long-press menu.
   startHere: 'יציאה מכאן',
   goHere: 'יעד לכאן',
@@ -709,6 +710,7 @@ const en: Messages = {
   noResultsLineHint: 'Try another line number, or a stop name or number',
   pointOnMap: 'Point on the map',
   locationDenied: 'No access to your location. Long-press the map to choose a point instead',
+  locationRough: 'Your location is only approximate and may be wrong. Long-press or right-click the map to choose a point instead',
   startHere: 'Start here',
   goHere: 'Go here',
   chooseBoth: 'Choose a start point and a destination',
