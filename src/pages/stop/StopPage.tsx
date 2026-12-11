@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '../../components/Link'
 import { useEffect } from 'react'
+import { AlertNote } from '../../components/AlertNote'
 import { Chip } from '../../components/Chip'
 import { Eta, NoEta } from '../../components/Eta'
 import { FavoriteButton } from '../../components/FavoriteButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { alertsForLine, alertsForStop } from '../../lib/alerts'
 import { lineSearch } from '../../lib/nav'
 import { EngineError } from '../../lib/engine'
 import { queries } from '../../lib/queries'
@@ -17,6 +19,7 @@ import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import { cx } from '../../lib/cx'
+import { AlertIcon } from '../../ui/Icons'
 import styles from './StopPage.module.css'
 
 export function StopPage({ code }: { code: number }) {
@@ -37,6 +40,12 @@ export function StopPage({ code }: { code: number }) {
   const dayLines = useQuery(queries.stopDayLines(code))
   const running = new Set(merged?.lines.map((l) => l.line_ref))
   const inactive = data ? (dayLines.data ?? []).filter((l) => !running.has(l.line_ref)) : []
+
+  // Announced changes: the stop cancelled or added, and each line's own (a mark on its row).
+  const alerts = useQuery(queries.alerts())
+  const stopAlerts = alerts.data ? alertsForStop(alerts.data, code, alerts.dataUpdatedAt) : []
+  const changed = (lineRef: number) =>
+    alerts.data ? alertsForLine(alerts.data, lineRef, alerts.dataUpdatedAt).length > 0 : false
 
   useEffect(() => useStore.getState().setOverlay(NO_OVERLAY), [])
   // Opened from a link rather than the map: highlight the stop once we know where it is.
@@ -69,6 +78,7 @@ export function StopPage({ code }: { code: number }) {
         />
       </SheetHead>
       <SheetBody>
+        <AlertNote alerts={stopAlerts} />
         {error && !data && settled ? (
           <div className={status.empty}>
             <b>{m.linesFailed}</b>
@@ -93,7 +103,15 @@ export function StopPage({ code }: { code: number }) {
                   <Chip route={l} />
                   <span className={rows.main}>
                     <span className={rows.title}>{m.toward(l.headsign)}</span>
-                    <span className={rows.meta}>{l.agency || m.modes[l.mode]}</span>
+                    <span className={rows.meta}>
+                      {changed(l.line_ref) ? (
+                        <span className={styles.changed}>
+                          <AlertIcon />
+                          {m.alerts.changed}
+                        </span>
+                      ) : null}
+                      {l.agency || m.modes[l.mode]}
+                    </span>
                   </span>
                   <Eta line={l} />
                 </Link>

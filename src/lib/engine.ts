@@ -51,7 +51,9 @@ function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Pr
 // ---- Edge adapter: the Edge is a real web server, so its HTTP errors become error codes here.
 async function askEdge(op: EdgeOperation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
   let res: Response
-  if (op === 'reverse') {
+  if (op === 'alerts') {
+    res = await fetch('/api/alerts', { signal })
+  } else if (op === 'reverse') {
     const { lat, lon, lang } = args as Args<'reverse'>
     res = await fetch(`/api/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lon), lang })}`, { signal })
   } else {

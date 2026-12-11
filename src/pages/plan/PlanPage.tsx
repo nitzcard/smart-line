@@ -5,6 +5,8 @@ import { ArrowIcon } from '../../ui/Icons'
 import { InfoDialog, InfoNote, InfoRows } from '../../ui/InfoDialog'
 import { Tex } from '../../ui/Tex'
 import { BackLink } from '../../components/BackLink'
+import { AlertNote } from '../../components/AlertNote'
+import { alertsForItinerary } from '../../lib/alerts'
 import { useBackLayer } from '../../lib/back'
 import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
 import type { Messages } from '../../i18n/messages'
@@ -371,6 +373,9 @@ function ItinCard(props: {
   const arrive = time(trip.arrive)
   const fact = keyFact(m, ins)
   const live = liveArrival(m, ins)
+  // An announced change on one of its rides (detour, cancelled stop) comes before every other fact.
+  const { data: allAlerts } = useQuery(queries.alerts())
+  const itAlerts = allAlerts ? alertsForItinerary(allAlerts, it) : []
   return (
     <li
       className={cx(styles.card, active && !comparing && styles.active)}
@@ -424,6 +429,7 @@ function ItinCard(props: {
         </span>
         <span className={styles.boardAt}>{m.boardAt(first.board.name)}</span>
       </ToggleButton>
+      <AlertNote alerts={itAlerts} />
       <div className={styles.foot}>
         {ins === undefined ? (
           <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />

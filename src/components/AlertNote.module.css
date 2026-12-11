@@ -1,0 +1,58 @@
+/* One line, in the alert colour: the title cut with an ellipsis, the count after it. */
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 2 * var(--hit));
+  min-height: 36px;
+  margin-inline: calc(-1 * var(--hit));
+  padding: 0 var(--hit);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--late);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+}
+@media (hover: hover) {
+  .note:hover {
+    background: var(--hover);
+  }
+}
+.note svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more {
+  flex: none;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+.list p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.source {
+  margin: 14px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+}

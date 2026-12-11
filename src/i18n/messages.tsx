@@ -94,6 +94,7 @@ const he = {
       trafficPath: 'את מצב התנועה',
       reverse: 'את הכתובת',
       feedback: 'את המשוב',
+      alerts: 'את השינויים בשירות',
     } satisfies Record<Operation, string>,
     waitingFor: 'מחכים ל:',
     sources: {
@@ -386,6 +387,13 @@ const he = {
     stopsN: (n: number) => (n === 1 ? 'תחנה אחת בדרך' : `${n} תחנות בדרך`),
   },
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
+  alerts: {
+    title: 'שינויים בשירות',
+    more: (n: number) => `ועוד ${n}`,
+    changed: 'שינוי בקו',
+    stopCancelled: 'התחנה מבוטלת',
+    source: 'הודעות משרד התחבורה, דרך bus-alerts.com',
+  },
   keyFact: {
     jam: (line: string) => `${line} תקוע בפקק עכשיו`,
     slow: (line: string) => `${line} איטי מהרגיל עכשיו`,
@@ -608,6 +616,7 @@ const en: Messages = {
       trafficPath: 'traffic',
       reverse: 'the address',
       feedback: 'your feedback',
+      alerts: 'service changes',
     },
     waitingFor: 'Waiting for:',
     sources: {
@@ -900,6 +909,13 @@ const en: Messages = {
     stopsN: (n) => (n === 1 ? '1 stop on the way' : `${n} stops on the way`),
   },
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
+  alerts: {
+    title: 'Service changes',
+    more: (n: number) => `+${n} more`,
+    changed: 'Changed',
+    stopCancelled: 'stop cancelled',
+    source: 'Ministry of Transport notices, via bus-alerts.com',
+  },
   keyFact: {
     jam: (line) => `${line} is stuck in traffic now`,
     slow: (line) => `${line} is slower than usual now`,

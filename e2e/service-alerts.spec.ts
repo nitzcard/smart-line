@@ -1,0 +1,49 @@
+// Announced service changes (a detour, a cancelled stop) show where they matter: one line above a line's stops, with
+// the cancelled stop crossed out; a mark on the line's row at a stop. Pressing the line opens the full text.
+import type { ServiceAlert } from '../shared/types.ts'
+import { expect, test } from './fixtures.ts'
+
+const at = (hhmm: string) => new Date(`2026-11-26T${hhmm}:00+02:00`).toISOString()
+const stops = [1, 2, 3].map((i) => ({
+  seq: i,
+  stop_id: 100 + i,
+  code: 5000 + i,
+  name: `תחנה ${i}`,
+  city: 'תל אביב',
+  lat: 32.08 + i / 1000,
+  lon: 34.78,
+  arrival: at(`07:0${i}`),
+  departure: at(`07:0${i}`),
+  dist: null,
+}))
+const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
+const DETOUR: ServiceAlert = {
+  id: 'a1',
+  header: { he: 'קו 68 משנה מסלול בשל עבודות' },
+  description: { he: 'התחנה תחנה 2 לא תשורת.\nיש לעלות בתחנה 3.' },
+  periods: [],
+  routes: [987],
+  removedStops: [5002],
+  addedStops: [],
+}
+
+test('a line’s announced change shows above its stops, the cancelled stop crossed out', async ({ page, api }) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('alerts', () => [DETOUR, { ...DETOUR, id: 'other', routes: [1], removedStops: [] }])
+  await page.goto(LINE)
+  const note = page.getByRole('button', { name: /קו 68 משנה מסלול/ })
+  await expect(note).toBeVisible()
+  await expect(page.getByRole('button', { name: /תחנה 2.*התחנה מבוטלת/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /תחנה 3.*התחנה מבוטלת/ })).toHaveCount(0)
+
+  await note.click()
+  const dialog = page.getByRole('dialog', { name: 'שינויים בשירות' })
+  await expect(dialog).toContainText('יש לעלות בתחנה 3')
+})
+
+test('no alert, no line for it', async ({ page, api }) => {
+  api.on('line', () => ({ stops, shape: null }))
+  await page.goto(LINE)
+  await expect(page.getByRole('button', { name: /תחנה 1/ })).toBeVisible()
+  await expect(page.locator('[data-alert-note]')).toHaveCount(0)
+})

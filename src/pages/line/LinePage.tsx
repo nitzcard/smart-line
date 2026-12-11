@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { AlertNote } from '../../components/AlertNote'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { alertsForLine } from '../../lib/alerts'
 import { signDirection } from '../../lib/bearing'
 import { lineKey, useHistory } from '../../lib/history'
 import { routeFromSearch, type LineSearch } from '../../lib/nav'
@@ -51,6 +53,10 @@ export function LinePage({ search }: { search: LineSearch }) {
   // The ride's stops once Stride has them; until then the line's stops from our files.
   const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
   const { data: vehicles, isError: vehiclesFailed } = useQuery(queries.vehicles(search.ref, search.op))
+  // Announced changes to this line (a detour, cancelled stops): one line above its stops.
+  const alerts = useQuery(queries.alerts())
+  const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
+  const cancelled = new Set(lineAlerts.flatMap((a) => a.removedStops))
   // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice).
   const [focusSeq, setFocusSeq] = useState<number | null>(null)
   // What the map has: nothing, the line from our files, or the ride from Stride (then it stays).
@@ -217,6 +223,7 @@ export function LinePage({ search }: { search: LineSearch }) {
         />
       </SheetHead>
       <SheetBody ref={scroller}>
+        <AlertNote alerts={lineAlerts} />
         {error && !shown?.stops.length ? (
           <p className={status.note}>{error instanceof EngineError ? m.errorCause[error.code] : error.message}</p>
         ) : null}
@@ -246,7 +253,12 @@ export function LinePage({ search }: { search: LineSearch }) {
               (v) => Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 94_000) < 250,
             )
             const open = s.seq === focusSeq
-            const cls = cx(s.code === stopCode && styles.here, busNear && styles.vehicleNear, open && styles.open)
+            const cls = cx(
+              s.code === stopCode && styles.here,
+              busNear && styles.vehicleNear,
+              open && styles.open,
+              cancelled.has(s.code) && styles.cancelled,
+            )
             return (
               <li
                 key={`${s.seq}`}
@@ -267,6 +279,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     {s.name}
                     {s.code === stopCode ? <span className="sr-only">, {m.yourStop}</span> : null}
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}
+                    {cancelled.has(s.code) ? <span className="sr-only">, {m.alerts.stopCancelled}</span> : null}
                   </span>
                   <span className={styles.time}>{'departure' in s ? time(s.departure as string) : null}</span>
                 </Button>

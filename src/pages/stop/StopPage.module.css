@@ -18,3 +18,17 @@
 .inactive > a {
   opacity: 0.75;
 }
+
+/* A line with an announced change: a short red mark before the operator, on the row's existing second line. */
+.changed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-end: 6px;
+  color: var(--late);
+  font-weight: 600;
+}
+.changed svg {
+  width: 12px;
+  height: 12px;
+}

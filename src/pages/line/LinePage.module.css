@@ -119,3 +119,10 @@
     background: none;
   }
 }
+
+/* A stop an announced change cancels: crossed out, its dot hollow and grey. */
+.cancelled .name {
+  text-decoration: line-through;
+  text-decoration-color: var(--late);
+  color: var(--ink-3);
+}

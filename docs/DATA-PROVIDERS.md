@@ -13,12 +13,12 @@ Reviewed 2026-11-26. "Verified" means checked against the provider's own docs or
  live "next bus" ETAs    curlbus (hobby project)         ──►  MOT SIRI-SM direct   (needs registration)
  bus GPS, history        Stride                               keep + nightly segment stats
  trip planning           own planner (1 change, 75 min)  ──►  OpenTripPlanner 2 (~4 GB RAM)
- service changes         ✗ nothing                       ──►  MOT GTFS-RT Service Alerts
+ service changes         bus-alerts.com ✔ 12-11           ──►  MOT GTFS-RT Service Alerts direct
  road closures           ✗ nothing                       ──►  Waze for Cities (via a city)
  live traffic            own bus GPS on the viewed line       keep (no free provider has Israel data)
  trains                  timetable only                  ──►  Israel Railways (unofficial)
  address search          Nominatim ✔                          keep; GovMap to check
- holidays                ✗ nothing                       ──►  Hebcal
+ holidays                @hebcal/core ✔ 12-11             keep (history skips them)
  weather                 ✗ nothing                       ──►  Open-Meteo (or IMS)
 ```
 

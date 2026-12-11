@@ -257,7 +257,7 @@ Suggestions (the `nextLines` Operation): the chain up to the last chosen line, t
  usual speed    = distance along the route ÷ time driven in those windows (2.7)
 ```
 
-**Holidays** (`src/engine/holidays.ts`): every date has a service kind: *workday* (Sun–Thu), *eve* (Friday, or the eve of a chag), *rest* (Saturday, or a chag) or *break* (chol hamoed, Purim). Past days of another kind than the trip's are skipped, so Rosh Hashana never counts as a usual Sunday. A trip on a holiday is compared day by day with days of its kind (a chag with Saturdays and other chagim). The dates come from `src/engine/holidayDates.ts`, generated from the Hebrew calendar by `npm run holidays` (a test fails once it reaches less than a year ahead).
+**Holidays** (`src/engine/holidays.ts`): every date has a service kind: _workday_ (Sun–Thu), _eve_ (Friday, or the eve of a chag), _rest_ (Saturday, or a chag) or _break_ (chol hamoed, Purim). Past days of another kind than the trip's are skipped, so Rosh Hashana never counts as a usual Sunday. A trip on a holiday is compared day by day with days of its kind (a chag with Saturdays and other chagim). The dates come from `src/engine/holidayDates.ts`, generated from the Hebrew calendar by `npm run holidays` (a test fails once it reaches less than a year ahead).
 
 ### 2.5 Replay: if I had left at this time on each past day
 
@@ -401,6 +401,19 @@ Road traffic beyond buses: none yet; no free provider has flow or incident data 
 - Code: `src/pages/home/likelyRide.ts` (choice), `NextRide.tsx` (card). Perf: `e2e/engine/perf/home.spec.ts`.
 
 ---
+
+### 2.13 Service changes
+
+MOT announces detours, cancelled and moved stops and changed times as GTFS-RT service alerts. MOT gives that feed only to registered servers with a fixed address, which a Cloudflare Worker doesn't have, so the Worker (`worker/alerts.ts`, `GET /api/alerts`) reads [bus-alerts.com](https://bus-alerts.com/) (public domain, it reads the MOT feed and resolves each alert to route ids and stop codes), keeps only alerts that name lines or stops and are not over, and caches the answer at the edge for 5 minutes. The app asks it every 5 minutes, quietly (`alerts` Operation); a failure shows nothing.
+
+```
+ alert: routes (line_ref) · removed / added stop codes · periods [start, end]
+   line screen   its line_ref, on now or starting within 12 h  → one red line above the stops; removed stops crossed out
+   stop screen   the stop removed or added there                → the same line; a line of the stop with an alert gets a mark
+   route card    a ride's line during that ride, or its board / alight stop removed then → the same line on the card
+```
+
+The line opens every alert's full text (`src/components/AlertNote.tsx`, matching in `src/lib/alerts.ts`). Not done yet: dropping or penalising a route the alert breaks (DATA-PROVIDERS §2).
 
 ## 3. Known limits
 

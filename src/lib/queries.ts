@@ -25,6 +25,19 @@ export const operation = <O extends Operation>(op: O, args: Args<O>, keyArgs: un
 
 /** Every query the UI makes, with its refresh rate in one place. */
 export const queries = {
+  /**
+   * Announced service changes (lines, stops). The Edge refreshes them every 5 minutes; a failure just shows none.
+   * Always quiet: nothing on screen waits for them, so they never bring up the "still loading" notice.
+   */
+  alerts: () =>
+    queryOptions({
+      queryKey: ['alerts', {}] as const,
+      queryFn: ({ signal }) => ask('alerts', {}, signal, { quiet: true }),
+      staleTime: 5 * 60_000,
+      refetchInterval: 5 * 60_000,
+      retry: false,
+    }),
+
   /** The address at a point (the caller rounds it, so a jittery location fix doesn't refetch). */
   reverse: (lat: number, lon: number, lang: string) =>
     queryOptions({ ...operation('reverse', { lat, lon, lang }), staleTime: Infinity, retry: false }),

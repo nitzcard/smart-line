@@ -4,12 +4,14 @@
 //   GET  /api/reverse?lat&lon&lang  { name } of the street at a point
 //   GET  /api/walk?from=lat,lon&to=lat,lon  { meters, path } along real streets (OSRM foot)
 //   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
+//   GET  /api/alerts                announced service changes that name lines or stops (worker/alerts.ts)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
 //   GET  /api/feedback-image/<key>  a feedback screenshot, from the FEEDBACK_IMAGES bucket
 // `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
 import type { ApiErrorBody } from '../shared/types.ts'
 import { HttpError } from './httpError.ts'
 import { UA } from '../shared/ua.ts'
+import { fetchAlerts } from './alerts.ts'
 import { type FeedbackEnv, sendFeedback } from './feedback.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
 import { MAX_WALK_M, streetWalk } from './walk.ts'
@@ -60,6 +62,16 @@ async function curlbus(code: string) {
   return answer
 }
 
+/** Service alerts change every few minutes: every visitor shares one fetch per edge location for 5 minutes. */
+async function alerts() {
+  const key = 'https://smart-line.internal/api/alerts'
+  const hit = await edgeCache?.match(key)
+  if (hit) return hit
+  const answer = json(await fetchAlerts(), 200, 300)
+  await edgeCache?.put(key, answer.clone())
+  return answer
+}
+
 /** "lat,lon" → [lon, lat]. */
 const point = (u: URL, name: string): LngLat => {
   const [lat, lon] = (u.searchParams.get(name) ?? '').split(',').map(Number)
@@ -100,6 +112,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (haversine(from[1], from[0], to[1], to[0]) > MAX_WALK_M) throw new HttpError(400, 'too far to walk')
     return json(await streetWalk(from, to), 200, 3600)
   }
+  if (at === 'GET /api/alerts') return alerts()
   if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
   if (at === 'POST /api/feedback')
     return json(await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), env, u.origin))

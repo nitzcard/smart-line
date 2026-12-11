@@ -277,6 +277,24 @@ export interface Place extends LatLon {
   name: string
 }
 
+/**
+ * An announced service change (MOT service alerts, through bus-alerts.com): a detour, cancelled or moved stops,
+ * changed times. Only alerts that name lines or stops; nationwide and city-wide notices are left out.
+ */
+export interface ServiceAlert {
+  id: string
+  /** One-line title and full text, per language (Hebrew always; English when MOT wrote one). */
+  header: { he: string; en?: string }
+  description: { he: string; en?: string }
+  /** When it applies: [start, end] in epoch ms, null for open-ended. Empty: always. */
+  periods: [number | null, number | null][]
+  /** The lines it changes (GTFS route_id: a line in one direction, our line_ref). */
+  routes: number[]
+  /** Stop codes no longer served, and temporary stops added. */
+  removedStops: number[]
+  addedStops: number[]
+}
+
 /** reverse: the address at a point ("רימון 1, קרית אונו"), null when unknown. */
 export interface ReverseResponse {
   name: string | null

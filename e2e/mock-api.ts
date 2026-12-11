@@ -105,6 +105,8 @@ export class MockApi {
     this.on('stopsInArea', () => [])
     this.on('search', () => searchFixture as SearchResponse)
     this.on('reverse', () => ({ name: SOURCE.address }))
+    // Announced service changes: none, unless a spec gives some.
+    this.on('alerts', () => [])
     this.on('plan', ({ time }) => planAt(time || this.now()))
     // The routes with no transfer, out of whatever the spec's `plan` answers.
     this.on('planDirect', async (args) => {

@@ -21,6 +21,7 @@ import type {
   Route,
   RideResponse,
   SearchResponse,
+  ServiceAlert,
   Stop,
   StopLinesResponse,
   TimetableResponse,
@@ -119,6 +120,8 @@ export interface Operations {
   insights: { args: { itinerary: Itinerary; basis: Basis; n: number }; result: Insights }
   /** Live traffic along paths (the rides drawn on the map), cut into pieces. */
   trafficPath: { args: { paths: LngLat[][] }; result: PathTrafficResponse }
+  /** Announced service changes that name lines or stops, now and coming (answered by the Edge). */
+  alerts: { args: Record<string, never>; result: ServiceAlert[] }
   /** The address at a point (answered by the Edge). */
   reverse: { args: LatLon & { lang: string }; result: ReverseResponse }
   /** Sends the user's feedback (answered by the Edge). */
@@ -130,7 +133,7 @@ export type Args<O extends Operation> = Operations[O]['args']
 export type Result<O extends Operation> = Operations[O]['result']
 
 /** Operations the Edge answers; the Engine answers the rest. */
-export const EDGE_OPERATIONS = ['reverse', 'feedback'] as const satisfies readonly Operation[]
+export const EDGE_OPERATIONS = ['reverse', 'feedback', 'alerts'] as const satisfies readonly Operation[]
 export type EdgeOperation = (typeof EDGE_OPERATIONS)[number]
 export type EngineOperation = Exclude<Operation, EdgeOperation>
 export const isEdgeOperation = (op: Operation): op is EdgeOperation =>
