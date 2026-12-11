@@ -103,7 +103,19 @@
 .vehicleNear .node {
   background: var(--signal);
 }
-/* The stop whose timetable is open */
-.stop[aria-expanded='true'] {
+/* The stop whose timetable is open: the highlight takes in its name and its departures (the line under it) as one
+   block. It reaches --hit past the list on both sides, as the row's own hover does; the rail stays where it was. */
+.timeline > li.open {
+  margin-inline: calc(-1 * var(--hit));
+  padding-inline: var(--hit);
+  border-radius: 10px;
   background: var(--hover);
+}
+.timeline > li.open::before {
+  inset-inline-start: calc(9.5px + var(--hit));
+}
+@media (hover: hover) {
+  .open .stop:hover {
+    background: none;
+  }
 }

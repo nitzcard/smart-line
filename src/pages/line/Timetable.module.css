@@ -1,24 +1,56 @@
-/* One line's day at one stop: its departure times, full HH:MM. Sits right of the timeline rail (inline-start 30px). */
-.table {
-  margin: 2px 0 8px;
-  margin-inline-start: 30px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--wash);
-  font-size: 14px;
-}
-/* The next few departures, and "all day" at the start of their line. */
-.nextRow {
+/* One line's next departures at one stop: a second line of the stop's open row, under the stop's name (inline-start
+   30px: the rail's 22px column and its 8px gap), on the row's own highlight. No box of its own: the rail runs on
+   beside it unbroken. "All day" first, then the times. */
+.strip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  min-height: 36px;
+  margin-top: -6px; /* tucked under the name: the row's 6px bottom padding is enough between them */
+  padding-inline-start: 30px;
+  padding-bottom: 2px;
+  font-size: 13px;
 }
-.nextRow > .times {
+.strip > .loading {
+  flex: 1;
+}
+.strip > .loading > * {
+  margin: 0;
+}
+.note {
+  margin: 0;
+  color: var(--ink-2);
+}
+/* The next few times on one line: a time that doesn't fit wraps onto a second line that's clipped, so the line
+   shows as many whole times as fit and never overflows. */
+.inline {
   flex: 1;
   min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  height: 20px;
+  line-height: 20px;
+  overflow: hidden;
+  color: var(--ink-2);
 }
-.nextRow > :first-child {
-  flex: none;
+.inline > li {
+  white-space: nowrap;
+}
+/* The next departure: the one to catch. */
+.first {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* The scheduled time a live one replaces: small and struck, right after it. */
+.was {
+  margin-inline-start: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 /* The whole day, in the dialog. */
 .full {

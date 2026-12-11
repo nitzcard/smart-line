@@ -13,17 +13,22 @@ import textStyles from '../../styles/text.module.css'
 import styles from './Timetable.module.css'
 
 /**
- * One line's departures from one stop: the next few, and the whole day (full times) in a dialog. There, departures
- * already gone are dimmed and the next one stands out.
+ * One line's departures from one stop, as a second line of the stop's row: "all day" first (where the thumb is), then
+ * the next few, as many as fit on that one line. The ride the row already shows (`shown`, its time on the row) is
+ * left out, so no time shows twice. The whole day (full times) opens in a dialog, gone ones dimmed and the next one
+ * standing out.
  */
 export function Timetable({
   line,
   stop,
   stopName,
+  shown,
 }: {
   line: { line_ref: number; operator_ref: number }
   stop: number
   stopName: string
+  /** The departure the stop's row shows (the ride on screen), left out of the next few. */
+  shown?: string
 }) {
   const { m, time } = useI18n()
   const { data, error, dataUpdatedAt } = useQuery(
@@ -49,8 +54,9 @@ export function Timetable({
     return (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched }))
   }, [data, liveTimes])
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
-  // Only the next few show at the stop (#31); the whole day opens in a dialog.
-  const next = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)).slice(0, NEXT_N) : []
+  // Only the next few show at the stop (#31), without the one the row already shows; the whole day opens in a dialog.
+  const upcoming = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)) : []
+  const next = upcoming.filter((r) => !sameMinute(r.sched, shown)).slice(0, NEXT_N)
 
   const list = (shown: Row[]) => (
     <ul className={styles.times}>
@@ -79,30 +85,55 @@ export function Timetable({
   )
 
   return (
-    <div className={styles.table} role="group" aria-label={m.timetableLabel(stopName)}>
+    <div className={styles.strip} role="group" aria-label={m.timetableLabel(stopName)}>
       {error && !data ? (
-        <p className={status.note}>{m.timetableFailed}</p>
+        <p className={styles.note}>{m.timetableFailed}</p>
       ) : !data ? (
-        <div role="status">
+        <div role="status" className={styles.loading}>
           <span className="sr-only">{m.loading}</span>
           <div className={status.loadingLine} aria-hidden="true" />
         </div>
       ) : !data.times.length ? (
-        <p className={status.note}>{m.timetableEmpty}</p>
+        <p className={styles.note}>{m.timetableEmpty}</p>
       ) : (
-        <div className={styles.nextRow}>
+        <>
           <DialogTrigger>
-            <Button className={buttons.pill}>{m.timetableAll}</Button>
+            <Button className={buttons.text}>{m.timetableAll}</Button>
             <Modal title={m.timetableLabel(stopName)}>
               <FullDay>{list(rows)}</FullDay>
             </Modal>
           </DialogTrigger>
-          {next.length ? list(next) : <p className={status.note}>{m.timetableDone}</p>}
-        </div>
+          {next.length ? (
+            // One line: a time that doesn't fit wraps onto the hidden second line, so none is ever cut in half.
+            <ul className={styles.inline}>
+              {next.map(({ sched, real, at }) => (
+                <li
+                  key={sched}
+                  className={cx(textStyles.num, at === nextAt && styles.first, real && styles.real)}
+                  data-next={at === nextAt ? '' : undefined}
+                >
+                  {time(at)}
+                  {real ? (
+                    <>
+                      <span className="sr-only">, {m.liveWord}</span>
+                      {time(real) !== time(sched) ? <s className={styles.was}>{time(sched)}</s> : null}
+                    </>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.note}>{upcoming.length ? m.timetableNoOther : m.timetableDone}</p>
+          )}
+        </>
       )}
     </div>
   )
 }
+
+/** Two ISO instants in the same minute: the row's departure and a timetable one are the same ride. */
+const sameMinute = (a: string, b: string | undefined) =>
+  b !== undefined && Math.floor(ms(a) / 60_000) === Math.floor(ms(b) / 60_000)
 
 /** How many departures show at the stop before "all times". */
 const NEXT_N = 4

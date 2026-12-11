@@ -77,6 +77,16 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
   await expect(table).toHaveCount(0)
 })
 
+test('the departure the row already shows isn’t repeated under it', async ({ page, api }) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
+  await page.goto(LINE)
+  await page.getByRole('button', { name: /תחנה 1/ }).click()
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
+  // the row says 07:01 (this ride); under it, only the ones after
+  await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
+})
+
 test('an empty or failed timetable says so', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)

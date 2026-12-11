@@ -245,7 +245,8 @@ export function LinePage({ search }: { search: LineSearch }) {
             const busNear = (vehicles ?? []).some(
               (v) => Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 94_000) < 250,
             )
-            const cls = cx(s.code === stopCode && styles.here, busNear && styles.vehicleNear)
+            const open = s.seq === focusSeq
+            const cls = cx(s.code === stopCode && styles.here, busNear && styles.vehicleNear, open && styles.open)
             return (
               <li
                 key={`${s.seq}`}
@@ -255,7 +256,7 @@ export function LinePage({ search }: { search: LineSearch }) {
               >
                 <Button
                   className={styles.stop}
-                  aria-expanded={s.seq === focusSeq}
+                  aria-expanded={open}
                   onPress={() => {
                     mapApi.ease([s.lon, s.lat], 16.5)
                     setFocusSeq(s.seq === focusSeq ? null : s.seq)
@@ -269,8 +270,13 @@ export function LinePage({ search }: { search: LineSearch }) {
                   </span>
                   <span className={styles.time}>{'departure' in s ? time(s.departure as string) : null}</span>
                 </Button>
-                {s.seq === focusSeq ? (
-                  <Timetable line={{ line_ref: search.ref, operator_ref: search.op }} stop={s.code} stopName={s.name} />
+                {open ? (
+                  <Timetable
+                    line={{ line_ref: search.ref, operator_ref: search.op }}
+                    stop={s.code}
+                    stopName={s.name}
+                    shown={'departure' in s ? (s.departure as string) : undefined}
+                  />
                 ) : null}
               </li>
             )
