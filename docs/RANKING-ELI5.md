@@ -6,18 +6,7 @@ Every number on the results screen, how the "מומלץ" (recommended) route is 
 
 ## The whole thing in 6 steps
 
-```
- ① FIND           ② PAST            ③ REPLAY          ④ NOW            ⑤ SCORE         ⑥ SORT
- timetable:       GPS, same         "if I'd left      live ETAs +      arrival         lowest first,
- up to ~7 trips   weekday + hour,   now on each       today's          + risk          gets מומלץ
- (direct or       last few weeks    past day…"        traffic
- 1 change)
- ┌────────┐      ┌────────┐       ┌────────┐       ┌────────┐       ┌────────┐      ┌────────┐
- │ A B C  │ ───► │ how    │ ────► │ arrive │ ────► │ arrive │ ────► │ one    │ ───► │ B ★    │
- │ D E F  │      │ long?  │       │ per day│       │ today? │       │ number │      │ A  C … │
- └────────┘      └────────┘       └────────┘       └────────┘       └────────┘      └────────┘
- server          server            server            server           server          browser
-```
+![Six steps: find up to ~7 trips in the timetable, look at past GPS, replay past days, check live times and traffic, score each trip, sort with the best marked מומלץ](diagrams/ranking-steps.svg)
 
 ---
 

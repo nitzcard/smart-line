@@ -128,7 +128,7 @@ Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **
 
 ## Docs inside the app
 
-A hidden page, `/docs`, lists every Markdown file of the project and reads them in place (links between files work). Nothing links to it. The files are bundled at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
+A hidden page, `/docs`, lists every Markdown file of the project and reads them on a page of its own, without the map (links between files and to headings work, and diagrams in `docs/diagrams/` are drawn in the page's colours). Nothing links to it. The files are bundled at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
 
 ## Known limits / next steps
 

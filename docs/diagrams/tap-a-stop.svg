@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="400" height="392" viewBox="0 0 400 392" role="img" aria-labelledby="dg-tap-a-stop-title">
+<title id="dg-tap-a-stop-title">One request: the screen asks the engine for a stop; the engine reads the timetable from our files and live times from curlbus at once, and answers with the live time where there is one</title>
+<style>.dg{stroke:none}.dg-t{font:600 14px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink,#13233a)}.dg-s{font:400 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink-2,#4b5b70)}.dg-box{fill:var(--wash,#eef1f3);stroke:var(--rule,#dfe4e8);stroke-width:1}.dg-eng{fill:var(--tonal,#dce7fa);stroke:var(--accent,#2563c9);stroke-width:1.2}.dg-frame{fill:none;stroke:var(--ink-3,#5d6b7c);stroke-width:1;stroke-dasharray:5 4}.dg-line{fill:none;stroke:var(--ink-3,#5d6b7c);stroke-width:1.5}.dg-dash{fill:none;stroke:var(--rule,#dfe4e8);stroke-width:1.5;stroke-dasharray:4 4}.dg-head{fill:var(--ink-3,#5d6b7c)}.dg-dot{fill:var(--signal,#ffc21a)}.dg-num{font:700 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--signal-ink,#3a2b00)}@media (prefers-color-scheme:dark){.dg{stroke:none}.dg-t{font:600 14px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink,#e8eef4)}.dg-s{font:400 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink-2,#b2bfcd)}.dg-box{fill:var(--wash,#1b2b42);stroke:var(--rule,#24354b);stroke-width:1}.dg-eng{fill:var(--tonal,#22395c);stroke:var(--accent,#3370d4);stroke-width:1.2}.dg-frame{fill:none;stroke:var(--ink-3,#93a2b5);stroke-width:1;stroke-dasharray:5 4}.dg-line{fill:none;stroke:var(--ink-3,#93a2b5);stroke-width:1.5}.dg-dash{fill:none;stroke:var(--rule,#24354b);stroke-width:1.5;stroke-dasharray:4 4}.dg-head{fill:var(--ink-3,#93a2b5)}.dg-dot{fill:var(--signal,#ffc21a)}.dg-num{font:700 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--signal-ink,#3a2b00)}}</style>
+<defs><marker id="dg-tap-a-stop-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="dg-t" x="48" y="22" text-anchor="middle">Screen</text>
+<path class="dg-dash" d="M48 52L48 352"/>
+<text class="dg-t" x="148" y="22" text-anchor="middle">Engine</text>
+<text class="dg-s" x="148" y="40" text-anchor="middle">in the browser</text>
+<path class="dg-dash" d="M148 52L148 352"/>
+<text class="dg-t" x="252" y="22" text-anchor="middle">Our files</text>
+<text class="dg-s" x="252" y="40" text-anchor="middle">/data/</text>
+<path class="dg-dash" d="M252 52L252 352"/>
+<text class="dg-t" x="352" y="22" text-anchor="middle">curlbus</text>
+<text class="dg-s" x="352" y="40" text-anchor="middle">via our Worker</text>
+<path class="dg-dash" d="M352 52L352 352"/>
+<text class="dg-s" x="98.0" y="77" text-anchor="middle">stop 21378</text>
+<path class="dg-line" d="M48 84L144 84" marker-end="url(#dg-tap-a-stop-arrow)"/>
+<text class="dg-s" x="200.0" y="117" text-anchor="middle">rides, next 2 h</text>
+<path class="dg-line" d="M148 124L248 124" marker-end="url(#dg-tap-a-stop-arrow)"/>
+<text class="dg-s" x="290" y="157" text-anchor="middle">live times, at once</text>
+<path class="dg-line" d="M148 164L348 164" marker-end="url(#dg-tap-a-stop-arrow)"/>
+<text class="dg-s" x="200.0" y="197" text-anchor="middle">timetable</text>
+<path class="dg-line" d="M252 204L152 204" marker-end="url(#dg-tap-a-stop-arrow)"/>
+<text class="dg-s" x="290" y="229" text-anchor="middle">live times</text>
+<path class="dg-line" d="M352 236L152 236" marker-end="url(#dg-tap-a-stop-arrow)"/>
+<rect class="dg-eng" x="92" y="252" width="220" height="46" rx="8"/>
+<text class="dg-s" x="202" y="271" text-anchor="middle">live time if there is one,</text>
+<text class="dg-s" x="202" y="289" text-anchor="middle">else the timetable</text>
+<text class="dg-s" x="98.0" y="323" text-anchor="middle">the stop</text>
+<path class="dg-line" d="M148 330L52 330" marker-end="url(#dg-tap-a-stop-arrow)"/>
+<text class="dg-s" x="200" y="378" text-anchor="middle">again every 20–30 s while the screen is open</text>
+</svg>

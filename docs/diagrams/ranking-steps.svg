@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="400" height="360" viewBox="0 0 400 360" role="img" aria-labelledby="dg-ranking-steps-title">
+<title id="dg-ranking-steps-title">How a route is picked in six steps: find, past, replay, now, score, sort</title>
+<style>.dg{stroke:none}.dg-t{font:600 14px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink,#13233a)}.dg-s{font:400 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink-2,#4b5b70)}.dg-box{fill:var(--wash,#eef1f3);stroke:var(--rule,#dfe4e8);stroke-width:1}.dg-eng{fill:var(--tonal,#dce7fa);stroke:var(--accent,#2563c9);stroke-width:1.2}.dg-frame{fill:none;stroke:var(--ink-3,#5d6b7c);stroke-width:1;stroke-dasharray:5 4}.dg-line{fill:none;stroke:var(--ink-3,#5d6b7c);stroke-width:1.5}.dg-dash{fill:none;stroke:var(--rule,#dfe4e8);stroke-width:1.5;stroke-dasharray:4 4}.dg-head{fill:var(--ink-3,#5d6b7c)}.dg-dot{fill:var(--signal,#ffc21a)}.dg-num{font:700 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--signal-ink,#3a2b00)}@media (prefers-color-scheme:dark){.dg{stroke:none}.dg-t{font:600 14px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink,#e8eef4)}.dg-s{font:400 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink-2,#b2bfcd)}.dg-box{fill:var(--wash,#1b2b42);stroke:var(--rule,#24354b);stroke-width:1}.dg-eng{fill:var(--tonal,#22395c);stroke:var(--accent,#3370d4);stroke-width:1.2}.dg-frame{fill:none;stroke:var(--ink-3,#93a2b5);stroke-width:1;stroke-dasharray:5 4}.dg-line{fill:none;stroke:var(--ink-3,#93a2b5);stroke-width:1.5}.dg-dash{fill:none;stroke:var(--rule,#24354b);stroke-width:1.5;stroke-dasharray:4 4}.dg-head{fill:var(--ink-3,#93a2b5)}.dg-dot{fill:var(--signal,#ffc21a)}.dg-num{font:700 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--signal-ink,#3a2b00)}}</style>
+<defs><marker id="dg-ranking-steps-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="dg-line" d="M24 30L24 330"/>
+<circle class="dg-dot" cx="24" cy="30" r="15"/>
+<text class="dg-num" x="24" y="34.5" text-anchor="middle">1</text>
+<text class="dg-t" x="52" y="27" text-anchor="start">Find</text>
+<text class="dg-s" x="52" y="45" text-anchor="start">timetable: up to ~7 trips, direct or one change</text>
+<circle class="dg-dot" cx="24" cy="90" r="15"/>
+<text class="dg-num" x="24" y="94.5" text-anchor="middle">2</text>
+<text class="dg-t" x="52" y="87" text-anchor="start">Past</text>
+<text class="dg-s" x="52" y="105" text-anchor="start">bus GPS, same weekday and hour, last few weeks</text>
+<circle class="dg-dot" cx="24" cy="150" r="15"/>
+<text class="dg-num" x="24" y="154.5" text-anchor="middle">3</text>
+<text class="dg-t" x="52" y="147" text-anchor="start">Replay</text>
+<text class="dg-s" x="52" y="165" text-anchor="start">&quot;if I had left now on each past day…&quot;</text>
+<circle class="dg-dot" cx="24" cy="210" r="15"/>
+<text class="dg-num" x="24" y="214.5" text-anchor="middle">4</text>
+<text class="dg-t" x="52" y="207" text-anchor="start">Now</text>
+<text class="dg-s" x="52" y="225" text-anchor="start">live arrival times and today&#x27;s traffic</text>
+<circle class="dg-dot" cx="24" cy="270" r="15"/>
+<text class="dg-num" x="24" y="274.5" text-anchor="middle">5</text>
+<text class="dg-t" x="52" y="267" text-anchor="start">Score</text>
+<text class="dg-s" x="52" y="285" text-anchor="start">arrival plus risk: one number per trip</text>
+<circle class="dg-dot" cx="24" cy="330" r="15"/>
+<text class="dg-num" x="24" y="334.5" text-anchor="middle">6</text>
+<text class="dg-t" x="52" y="327" text-anchor="start">Sort</text>
+<text class="dg-s" x="52" y="345" text-anchor="start">lowest first; the top one is marked מומלץ</text>
+</svg>

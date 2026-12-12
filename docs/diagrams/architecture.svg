@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="dg" width="400" height="506" viewBox="0 0 400 506" role="img" aria-labelledby="dg-architecture-title">
+<title id="dg-architecture-title">The big picture: the app and its engine run in the browser and read our files, our Worker, Stride and the map tiles; a nightly data job builds the files</title>
+<style>.dg{stroke:none}.dg-t{font:600 14px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink,#13233a)}.dg-s{font:400 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink-2,#4b5b70)}.dg-box{fill:var(--wash,#eef1f3);stroke:var(--rule,#dfe4e8);stroke-width:1}.dg-eng{fill:var(--tonal,#dce7fa);stroke:var(--accent,#2563c9);stroke-width:1.2}.dg-frame{fill:none;stroke:var(--ink-3,#5d6b7c);stroke-width:1;stroke-dasharray:5 4}.dg-line{fill:none;stroke:var(--ink-3,#5d6b7c);stroke-width:1.5}.dg-dash{fill:none;stroke:var(--rule,#dfe4e8);stroke-width:1.5;stroke-dasharray:4 4}.dg-head{fill:var(--ink-3,#5d6b7c)}.dg-dot{fill:var(--signal,#ffc21a)}.dg-num{font:700 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--signal-ink,#3a2b00)}@media (prefers-color-scheme:dark){.dg{stroke:none}.dg-t{font:600 14px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink,#e8eef4)}.dg-s{font:400 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--ink-2,#b2bfcd)}.dg-box{fill:var(--wash,#1b2b42);stroke:var(--rule,#24354b);stroke-width:1}.dg-eng{fill:var(--tonal,#22395c);stroke:var(--accent,#3370d4);stroke-width:1.2}.dg-frame{fill:none;stroke:var(--ink-3,#93a2b5);stroke-width:1;stroke-dasharray:5 4}.dg-line{fill:none;stroke:var(--ink-3,#93a2b5);stroke-width:1.5}.dg-dash{fill:none;stroke:var(--rule,#24354b);stroke-width:1.5;stroke-dasharray:4 4}.dg-head{fill:var(--ink-3,#93a2b5)}.dg-dot{fill:var(--signal,#ffc21a)}.dg-num{font:700 13px var(--font,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif);fill:var(--signal-ink,#3a2b00)}}</style>
+<defs><marker id="dg-architecture-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="dg-frame" x="8" y="8" width="384" height="122" rx="8"/>
+<text class="dg-s" x="20" y="30" text-anchor="start">Your browser (phone or desktop)</text>
+<rect class="dg-box" x="20" y="42" width="160" height="76" rx="8"/>
+<text class="dg-t" x="32" y="66" text-anchor="start">The app</text>
+<text class="dg-s" x="32" y="86" text-anchor="start">screens, map, the URL</text>
+<text class="dg-s" x="32" y="104" text-anchor="start">React, MapLibre</text>
+<rect class="dg-eng" x="220" y="42" width="160" height="76" rx="8"/>
+<text class="dg-t" x="232" y="66" text-anchor="start">The engine</text>
+<text class="dg-s" x="232" y="86" text-anchor="start">the app&#x27;s own API:</text>
+<text class="dg-s" x="232" y="104" text-anchor="start">plans, lines, stops</text>
+<path class="dg-line" d="M184 80L216 80" marker-end="url(#dg-architecture-arrow)" marker-start="url(#dg-architecture-arrow)"/>
+<path class="dg-line" d="M36 130L36 377.0"/>
+<path class="dg-line" d="M36 179.0L66 179.0" marker-end="url(#dg-architecture-arrow)"/>
+<rect class="dg-box" x="70" y="152" width="322" height="54" rx="8"/>
+<text class="dg-t" x="84" y="174" text-anchor="start">Map tiles and fonts</text>
+<text class="dg-s" x="84" y="193" text-anchor="start">OpenFreeMap, Google Fonts</text>
+<path class="dg-line" d="M36 245.0L66 245.0" marker-end="url(#dg-architecture-arrow)"/>
+<rect class="dg-box" x="70" y="218" width="322" height="54" rx="8"/>
+<text class="dg-t" x="84" y="240" text-anchor="start">Stride</text>
+<text class="dg-s" x="84" y="259" text-anchor="start">where the buses are now and were before</text>
+<path class="dg-line" d="M36 311.0L66 311.0" marker-end="url(#dg-architecture-arrow)"/>
+<rect class="dg-box" x="70" y="284" width="322" height="54" rx="8"/>
+<text class="dg-t" x="84" y="306" text-anchor="start">Our Worker /api/</text>
+<text class="dg-s" x="84" y="325" text-anchor="start">addresses, live times (curlbus), feedback</text>
+<path class="dg-line" d="M36 377.0L66 377.0" marker-end="url(#dg-architecture-arrow)"/>
+<rect class="dg-box" x="70" y="350" width="322" height="54" rx="8"/>
+<text class="dg-t" x="84" y="372" text-anchor="start">Our files /data/</text>
+<text class="dg-s" x="84" y="391" text-anchor="start">stops, timetable, paths (Cloudflare)</text>
+<rect class="dg-frame" x="70" y="442" width="322" height="54" rx="8"/>
+<text class="dg-t" x="84" y="464" text-anchor="start">Data job (GitHub Actions)</text>
+<text class="dg-s" x="84" y="483" text-anchor="start">MOT timetable zip → /data/, nightly and on push</text>
+<path class="dg-line" d="M231 442L231 408" marker-end="url(#dg-architecture-arrow)"/>
+<text class="dg-s" x="240" y="431" text-anchor="start">builds</text>
+</svg>

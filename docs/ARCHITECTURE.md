@@ -8,28 +8,9 @@ There is no app server. The app answers its own API in the browser: everything s
 paths) from static files the data job makes from the Ministry of Transport's GTFS feed, and only what MOT doesn't
 publish (bus positions now and on past days) from live calls to Stride.
 
-```
- ┌──────────────────────────── phone / desktop browser ─────────────────────────────┐
- │  React 19 app (src/)                          engine (src/engine/, a Web Worker)  │
- │   Router ── the screen is the URL               the app's API: planner, insights, │
- │   Query  ── every /api call, polling  ───────►  lines, stops, traffic             │
- │   MapLibre ── the map                           in-memory cache                    │
- └───────┬───────────────────────────────────────────┬───────────────┬──────────────┘
-         │ direct from browser                       │ direct        │ same origin
-         ▼                                           ▼               ▼
- ┌─────────────────────────┐                 ┌──────────────┐ ┌──────────────────────────────┐
- │ OpenFreeMap tiles+styles│                 │ Stride       │ │ Cloudflare (smart)      │
- │ unpkg   Hebrew labels   │                 │ bus GPS      │ │  static: the app + /data/    │
- │ Google Fonts            │                 └──────────────┘ │  Worker (worker/): /api/…    │
- └─────────────────────────┘                                  │   geocode, reverse ─► Nominatim
-                                                              │   curlbus/<code>   ─► curlbus │
-                                                              │   feedback         ─► GitHub  │
-                                                              └──────────────▲───────────────┘
-                                                                             │ deploy (push + nightly)
-                                         GitHub Action: scripts/build-data.ts ┘
-                                           MOT GTFS zip ─► /data/stops.json, /data/line-stops/, /data/mot-lines.json,
-                                                           /data/shapes/, /data/stop-bearings.json
-```
+![The app and its engine run in the browser; they read our files, our Worker, Stride and map tiles; a nightly data job builds the files from MOT’s zip](diagrams/architecture.svg)
+
+Who each service is and what it is asked: [§7 Outside services](#7-outside-services). The files the data job writes: [§8 Generated data](#8-generated-data-publicdata).
 
 Why these pieces stay off the browser: the MOT zip rejects requests from web pages (and is 170 MB); curlbus
 doesn't allow browser calls; Nominatim's policy forbids search-as-you-type straight from browsers; the feedback
@@ -141,48 +122,24 @@ against it, and the app calls the endpoints only through its `askEdge`, which tu
 
 ## 6. One request, end to end (tap a stop)
 
-```
- page              engine (Web Worker)          /data/ (ours)     Worker ─► curlbus
-    │ stop              │                            │                 │
-    │ {code: 21378}     │                            │                 │
-    │──────────────────►│ stops index: code → stop   │                 │
-    │                   │── rides next 2 h ─────────►│ mot-lines.json, │
-    │                   │                            │ line-stops/     │
-    │                   │── live ETAs ───────────────┼────────────────►│
-    │                   │◄───────────────────────────│   (in parallel) │
-    │                   │◄───────────────────────────┼─────────────────│
-    │                   │ merge: live ETA if any,    │                 │
-    │                   │ else timetable             │                 │
-    │◄──────────────────│ (cached in this tab; the   │                 │
-    │  render           │  Worker caches curlbus 15s │                 │
-    │                   │  for everyone)             │                 │
-    │ ... refresh every 20–30 s while the screen is open ...          │
-```
+![The screen asks the engine for a stop; the engine reads the timetable from our files and live times from curlbus at once, and answers with the live time where there is one](diagrams/tap-a-stop.svg)
+
+The answer is cached in this tab, and the Worker caches curlbus for 15 s for everyone.
 
 ## 7. Outside services
 
-```
-       from the browser                       from the Worker / the data build
- ┌──────────────┬──────────────────────┐  ┌──────────────┬──────────────────────┐
- │ Stride   ★★  │ bus GPS now + past   │  │ MOT GTFS ★★★ │ stops, timetable,    │
- │              │ days: live buses,    │  │ (hourly job) │ lines, shapes, arrows│
- │              │ history, traffic     │  │ curlbus  ★★  │ live "next bus" ETAs │
- │ OpenFreeMap  │ map tiles/styles     │  │ Nominatim ★  │ address search       │
- │ unpkg        │ RTL label plugin     │  │ GitHub       │ feedback issues      │
- │ Google Fonts │ fonts                │  │              │                      │
- └──────────────┴──────────────────────┘  └──────────────┴──────────────────────┘
-                                            ★ = how much breaks without it
-```
+★ = how much breaks without it.
 
-| Service                              | If it's down                                                                                  |
-| ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| **Stride** (Hasadna)                 | no live buses, history or traffic; stops, lines, timetables and plans still work              |
-| **curlbus.app**                      | arrivals fall back to the timetable                                                           |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`) | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
-| **Nominatim**                        | address search fails; line and stop search still work                                         |
-| **OpenFreeMap**                      | blank map; lists still work                                                                   |
-| **unpkg**                            | Hebrew map labels render reversed                                                             |
-| **Google Fonts**                     | system font                                                                                   |
+| Service                                  | Asked by              | For                                                        | If it's down                                                                                  |
+| ---------------------------------------- | --------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Stride** (Hasadna) ★★                  | the browser           | bus GPS now and on past days: live buses, history, traffic | no live buses, history or traffic; stops, lines, timetables and plans still work              |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (hourly) | stops, timetable, lines, shapes, stop directions           | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
+| **curlbus.app** ★★                       | the Worker            | live "next bus" times                                      | arrivals fall back to the timetable                                                           |
+| **Nominatim** ★                          | the Worker            | address search                                             | address search fails; line and stop search still work                                         |
+| **GitHub**                               | the Worker            | feedback issues                                            | feedback can't be sent                                                                        |
+| **OpenFreeMap**                          | the browser           | map tiles and styles                                       | blank map; lists still work                                                                   |
+| **unpkg**                                | the browser           | the map's right-to-left label plugin                       | Hebrew map labels render reversed                                                             |
+| **Google Fonts**                         | the browser           | fonts                                                      | system font                                                                                   |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).
 

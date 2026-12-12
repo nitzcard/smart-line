@@ -30,7 +30,7 @@ const walkSum = (it: Itinerary) => it.walkMeters.reduce((a, b) => a + b, 0)
 export function CompareRoute() {
   return (
     <AriaLocale>
-      <ComparePage search={useSearch({ from: '/plan/compare' })} />
+      <ComparePage search={useSearch({ from: '/app/plan/compare' })} />
     </AriaLocale>
   )
 }
