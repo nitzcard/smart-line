@@ -63,11 +63,10 @@ const he = {
   mapDataFrom: 'נתונים:',
   welcome: {
     title: 'מה זה קו חכם?',
-    lead: 'מחשבים לכם את המסלול הכי טוב לפי סטטיסטיקה של נסיעות אמיתיות ותנועה בזמן אמת, לא רק לפי לוח הזמנים.',
-    why: 'וזה אומר:',
+    lead: 'אפליקציית תחבורה ציבורית שמחשבת את המסלול הטוב ביותר, לא רק לפי לוח הזמנים אלא לפי:',
     points: [
-      ['יודעים כמה זה באמת ייקח', 'כולל עיכובים, ואם תספיקו להחליף.'],
-      ['רואים מה קורה עכשיו', 'איפה האוטובוס ומה בכביש.'],
+      ['סטטיסטיקה', 'איך האוטובוסים באמת נסעו בשבועות האחרונים: זמני נסיעה, עיכובים וסיכוי להספיק החלפה.'],
+      ['זמן אמת', 'איפה האוטובוסים עכשיו, ומה קורה בכביש.'],
     ] as readonly (readonly [string, string])[],
     start: 'יאללה, מתחילים',
   },
@@ -606,11 +605,10 @@ const en: Messages = {
   mapDataFrom: 'Data from',
   welcome: {
     title: 'What is Smart Line?',
-    lead: 'We work out your best route from statistics of real trips and live traffic, not just the timetable.',
-    why: 'So you:',
+    lead: 'A transit app that works out the best route, not just by the timetable but by:',
     points: [
-      ['Know how long it really takes', 'Delays included, and whether you’ll make the transfer.'],
-      ['See what is happening now', 'Where the bus is and what is on the road.'],
+      ['Statistics', 'How buses really drove in recent weeks: trip times, delays, and the chance of making a transfer.'],
+      ['Real time', 'Where the buses are right now, and what is happening on the road.'],
     ],
     start: 'Let’s go',
   },

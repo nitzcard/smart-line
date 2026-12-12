@@ -30,7 +30,6 @@ export function Welcome() {
   return (
     <Modal title={m.welcome.title} isOpen onOpenChange={(o) => !o && close()} className={styles.box}>
       <p className={styles.lead}>{m.welcome.lead}</p>
-      <p className={styles.why}>{m.welcome.why}</p>
       <ul className={styles.points}>
         {m.welcome.points.map(([head, line]) => (
           <li key={head}>
