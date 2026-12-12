@@ -18,9 +18,11 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: var(--panel);
+  background: var(--on-map);
   color: var(--ink);
-  box-shadow: var(--lift);
+  box-shadow:
+    0 0 0 1px var(--on-map-ring),
+    var(--lift);
   position: relative;
   /* A finger that drifts a little while pressing would otherwise start a map pan and swallow the tap. */
   touch-action: none;
@@ -80,11 +82,13 @@
   gap: 8px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--panel);
+  background: var(--on-map);
   color: var(--ink-2);
   font-size: 13px;
   text-align: center;
-  box-shadow: var(--lift);
+  box-shadow:
+    0 0 0 1px var(--on-map-ring),
+    var(--lift);
 }
 /* "Zoom in for stops" is a button: a tap zooms the map in to where stops show. */
 .hintAction {
