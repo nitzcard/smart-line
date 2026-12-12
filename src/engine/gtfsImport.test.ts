@@ -12,6 +12,18 @@ describe('splitCsv', () => {
     expect(splitCsv('a,b,,c')).toEqual(['a', 'b', '', 'c'])
     expect(splitCsv('1,"x, ""y""",2')).toEqual(['1', 'x, "y"', '2'])
   })
+
+  it('keeps a bare quote inside a field as text (MOT headsigns: ת"א)', () => {
+    expect(splitCsv('34620,1,t1,אוניברסיטת ת"א,1,166397,1')).toEqual([
+      '34620',
+      '1',
+      't1',
+      'אוניברסיטת ת"א',
+      '1',
+      '166397',
+      '1',
+    ])
+  })
 })
 
 describe('importMot', () => {

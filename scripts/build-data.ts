@@ -32,6 +32,8 @@ const DAY_MS = 24 * 3600_000
 const TIMETABLE_DAYS = 15
 /** Imported again, even with no new feed, once fewer days than this are left in the window. */
 const TIMETABLE_MIN_AHEAD = 8
+/** Raised when the import reads the feed differently: the feed already imported is then imported again. */
+const IMPORT_VERSION = 2
 
 const exists = (file: string) =>
   readFile(file).then(
@@ -50,7 +52,7 @@ async function mot() {
   const dir = path.join(OUT, 'shapes')
   const head = await fetch(FEED_URL, { method: 'HEAD', headers: { 'User-Agent': UA } })
   if (!head.ok) throw new Error(`MOT GTFS HEAD ${head.status}`)
-  const feed = head.headers.get('last-modified') ?? new Date().toISOString().slice(0, 10)
+  const feed = `${head.headers.get('last-modified') ?? new Date().toISOString().slice(0, 10)} (import ${IMPORT_VERSION})`
   const current = (await readJson<ShapeRoutes>(SHAPES_INDEX))?.feed ?? null
   // A feed already imported is imported again for files an older version of this script didn't write, and when
   // its timetable window runs short.

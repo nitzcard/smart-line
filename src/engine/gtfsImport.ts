@@ -11,22 +11,30 @@ import { stopBearingCollector } from './stopBearings.ts'
 export const FEED_URL = 'https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip'
 const E6 = 1e6
 
-/** Splits one CSV line, honouring double-quoted fields ("a,b" and "" escapes). */
+/**
+ * Splits one CSV line, honouring double-quoted fields ("a,b" and "" escapes). A quote opens a quoted field only at
+ * the field's start: MOT's headsigns write abbreviations with a bare one (`ת"א`), which is just a character.
+ */
 export function splitCsv(line: string): string[] {
   if (!line.includes('"')) return line.split(',')
   const out: string[] = []
   let cur = ''
   let q = false
+  let start = true
   for (let i = 0; i < line.length; i++) {
     const c = line[i]!
     if (q && c === '"' && line[i + 1] === '"') {
       cur += c
       i++
-    } else if (c === '"') q = !q
+    } else if (q && c === '"') q = false
+    else if (c === '"' && start) q = true
     else if (c === ',' && !q) {
       out.push(cur)
       cur = ''
+      start = true
+      continue
     } else cur += c
+    start = false
   }
   out.push(cur)
   return out
