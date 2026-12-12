@@ -68,6 +68,7 @@ const he = {
       ['סטטיסטיקה', 'איך האוטובוסים באמת נסעו בשבועות האחרונים: זמני נסיעה, עיכובים וסיכוי להספיק החלפה.'],
       ['זמן אמת', 'איפה האוטובוסים עכשיו, ומה קורה בכביש.'],
     ] as readonly (readonly [string, string])[],
+    noAds: 'וגם: בלי פרסומות מעצבנות באמצע הדרך.',
     start: 'קדימה לדרך',
   },
   appUpdate: {
@@ -610,6 +611,7 @@ const en: Messages = {
       ['Statistics', 'How buses really drove in recent weeks: trip times, delays, and the chance of making a transfer.'],
       ['Real time', 'Where the buses are right now, and what is happening on the road.'],
     ],
+    noAds: 'Plus: no annoying ads, ever.',
     start: 'Let’s go',
   },
   appUpdate: {

@@ -37,6 +37,7 @@ export function Welcome() {
           </li>
         ))}
       </ul>
+      <p className={styles.noAds}>{m.welcome.noAds}</p>
       <Button className={buttons.primary} onPress={close}>
         {m.welcome.start}
       </Button>
