@@ -4,8 +4,14 @@
   font-size: 14px;
   color: var(--ink-2);
 }
+.box p.why {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
 .points {
-  margin: 10px 0 14px;
+  margin: 6px 0 14px;
   padding: 0;
   list-style: none;
   display: grid;
