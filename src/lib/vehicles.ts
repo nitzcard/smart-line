@@ -15,12 +15,14 @@ function heading(from: Vehicle, to: Vehicle) {
  * minute old): each keeps Stride's ride when Stride knows the bus, and points the way it moved since (no speed: Stride's
  * reading is minutes old); buses
  * only Stride has are left out, as Stride runs ~7 minutes behind (a bus it still shows may have ended its ride). With
- * none from curlbus, Stride's. Undefined while neither can say yet (curlbus's "none" waits for Stride).
+ * none from curlbus, Stride's. Undefined while neither can say yet: Stride's buses wait for curlbus's first answer
+ * (or its failure), else a refresh shows each bus where it was minutes ago and then jumps it ahead; curlbus's "none"
+ * waits for Stride.
  */
 export function mergeVehicles(
   stride: Vehicle[] | undefined,
   live: Vehicle[] | undefined,
-  strideFailed = false,
+  failed: { stride?: boolean; live?: boolean } = {},
 ): Vehicle[] | undefined {
   if (live?.length) {
     const old = new Map((stride ?? []).map((v) => [v.vehicle_ref, v]))
@@ -35,6 +37,7 @@ export function mergeVehicles(
       }
     })
   }
+  if (live === undefined && !failed.live) return undefined
   if (stride) return stride
-  return strideFailed ? (live ?? []) : undefined
+  return failed.stride ? (live ?? []) : undefined
 }

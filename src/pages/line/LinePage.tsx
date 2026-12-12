@@ -57,8 +57,12 @@ export function LinePage({ search }: { search: LineSearch }) {
   const strideVehicles = useQuery(queries.vehicles(search.ref, search.op))
   const liveVehicles = useQuery(queries.vehiclesLive(search.ref))
   const vehicles = useMemo(
-    () => mergeVehicles(strideVehicles.data, liveVehicles.data, strideVehicles.isError),
-    [strideVehicles.data, liveVehicles.data, strideVehicles.isError],
+    () =>
+      mergeVehicles(strideVehicles.data, liveVehicles.data, {
+        stride: strideVehicles.isError,
+        live: liveVehicles.isError,
+      }),
+    [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError],
   )
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())

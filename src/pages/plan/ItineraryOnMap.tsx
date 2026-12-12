@@ -113,7 +113,10 @@ const ridesOrNull = (rs: UseQueryResult<RideResponse>[]) => (rs.some((r) => r.is
 /** Per leg: its merged buses (empty until known), and whether any leg's are still unknown. */
 function vehicleLists(rs: UseQueryResult<Vehicle[]>[]) {
   const legs = rs.length / 2
-  const lists = rs.slice(0, legs).map((s, i) => mergeVehicles(s.data, rs[legs + i]!.data, s.isError))
+  const lists = rs.slice(0, legs).map((s, i) => {
+    const live = rs[legs + i]!
+    return mergeVehicles(s.data, live.data, { stride: s.isError, live: live.isError })
+  })
   return { lists: lists.map((l) => l ?? []), loading: lists.some((l) => !l) }
 }
 

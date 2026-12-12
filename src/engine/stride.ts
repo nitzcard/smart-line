@@ -211,11 +211,16 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
  * it never waits in Stride's queues.
  */
 export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> {
+  return curlbusStopOrFail(stopCode).catch(() => [])
+}
+
+/** curlbusStop that throws when curlbus can't answer, for callers that must tell "none" from "unknown". */
+export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVisit[]> {
   return cached(edgeUrl.curlbus(stopCode), 4, () => ({
     promise: tracked('curlbus', 'live', () =>
       askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) }),
     ).then((j) => j?.visits?.[String(stopCode)] ?? []),
-  })).catch(() => [])
+  }))
 }
 
 /** curlbus times look like `2026-11-26 01:17:00+02:00`. */
