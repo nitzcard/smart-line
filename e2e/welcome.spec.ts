@@ -7,7 +7,7 @@ test('the first open shows why Smart Line, closed with one tap and not shown aga
   const welcome = page.getByRole('dialog', { name: 'מה זה קו חכם?' })
   await expect(welcome).toBeVisible()
   await expect(welcome.getByText('סטטיסטיקה')).toBeVisible()
-  await welcome.getByRole('button', { name: 'יאללה, מתחילים' }).click()
+  await welcome.getByRole('button', { name: 'קדימה לדרך' }).click()
   await expect(welcome).toBeHidden()
   await page.reload()
   await expect(page.getByText('לאן נוסעים?').first()).toBeVisible()
