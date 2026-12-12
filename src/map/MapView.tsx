@@ -15,6 +15,7 @@ import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
 import styles from './MapView.module.css'
+import { BASEMAP_URL, paintBasemap } from './basemap'
 import { Button } from '../ui/Button'
 import { addBackLayer, MAP_POPUP_RANK } from '../lib/back'
 
@@ -34,8 +35,6 @@ const hideMe = () => {
   }
 }
 
-// Liberty (light) is OpenFreeMap's full-colour street map: green parks, blue water, orange highways. Free, no key.
-const styleUrl = () => `https://tiles.openfreemap.org/styles/${isDark() ? 'dark' : 'liberty'}`
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 function debounce<A extends unknown[]>(fn: (...a: A) => void, wait: number) {
@@ -81,24 +80,6 @@ function applyLabelLanguage(map: MlMap, lang: Lang) {
     // Road shields show the road's number ('ref'), not its name: a street name in a shield box reads as a number.
     if (field && !JSON.stringify(field).includes('ref')) map.setLayoutProperty(l.id, 'text-field', LABEL[lang])
   }
-}
-
-/**
- * Liberty paints every main road yellow, which floods an Israeli city. Calmer, like a printed street map: streets and
- * main roads white, trunk roads yellow, highways orange (the style's own); no 3D buildings (the map never tilts).
- */
-function tuneBasemap(map: MlMap) {
-  if (!hasStyle(map) || isDark()) return
-  const fill: maplibregl.ExpressionSpecification = ['match', ['get', 'class'], 'trunk', '#ffe08a', '#ffffff']
-  const edge: maplibregl.ExpressionSpecification = ['match', ['get', 'class'], 'trunk', '#e9b96a', '#d6d0c6']
-  for (const at of ['road', 'tunnel', 'bridge'])
-    for (const kind of ['secondary_tertiary', 'trunk_primary', 'link']) {
-      const id = `${at}_${kind}`
-      if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', kind === 'link' ? '#ffffff' : fill)
-      if (map.getLayer(`${id}_casing`))
-        map.setPaintProperty(`${id}_casing`, 'line-color', kind === 'link' ? '#d6d0c6' : edge)
-    }
-  if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'none')
 }
 
 // Ride line width by zoom, bold enough to read on the colourful map (~6px across town, ~10px at street level).
@@ -420,7 +401,7 @@ export function MapView() {
   // ---- event handlers read the latest store/messages without re-registering map listeners
   const onStyleLoad = useEffectEvent((map: MlMap) => {
     applyLabelLanguage(map, lang)
-    tuneBasemap(map)
+    paintBasemap(map, isDark())
     installLayers(map, geo.current, useStore.getState().selectedStopId)
   })
 
@@ -537,7 +518,7 @@ export function MapView() {
     const start = window.location.pathname === '/' ? lastMe() : null
     const map = new maplibregl.Map({
       container: container.current!,
-      style: styleUrl(),
+      style: BASEMAP_URL,
       // Where the device last was, else central Tel Aviv: this visit's fix moves it on when it comes.
       center: start ? [start.lon, start.lat] : [34.7818, 32.0853],
       zoom: start ? 15.5 : 14,
@@ -553,7 +534,7 @@ export function MapView() {
     map.touchZoomRotate.disableRotation()
     map.keyboard.disableRotation()
 
-    const offTheme = onThemeChange(() => map.setStyle(styleUrl()))
+    const offTheme = onThemeChange(() => map.setStyle(BASEMAP_URL, { diff: false }))
     map.on('style.load', () => onStyleLoad(map))
 
     // OpenFreeMap can be slow or briefly unreachable. MapLibre never re-requests a style or tile that
@@ -569,7 +550,7 @@ export function MapView() {
           if (healthy()) return
           attempt++
           if (attempt === 2) useStore.getState().showToast((mm) => mm.mapRetrying)
-          map.setStyle(styleUrl(), { diff: false })
+          map.setStyle(BASEMAP_URL, { diff: false })
         },
         Math.min(60_000, 3000 * 2 ** attempt),
       )
@@ -581,7 +562,7 @@ export function MapView() {
     const onOnline = () => {
       clearTimeout(retry)
       retry = undefined
-      if (!healthy()) map.setStyle(styleUrl(), { diff: false })
+      if (!healthy()) map.setStyle(BASEMAP_URL, { diff: false })
     }
     window.addEventListener('online', onOnline)
 
