@@ -11,6 +11,7 @@ import { useBackLayer } from '../../lib/back'
 import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
 import type { Messages } from '../../i18n/messages'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import buttons from '../../ui/Buttons.module.css'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
@@ -365,6 +366,7 @@ function ItinCard(props: {
   const { args, it, ins, rank, active, open, onOpen, reco, comparing, picked, pickable } = props
   const mine = it.id.startsWith('my-')
   const { m, time } = useI18n()
+  const name = useName()
   const setActiveItin = useStore((s) => s.setActiveItin)
   const toggleSelect = useStore((s) => s.toggleSelect)
   const first = it.legs[0]!
@@ -427,7 +429,7 @@ function ItinCard(props: {
             <bdi>{arrive}</bdi>
           </span>
         </span>
-        <span className={styles.boardAt}>{m.boardAt(first.board.name)}</span>
+        <span className={styles.boardAt}>{m.boardAt(name(first.board.name))}</span>
       </ToggleButton>
       <AlertNote alerts={itAlerts} />
       <div className={styles.foot}>
@@ -488,6 +490,7 @@ function Details({
   loading?: boolean
 }) {
   const { m, time } = useI18n()
+  const stopName = useName()
   const s = ins?.summary
   const name = (l: { mode: Mode; line: string }) => lineName(m, l.mode, l.line)
   const mins = (x: number | null | undefined) => (x == null ? null : m.minutesN(Math.round(x)))
@@ -514,7 +517,8 @@ function Details({
           s?.bestMin != null && [m.details.best, mins(s.bestMin)],
           !!l0 &&
             !!delay && [`${m.details.typicalDelay} (${name(l0)})`, m.minutesN(Math.max(0, Math.round(delay.p50 / 60)))],
-          !!it.transfers && !!it.legs[1] && [m.details.transferAt, <bdi key="t">{it.legs[1].board.name}</bdi>],
+          !!it.transfers &&
+            !!it.legs[1] && [m.details.transferAt, <bdi key="t">{stopName(it.legs[1].board.name)}</bdi>],
           s?.transferWaitMin != null && [m.details.transferWait, mins(s.transferWaitMin)],
           s?.reliability != null &&
             s.reliability < 1 && [m.details.missed, m.details.nOf(Math.round((1 - s.reliability) * days), days)],

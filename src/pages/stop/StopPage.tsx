@@ -8,6 +8,7 @@ import { FavoriteButton } from '../../components/FavoriteButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import { alertsForLine, alertsForStop } from '../../lib/alerts'
 import { lineSearch } from '../../lib/nav'
 import { errorText } from '../../lib/engine'
@@ -24,6 +25,7 @@ import styles from './StopPage.module.css'
 
 export function StopPage({ code }: { code: number }) {
   const { m } = useI18n()
+  const name = useName()
   // Two sources at different speeds: the timetable (our files, at once) and live arrivals
   // (curlbus, about a second). Each shows as soon as it comes, merged with the other once it's there too.
   const schedule = useQuery(queries.stop(code))
@@ -58,11 +60,11 @@ export function StopPage({ code }: { code: number }) {
       <SheetHead>
         <HeadRow
           back={<BackLink to="/" />}
-          title={stop?.name ?? m.loading}
+          title={stop ? name(stop.name) : m.loading}
           // Whether the times are live goes on the subtitle's line (each row also says it), once live has answered.
           subtitle={
             <>
-              {stop?.city ? m.stopMeta(stop.city, code) : m.stopCode(code)}
+              {stop?.city ? m.stopMeta(name(stop.city), code) : m.stopCode(code)}
               {data?.lines.length && !live.isPending ? (
                 data.live_available ? (
                   <span className={styles.liveNote}>
@@ -102,9 +104,9 @@ export function StopPage({ code }: { code: number }) {
                 <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
                   <Chip route={l} />
                   <span className={rows.main}>
-                    <span className={rows.title}>{m.toward(l.headsign)}</span>
+                    <span className={rows.title}>{m.toward(name(l.headsign))}</span>
                     <span className={rows.meta}>
-                      {l.agency || m.modes[l.mode]}
+                      {name(l.agency) || m.modes[l.mode]}
                       {changed(l.line_ref) ? (
                         <span className={styles.changed}>
                           <AlertIcon />
@@ -128,6 +130,7 @@ export function StopPage({ code }: { code: number }) {
 /** Lines that call here today but not in the next two hours: still openable (path, stops, timetable) and starrable. */
 function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
   const { m } = useI18n()
+  const name = useName()
   return (
     <section aria-labelledby="inactive-lines">
       <h3 id="inactive-lines" className={styles.sectionTitle}>
@@ -140,8 +143,8 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
             <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
               <Chip route={l} />
               <span className={rows.main}>
-                <span className={rows.title}>{m.toward(l.headsign)}</span>
-                <span className={rows.meta}>{l.agency || m.modes[l.mode]}</span>
+                <span className={rows.title}>{m.toward(name(l.headsign))}</span>
+                <span className={rows.meta}>{name(l.agency) || m.modes[l.mode]}</span>
               </span>
               <NoEta />
             </Link>

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
+import { useName } from '../lib/names'
 import { israelDate } from '../lib/format'
 import { parseLineSearch, routeFromSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
@@ -40,10 +41,19 @@ function useMyAddress(enabled: boolean) {
 /** "My location (הרצל 1, תל אביב)" once the address is known, so it's clear where the trip starts. */
 function usePointLabel(usesMe: boolean) {
   const { m } = useI18n()
+  const name = useName()
   const address = useMyAddress(usesMe)
   const myLocation = address ? `${m.myLocation} (${address})` : m.myLocation
   return (p: Point | null, end: 'from' | 'to') =>
-    p?.me ? myLocation : p ? (p.label ?? m.pointOnMap) : end === 'from' ? m.fromPlaceholder : m.toPlaceholder
+    p?.me
+      ? myLocation
+      : p
+        ? p.label
+          ? name(p.label)
+          : m.pointOnMap
+        : end === 'from'
+          ? m.fromPlaceholder
+          : m.toPlaceholder
 }
 
 /** The line on show (the /line screen), if any: line search shows it in place of its placeholder. */
@@ -56,6 +66,7 @@ function useOpenLine() {
 /** Start, destination and departure time. `lineButton`: also the way into line search (desktop). */
 function TripFields({ lineButton }: { lineButton?: boolean }) {
   const { m } = useI18n()
+  const name = useName()
   const from = useStore((s) => s.from)
   const to = useStore((s) => s.to)
   const label = usePointLabel(!!(from?.me || to?.me))
@@ -98,13 +109,13 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
           <Button
             className={styles.line}
             onPress={() => openSearch('line')}
-            aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
+            aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, name(openLine.to))}` : m.searchLine}
             title={m.searchLineHint}
           >
             {openLine ? (
               <>
                 <Chip route={routeFromSearch(openLine)} small />
-                <span className={styles.lineTo}>{m.toward(openLine.to)}</span>
+                <span className={styles.lineTo}>{m.toward(name(openLine.to))}</span>
               </>
             ) : (
               <>
@@ -230,6 +241,7 @@ function TripPanel() {
 /** Phones: the single trip field at the foot of the bottom sheet, and line search, named, beside it. */
 export function TripBar() {
   const { m, day: fmtDay } = useI18n()
+  const name = useName()
   const to = useStore((s) => s.to)
   const when = useStore((s) => s.when)
   const label = usePointLabel(!!to?.me)
@@ -256,7 +268,7 @@ export function TripBar() {
       <Button
         className={styles.barLine}
         onPress={() => openSearch('line')}
-        aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, openLine.to)}` : m.searchLine}
+        aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, name(openLine.to))}` : m.searchLine}
         title={m.searchLineHint}
       >
         <LineIcon />

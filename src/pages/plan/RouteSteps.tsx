@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Chip } from '../../components/Chip'
 import { GetOffButton } from '../../components/GetOffButton'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import { MIN, ms } from '../../lib/format'
 import { tripBreakdown } from '../../lib/itinerary'
 import { lineColor } from '../../lib/lineColor'
@@ -23,6 +24,7 @@ const rideData = (rs: UseQueryResult<RideResponse>[]) => rs.map((r) => r.data)
  */
 export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | undefined }) {
   const { m, time } = useI18n()
+  const name = useName()
   // The same ride requests the map draws from: already cached by the time the card opens.
   const rides = useQueries({
     queries: it.legs.map((l) =>
@@ -75,7 +77,7 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
                     before (the boarding one when there's none between). */}
                 <GetOffButton stop={leg.alight} before={between?.at(-1) ?? (between ? leg.board : null)} />
                 <Chip route={leg.route} small />
-                <span className={styles.toward}>{m.steps.toward(leg.route.headsign)}</span>
+                <span className={styles.toward}>{m.steps.toward(name(leg.route.headsign))}</span>
               </p>
               <p className={styles.stop}>
                 <b className={textStyles.num}>{time(new Date(board).toISOString())}</b>
@@ -103,13 +105,14 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
 /** A station to board at or get off at: its name shows it on the map, the sheet staying as it is. */
 function Station({ s, label }: { s: { lat: number; lon: number; name: string }; label: (stop: string) => ReactNode }) {
   const { m } = useI18n()
+  const name = useName()
   return (
     <Button
       className={styles.station}
       onPress={() => mapApi.ease([s.lon, s.lat], Math.max(mapApi.zoom(), 16.5))}
-      aria-label={m.steps.showOnMap(s.name)}
+      aria-label={m.steps.showOnMap(name(s.name))}
     >
-      {label(s.name)}
+      {label(name(s.name))}
     </Button>
   )
 }
@@ -117,6 +120,7 @@ function Station({ s, label }: { s: { lat: number; lon: number; name: string }; 
 /** The stops a ride passes between boarding and getting off: a count, opened into the list on demand. */
 function Between({ stops }: { stops: RideStop[] }) {
   const { m } = useI18n()
+  const name = useName()
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -128,7 +132,7 @@ function Between({ stops }: { stops: RideStop[] }) {
         <ul className={styles.passed}>
           {stops.map((s) => (
             <li key={s.seq}>
-              <bdi>{s.name}</bdi>
+              <bdi>{name(s.name)}</bdi>
             </li>
           ))}
         </ul>

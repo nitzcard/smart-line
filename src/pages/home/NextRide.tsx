@@ -3,6 +3,7 @@ import { Chip } from '../../components/Chip'
 import { Eta } from '../../components/Eta'
 import { Link } from '../../components/Link'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import type { Destination } from '../../lib/history'
 import { lineSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
@@ -30,6 +31,7 @@ const PLAN_FRESH_MS = 10 * 60_000
  */
 export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; onAll: () => void }) {
   const { m } = useI18n()
+  const name = useName()
   // ~100 m steps: a walk across the room doesn't plan again.
   const trip = {
     from: { lat: Math.round(me.lat * 1e3) / 1e3, lon: Math.round(me.lon * 1e3) / 1e3 },
@@ -57,11 +59,11 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
   return (
     <section aria-labelledby="next-ride">
       <div className={styles.cardHead}>
-        <Button className={buttons.text} aria-label={m.allRoutesTo(dest.label)} onPress={onAll}>
+        <Button className={buttons.text} aria-label={m.allRoutesTo(name(dest.label))} onPress={onAll}>
           {m.allRoutes}
         </Button>
         <h3 id="next-ride" className={styles.sectionTitle}>
-          <span className={rows.title}>{m.toward(dest.label)}</span>
+          <span className={rows.title}>{m.toward(name(dest.label))}</span>
         </h3>
       </div>
       {rides.length ? (
@@ -81,7 +83,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
                   <Chip route={r.route} />
                   <span className={rows.main}>
                     <span className={rows.title} dir="auto">
-                      {r.board.name}
+                      {name(r.board.name)}
                     </span>
                     <span className={rows.meta}>{meta.join(' · ')}</span>
                   </span>

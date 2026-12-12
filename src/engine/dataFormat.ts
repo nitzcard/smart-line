@@ -8,6 +8,8 @@
 //   mot-lines.json          MotLines: the timetable window, every line's name and operator, and the lines at each
 //                           stop
 //   stops.json              Stop[]: every stop a ride calls at in the window (id, code, name, city, position)
+//   names-en.json           EnglishNames: those stops', cities' and operators' English names, by Hebrew name
+import { type EnglishNames, NAMES_EN_FILE } from '../../shared/names.ts'
 import type { LngLat, Stop } from '../../shared/types.ts'
 
 const SHAPE_SCALE = 1e5
@@ -83,6 +85,8 @@ export interface MotImport {
   lines: Omit<MotLines, 'feed'> | null
   /** The stops the window's rides call at (with `lines`). */
   stops: Stop[] | null
+  /** English names by Hebrew name (with `lines`): the app shows them in English. */
+  english: EnglishNames | null
 }
 
 /** Every file of one MOT import, by its path under /data/. */
@@ -93,6 +97,7 @@ export function motFiles(feed: string, mot: MotImport): Record<string, unknown> 
   }
   if (mot.lines) files[MOT_LINES] = { feed, ...mot.lines } satisfies MotLines
   if (mot.stops) files[MOT_STOPS] = mot.stops
+  if (mot.english) files[NAMES_EN_FILE] = mot.english
   for (const [id, deltas] of Object.entries(mot.shapes)) files[shapeFile(id)] = deltas
   // Every file is written, empty ones too: a missing one would read as "not published" rather than "no lines".
   for (let n = 0; n < LINE_STOP_FILES; n++) files[lineStopsFile(n)] = {}

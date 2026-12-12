@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useI18n } from '../i18n/useI18n'
+import { useName } from '../lib/names'
 import { alarm, useGetOff } from '../lib/getOff'
 import { Notice } from '../ui/Banner'
 import { Button } from '../ui/Button'
@@ -12,6 +13,7 @@ import styles from './GetOffNotice.module.css'
  */
 export function GetOffNotice() {
   const { m } = useI18n()
+  const name = useName()
   const { target, phase, meters, stop } = useGetOff()
   useEffect(() => {
     const t = useGetOff.getState().target
@@ -25,7 +27,7 @@ export function GetOffNotice() {
       <p className={styles.text}>
         <b>{wake ? m.getOff.wakeTitle : m.getOff.watching}</b>
         <span>
-          <bdi>{target.name}</bdi>
+          <bdi>{name(target.name)}</bdi>
           {phase === 'denied'
             ? ` · ${m.getOff.noLocation}`
             : !wake && meters != null
