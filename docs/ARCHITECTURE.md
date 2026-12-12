@@ -220,6 +220,8 @@ later day is planned: [SCHEDULE.md](SCHEDULE.md).
 
 The token is a fine-grained GitHub token with **Issues: read and write** on that one repo, kept only as a Worker secret. Without it the form answers "not set up" and nothing is lost silently.
 
+**Screenshot.** A checkbox in the form ("Include a screenshot") takes a picture of the screen under the form when ticked (`src/lib/screenshot.ts`: modern-screenshot, loaded only then; the WebGL map is redrawn once and that frame stands in for its canvas). It is a JPEG under `MAX_SCREENSHOT`, previewed beside the box. The Worker keeps it in the `FeedbackImages` Durable Object (SQLite storage, `worker/feedbackImages.ts`; `wrangler deploy` creates it, no dashboard step) and the issue shows it from `/api/feedback-image/<key>`.
+
 ## 10. Configuration and deploy
 
 | Setting         | Where                                          | Meaning                            |

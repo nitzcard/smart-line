@@ -2,8 +2,8 @@
 // Needs GITHUB_TOKEN (a fine-grained token with "Issues: read and write" on that one repo, a Worker secret)
 // and FEEDBACK_REPO ("owner/name"). In local dev (`npm run dev`) worker/dev.ts fills both in from the
 // GitHub CLI login and this checkout's origin remote.
-// A screenshot is kept in the optional FEEDBACK_IMAGES R2 bucket and linked from the issue. Without the bucket
-// the issue says the screenshot was not stored, so a missing bucket is visible rather than silent.
+// A screenshot is kept in FEEDBACK_IMAGES (the FeedbackImages Durable Object, worker/feedbackImages.ts) and linked
+// from the issue. Without it the issue says the screenshot was not stored, so a missing store is visible.
 import { HttpError } from './httpError.ts'
 import { UA } from '../shared/ua.ts'
 import { MAX_SCREENSHOT } from '../shared/engine.ts'
@@ -56,7 +56,7 @@ export function feedbackIssue(body: Record<string, unknown>, image?: string) {
   }
 }
 
-/** The R2 bucket that holds screenshots (the subset of its API used here). */
+/** Where screenshots are kept: R2's bucket interface (the subset used here), served by worker/feedbackImages.ts. */
 export interface ImageBucket {
   put(key: string, value: Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>
   get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null>
@@ -91,7 +91,7 @@ export async function sendFeedback(
     await env.FEEDBACK_IMAGES.put(key, shot.bytes, { httpMetadata: { contentType: shot.type } })
     image = `Screenshot: ![screenshot](${imageUrl(origin, key)})`
   } else if (shot) {
-    image = 'Screenshot: sent, but not stored (the FEEDBACK_IMAGES bucket is not set up)'
+    image = 'Screenshot: sent, but not stored (no FEEDBACK_IMAGES store here)'
   }
   const issue = feedbackIssue(body, image)
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {

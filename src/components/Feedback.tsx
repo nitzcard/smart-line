@@ -1,15 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { ask, EngineError } from '../lib/engine'
 import { cx } from '../lib/cx'
-import { shrinkImage } from '../lib/screenshot'
+import { captureScreen } from '../lib/screenshot'
 import { useStore } from '../store'
 import buttons from '../ui/Buttons.module.css'
 import styles from './Feedback.module.css'
 import { Modal } from '../ui/Dialog'
 import mapStyles from './MapControls.module.css'
-import { AlertIcon, AttachImageIcon, FeedbackIcon } from '../ui/Icons'
+import { AlertIcon, FeedbackIcon } from '../ui/Icons'
+import { Checkbox } from '../ui/Checkbox'
 import { Button } from '../ui/Button'
 
 /** The speech-bubble map button and a small form. The server turns what's sent into a GitHub issue. */
@@ -19,14 +20,27 @@ export function FeedbackButton() {
   const [message, setMessage] = useState('')
   const [contact, setContact] = useState('')
   const [shot, setShot] = useState<string | null>(null)
+  const [withShot, setWithShot] = useState(false)
   const [shotError, setShotError] = useState(false)
-  const pickShot = async (file: File | undefined) => {
+  const shotRow = useRef<HTMLDivElement>(null)
+  const takes = useRef(0) // a later tick or untick wins over a picture still being taken
+  // Ticking the box takes the picture at once, of the screen under the form (the form itself is left out), so the
+  // preview shows exactly what will be sent.
+  const tickShot = async (on: boolean) => {
+    const take = ++takes.current
+    setWithShot(on)
+    setShot(null)
     setShotError(false)
-    if (!file) return setShot(null)
+    if (!on) return
+    // The form's portal: the page's child that holds the dialog.
+    let form: Element | null = shotRow.current
+    while (form?.parentElement && form.parentElement !== document.body) form = form.parentElement
     try {
-      setShot(await shrinkImage(file))
+      const url = await captureScreen(form)
+      if (take === takes.current) setShot(url)
     } catch {
-      setShot(null)
+      if (take !== takes.current) return
+      setWithShot(false)
       setShotError(true)
     }
   }
@@ -43,6 +57,7 @@ export function FeedbackButton() {
     onSuccess: () => {
       setMessage('')
       setShot(null)
+      setWithShot(false)
       setOpen(false)
       useStore.getState().showToast((mm) => mm.feedback.thanks, true)
     },
@@ -79,27 +94,12 @@ export function FeedbackButton() {
           <span>{m.feedback.contact}</span>
           <input type="text" maxLength={300} value={contact} onChange={(e) => setContact(e.target.value)} />
         </label>
-        {/* The browser's own file picker says "Choose file" in the browser's language: a button in the app's
-              language opens it instead (the input stays, unseen, for the keyboard and screen readers). */}
-        {shot ? (
-          <div className={styles.shot}>
-            <img src={shot} alt={m.feedback.screenshot} />
-            <Button className={buttons.text} onPress={() => setShot(null)}>
-              {m.feedback.removeScreenshot}
-            </Button>
-          </div>
-        ) : (
-          <label className={styles.attach}>
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => void pickShot(e.target.files?.[0])}
-            />
-            <AttachImageIcon />
+        <div ref={shotRow} className={styles.shotRow}>
+          <Checkbox isSelected={withShot} onChange={(on) => void tickShot(on)}>
             {m.feedback.attachScreenshot}
-          </label>
-        )}
+          </Checkbox>
+          {shot ? <img className={styles.shot} src={shot} alt={m.feedback.screenshot} /> : null}
+        </div>
         {shotError ? (
           <p className={styles.error} role="alert">
             <AlertIcon />
@@ -122,7 +122,7 @@ export function FeedbackButton() {
         <Button
           className={cx(buttons.primary, styles.send)}
           type="submit"
-          isDisabled={send.isPending || !message.trim()}
+          isDisabled={send.isPending || !message.trim() || (withShot && !shot)}
         >
           {send.isPending ? m.feedback.sending : m.feedback.send}
         </Button>

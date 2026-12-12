@@ -14,8 +14,8 @@
     "FEEDBACK_REPO": "nitzcard/smart-line",
   },
   // GITHUB_TOKEN (feedback) is a secret: `npx wrangler secret put GITHUB_TOKEN`.
-  // Feedback screenshots: create the bucket once (`npx wrangler r2 bucket create smart-line-feedback`), then
-  // uncomment the binding. Without it the form still works; the issue just says the screenshot was not stored.
-  // "r2_buckets": [{ "binding": "FEEDBACK_IMAGES", "bucket_name": "smart-line-feedback" }],
+  // Feedback screenshots: a SQLite Durable Object (worker/feedbackImages.ts). `wrangler deploy` creates it; no dashboard step.
+  "durable_objects": { "bindings": [{ "name": "FEEDBACK_SHOTS", "class_name": "FeedbackImages" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackImages"] }],
   "observability": { "enabled": true },
 }

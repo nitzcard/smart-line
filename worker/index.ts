@@ -6,7 +6,7 @@
 //   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
 //   GET  /api/alerts                announced service changes that name lines or stops (worker/alerts.ts)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
-//   GET  /api/feedback-image/<key>  a feedback screenshot, from the FEEDBACK_IMAGES bucket
+//   GET  /api/feedback-image/<key>  a feedback screenshot, kept by the FeedbackImages Durable Object
 // Each answer is typed against shared/edge.ts, which the app calls these endpoints with.
 // `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
 import type { ApiErrorBody, EdgeAnswers, Endpoint } from '../shared/edge.ts'
@@ -14,12 +14,17 @@ import { HttpError } from './httpError.ts'
 import { UA } from '../shared/ua.ts'
 import { fetchAlerts } from './alerts.ts'
 import { type FeedbackEnv, sendFeedback } from './feedback.ts'
+import { FeedbackImages, type ObjectNamespace, objectBucket } from './feedbackImages.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
 import { MAX_WALK_M, streetWalk } from './walk.ts'
 import { haversine } from '../shared/geo.ts'
 import type { LngLat } from '../shared/types.ts'
 
-export type Env = FeedbackEnv
+/** FEEDBACK_SHOTS is the screenshot store (wrangler.jsonc); a test or dev setup may hand FEEDBACK_IMAGES directly. */
+export type Env = FeedbackEnv & { FEEDBACK_SHOTS?: ObjectNamespace }
+
+const withImages = (env: Env): FeedbackEnv =>
+  env.FEEDBACK_SHOTS && !env.FEEDBACK_IMAGES ? { ...env, FEEDBACK_IMAGES: objectBucket(env.FEEDBACK_SHOTS) } : env
 
 const MAX_BODY = 20_000
 /** The feedback form can carry a screenshot as base64: room for the largest one it sends. */
@@ -123,10 +128,10 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (at === 'GET /api/alerts') return alerts()
   if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
   if (at === 'POST /api/feedback')
-    return answer('feedback', await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), env, u.origin))
+    return answer('feedback', await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), withImages(env), u.origin))
   if (req.method === 'GET' && u.pathname.startsWith('/api/feedback-image/')) {
     const key = u.pathname.slice('/api/feedback-image/'.length)
-    const image = IMAGE_KEY.test(key) ? await env.FEEDBACK_IMAGES?.get(key) : null
+    const image = IMAGE_KEY.test(key) ? await withImages(env).FEEDBACK_IMAGES?.get(key) : null
     if (!image) throw new HttpError(404, 'no such screenshot')
     return new Response(image.body, {
       headers: {
@@ -149,4 +154,5 @@ export async function handleEdge(req: Request, env: Env): Promise<Response> {
   }
 }
 
+export { FeedbackImages }
 export default { fetch: handleEdge }

@@ -33,24 +33,31 @@ test('a failed send shows an error and keeps the text', async ({ page, api }) =>
   await expect(dialog.getByRole('textbox').first()).toHaveValue('keep me')
 })
 
-// A 1×1 PNG: enough for the browser to decode and shrink.
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
-  'base64',
-)
-
-test('a screenshot is shrunk and sent with the message', async ({ page, api }) => {
+test('ticking the box takes a screenshot of the screen under the form and sends it', async ({ page, api }) => {
   api.on('feedback', () => ({ ok: true }))
   await page.goto('/')
   await page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').first().fill('the sign is wrong')
-  await dialog.locator('input[type="file"]').setInputFiles({ name: 'screen.png', mimeType: 'image/png', buffer: PNG })
+  await dialog.getByText(/screenshot|צילום מסך/).click()
+  await expect(dialog.getByRole('checkbox')).toBeChecked()
   await expect(dialog.getByRole('img', { name: /Screenshot|צילום מסך/ })).toBeVisible()
   await dialog.getByRole('button', { name: /^(Send|שליחה)$/ }).click()
   await expect(dialog).toBeHidden()
   const [call] = api.calls('feedback')
   expect(call!.screenshot).toMatch(/^data:image\/jpeg;base64,/)
+  expect(call!.screenshot!.length).toBeLessThan(450_000)
+})
+
+test('no screenshot is sent when the box is left unticked', async ({ page, api }) => {
+  api.on('feedback', () => ({ ok: true }))
+  await page.goto('/')
+  await page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox').first().fill('no picture')
+  await dialog.getByRole('button', { name: /^(Send|שליחה)$/ }).click()
+  await expect(dialog).toBeHidden()
+  expect(api.calls('feedback')[0]!.screenshot).toBeUndefined()
 })
 
 test('the form fields are white in light mode', async ({ page }) => {

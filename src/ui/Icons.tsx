@@ -6,12 +6,12 @@ import {
   ArrowRight,
   ArrowUpDown,
   Bell,
+  Check,
   BellRing,
   CableCar,
   Footprints,
   Clock,
   History,
-  ImagePlus,
   Info,
   Search,
   LocateFixed,
@@ -49,7 +49,8 @@ export const CloseIcon = () => <X aria-hidden />
 export const InfoIcon = () => <Info aria-hidden />
 export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
-export const AttachImageIcon = () => <ImagePlus aria-hidden />
+/** The tick inside a ticked checkbox (ui/Checkbox). */
+export const TickIcon = () => <Check aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
 export const ClockIcon = () => <Clock aria-hidden />
 export const CheckIcon = () => <CircleCheck aria-hidden />
