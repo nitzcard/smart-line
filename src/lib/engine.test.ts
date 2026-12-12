@@ -6,8 +6,7 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 /** Answers every fetch with one response, and records what was asked. */
 function serve(status: number, body: unknown) {
   const fetch = vi.fn<Fetch>(
-    async () =>
-      new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }),
+    async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }),
   )
   vi.stubGlobal('fetch', fetch)
   return fetch

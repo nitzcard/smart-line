@@ -66,7 +66,9 @@ test('the header explains where trip times come from', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeHidden()
 })
 
-test('compare picks stay off until "compare" is pressed; pressing a card shows its route and its steps', async ({ page }) => {
+test('compare picks stay off until "compare" is pressed; pressing a card shows its route and its steps', async ({
+  page,
+}) => {
   await page.goto(PLAN)
   // wait for the best-first re-sort before picking a card
   await ranked(page)

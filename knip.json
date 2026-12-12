@@ -10,19 +10,7 @@
     "worker/**/*.test.ts",
     "e2e/**/*.spec.ts"
   ],
-  "project": [
-    "src/**/*.{ts,tsx}",
-    "worker/**/*.ts",
-    "shared/**/*.ts",
-    "e2e/**/*.ts",
-    "scripts/**/*.{ts,mjs}"
-  ],
-  "ignore": [
-    "src/engine/holidayDates.ts"
-  ],
-  "ignoreDependencies": [
-    "jsdom",
-    "vitest",
-    "geojson"
-  ]
+  "project": ["src/**/*.{ts,tsx}", "worker/**/*.ts", "shared/**/*.ts", "e2e/**/*.ts", "scripts/**/*.{ts,mjs}"],
+  "ignore": ["src/engine/holidayDates.ts"],
+  "ignoreDependencies": ["jsdom", "vitest", "geojson"]
 }

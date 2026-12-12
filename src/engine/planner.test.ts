@@ -671,7 +671,10 @@ describe('walkInstead', () => {
 
   it('drops a short last ride the destination is a walk of 10 min or less from', () => {
     const x = north(TO, -400) // 400 m: about 7 min on foot
-    const d = draft(leg(stop(FROM, at('08:01')), stop(x, at('08:30'))), leg(stop(x, at('08:33')), stop(TO, at('08:35'))))
+    const d = draft(
+      leg(stop(FROM, at('08:01')), stop(x, at('08:30'))),
+      leg(stop(x, at('08:33')), stop(TO, at('08:35'))),
+    )
     const w = walkInstead(d, FROM, TO, ms(at('08:00')))
     expect(w.legs).toHaveLength(1)
     expect(w.walks).toEqual([60, walkSec(400)])
@@ -680,7 +683,10 @@ describe('walkInstead', () => {
 
   it('drops a short first ride when its stop is a short walk from the start, and the second ride can be caught', () => {
     const x = north(FROM, 300)
-    const d = draft(leg(stop(FROM, at('08:01')), stop(x, at('08:03'))), leg(stop(x, at('08:10')), stop(TO, at('08:35'))))
+    const d = draft(
+      leg(stop(FROM, at('08:01')), stop(x, at('08:03'))),
+      leg(stop(x, at('08:10')), stop(TO, at('08:35'))),
+    )
     const w = walkInstead(d, FROM, TO, ms(at('08:00')))
     expect(w.legs).toHaveLength(1)
     expect(w.leave).toBe(ms(at('08:10')) - walkSec(300) * 1000)
@@ -690,7 +696,10 @@ describe('walkInstead', () => {
 
   it('keeps a change when both rides are too long to walk', () => {
     const x = north(FROM, 3000)
-    const d = draft(leg(stop(FROM, at('08:01')), stop(x, at('08:15'))), leg(stop(x, at('08:20')), stop(TO, at('08:35'))))
+    const d = draft(
+      leg(stop(FROM, at('08:01')), stop(x, at('08:15'))),
+      leg(stop(x, at('08:20')), stop(TO, at('08:35'))),
+    )
     expect(walkInstead(d, FROM, TO, ms(at('08:00')))).toBe(d)
   })
 })
