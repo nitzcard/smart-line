@@ -6,6 +6,7 @@ import { FavoriteButton } from '../../components/FavoriteButton'
 import { CloseIcon, HistoryIcon, WalkIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import { useFavorites } from '../../lib/favorites'
 import { lineKey, useFrequentDestinations, useHistory, type Destination } from '../../lib/history'
 import { routeFromSearch } from '../../lib/nav'
@@ -31,6 +32,7 @@ function goTo(d: Destination) {
 
 export function HomePage() {
   const { m } = useI18n()
+  const name = useName()
   const all = useFrequentDestinations(5)
   const forget = useHistory((s) => s.forget)
   // Round to ~10m so GPS jitter doesn't pick again.
@@ -62,7 +64,7 @@ export function HomePage() {
                 <li key={`${d.lat},${d.lon}`} className={rows.actions}>
                   <Button
                     className={cx(buttons.icon, styles.forget)}
-                    aria-label={m.forgetDestination(d.label)}
+                    aria-label={m.forgetDestination(name(d.label))}
                     onPress={() => forget(d)}
                   >
                     <CloseIcon />
@@ -73,7 +75,7 @@ export function HomePage() {
                     </span>
                     <span className={rows.main}>
                       <span className={rows.title} dir="auto">
-                        {d.label}
+                        {name(d.label)}
                       </span>
                       <span className={rows.meta}>{m.tripsN(d.count)}</span>
                     </span>
@@ -97,6 +99,7 @@ export function HomePage() {
  */
 function FavoriteLines() {
   const { m } = useI18n()
+  const name = useName()
   // Round to ~10m so GPS jitter doesn't regroup.
   const lat = useStore((s) => (s.me ? Math.round(s.me.lat * 1e4) / 1e4 : null))
   const lon = useStore((s) => (s.me ? Math.round(s.me.lon * 1e4) / 1e4 : null))
@@ -130,7 +133,7 @@ function FavoriteLines() {
         <p className={status.empty}>{m.favoriteLinesNoLocation}</p>
       ) : groups.length ? (
         groups.map((g) => (
-          <section key={g.stop.code} className={styles.group} aria-label={g.stop.name}>
+          <section key={g.stop.code} className={styles.group} aria-label={name(g.stop.name)}>
             <Link
               className={styles.stop}
               to="/stop/$code"
@@ -138,7 +141,7 @@ function FavoriteLines() {
               onClick={() => useStore.getState().focusStop({ ...g.stop, id: g.stop.stop_id })}
             >
               <WalkIcon />
-              <span className={styles.stopName}>{g.stop.name}</span>
+              <span className={styles.stopName}>{name(g.stop.name)}</span>
               <span className={styles.stopDist}>{m.meters(Math.round(g.dist))}</span>
             </Link>
             <ul className={rows.list}>
@@ -148,8 +151,8 @@ function FavoriteLines() {
                   <Link className={rows.row} data-press-whole to="/line" search={{ ...l, stop: g.stop.code }}>
                     <Chip route={routeFromSearch(l)} />
                     <span className={rows.main}>
-                      <span className={rows.title}>{m.toward(l.to)}</span>
-                      {l.agency ? <span className={rows.meta}>{l.agency}</span> : null}
+                      <span className={rows.title}>{m.toward(name(l.to))}</span>
+                      {l.agency ? <span className={rows.meta}>{name(l.agency)}</span> : null}
                     </span>
                     <span />
                   </Link>

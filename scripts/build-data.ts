@@ -7,6 +7,7 @@
 //                                         the next TIMETABLE_DAYS days that every screen shows at once
 //   shapes/index.json, shapes/<id>.json   route geometry
 //   stop-bearings.json                    the way traffic faces at each stop
+//   names-en.json                         English names of the stops, cities and operators
 // Each fetch's outcome goes to the run's annotations and summary on GitHub (`npm run data:log` lists them); a
 // failed fetch fails the run after whatever did succeed is deployed.
 import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -23,6 +24,7 @@ import {
 } from '../src/engine/dataFormat.ts'
 import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
 import { israelDate } from '../src/engine/stops.ts'
+import { NAMES_EN_FILE } from '../shared/names.ts'
 import { UA } from '../shared/ua.ts'
 import { type DataSource, type DataStatus, SOURCES, STATUS_FILE, type SourceStatus } from '../shared/dataStatus.ts'
 
@@ -33,7 +35,7 @@ const TIMETABLE_DAYS = 15
 /** Imported again, even with no new feed, once fewer days than this are left in the window. */
 const TIMETABLE_MIN_AHEAD = 8
 /** Raised when the import reads the feed differently: the feed already imported is then imported again. */
-const IMPORT_VERSION = 2
+const IMPORT_VERSION = 3
 
 const exists = (file: string) =>
   readFile(file).then(
@@ -57,7 +59,7 @@ async function mot() {
   // A feed already imported is imported again for files an older version of this script didn't write, and when
   // its timetable window runs short.
   const complete = (
-    await Promise.all([STOP_BEARINGS, lineStopsFile(0), MOT_STOPS].map((f) => exists(path.join(OUT, f))))
+    await Promise.all([STOP_BEARINGS, lineStopsFile(0), MOT_STOPS, NAMES_EN_FILE].map((f) => exists(path.join(OUT, f))))
   ).every(Boolean)
   const window = await readJson<MotLines>(MOT_LINES)
   const today = israelDate()

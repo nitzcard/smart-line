@@ -8,6 +8,7 @@ import { GetOffButton } from '../../components/GetOffButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import { alertsForLine } from '../../lib/alerts'
 import { signDirection } from '../../lib/bearing'
 import { lineKey, useHistory } from '../../lib/history'
@@ -34,6 +35,7 @@ import { SwapIcon } from '../../ui/Icons'
  */
 export function LinePage({ search }: { search: LineSearch }) {
   const { m, time } = useI18n()
+  const name = useName()
   const line = routeFromSearch(search)
   const stopCode = search.stop
   const { data, error } = useQuery(
@@ -212,16 +214,16 @@ export function LinePage({ search }: { search: LineSearch }) {
           // Next to the star, where the thumb reaches; the pill takes no line of its own.
           actions={
             other ? (
-              <Button className={buttons.pill} onPress={reverse} aria-label={m.switchDirection(other.headsign)}>
+              <Button className={buttons.pill} onPress={reverse} aria-label={m.switchDirection(name(other.headsign))}>
                 <SwapIcon />
               </Button>
             ) : undefined
           }
-          title={m.toward(line.headsign)}
+          title={m.toward(name(line.headsign))}
           // The line's vehicles now, on the operator's line: no row of its own.
           subtitle={
             <>
-              {line.agency || m.modes[line.mode]}
+              {name(line.agency) || m.modes[line.mode]}
               <span className={styles.vehicles}>
                 {!vehicles ? (
                   m.locatingVehicles
@@ -291,7 +293,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                 >
                   <span className={styles.node} />
                   <span className={styles.name} dir="auto">
-                    {s.name}
+                    {name(s.name)}
                     {s.code === stopCode ? <span className="sr-only">, {m.yourStop}</span> : null}
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}
                     {cancelled.has(s.code) ? <span className="sr-only">, {m.alerts.stopCancelled}</span> : null}
@@ -302,7 +304,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                   <Timetable
                     line={{ line_ref: search.ref, operator_ref: search.op }}
                     stop={s.code}
-                    stopName={s.name}
+                    stopName={name(s.name)}
                     rideTime={'departure' in s ? (s.departure as string) : undefined}
                     lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}
                   />

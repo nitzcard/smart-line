@@ -21,6 +21,7 @@ positions now and on past days (live buses, history, traffic), which fill in aft
 few things a browser can't: address search, live ETAs (curlbus) and feedback.
 
 Hebrew and English: the round **EN / עב** map button switches language. The choice is saved in the browser.
+In English, stop, city and operator names and line destinations come from the English names in MOT's feed (`translations.txt`, written to `names-en.json` by the data job and loaded only in English); a name the feed has no English for, and service alerts MOT wrote only in Hebrew, stay in Hebrew.
 Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the right (desktop) and the map buttons sit on the right (phone). In English both move to the left.
 
 ## What it does
@@ -64,13 +65,13 @@ Live times and live bus positions both come from MOT's SIRI feed, read through c
 buses → MOT SIRI (~1 min cadence) → curlbus (30 s per stop) → our Worker edge (2 s) → app polls (5 s)
 ```
 
-| Hop | Holds an answer for | Where |
-| --- | --- | --- |
-| MOT SIRI | updates about once a minute | MOT, out of our hands |
-| curlbus.app | 30 s per stop | curlbus, out of our hands |
-| Worker edge cache | 2 s, just enough to share one call between people watching the same stop | `worker/index.ts` (`curlbus()`, `answer(…, 2)`) |
-| Engine cache | 4 s, shorter than the poll so each poll gets a fresh answer | `src/engine/stride.ts` (`curlbusStopOrFail`) |
-| App polling | 5 s for stop times, Home's next ride, the timetable's live rows and map buses; 15 s for route cards | `src/lib/queries.ts` (`LIVE_POLL_MS`; `stopLive`, `vehiclesLive`, `insights`) |
+| Hop               | Holds an answer for                                                                                 | Where                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| MOT SIRI          | updates about once a minute                                                                         | MOT, out of our hands                                                         |
+| curlbus.app       | 30 s per stop                                                                                       | curlbus, out of our hands                                                     |
+| Worker edge cache | 2 s, just enough to share one call between people watching the same stop                            | `worker/index.ts` (`curlbus()`, `answer(…, 2)`)                               |
+| Engine cache      | 4 s, shorter than the poll so each poll gets a fresh answer                                         | `src/engine/stride.ts` (`curlbusStopOrFail`)                                  |
+| App polling       | 5 s for stop times, Home's next ride, the timetable's live rows and map buses; 15 s for route cards | `src/lib/queries.ts` (`LIVE_POLL_MS`; `stopLive`, `vehiclesLive`, `insights`) |
 
 **Worst case: about 37 s behind what MOT published** (30 + 2 + 5), and about 18 s on average. Route cards can be up to 15 s older.
 

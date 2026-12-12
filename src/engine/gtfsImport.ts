@@ -3,6 +3,7 @@
 // job and writes the static files the Engine reads in the browser (dataFormat.ts). Stride's `line_ref` is MOT's
 // `route_id`, so Stride's live data joins up with these.
 import { Unzip, UnzipInflate } from 'fflate'
+import { type EnglishNames, hebrewKey, tidyEnglish } from '../../shared/names.ts'
 import type { Stop } from '../../shared/types.ts'
 import { encodeShape, type MotImport, type MotLines, type MotRoute } from './dataFormat.ts'
 import { linePatternCollector } from './linePatterns.ts'
@@ -10,6 +11,43 @@ import { stopBearingCollector } from './stopBearings.ts'
 
 export const FEED_URL = 'https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip'
 const E6 = 1e6
+
+/** The operators' English names: translations.txt has only a few of them (דן, כפיר, כרמלית). */
+const AGENCY_EN: EnglishNames = {
+  'רכבת ישראל': 'Israel Railways',
+  אגד: 'Egged',
+  'אלקטרה אפיקים תחבורה': 'Electra Afikim',
+  'אלקטרה אפיקים': 'Electra Afikim',
+  'ש.א.מ': 'S.A.M',
+  'נסיעות ותיירות': 'Nesiot VeTayarut',
+  'גי.בי.טורס': 'G.B. Tours',
+  'מועצה אזורית אילות': 'Eilot Regional Council',
+  'נתיב אקספרס': 'Nateev Express',
+  מטרופולין: 'Metropoline',
+  סופרבוס: 'Superbus',
+  קווים: 'Kavim',
+  תבל: 'Tevel',
+  גלים: 'Galim',
+  'מועצה אזורית גולן': 'Golan Regional Council',
+  'דן בדרום': 'Dan BaDarom',
+  'דן באר שבע': "Dan Be'er Sheva",
+  'כבל אקספרס': 'Cable Express',
+  תנופה: 'Tnufa',
+  'בית שמש אקספרס': 'Beit Shemesh Express',
+  אקסטרה: 'Extra',
+  'אקסטרה ירושלים': 'Extra Jerusalem',
+  'דן נתיבים בעמ': 'Dan Netivim',
+  'יונייטד טורס': 'United Tours',
+  'ירושלים-רמאללה איחוד': 'Jerusalem-Ramallah United',
+  'ירושלים-אבו-תור-ענאתא איחוד': 'Jerusalem-Abu Tor-Anata United',
+  'ירושלים-אלווסט איחוד': 'Jerusalem-Al Wasat United',
+  'ירושלים - עיסאוויה מחנה שעפאט איחוד': 'Jerusalem-Isawiya-Shuafat United',
+  'ירושלים-דרום איחוד': 'Jerusalem South United',
+  'ירושלים-צור באהר איחוד': 'Jerusalem-Tzur Baher United',
+  'מוניות מטרו קו': 'Metro Kav Taxis',
+  'אודליה מוניות בעמ': 'Odelia Taxis',
+  'דרך אגד עוטף ירושלים': 'Derech Egged Jerusalem',
+}
 
 /**
  * Splits one CSV line, honouring double-quoted fields ("a,b" and "" escapes). A quote opens a quoted field only at
@@ -105,6 +143,8 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
   const service = new Map<string, number>()
   const agencies: Record<string, string> = {}
   const routeInfo = new Map<string, MotRoute>()
+  /** translations.txt's English names (trans_id is the Hebrew text itself). */
+  const translated: EnglishNames = {}
   /** stops.txt's stops (with a window), by stop_id. */
   const stopInfo: Stop[] = []
   const bearings = stopBearingCollector()
@@ -154,6 +194,11 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
         c[col('route_long_name')]!,
         Number(c[col('route_type')]),
       ])
+    }),
+    'translations.txt': csvReader('translations.txt', (c, col) => {
+      const he = hebrewKey(c[col('trans_id')]!)
+      const en = tidyEnglish(c[col('translation')] ?? '')
+      if (c[col('lang')] === 'EN' && en && en !== he) translated[he] = en
     }),
   }
   const readers: Record<string, (chunk: Uint8Array, final: boolean) => void> = {
@@ -237,6 +282,8 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
   }
   const lineStops = done.has('stop_times.txt') && done.has('stops.txt') ? patterns.finish() : {}
   const lines = window && done.has('calendar.txt') && done.has('routes.txt') ? motLines(window, lineStops) : null
+  // The stops a ride calls at in the window: the rest (retired, not yet served) would only crowd the map.
+  const served = lines ? stopInfo.filter((s) => lines.stops[s.code]) : null
   return {
     routes: Object.fromEntries([...routes].map(([r, s]) => [r, [...s].filter((id) => shapes[id])])),
     shapes: encoded,
@@ -244,8 +291,19 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
     // Like the directions, a bonus: without stop_times or stops the planner asks Stride for each line's stops.
     lineStops,
     lines,
-    // The stops a ride calls at in the window: the rest (retired, not yet served) would only crowd the map.
-    stops: lines ? stopInfo.filter((s) => lines.stops[s.code]) : null,
+    stops: served,
+    english: lines && served ? englishNames(lines.agencies, served) : null,
+  }
+
+  /** The English names of what the screens show: the window's stops, their cities and the operators. */
+  function englishNames(operators: Record<string, string>, stops: Stop[]): EnglishNames {
+    const out: EnglishNames = {}
+    for (const he of [...stops.flatMap((s) => [s.name, s.city]), ...Object.values(operators)]) {
+      const key = hebrewKey(he)
+      const en = translated[key] ?? AGENCY_EN[he]
+      if (en) out[key] = en
+    }
+    return out
   }
 
   /** The lines with rides in the window, and the stops they call at. */

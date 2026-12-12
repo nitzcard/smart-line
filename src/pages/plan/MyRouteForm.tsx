@@ -9,6 +9,7 @@ import { Chip } from '../../components/Chip'
 import { ArrowIcon, BackIcon, CloseIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetFoot, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
+import { useName } from '../../lib/names'
 import { parseVia, tripOf, useSetVia, type PlanSearch } from '../../lib/nav'
 import { queries } from '../../lib/queries'
 import type { LineOption } from '../../types'
@@ -30,6 +31,7 @@ type Picked = { token: string; name: string; option?: LineOption }
  */
 export function MyRouteForm({ args, onClose }: { args: PlanSearch; onClose: () => void }) {
   const { m } = useI18n()
+  const name = useName()
   const setVia = useSetVia(args)
   const [picked, setPicked] = useState<Picked[]>(() =>
     parseVia(args.via).map((token) => ({ token, name: parseViaLine(token).name })),
@@ -83,7 +85,7 @@ export function MyRouteForm({ args, onClose }: { args: PlanSearch; onClose: () =
                   />
                   <span className={styles.stepText}>
                     <span className="sr-only">{m.myRoute.step(i + 1)}: </span>
-                    {p.option ? m.toward(p.option.headsign) : null}
+                    {p.option ? m.toward(name(p.option.headsign)) : null}
                     {p.option?.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}
                   </span>
                   <Button
@@ -147,6 +149,7 @@ function NextLine(props: {
   onPick: (o: LineOption) => void
 }) {
   const { m, time } = useI18n()
+  const name = useName()
   const { data, isPending, isError } = useQuery(queries.lineOptions(tripOf(props.args), props.via))
   const [text, setText] = useState('')
   const options = data?.options ?? []
@@ -154,11 +157,11 @@ function NextLine(props: {
   // Line numbers match from the start ("1" → 1, 10, 125, R1; "r1" → R1); the destination, mode ("רכבת קלה")
   // and operator anywhere.
   const matches = (o: LineOption) => {
-    const name = o.name.toLowerCase()
+    const short = o.name.toLowerCase()
     return (
-      name.startsWith(q) ||
-      name.replace(/^r(?=\d)/, '').startsWith(q) ||
-      `${o.headsign} ${m.modes[o.mode]} ${o.agency}`.toLowerCase().includes(q)
+      short.startsWith(q) ||
+      short.replace(/^r(?=\d)/, '').startsWith(q) ||
+      `${o.headsign} ${name(o.headsign)} ${m.modes[o.mode]} ${o.agency} ${name(o.agency)}`.toLowerCase().includes(q)
     )
   }
   const shown = q ? options.filter(matches) : options
@@ -203,7 +206,7 @@ function NextLine(props: {
               <ListBoxItem id={keyOf(o)} textValue={`${o.name} ${o.headsign}`} className={styles.option}>
                 <Chip route={{ mode: o.mode, short_name: o.name, operator_ref: o.operator_ref }} />
                 <span className={styles.optionText}>
-                  <span className={styles.optionHead}>{m.toward(o.headsign)}</span>
+                  <span className={styles.optionHead}>{m.toward(name(o.headsign))}</span>
                   <small className={styles.optionMeta}>{m.myRoute.departs(time(o.depart), o.stop)}</small>
                 </span>
                 {o.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}

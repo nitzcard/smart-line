@@ -15,6 +15,7 @@ import {
   SearchField,
 } from 'react-aria-components'
 import { useI18n } from '../i18n/useI18n'
+import { useName } from '../lib/names'
 import { AriaLocale } from '../ui/AriaLocale'
 import buttons from '../ui/Buttons.module.css'
 import styles from './SearchOverlay.module.css'
@@ -81,6 +82,7 @@ function searchNear() {
 
 function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const { m, lang } = useI18n()
+  const name = useName()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
@@ -188,8 +190,8 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           <>
             <Chip route={l} />
             <span className={styles.main}>
-              <span>{m.toward(l.headsign)}</span>
-              <small>{l.agency}</small>
+              <span>{m.toward(name(l.headsign))}</span>
+              <small>{name(l.agency)}</small>
             </span>
           </>,
         ),
@@ -219,8 +221,8 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           end === 'line' ? { kind: 'stop', stop: s } : { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
           s.name,
           <span className={styles.main}>
-            <span dir="auto">{s.name}</span>
-            <small>{m.stopMeta(s.city, s.code)}</small>
+            <span dir="auto">{name(s.name)}</span>
+            <small>{m.stopMeta(name(s.city), s.code)}</small>
           </span>,
         ),
       ),
@@ -286,8 +288,8 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
                       <>
                         <Chip route={routeFromSearch(line)} />
                         <span className={styles.main}>
-                          <span>{m.toward(line.to)}</span>
-                          <small>{[line.agency, m.timesN(count)].filter(Boolean).join(' · ')}</small>
+                          <span>{m.toward(name(line.to))}</span>
+                          <small>{[name(line.agency ?? ''), m.timesN(count)].filter(Boolean).join(' · ')}</small>
                         </span>
                       </>,
                     ),
