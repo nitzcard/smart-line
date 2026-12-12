@@ -13,7 +13,7 @@ import textStyles from '../../styles/text.module.css'
 import styles from './Timetable.module.css'
 
 /**
- * One line's departures from one stop, as a second line of the stop's row: "all day" first (where the thumb is), then
+ * One line's departures from one stop, as a second line of the stop's row: "show all" first (where the thumb is), then
  * "also at" and the next few, as many as fit on that one line, live ones with the live dot. The ride the row already
  * shows (`rideTime`) is left out, so no time shows twice. The whole day (full times) opens in a dialog, gone ones
  * dimmed and the next one standing out.
@@ -30,7 +30,7 @@ export function Timetable({
   stopName: string
   /** The departure the stop's row shows (the ride on screen), left out of the next few. */
   rideTime?: string
-  /** An action at the strip's start, before "all day" (the get-off bell). */
+  /** An action at the strip's start, before "show all" (the get-off bell). */
   lead?: ReactNode
 }) {
   const { m, time } = useI18n()

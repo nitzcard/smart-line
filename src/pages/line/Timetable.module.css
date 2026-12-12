@@ -1,6 +1,6 @@
 /* One line's next departures at one stop: a second line of the stop's open row, under the stop's name (inline-start
    30px: the rail's 22px column and its 8px gap), on the row's own highlight. No box of its own: the rail runs on
-   beside it unbroken. "All day" first, then the times. */
+   beside it unbroken. "Show all" first, then the times. */
 .strip {
   display: flex;
   align-items: center;
@@ -43,7 +43,7 @@
 /* "Also at", before the times: they're the line's other departures, not the row's ride. */
 .label {
   flex: none;
-  margin-inline-end: -6px; /* closer to its times than "All day" is */
+  margin-inline-end: -6px; /* closer to its times than "Show all" is */
   color: var(--ink-3);
 }
 /* The next departure: the one to catch. */

@@ -1,4 +1,4 @@
-// Tapping a stop on a line shows that line's next departures there; "all day" opens the whole day, the next marked.
+// Tapping a stop on a line shows that line's next departures there; "show all" opens the whole day, the next marked.
 import { expect, test } from './fixtures.ts'
 
 // NOW is 07:00 in Israel (05:00Z).
@@ -63,8 +63,8 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
   await expect(table.getByRole('listitem')).toHaveCount(4)
   await expect(table.getByRole('listitem').first()).toContainText('07:12')
 
-  // "all day": the whole day in a dialog, gone ones included and after-midnight departures last
-  await table.getByRole('button', { name: 'כל היום' }).click()
+  // "show all": the whole day in a dialog, gone ones included and after-midnight departures last
+  await table.getByRole('button', { name: 'הצג הכל' }).click()
   const day = page.getByRole('dialog', { name: 'לוח זמנים בתחנה תחנה 2' })
   await expect(day.getByRole('listitem')).toHaveCount(6)
   await expect(day.locator('[data-next]')).toContainText('07:12')
