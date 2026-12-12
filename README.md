@@ -56,6 +56,29 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 - **curlbus.app**: live SIRI StopMonitoring ETAs per stop code. `route_id` == Stride `line_ref`. Through the Worker (curlbus allows no browser calls).
 - **OpenFreeMap** vector tiles rendered with **MapLibre GL** (smooth zoom, Hebrew labels), **Nominatim** for address search (through the Worker).
 
+## Live data: how fresh it can get
+
+Live times and live bus positions both come from MOT's SIRI feed, read through curlbus. Each hop adds a little delay, and every hop we own is kept as short as it can be:
+
+```
+buses → MOT SIRI (~1 min cadence) → curlbus (30 s per stop) → our Worker edge (2 s) → app polls (5 s)
+```
+
+| Hop | Holds an answer for | Where |
+| --- | --- | --- |
+| MOT SIRI | updates about once a minute | MOT, out of our hands |
+| curlbus.app | 30 s per stop | curlbus, out of our hands |
+| Worker edge cache | 2 s, just enough to share one call between people watching the same stop | `worker/index.ts` (`curlbus()`, `answer(…, 2)`) |
+| Engine cache | 4 s, shorter than the poll so each poll gets a fresh answer | `src/engine/stride.ts` (`curlbusStopOrFail`) |
+| App polling | 5 s for stop times, Home's next ride, the timetable's live rows and map buses; 15 s for route cards | `src/lib/queries.ts` (`LIVE_POLL_MS`; `stopLive`, `vehiclesLive`, `insights`) |
+
+**Worst case: about 37 s behind what MOT published** (30 + 2 + 5), and about 18 s on average. Route cards can be up to 15 s older.
+
+- **Bus positions on the map** come from curlbus too (`vehiclesLive`, `lineVehiclesLive` in `src/engine/transit.ts`): each stop's arrivals carry the position of every bus heading there, so the app asks a few stops per line (`liveSampleStops`: a third, two thirds and the end of each stop sequence, at most `LIVE_MAX_STOPS`). Stride (~7 min behind) is only the fallback when curlbus has nothing, and the source of the line's average speed. `mergeVehicles` (`src/lib/vehicles.ts`) waits for curlbus's first answer before showing Stride's buses, and keeps the last positions on a curlbus hiccup, so a bus never shows minutes back and then jumps ahead.
+- **"Get off soon"** uses the phone's own GPS (`src/lib/getOff.ts`), not SIRI: even 37 s late is too late to wake a rider one stop early.
+- **Why not MOT's SIRI directly?** It needs a registration and a server with a fixed IP; Cloudflare Workers have none. It would save only curlbus's 30 s, at the cost of running our own server.
+- **The floor:** no app can be fresher than MOT's own ~1 min cadence. Polling faster than 5 s or caching less than 2 s wouldn't help, because curlbus's 30 s dominates.
+
 Full explanation of every data source and calculation: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
 How the pieces fit together (processes, modules, API, every outside service): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 Which providers to move to, and how to plan around closures and service changes: **[docs/DATA-PROVIDERS.md](docs/DATA-PROVIDERS.md)**.
