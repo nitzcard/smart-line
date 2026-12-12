@@ -40,6 +40,9 @@ test('baseline: every part soon, every source answering at once (records)', asyn
     stopwatch.shows('destination search: stops (after typing)', section(page, 'תחנות')),
     stopwatch.shows('destination search: places (after typing)', section(page, 'מקומות וכתובות')),
   ])
+  // The browser's history entry remembers the open trip panel, so a reload would reopen it over the line-search
+  // button: forget it first, to start the second search from a clean home.
+  await page.evaluate(() => history.replaceState(null, '', '/'))
   await page.goto('/')
   await searchLine(page, stopwatch)
   await Promise.all([
