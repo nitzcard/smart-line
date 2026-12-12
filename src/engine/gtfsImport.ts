@@ -195,7 +195,7 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
         Number(c[col('route_type')]),
       ])
     }),
-    'translations.txt': csvReader((c, col) => {
+    'translations.txt': csvReader('translations.txt', (c, col) => {
       const he = hebrewKey(c[col('trans_id')]!)
       const en = tidyEnglish(c[col('translation')] ?? '')
       if (c[col('lang')] === 'EN' && en && en !== he) translated[he] = en
