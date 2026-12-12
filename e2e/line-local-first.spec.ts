@@ -26,7 +26,8 @@ test("a line shows its stops from our files before Stride has the ride's @critic
   })
   await page.goto(LINE)
 
-  const stops = page.locator('#sheet').getByRole('listitem').getByRole('button')
+  // The stops' own buttons (the one this line was opened from has its timetable open under it, with buttons of its own).
+  const stops = page.locator('#sheet [data-seq] > [aria-expanded]')
   await expect(stops).toHaveCount(3)
   await expect(stops.nth(1)).toContainText('תחנה 2')
   await expect(stops.nth(1)).not.toContainText('07:02')

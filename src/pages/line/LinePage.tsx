@@ -68,8 +68,10 @@ export function LinePage({ search }: { search: LineSearch }) {
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
   const cancelled = new Set(lineAlerts.flatMap((a) => a.removedStops))
-  // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice).
-  const [focusSeq, setFocusSeq] = useState<number | null>(null)
+  // The stop whose timetable is open (its sequence number: a loop line can pass the same stop twice). Until a stop is
+  // tapped (undefined), it is "your" stop, the one the line was opened from: its first pass, in whichever stop list is
+  // shown (our files' and the ride's can number it differently).
+  const [tappedSeq, setTappedSeq] = useState<number | null | undefined>(undefined)
   // What the map has: nothing, the line from our files, or the ride from Stride (then it stays).
   const drawn = useRef<false | 'local' | 'ride'>(false)
   const fitted = useRef(false)
@@ -77,6 +79,7 @@ export function LinePage({ search }: { search: LineSearch }) {
   const color = lineColorValue(line)
   // `shape` keeps its identity across the 15s refreshes, so this only changes with the path.
   const shape = shown?.shape?.coords
+  const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === stopCode)?.seq ?? null) : tappedSeq
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
@@ -141,7 +144,7 @@ export function LinePage({ search }: { search: LineSearch }) {
   const openTapped = useEffectEvent((code: number) => {
     const s = shown?.stops.find((x) => x.code === code)
     if (!s) return
-    setFocusSeq(s.seq)
+    setTappedSeq(s.seq)
     useStore.setState({ selectedStopId: s.stop_id })
     mapApi.ease([s.lon, s.lat], Math.max(mapApi.zoom(), 15.5))
     if (useStore.getState().snap === 'min') useStore.getState().setSnap('half')
@@ -169,11 +172,12 @@ export function LinePage({ search }: { search: LineSearch }) {
     [],
   )
 
-  // When "your" stop first appears in the list, bring it to the middle of the panel.
-  // A stable callback ref runs once on mount, not on every 15s refresh.
+  // When "your" stop first appears in the list, bring it near the top of the panel, a stop or two before it still in
+  // sight, so its timetable (open under it) has the room below. A stable callback ref runs once on mount, not on every
+  // 15s refresh.
   const centerHere = useCallback((el: HTMLLIElement | null) => {
     const sc = scroller.current
-    if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 2
+    if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 4
   }, [])
 
   // The line's other direction, once our files know both: the next one after the shown ride's last stop.
@@ -237,9 +241,7 @@ export function LinePage({ search }: { search: LineSearch }) {
       </SheetHead>
       <SheetBody ref={scroller}>
         <AlertNote alerts={lineAlerts} />
-        {error && !shown?.stops.length ? (
-          <p className={status.note}>{errorText(error, m.errorCause)}</p>
-        ) : null}
+        {error && !shown?.stops.length ? <p className={status.note}>{errorText(error, m.errorCause)}</p> : null}
         {!shown && !error ? (
           <div role="status">
             <span className="sr-only">{m.loading}</span>
@@ -284,7 +286,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                   aria-expanded={open}
                   onPress={() => {
                     mapApi.ease([s.lon, s.lat], 16.5)
-                    setFocusSeq(s.seq === focusSeq ? null : s.seq)
+                    setTappedSeq(s.seq === focusSeq ? null : s.seq)
                   }}
                 >
                   <span className={styles.node} />

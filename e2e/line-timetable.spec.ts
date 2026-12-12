@@ -93,3 +93,25 @@ test('an empty or failed timetable says so', async ({ page, api }) => {
   await page.getByRole('button', { name: /תחנה 1/ }).click()
   await expect(page.getByText('אין יציאות של הקו מהתחנה הזו היום')).toBeVisible()
 })
+
+test('a line opened from a stop opens that stop’s timetable, in view', async ({ page, api }) => {
+  const many = Array.from({ length: 30 }, (_, k) => ({
+    ...stops[0]!,
+    seq: k + 1,
+    code: 6000 + k,
+    name: `עצירה ${k + 1}`,
+  }))
+  api.on('line', () => ({ stops: many, shape: null }))
+  api.on('timetable', () => ({ times: ['07:20', '07:40'].map(at) }))
+  await page.goto(`${LINE}&stop=6019`)
+  const row = page.getByRole('button', { name: /עצירה 20/ })
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה עצירה 20' })
+  await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
+  await expect(row).toBeInViewport()
+  expect(api.calls('timetable')).toEqual([{ lineRef: 987, operatorRef: 15, stop: 6019 }])
+
+  // tapping it closes it, as any open stop
+  await row.click()
+  await expect(table).toHaveCount(0)
+})
