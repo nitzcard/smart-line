@@ -127,13 +127,13 @@ Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/l
 
 ### Map, paths and search
 
-| Provider                                  | Called by  | Used for                    | Notes                                                                               |
-| ----------------------------------------- | ---------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty (light, roads recoloured), Dark | free, no key, OSM data, labels in Hebrew (`name:he`) |
-| **MapLibre GL JS**                        | browser    | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows    | public, no key. See above                                                           |
-| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only | low volume, per its usage policy                                                    |
-| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto    | system font if it fails                                                             |
+| Provider                                  | Called by  | Used for                                              | Notes                                                                               |
+| ----------------------------------------- | ---------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty (light, roads recoloured), Dark | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
+| **MapLibre GL JS**                        | browser    | the map renderer                                      | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows                              | public, no key. See above                                                           |
+| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only                           | low volume, per its usage policy                                                    |
+| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto                              | system font if it fails                                                             |
 
 ---
 

@@ -341,7 +341,15 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     source: 'routeStops',
     maxzoom: STOPS_MIN_ZOOM,
     paint: {
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['get', 'major'], 3.5, 2.5], 14, ['case', ['get', 'major'], 6, 4.5]],
+      'circle-radius': [
+        'interpolate',
+        ['linear'],
+        ['zoom'],
+        10,
+        ['case', ['get', 'major'], 3.5, 2.5],
+        14,
+        ['case', ['get', 'major'], 6, 4.5],
+      ],
       'circle-color': '#ffffff',
       'circle-stroke-color': '#13233a',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2],
