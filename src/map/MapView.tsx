@@ -162,6 +162,12 @@ const FACING = [
   STATION,
 ] as maplibregl.ExpressionSpecification
 
+/** The selected stop is drawn by the 'stops-sel' layers, every other stop by the 'stops' ones. */
+function selectStopLayers(map: MlMap, selectedStopId: number) {
+  for (const id of ['stops-sel', 'stops-sel-bg']) map.setFilter(id, ['==', ['get', 'id'], selectedStopId])
+  for (const id of ['stops', 'stops-bg']) map.setFilter(id, ['!=', ['get', 'id'], selectedStopId])
+}
+
 function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, selectedStopId: number) {
   for (const [name, data] of Object.entries(geo)) {
     const src = map.getSource<GeoJSONSource>(name)
@@ -170,8 +176,7 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
   }
   // A style restored after a lost WebGL context already carries our layers; only the selection may be stale.
   if (map.getLayer('stops-sel')) {
-    map.setFilter('stops-sel', ['==', ['get', 'id'], selectedStopId])
-    map.setFilter('stops', ['!=', ['get', 'id'], selectedStopId])
+    selectStopLayers(map, selectedStopId)
     return
   }
   const jam = [
@@ -255,6 +260,34 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
         pixelRatio: 2,
       })
   }
+  // A sign is a stroked outline, hollow inside: on its own, street names and lines show through its plate. Each sign
+  // sits on a solid plate in the map's own paper colour (white, or the dark map's navy), its halo the same colour, so
+  // nothing under a stop shows through it, in either theme.
+  const plate = isDark() ? cssVar('--paper') : '#ffffff'
+  const stopSize = ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.05] as maplibregl.ExpressionSpecification
+  const selSize = ['interpolate', ['linear'], ['zoom'], 14, 0.85, 17, 1.25] as maplibregl.ExpressionSpecification
+  const stopBacking = (
+    id: string,
+    filter: maplibregl.FilterSpecification,
+    size: maplibregl.ExpressionSpecification,
+    color: string,
+  ) =>
+    map.addLayer({
+      id,
+      type: 'symbol',
+      source: 'stops',
+      // Like the signs: the selected one shows at every zoom, the rest from STOPS_MIN_ZOOM.
+      minzoom: id === 'stops-bg' ? STOPS_MIN_ZOOM : 0,
+      filter,
+      layout: {
+        'icon-image': STATION_SOLID,
+        'icon-size': size,
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+      paint: { 'icon-color': color },
+    })
+  stopBacking('stops-bg', ['!=', ['get', 'id'], selectedStopId], stopSize, plate)
   map.addLayer({
     id: 'stops',
     type: 'symbol',
@@ -264,17 +297,18 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     filter: ['!=', ['get', 'id'], selectedStopId],
     layout: {
       'icon-image': FACING,
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.05],
+      'icon-size': stopSize,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
     },
     paint: {
       'icon-color': cssVar('--ink'),
-      'icon-halo-color': '#ffffff',
+      'icon-halo-color': plate,
       'icon-halo-width': ['interpolate', ['linear'], ['zoom'], 14, 1.5, 17, 2.5],
-      'icon-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 15.5, 1],
     },
   })
+  // The selected stop's plate is navy in both themes, so its signal-yellow frame and arrow read on it.
+  stopBacking('stops-sel-bg', ['==', ['get', 'id'], selectedStopId], selSize, '#13233a')
   // The selected stop is the same sign, larger and in the signal colour.
   map.addLayer({
     id: 'stops-sel',
@@ -284,7 +318,7 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     layout: {
       'icon-image': FACING,
       // About a fifth larger than the other stops at every zoom, so it stands out without swamping them.
-      'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.85, 17, 1.25],
+      'icon-size': selSize,
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
     },
@@ -633,10 +667,7 @@ export function MapView() {
   useEffect(() => setGeo('jams', overlay.jams), [overlay.jams])
   useEffect(() => {
     const map = mapRef.current!
-    if (hasStyle(map) && map.getLayer('stops-sel')) {
-      map.setFilter('stops-sel', ['==', ['get', 'id'], selectedStopId])
-      map.setFilter('stops', ['!=', ['get', 'id'], selectedStopId])
-    }
+    if (hasStyle(map) && map.getLayer('stops-sel')) selectStopLayers(map, selectedStopId)
   }, [selectedStopId])
 
   useEffect(() => {
