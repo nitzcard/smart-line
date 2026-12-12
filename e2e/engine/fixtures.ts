@@ -170,6 +170,8 @@ export const test = base.extend<{
   // auto: a script error on the page fails every engine spec.
   pageErrors: [
     async ({ page }, provide) => {
+      // The first-open pitch (components/Welcome.tsx) already seen, so it doesn't cover the app.
+      await page.addInitScript(() => localStorage.setItem('fb.welcomed', '1'))
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message))
       await provide(errors)

@@ -23,9 +23,12 @@ const browserBase = CDP
     })
   : base
 
-export const test = browserBase.extend<{ api: MockApi; consoleErrors: string[]; now: string }>({
+export const test = browserBase.extend<{ api: MockApi; consoleErrors: string[]; now: string; welcomed: boolean }>({
   /** The frozen "now" (ISO). Override per file or group: `test.use({ now: '…' })`. */
   now: [NOW, { option: true }],
+
+  /** The first-open pitch (components/Welcome.tsx) already seen, so it doesn't cover the app. `false` to see it. */
+  welcomed: [true, { option: true }],
 
   consoleErrors: async ({ page }, provide) => {
     const errors: string[] = []
@@ -36,7 +39,8 @@ export const test = browserBase.extend<{ api: MockApi; consoleErrors: string[]; 
 
   // auto: every test gets the mocked API and frozen clock, even one that never names `api`.
   api: [
-    async ({ page, consoleErrors, now }, provide) => {
+    async ({ page, consoleErrors, now, welcomed }, provide) => {
+      if (welcomed) await page.addInitScript(() => localStorage.setItem('fb.welcomed', '1'))
       // Time stands still at `now` (timers still run, so the UI and polling work normally).
       await page.clock.setFixedTime(new Date(now))
       // Offline: map tiles, fonts, routing and geocoding services are not part of what we test.

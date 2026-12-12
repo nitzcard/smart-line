@@ -61,6 +61,19 @@ const he = {
   },
   mapCredits: 'קרדיטים למפה',
   mapDataFrom: 'נתונים:',
+  welcome: {
+    title: 'למה קו חכם?',
+    lead: 'אפליקציות אחרות מראות את לוח הזמנים. קו חכם מראה מה קורה באמת בכביש.',
+    points: [
+      ['המסלול שבאמת מהיר', 'לפי נסיעות אמיתיות של האוטובוסים בשבועות האחרונים, לא רק לפי הלו״ז.'],
+      ['זמני הגעה חיים', 'מתעדכנים כל כמה שניות, והאוטובוסים זזים על המפה.'],
+      ['תדעו אם תספיקו להחליף', 'כמה פעמים ההחלפה הצליחה בפועל, ואיפה יש פקק בקו.'],
+      ['שינויים ושיבושים', 'מעקפים ותחנות מבוטלות מופיעים על הקו והמסלול.'],
+      ['רטט לפני התחנה', 'הטלפון מזמזם לפני התחנה שבה יורדים.'],
+      ['חינם, בלי פרסומות ובלי הרשמה', 'גם בעברית וגם באנגלית.'],
+    ] as readonly (readonly [string, string])[],
+    start: 'יאללה, מתחילים',
+  },
   appUpdate: {
     ready: 'גרסה חדשה מוכנה',
     hint: 'העדכון טוען את האפליקציה מחדש',
@@ -594,6 +607,19 @@ const en: Messages = {
   },
   mapCredits: 'Map credits',
   mapDataFrom: 'Data from',
+  welcome: {
+    title: 'Why Smart Line?',
+    lead: 'Other apps show the timetable. Smart Line shows what really happens on the road.',
+    points: [
+      ['The route that is really fastest', 'Ranked by how buses actually drove in recent weeks, not just the timetable.'],
+      ['Live arrival times', 'Updated every few seconds, with the buses moving on the map.'],
+      ['Know if you’ll make the transfer', 'How often that change really worked, and where the line is jammed.'],
+      ['Detours and changes', 'Moved and cancelled stops show on the line and the route.'],
+      ['A buzz before your stop', 'Your phone buzzes just before the stop you get off at.'],
+      ['Free, no ads, no sign-up', 'In Hebrew and English.'],
+    ],
+    start: 'Let’s go',
+  },
   appUpdate: {
     ready: 'A new version is ready',
     hint: 'Updating reloads the app',

@@ -5,6 +5,7 @@ import { SearchCard, TripBar } from './components/SearchCard'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { GetOffNotice } from './components/GetOffNotice'
 import { InstallPrompt } from './components/InstallPrompt'
+import { Welcome } from './components/Welcome'
 import { Notices } from './ui/Banner'
 import { Sheet } from './components/Sheet'
 import { focusScreenTitle } from './lib/screenFocus'
@@ -160,6 +161,7 @@ export function App() {
         <UpdatePrompt />
         <InstallPrompt />
       </Notices>
+      <Welcome />
     </>
   )
 }

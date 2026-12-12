@@ -1,0 +1,23 @@
+import { expect, test } from './fixtures.ts'
+
+test.use({ welcomed: false })
+
+test('the first open shows why Smart Line, closed with one tap and not shown again', async ({ page }) => {
+  await page.goto('/')
+  const welcome = page.getByRole('dialog', { name: 'למה קו חכם?' })
+  await expect(welcome).toBeVisible()
+  await expect(welcome.getByText('בלי פרסומות')).toBeVisible()
+  await welcome.getByRole('button', { name: 'יאללה, מתחילים' }).click()
+  await expect(welcome).toBeHidden()
+  await page.reload()
+  await expect(page.getByText('לאן נוסעים?').first()).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('Escape closes it too, and it stays closed', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('dialog', { name: 'למה קו חכם?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('fb.welcomed'))).toBe('1')
+})
