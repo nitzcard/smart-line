@@ -58,6 +58,14 @@ describe('importMot', () => {
     ])
   })
 
+  it('fails when rows are misread (wrong column count) instead of silently dropping shapes', async () => {
+    const ragged = zipSync({
+      'trips.txt': strToU8('route_id,service_id,trip_id,trip_headsign,shape_id\n1,1,t,a,b,2\n'),
+      'shapes.txt': strToU8('shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n2,32.1,34.8,1\n'),
+    })
+    await expect(importMot(chunks(ragged))).rejects.toThrow('column count')
+  })
+
   it('fails when shapes.txt is missing', async () => {
     const noShapes = zipSync({ 'trips.txt': strToU8('route_id,trip_id,shape_id\n1,t,2\n') })
     await expect(importMot(chunks(noShapes))).rejects.toThrow('shapes.txt')

@@ -41,9 +41,11 @@ export function splitCsv(line: string): string[] {
 }
 
 /** Feeds text chunks in, calls `row` with each data row keyed by the header's column positions. */
-function csvReader(row: (cols: string[], col: (name: string, optional?: boolean) => number) => void) {
+function csvReader(file: string, row: (cols: string[], col: (name: string, optional?: boolean) => number) => void) {
   const dec = new TextDecoder('utf-8')
   let rest = ''
+  let rows = 0
+  let malformed = 0
   let header: Map<string, number> | null = null
   /** A column's position; an optional column that's missing is -1 (its cells read as undefined). */
   const col = (name: string, optional = false) => {
@@ -59,13 +61,19 @@ function csvReader(row: (cols: string[], col: (name: string, optional?: boolean)
       header = new Map(splitCsv(l.replace(/^﻿/, '')).map((h, i) => [h.trim(), i]))
       return
     }
-    row(splitCsv(l), col)
+    const cols = splitCsv(l)
+    // A row with another column count than the header was misread (a stray quote, say): its fields are wrong.
+    if (cols.length !== header.size) malformed++
+    rows++
+    row(cols, col)
   }
   return (chunk: Uint8Array, final: boolean) => {
     const text = rest + dec.decode(chunk, { stream: !final })
     const lines = text.split('\n')
     rest = final ? '' : lines.pop()!
     for (const l of lines) line(l)
+    if (final && malformed > rows / 1000)
+      throw new Error(`${file}: ${malformed} of ${rows} rows don't have the header's column count (CSV misread)`)
   }
 }
 
@@ -127,7 +135,7 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
   }
   // The timetable's tables are read only when a window is asked for.
   const timetable: Record<string, (chunk: Uint8Array, final: boolean) => void> = {
-    'calendar.txt': csvReader((c, col) => {
+    'calendar.txt': csvReader('calendar.txt', (c, col) => {
       const from = c[col('start_date')]!
       const to = c[col('end_date')]!
       let mask = 0
@@ -136,10 +144,10 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
       })
       if (mask) service.set(c[col('service_id')]!, mask)
     }),
-    'agency.txt': csvReader((c, col) => {
+    'agency.txt': csvReader('agency.txt', (c, col) => {
       agencies[c[col('agency_id')]!] = c[col('agency_name')]!
     }),
-    'routes.txt': csvReader((c, col) => {
+    'routes.txt': csvReader('routes.txt', (c, col) => {
       routeInfo.set(c[col('route_id')]!, [
         Number(c[col('agency_id')]),
         c[col('route_short_name')]!,
@@ -150,7 +158,7 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
   }
   const readers: Record<string, (chunk: Uint8Array, final: boolean) => void> = {
     ...(window ? timetable : {}),
-    'trips.txt': csvReader((c, col) => {
+    'trips.txt': csvReader('trips.txt', (c, col) => {
       const route = c[col('route_id')]
       const shape = c[col('shape_id')]
       const runs = window ? (service.get(c[col('service_id')]!) ?? 0) : 0
@@ -161,7 +169,7 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
       if (!set) routes.set(route, (set = new Set()))
       set.add(shape)
     }),
-    'shapes.txt': csvReader((c, col) => {
+    'shapes.txt': csvReader('shapes.txt', (c, col) => {
       const id = c[col('shape_id')]!
       if (id !== cur) {
         flush()
@@ -169,14 +177,14 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
       }
       pts.push([Number(c[col('shape_pt_sequence')]), Number(c[col('shape_pt_lon')]), Number(c[col('shape_pt_lat')])])
     }),
-    'stop_times.txt': csvReader((c, col) => {
+    'stop_times.txt': csvReader('stop_times.txt', (c, col) => {
       const trip = c[col('trip_id')]!
       const stop = Number(c[col('stop_id')])
       const seq = Number(c[col('stop_sequence')])
       bearings.stopTime(trip, stop, seq)
       patterns.stopTime(trip, stop, seq, c[col('arrival_time')]!)
     }),
-    'stops.txt': csvReader((c, col) => {
+    'stops.txt': csvReader('stops.txt', (c, col) => {
       const id = Number(c[col('stop_id')])
       const code = Number(c[col('stop_code')])
       const lat = Number(c[col('stop_lat')])
