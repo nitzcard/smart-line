@@ -129,7 +129,7 @@ Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/l
 
 | Provider                                  | Called by  | Used for                    | Notes                                                                               |
 | ----------------------------------------- | ---------- | --------------------------- | ----------------------------------------------------------------------------------- |
-| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles, light/dark    | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
+| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty (light, roads recoloured), Dark | free, no key, OSM data, labels in Hebrew (`name:he`) |
 | **MapLibre GL JS**                        | browser    | the map renderer            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
 | **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows    | public, no key. See above                                                           |
 | **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only | low volume, per its usage policy                                                    |

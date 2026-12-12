@@ -34,7 +34,8 @@ const hideMe = () => {
   }
 }
 
-const styleUrl = () => `https://tiles.openfreemap.org/styles/${isDark() ? 'dark' : 'positron'}`
+// Liberty (light) is OpenFreeMap's full-colour street map: green parks, blue water, orange highways. Free, no key.
+const styleUrl = () => `https://tiles.openfreemap.org/styles/${isDark() ? 'dark' : 'liberty'}`
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 function debounce<A extends unknown[]>(fn: (...a: A) => void, wait: number) {
@@ -75,18 +76,38 @@ const hasStyle = (map: MlMap) => !!(map.style as MlMap['style'] | null)
 function applyLabelLanguage(map: MlMap, lang: Lang) {
   if (!hasStyle(map)) return
   for (const l of map.getStyle().layers) {
-    if (l.type === 'symbol' && map.getLayoutProperty(l.id, 'text-field'))
-      map.setLayoutProperty(l.id, 'text-field', LABEL[lang])
+    if (l.type !== 'symbol') continue
+    const field: unknown = map.getLayoutProperty(l.id, 'text-field')
+    // Road shields show the road's number ('ref'), not its name: a street name in a shield box reads as a number.
+    if (field && !JSON.stringify(field).includes('ref')) map.setLayoutProperty(l.id, 'text-field', LABEL[lang])
   }
 }
 
-// Ride line width by zoom, thin like Google Maps' or Waze's route line (~5px across town, ~9px at street level).
+/**
+ * Liberty paints every main road yellow, which floods an Israeli city. Calmer, like a printed street map: streets and
+ * main roads white, trunk roads yellow, highways orange (the style's own); no 3D buildings (the map never tilts).
+ */
+function tuneBasemap(map: MlMap) {
+  if (!hasStyle(map) || isDark()) return
+  const fill: maplibregl.ExpressionSpecification = ['match', ['get', 'class'], 'trunk', '#ffe08a', '#ffffff']
+  const edge: maplibregl.ExpressionSpecification = ['match', ['get', 'class'], 'trunk', '#e9b96a', '#d6d0c6']
+  for (const at of ['road', 'tunnel', 'bridge'])
+    for (const kind of ['secondary_tertiary', 'trunk_primary', 'link']) {
+      const id = `${at}_${kind}`
+      if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', kind === 'link' ? '#ffffff' : fill)
+      if (map.getLayer(`${id}_casing`))
+        map.setPaintProperty(`${id}_casing`, 'line-color', kind === 'link' ? '#d6d0c6' : edge)
+    }
+  if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'none')
+}
+
+// Ride line width by zoom, bold enough to read on the colourful map (~6px across town, ~10px at street level).
 // Live traffic is a core down its middle, so the line's own colour stays visible as an edge on both sides.
 const zoomW = (lo: number, hi: number) =>
   ['interpolate', ['linear'], ['zoom'], 11, lo, 16, hi] as maplibregl.ExpressionSpecification
-const RIDE_W = zoomW(5, 9)
-const CASING_W = zoomW(7, 11.5)
-const CORE_W = zoomW(2.2, 4)
+const RIDE_W = zoomW(6, 10)
+const CASING_W = zoomW(8.5, 13)
+const CORE_W = zoomW(2.6, 4.4)
 // Two compared routes keep to their own side (-1 / 1) of a road they share, each moved half a line width.
 const side = (w: number): maplibregl.ExpressionSpecification => ['*', ['to-number', ['get', 'side'], 0], w]
 const SIDE_OFFSET: maplibregl.ExpressionSpecification = [
@@ -94,9 +115,9 @@ const SIDE_OFFSET: maplibregl.ExpressionSpecification = [
   ['linear'],
   ['zoom'],
   11,
-  side(2.7),
+  side(3.2),
   16,
-  side(4.8),
+  side(5.3),
 ]
 
 /** Only the stretches whose traffic is known (a null level is a property that exists but is empty). */
@@ -312,6 +333,20 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     source: 'routeStops',
     paint: { 'circle-radius': 16, 'circle-color': '#000', 'circle-opacity': 0 },
   })
+  // Zoomed out, a whole line's signs would be a jumble: each stop is a dot on the line (white, dark edge, larger at
+  // interchanges), and the signs take over from the zoom where the other stops show too.
+  map.addLayer({
+    id: 'route-stops-dot',
+    type: 'circle',
+    source: 'routeStops',
+    maxzoom: STOPS_MIN_ZOOM,
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['get', 'major'], 3.5, 2.5], 14, ['case', ['get', 'major'], 6, 4.5]],
+      'circle-color': '#ffffff',
+      'circle-stroke-color': '#13233a',
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 2],
+    },
+  })
   const backing: [id: string, image: string, color: string][] = [
     ['route-stops-edge', STATION_EDGE, '#13233a'],
     ['route-stops-bg', STATION_SOLID, '#ffffff'],
@@ -321,6 +356,7 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
       id,
       type: 'symbol',
       source: 'routeStops',
+      minzoom: STOPS_MIN_ZOOM,
       layout: {
         'icon-image': image,
         'icon-size': routeStopSize,
@@ -333,6 +369,7 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     id: 'route-stops',
     type: 'symbol',
     source: 'routeStops',
+    minzoom: STOPS_MIN_ZOOM,
     layout: {
       'icon-image': FACING,
       'icon-size': routeStopSize,
@@ -375,6 +412,7 @@ export function MapView() {
   // ---- event handlers read the latest store/messages without re-registering map listeners
   const onStyleLoad = useEffectEvent((map: MlMap) => {
     applyLabelLanguage(map, lang)
+    tuneBasemap(map)
     installLayers(map, geo.current, useStore.getState().selectedStopId)
   })
 
