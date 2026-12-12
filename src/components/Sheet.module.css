@@ -92,12 +92,24 @@
 .headLine {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
+}
+/* Back and the star are drawn narrower here than elsewhere, so the title sits close to Back with no dead space; the
+   touch area still reaches 44px past the drawn button. */
+.headLine > :global(a),
+.headLine > :global(button) {
+  width: 36px;
+}
+.headLine > :global(a)::before,
+.headLine > :global(button)::before {
+  inset: -4px -4px;
 }
 /* Title and subtitle share one line when both fit; otherwise the subtitle moves under the title, whole. */
 .headText {
   min-width: 0;
+  /* The title keeps a little more room from the icons than they keep from each other. */
+  margin-inline-start: 4px;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
