@@ -104,13 +104,13 @@ export function StopPage({ code }: { code: number }) {
                   <span className={rows.main}>
                     <span className={rows.title}>{m.toward(l.headsign)}</span>
                     <span className={rows.meta}>
+                      {l.agency || m.modes[l.mode]}
                       {changed(l.line_ref) ? (
                         <span className={styles.changed}>
                           <AlertIcon />
                           {m.alerts.changed}
                         </span>
                       ) : null}
-                      {l.agency || m.modes[l.mode]}
                     </span>
                   </span>
                   <Eta line={l} />

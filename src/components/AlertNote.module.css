@@ -21,6 +21,10 @@
     background: var(--hover);
   }
 }
+/* The note reaches --hit past the sheet's gutter, where the sheet clips: the ring goes inside. */
+.note:focus-visible {
+  outline-offset: -2px;
+}
 .note svg {
   flex: none;
   width: 16px;

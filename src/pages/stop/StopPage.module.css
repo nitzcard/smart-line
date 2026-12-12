@@ -19,16 +19,16 @@
   opacity: 0.75;
 }
 
-/* A line with an announced change: a short red mark before the operator, on the row's existing second line. */
+/* A line with an announced change: a short red mark after the operator, on the row's existing second line. Inline
+   text (not a flex box) so it sits on the operator's baseline; the icon is centred on the letters. */
 .changed {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-inline-end: 6px;
+  margin-inline-start: 8px;
   color: var(--late);
   font-weight: 600;
 }
 .changed svg {
   width: 12px;
   height: 12px;
+  margin-inline-end: 3px;
+  vertical-align: -2px;
 }
