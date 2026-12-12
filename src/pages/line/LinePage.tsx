@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AlertNote } from '../../components/AlertNote'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
@@ -174,13 +174,36 @@ export function LinePage({ search }: { search: LineSearch }) {
     [],
   )
 
-  // When "your" stop first appears in the list, bring it near the top of the panel, a stop or two before it still in
-  // sight, so its timetable (open under it) has the room below. A stable callback ref runs once on mount, not on every
-  // 15s refresh.
-  const centerHere = useCallback((el: HTMLLIElement | null) => {
+  // "Your" stop (the one the line was opened from) goes near the top of the panel, a stop or two before it still in
+  // sight, so its timetable (open under it) has the room below. Done again whenever the list changes under it (our
+  // files' stops replaced by the ride's, an alert note above), until the person touches the list themselves.
+  const touched = useRef(false)
+  const bringHere = useEffectEvent((_why: string) => {
     const sc = scroller.current
-    if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 4
+    if (!sc || touched.current || tappedSeq !== undefined || focusSeq == null) return
+    const el = sc.querySelector<HTMLElement>(`[data-seq="${focusSeq}"]`)
+    if (!el) return
+    const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop
+    sc.scrollTop = Math.max(0, top - sc.clientHeight / 4)
+  })
+  useEffect(() => {
+    const sc = scroller.current
+    if (!sc) return
+    const stop = () => (touched.current = true)
+    sc.addEventListener('wheel', stop, { passive: true })
+    sc.addEventListener('touchmove', stop, { passive: true })
+    return () => {
+      sc.removeEventListener('wheel', stop)
+      sc.removeEventListener('touchmove', stop)
+    }
   }, [])
+  // After layout, and once more a moment later (the sheet settles into its height, the timetable fills in).
+  const why = `${shown === data}:${shown?.stops.length}:${focusSeq}:${lineAlerts.length}`
+  useEffect(() => {
+    bringHere(why)
+    const id = setTimeout(() => bringHere(why), 400)
+    return () => clearTimeout(id)
+  }, [why])
 
   // The line's other direction, once our files know both: the next one after the shown ride's last stop.
   const lastCode = shown?.stops.at(-1)?.code
@@ -277,12 +300,7 @@ export function LinePage({ search }: { search: LineSearch }) {
               cancelled.has(s.code) && styles.cancelled,
             )
             return (
-              <li
-                key={`${s.seq}`}
-                data-seq={s.seq}
-                className={cls || undefined}
-                ref={s.code === stopCode ? centerHere : undefined}
-              >
+              <li key={`${s.seq}`} data-seq={s.seq} className={cls || undefined}>
                 <Button
                   className={styles.stop}
                   aria-expanded={open}

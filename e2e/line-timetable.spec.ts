@@ -115,3 +115,30 @@ test('a line opened from a stop opens that stop’s timetable, in view', async (
   await row.click()
   await expect(table).toHaveCount(0)
 })
+
+test('the opened stop stays in view when the ride’s own stops replace our files’ later', async ({ page, api }) => {
+  const mk = (k: number, seq: number) => ({
+    ...stops[0]!,
+    seq,
+    stop_id: 100 + k,
+    code: 6000 + k,
+    name: `עצירה ${k + 1}`,
+  })
+  const local = Array.from({ length: 30 }, (_, k) => mk(k, k + 1))
+  // the ride numbers its stops differently and has two more at the start
+  const ride = Array.from({ length: 32 }, (_, k) => mk(k - 2, k + 1))
+  api.on('lineLocal', () => ({ stops: local, shape: null }))
+  api.on('line', async () => {
+    await new Promise((r) => setTimeout(r, 800))
+    return { stops: ride, shape: null }
+  })
+  api.on('timetable', () => ({ times: ['07:20', '07:40'].map(at) }))
+  await page.goto(`${LINE}&stop=6019`)
+  const row = page.getByRole('button', { name: /עצירה 20/ })
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  await expect(row).toBeInViewport()
+  await page.waitForTimeout(1500)
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  await expect(row).toBeInViewport()
+  await expect(page.getByRole('group', { name: 'לוח זמנים בתחנה עצירה 20' })).toBeInViewport()
+})
