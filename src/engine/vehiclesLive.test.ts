@@ -28,7 +28,7 @@ describe('lineVehiclesLive', () => {
 
   it("fails when curlbus answered for none of the stops, so the map keeps the last positions, not Stride's", async () => {
     vi.mocked(curlbusStopOrFail).mockReset().mockRejectedValue(new Error('down'))
-    await expect(lineVehiclesLive(116)).rejects.toThrow()
+    await expect(lineVehiclesLive(116)).rejects.toThrow('curlbus unavailable')
   })
   it('uses the stops that answered when only some failed', async () => {
     vi.mocked(curlbusStopOrFail)
