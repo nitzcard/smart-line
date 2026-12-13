@@ -265,9 +265,14 @@ export function HeadRow({
   return (
     <div className={styles.headRow}>
       <div className={styles.headLine}>
-        {back}
-        {lead}
-        {actions ? <div className={styles.headActions}>{actions}</div> : null}
+        {/* Back and the row's controls keep their spot when a long title wraps: the thumb finds them by heart. */}
+        {back || lead || actions ? (
+          <div className={styles.headTools}>
+            {back}
+            {lead}
+            {actions ? <div className={styles.headActions}>{actions}</div> : null}
+          </div>
+        ) : null}
         <div className={styles.headText}>
           {titleInfo ? (
             <div className={styles.titleLine}>
