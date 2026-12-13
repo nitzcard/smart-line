@@ -17,9 +17,10 @@ const line = (n: number): Route => ({
   route_type: 3,
   mode: 'bus',
 })
+const STOP = { id: 9, code: 21005, name: 'דיזנגוף/פרישמן', city: 'תל אביב יפו', lat: 32.08, lon: 34.774 }
 const mixed: SearchResponse = {
   lines: [1, 2, 3, 4, 5].map(line),
-  stops: [{ id: 9, code: 21005, name: 'דיזנגוף/פרישמן', city: 'תל אביב יפו', lat: 32.08, lon: 34.774 }],
+  stops: [STOP],
   places: [{ name: 'דיזנגוף 5, תל אביב', lat: 32.0775, lon: 34.774 }],
 }
 
@@ -59,7 +60,7 @@ test('a stop picked in the destination search opens its departures, and "Go here
   api,
 }) => {
   withMixed(api)
-  api.on('stop', () => ({ stop: mixed.stops[0], lines: [], live_available: false }))
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/')
   await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()
