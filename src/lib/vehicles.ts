@@ -41,3 +41,61 @@ export function mergeVehicles(
   if (stride) return stride
   return failed.stride ? (live ?? []) : undefined
 }
+
+/** A stop of the line's timetable: where it is, and how many minutes after the ride's start the bus is due there. */
+export interface PlannedStop {
+  lat: number
+  lon: number
+  min: number
+}
+
+/** A bus this close to a stop is "at" it, for comparing with the timetable. */
+const AT_STOP_M = 300
+
+/**
+ * The line's timetable as minutes from the first stop, from one of its rides (the line view's ride). Other rides of
+ * the line keep about the same gaps between stops, so this stands in for the tapped bus's own. Empty without times.
+ */
+export function plannedStops(stops: { lat: number; lon: number; departure?: string }[]): PlannedStop[] {
+  const t0 = stops[0]?.departure ? +new Date(stops[0].departure) : NaN
+  if (!Number.isFinite(t0)) return []
+  return stops.flatMap((s) => {
+    const t = s.departure ? +new Date(s.departure) : NaN
+    return Number.isFinite(t) ? [{ lat: s.lat, lon: s.lon, min: (t - t0) / 60_000 }] : []
+  })
+}
+
+export interface RideTimes {
+  /** The ride's planned departure from its first stop (ISO). */
+  start: string
+  /** Whole minutes from that departure to the bus's last reported position; negative: not due to leave yet. */
+  elapsedMin: number
+  /** When the timetable has the bus at the stop it is at now (ISO), and how late it is there (minutes, negative:
+   * early). Null when the bus is near no stop of `plan`. */
+  here: { planned: string; lateMin: number } | null
+}
+
+/**
+ * How long a bus has been on its ride (from its planned start to its last position), and, near a stop, how it stands
+ * against the timetable there. Null when its planned start is unknown.
+ */
+export function rideTimes(v: Vehicle, plan: PlannedStop[] = []): RideTimes | null {
+  const t0 = v.scheduled_start ? +new Date(v.scheduled_start) : NaN
+  const at = +new Date(v.recorded_at)
+  if (!Number.isFinite(t0) || !Number.isFinite(at)) return null
+  const elapsed = (at - t0) / 60_000
+  // Near a stop the line passes twice (a loop), the pass nearer in time is the one.
+  let best: PlannedStop | null = null
+  if (elapsed >= 0)
+    for (const s of plan) {
+      const d = Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 111_000 * Math.cos((s.lat * Math.PI) / 180))
+      if (d <= AT_STOP_M && (!best || Math.abs(s.min - elapsed) < Math.abs(best.min - elapsed))) best = s
+    }
+  return {
+    start: new Date(t0).toISOString(),
+    elapsedMin: Math.floor(elapsed),
+    here: best
+      ? { planned: new Date(t0 + best.min * 60_000).toISOString(), lateMin: Math.round(elapsed - best.min) }
+      : null,
+  }
+}

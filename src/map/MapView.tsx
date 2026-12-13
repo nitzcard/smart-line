@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { lineName } from '../lib/labels'
 import { lineColorValue } from '../lib/lineColor'
+import { rideTimes } from '../lib/vehicles'
 import { useI18n } from '../i18n/useI18n'
 import { STOP_CAP } from '../../shared/engine'
 import { ask } from '../lib/engine'
@@ -407,7 +408,7 @@ const pinToSvg =
   '<svg viewBox="0 0 24 24"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>'
 
 export function MapView() {
-  const { m, lang } = useI18n()
+  const { m, lang, time } = useI18n()
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const geo = useRef<Record<GeoName, FeatureCollection>>({
@@ -672,7 +673,7 @@ export function MapView() {
 
   useEffect(() => {
     const map = mapRef.current!
-    const markers = overlay.vehicles.flatMap(({ route, vehicles }) =>
+    const markers = overlay.vehicles.flatMap(({ route, vehicles, plan }) =>
       vehicles.map((v) => {
         const el = document.createElement('div')
         el.className = styles.vehicle!
@@ -690,12 +691,25 @@ export function MapView() {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation()
           const age = Math.max(0, Math.round((Date.now() - +new Date(v.recorded_at)) / 1000))
+          const ride = rideTimes(v, plan)
           reactPopup(
             map,
             [v.lon, v.lat],
             <>
               <b>{lineName(m, route.mode, route.short_name)}</b>
               <br />
+              {ride ? (
+                <>
+                  {m.rideSince(ride.elapsedMin, time(ride.start))}
+                  <br />
+                </>
+              ) : null}
+              {ride?.here ? (
+                <>
+                  {m.rideHere(time(ride.here.planned), ride.here.lateMin)}
+                  <br />
+                </>
+              ) : null}
               {v.velocity == null ? null : (
                 <>
                   {m.kmh(v.velocity)}
@@ -713,7 +727,7 @@ export function MapView() {
       }),
     )
     return () => markers.forEach((mk) => mk.remove())
-  }, [overlay.vehicles, m])
+  }, [overlay.vehicles, m, time])
 
   // ---- start / destination pins and my location
   useEffect(() => {

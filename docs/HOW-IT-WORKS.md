@@ -176,6 +176,8 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
  buses:  latest GPS ping per ride, last ~20 min (feed lags ~7) → marker, arrow = bearing
 ```
 
+Tapping a bus: **on the road N min** (its ride's planned start, curlbus `departed` / Stride `scheduled_start_time`, to the time of its position) and, within 300 m of a stop, **due here HH:MM · N min late/early**: the line screen's ride's stop times as minutes from its first stop, added to the tapped bus's start (`rideTimes`, `src/lib/vehicles.ts`). No extra request. The start is the planned one (no feed says when the bus really left), so a bus that left late shows that as lateness.
+
 ### 2.3 Trip planner (direct + one transfer)
 
 Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride query, no third-party planner. A plan takes about 0.1–0.2 s.

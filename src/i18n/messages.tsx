@@ -252,6 +252,12 @@ const he = {
   kmh: (n: number) => `${n} קמ״ש`,
   vehicleId: (id: string) => `מזהה ${id}`,
   updatedAgo: (s: number) => (s < 90 ? `עודכן לפני ${s} שניות` : `עודכן לפני ${Math.round(s / 60)} דק׳`),
+  rideSince: (min: number, start: string) =>
+    min < 0
+      ? `יוצא ב־${start}`
+      : `בדרך ${min < 60 ? `${min} דק׳` : `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`} · יציאה ${start}`,
+  rideHere: (planned: string, late: number) =>
+    `לפי הלו״ז כאן ב־${planned} · ${late > 1 ? `מאחר ${late} דק׳` : late < -1 ? `מקדים ${-late} דק׳` : 'בזמן'}`,
 
   planning: 'מחפש מסלולים',
   planningTransfers: 'מחפש גם מסלולים עם החלפה…',
@@ -624,7 +630,10 @@ const en: Messages = {
     title: 'What is Smart Line?',
     lead: 'A transit app that works out the best route, not just by the timetable but by:',
     points: [
-      ['Statistics', 'How buses really drove in recent weeks: trip times, delays, and the chance of making a transfer.'],
+      [
+        'Statistics',
+        'How buses really drove in recent weeks: trip times, delays, and the chance of making a transfer.',
+      ],
       ['Real time', 'Where the buses are right now, and what is happening on the road.'],
     ],
     noAds: 'Plus: no annoying ads, ever.',
@@ -804,6 +813,12 @@ const en: Messages = {
   kmh: (n) => `${n} km/h`,
   vehicleId: (id) => `ID ${id}`,
   updatedAgo: (s) => (s < 90 ? `Updated ${s} s ago` : `Updated ${Math.round(s / 60)} min ago`),
+  rideSince: (min, start) =>
+    min < 0
+      ? `Leaves at ${start}`
+      : `On the road ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`} · left ${start}`,
+  rideHere: (planned, late) =>
+    `Due here ${planned} · ${late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'on time'}`,
 
   planning: 'Finding routes',
   planningTransfers: 'Still looking for routes with a transfer…',
