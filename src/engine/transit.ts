@@ -19,6 +19,7 @@ import type {
 import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from '../../shared/geo.ts'
+import { lineMatches, lineQuery, RED_LINE_AGENCY } from '../../shared/lineQuery.ts'
 import { seqAt } from './dataFormat.ts'
 import { rideFromPatterns } from './linePatterns.ts'
 import {
@@ -71,15 +72,11 @@ function headsign(longName = '') {
 
 const shortName = (s: string) => (s === 'NaN' || s === '' ? 'רכבת' : s)
 
-/** Operator of Tel Aviv's Red Line, whose GTFS short names are bare "1", "2", "3". */
-const RED_LINE_AGENCY = 'תבל'
 /** The name riders see: Tel Aviv's Red Line branches are signed R1, R2, R3 (GTFS has just the number). */
 export function lineShortName(gtfsShort: string, routeType: string | number, agency = '') {
   const s = shortName(gtfsShort)
   return Number(routeType) === 0 && agency === RED_LINE_AGENCY && /^\d+$/.test(s) ? `R${s}` : s
 }
-/** "R1" → "1", the short name Stride knows (anything else unchanged). */
-export const gtfsShortName = (name: string) => name.replace(/^r(?=\d+$)/i, '')
 
 export const routeInfo = (r: RideStopRow): Route => ({
   mode: modeOf(r.gtfs_route__route_type, r.gtfs_route__route_long_name),
@@ -535,36 +532,6 @@ export function routeCities(longName = '') {
     .filter(Boolean)
 }
 
-// Words that name the light rail as a whole. A query counts only when it is one of them, or the start of one
-// (typing "רכבת ק" on the way to "רכבת קלה"); a place that merely contains "קל" or "red" is not a line.
-const LIGHT_RAIL_WORDS = [
-  'רכבת קלה',
-  'הרכבת הקלה',
-  'קלה',
-  'רקל',
-  'רק"ל',
-  "רק''ל",
-  'רק״ל',
-  'הקו האדום',
-  'קו אדום',
-  'האדום',
-  'אדום',
-  'light rail',
-  'red line',
-]
-
-/** The Stride route filter a search text asks for, or null when it doesn't name a line. */
-export function lineQuery(q: string): Record<string, string | number> | null {
-  const query = q.trim().replace(/\s+/g, ' ')
-  const bare = query.replace(/^(קו|line|bus)\s*/i, '').trim()
-  if (/^\d+[א-ת]?$/.test(bare)) return { route_short_name: bare }
-  const red = /^r\s*(\d+)$/i.exec(bare)
-  if (red) return { route_short_name: red[1]!, route_type: 0, agency_name: RED_LINE_AGENCY }
-  const word = query.toLowerCase()
-  if (word.length >= 3 && LIGHT_RAIL_WORDS.some((w) => w === word || w.startsWith(word))) return { route_type: 0 }
-  return null
-}
-
 /**
  * Lines matching a search, from our MOT files (every line with rides in the coming two weeks): by number ("172",
  * "קו 172", "line 172"), or light rail by name ("רכבת קלה", "אדום", "רק״ל"). A short number like "1" matches 100+
@@ -578,21 +545,17 @@ export async function searchLines(q: string, near?: { lat: number; lon: number }
   if (!lines) return []
   let routes: Route[] = Object.entries(lines.routes).flatMap(([id, [op, short, long, type]]) => {
     const agency = lines.agencies[String(op)] ?? ''
-    if (filter.route_short_name != null && short !== filter.route_short_name) return []
-    if (filter.route_type != null && type !== Number(filter.route_type)) return []
-    if (filter.agency_name != null && agency !== filter.agency_name) return []
-    return [
-      {
-        line_ref: Number(id),
-        operator_ref: op,
-        short_name: lineShortName(short, type, agency),
-        long_name: long,
-        headsign: headsign(long),
-        agency,
-        route_type: type,
-        mode: modeOf(type, long),
-      },
-    ]
+    const route: Route = {
+      line_ref: Number(id),
+      operator_ref: op,
+      short_name: lineShortName(short, type, agency),
+      long_name: long,
+      headsign: headsign(long),
+      agency,
+      route_type: type,
+      mode: modeOf(type, long),
+    }
+    return lineMatches(filter, route) ? [route] : []
   })
   if (near) {
     const where = await cityCentroids()

@@ -10,6 +10,7 @@
 import type { LatLon, LineOption, LineOptions, RideStop, ViaError } from '../../shared/types.ts'
 import { parseViaLine, type ViaLine } from '../../shared/via.ts'
 import { haversine, walkSec } from '../../shared/geo.ts'
+import { gtfsShortName } from '../../shared/lineQuery.ts'
 import {
   BUS_RADIUS,
   fromRow,
@@ -27,7 +28,7 @@ import {
 import { motCallsAt } from './mot.ts'
 import { nearbyStops, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
-import { gtfsShortName, rideStopsFrom, routeInfo } from './transit.ts'
+import { rideStopsFrom, routeInfo } from './transit.ts'
 
 /** How long after you can be at a stop we still look for the line's next ride there. */
 const LEG_WINDOW = 90 * MIN
@@ -294,10 +295,15 @@ export async function lineOptions(q: {
   }
   const sorted = [...byLine.values()].toSorted((a, b) => Number(b.reaches) - Number(a.reaches) || a.at - b.at)
   // Cap the list, but a line that makes it keeps all its directions (light rail to Bat Yam can leave
-  // later than the 80th option while the same line to Petah Tikva is in).
+  // later than the 80th option while the same line to Petah Tikva is in). Rail lines always stay: their station
+  // can be a 15-minute walk away, so in a busy centre 80 buses leave sooner, and the picker could never find
+  // the light rail by name (the picker filters this list).
   const kept = new Set(sorted.slice(0, MAX_OPTIONS).map((o) => `${o.mode}:${normLine(o.name)}`))
   const options = sorted
-    .filter((o, i) => i < MAX_OPTIONS || kept.has(`${o.mode}:${normLine(o.name)}`))
+    .filter(
+      (o, i) =>
+        i < MAX_OPTIONS || kept.has(`${o.mode}:${normLine(o.name)}`) || o.mode === 'lrt' || o.mode === 'train',
+    )
     .map(({ at: _at, ...o }) => o)
   return { options }
 }

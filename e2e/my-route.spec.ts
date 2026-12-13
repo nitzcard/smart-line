@@ -28,10 +28,12 @@ test('set my own route with two lines, see it first, and compare it', async ({ p
   const options = page.getByRole('listbox').getByRole('option')
   await expect(options).toHaveCount(3)
   await expect(options.first()).toContainText('מגיע ליעד')
-  // light rail is found by its name
-  await first.fill('רכבת קלה')
-  await expect(options).toHaveCount(1)
-  await expect(options.first()).toContainText('הקוממיות')
+  // light rail is found by any name the home page's line search knows it by
+  for (const name of ['רכבת קלה', 'הרכבת הקלה', 'רק״ל', 'הקו האדום']) {
+    await first.fill(name)
+    await expect(options).toHaveCount(1)
+    await expect(options.first()).toContainText('הקוממיות')
+  }
   // typing filters by line number
   await first.fill('26')
   await expect(options).toHaveCount(1)

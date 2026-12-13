@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { Autocomplete, Input, Label, ListBox, ListBoxItem, SearchField } from 'react-aria-components'
+import { lineMatches, lineQuery } from '../../../shared/lineQuery'
 import { formatViaLine, parseViaLine } from '../../../shared/via'
 import { AriaLocale } from '../../ui/AriaLocale'
 import { cx } from '../../lib/cx'
@@ -154,16 +155,14 @@ function NextLine(props: {
   const [text, setText] = useState('')
   const options = data?.options ?? []
   const q = text.trim().toLowerCase()
-  // Line numbers match from the start ("1" → 1, 10, 125, R1; "r1" → R1); the destination, mode ("רכבת קלה")
-  // and operator anywhere.
-  const matches = (o: LineOption) => {
-    const short = o.name.toLowerCase()
-    return (
-      short.startsWith(q) ||
-      short.replace(/^r(?=\d)/, '').startsWith(q) ||
-      `${o.headsign} ${name(o.headsign)} ${m.modes[o.mode]} ${o.agency} ${name(o.agency)}`.toLowerCase().includes(q)
-    )
-  }
+  // A line is read the way the home page's line search reads it (shared/lineQuery): a number, with or without
+  // "קו" ("1" → 1, 10, 125, R1, from the start while typing; "r1" → R1), or the light rail by any of its names
+  // ("הרכבת הקלה", "רק״ל", "אדום"). Any other text: the destination, mode or operator, anywhere.
+  const filter = lineQuery(text)
+  const matches = (o: LineOption) =>
+    (filter && lineMatches(filter, { short_name: o.name, mode: o.mode, agency: o.agency }, true)) ||
+    o.name.toLowerCase().startsWith(q) ||
+    `${o.headsign} ${name(o.headsign)} ${m.modes[o.mode]} ${o.agency} ${name(o.agency)}`.toLowerCase().includes(q)
   const shown = q ? options.filter(matches) : options
   const keyOf = (o: LineOption) => `${o.mode}:${o.name}:${o.line_ref}`
   const status = isPending

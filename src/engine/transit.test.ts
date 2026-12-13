@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
   fitShape,
-  gtfsShortName,
   liveSampleStops,
-  lineQuery,
   lineShortName,
   progress,
   progressKmh,
   routeCities,
   vehiclesFromVisits,
 } from './transit.ts'
+import { gtfsShortName, lineMatches, lineQuery } from '../../shared/lineQuery.ts'
 import type { CurlbusVisit } from '../../shared/edge.ts'
 import type { VehicleRow } from './stride.ts'
 
@@ -88,9 +87,32 @@ describe('lineQuery', () => {
     expect(lineQuery('הקו האדום')).toEqual({ route_type: 0 })
     expect(lineQuery('light')).toEqual({ route_type: 0 })
   })
+  it('reads every name of the light rail, the way riders write it', () => {
+    for (const q of ['הרכבת הקלה', 'רק"ל', 'רק״ל', "רק''ל", 'רק׳׳ל', 'אדום', 'Light rail', 'the red line'])
+      expect({ q, line: lineQuery(q) }).toEqual({ q, line: { route_type: 0 } })
+  })
   it('leaves places and addresses alone, even ones that contain a light-rail word', () => {
     for (const q of ['קלאוזנר', 'מקלט', 'אדמונד פלג', 'שוק הכרמל', 'הרצל 5', 'Fred', 'Highlight', 'Redwood', 'דיזנגוף'])
       expect({ q, line: lineQuery(q) }).toEqual({ q, line: null })
+  })
+})
+
+describe('lineMatches: one reading of a line search, for the home page and the my-route picker', () => {
+  const lrt = { short_name: 'R1', mode: 'lrt' as const, agency: 'תבל' }
+  const jlm = { short_name: '1', mode: 'lrt' as const, agency: 'סיטיפס' }
+  const bus = { short_name: '1', mode: 'bus' as const, agency: 'דן' }
+  const bus10 = { short_name: '10', mode: 'bus' as const, agency: 'דן' }
+  const match = (q: string, prefix = false) =>
+    [lrt, jlm, bus, bus10].filter((l) => lineMatches(lineQuery(q)!, l, prefix)).map((l) => `${l.short_name}/${l.mode}`)
+
+  it('finds the light rail by name, in Tel Aviv and Jerusalem, and no bus', () => {
+    expect(match('הרכבת הקלה')).toEqual(['R1/lrt', '1/lrt'])
+    expect(match('רק״ל', true)).toEqual(['R1/lrt', '1/lrt'])
+  })
+  it('a number is that line on the home page, and every line starting with it in the picker', () => {
+    expect(match('1')).toEqual(['R1/lrt', '1/lrt', '1/bus'])
+    expect(match('קו 1', true)).toEqual(['R1/lrt', '1/lrt', '1/bus', '10/bus'])
+    expect(match('R1', true)).toEqual(['R1/lrt'])
   })
 })
 
