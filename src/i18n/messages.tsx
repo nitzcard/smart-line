@@ -125,6 +125,7 @@ const he = {
     topics: {
       timetable: 'לוחות זמנים',
       gps: 'מיקומי GPS של אוטובוסים',
+      traffic: 'מצב התנועה במפה',
       stops: 'רשימת התחנות',
       rides: 'נסיעות',
       live: 'זמני הגעה',
@@ -675,6 +676,7 @@ const en: Messages = {
     topics: {
       timetable: 'timetables',
       gps: 'bus GPS positions',
+      traffic: 'traffic on the map',
       stops: 'the stop list',
       rides: 'rides',
       live: 'arrival times',

@@ -10,6 +10,7 @@ import { KY, median, probesAlong, type Probe } from './trafficGeo.ts'
 
 const MIN = 60_000
 const WEEK = 7 * 24 * 3600 * 1000
+const BASE_GRID = 10 * MIN
 const CELL = 0.0025 // ~250m baseline cells
 const COARSE = 0.01 // ~1km fallback cells where the fine cell has too little data
 const TILE = 0.02 // fetch grid: nearby rides share Stride queries (and their cache)
@@ -74,9 +75,12 @@ const ratioLevel = (ratio: number): TrafficLevel => (ratio < 0.6 ? 'heavy' : rat
 /** Live bus segments in one fetch tile, each compared with the usual speed at that spot. */
 async function classified(s: number, w: number, n: number, e: number): Promise<Classified[]> {
   const now = Math.floor(Date.now() / MIN) * MIN
+  // The usual speed a week ago, on a 10-minute grid: the same query (and cache) for ten minutes, where a window
+  // moving with every minute asked Stride again on each refresh.
+  const then = Math.round(now / BASE_GRID) * BASE_GRID - WEEK
   const [live, base] = await Promise.all([
     segments(s, w, n, e, now - 8 * MIN, now + MIN, 45),
-    segments(s, w, n, e, now - WEEK - 12 * MIN, now - WEEK + 12 * MIN, 6 * 3600).catch((): Segment[] => []),
+    segments(s, w, n, e, then - 15 * MIN, then + 15 * MIN, 6 * 3600).catch((): Segment[] => []),
   ])
   const usual = new Map<string, { sum: number; n: number }>()
   const add = (k: string, kmh: number) => {

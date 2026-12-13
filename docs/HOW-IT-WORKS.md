@@ -52,6 +52,15 @@ the timetable come from our own files of MOT's feed (next section). Stride's cop
 that day has started, can come broken (on 2 Dec 2026 most rides came without their stops), and its timetable
 queries took up to half a minute; nothing on screen waits for it now. Bus positions and history fill in afterwards.
 
+How many requests: a plan's route cards ask, per route and per ride of it, one history query for each past day (4,
+or 5 by "last days") and one live-positions query for its line; the map's traffic colours ask two per ~2 km tile
+along the drawn route. They wait in three lanes (`src/engine/stride.ts`: now, then history, then traffic; at most
+10 at once), which is the "N waiting" on the loading card. To keep that small, queries are shaped to repeat:
+history windows start and end on the half hour (routes on the same line a few minutes apart share them), live
+positions on the whole minute (every route of a line and the map's buses share one), the traffic layer's
+"usual speed" on a 10-minute grid; and a query still waiting is joined, never asked again, its cache time
+counting from its answer. The loading card counts the traffic layer apart ("traffic on the map").
+
 Freshness: positions run **~7 min behind** (measured 2026-11-26: newest row 6.8–7.7 min old on every line sampled). So the map's buses come from curlbus when it has them (next section, _Bus positions on the map_); Stride's positions are the fallback, and still give the line's average speed.
 
 Gotchas:

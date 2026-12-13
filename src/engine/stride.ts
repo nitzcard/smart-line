@@ -178,11 +178,25 @@ function cached<T>(
     return hit.promise as Promise<T>
   }
   const { promise: loading, promote } = loader()
-  const promise = loading.catch((e: unknown) => {
-    cache.delete(key)
-    throw e
-  })
-  cache.set(key, { exp: now + ttlSec * 1000, promise, promote })
+  // Still waiting or on the wire, it never expires: asking again joins it instead of queueing a copy (a slow
+  // Stride used to pile up one more copy per refresh). Its time to live starts when the answer comes, which is
+  // when the data is from.
+  const entry: { exp: number; promise: Promise<unknown>; promote?: () => void } = {
+    exp: Infinity,
+    promise: loading.then(
+      (v) => {
+        entry.exp = Date.now() + ttlSec * 1000
+        return v
+      },
+      (e: unknown) => {
+        if (cache.get(key) === entry) cache.delete(key)
+        throw e
+      },
+    ),
+    promote,
+  }
+  const promise = entry.promise as Promise<T>
+  cache.set(key, entry)
   if (cache.size > 4000) {
     for (const [k, v] of cache) if (v.exp <= now) cache.delete(k)
   }
@@ -202,7 +216,9 @@ function qs(params: Params) {
 
 export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane: Lane = 'now'): Promise<Row[]> {
   const url = `${STRIDE}${path}?${qs(params)}`
-  return cached(url, ttlSec, () => schedule(() => fetchJson(url) as Promise<Row[]>, lane, strideTopic(path)), lane)
+  // The map's traffic layer is counted apart, so a slow plan doesn't seem to wait for it.
+  const topic = lane === 'later' ? 'traffic' : strideTopic(path)
+  return cached(url, ttlSec, () => schedule(() => fetchJson(url) as Promise<Row[]>, lane, topic), lane)
 }
 
 /**

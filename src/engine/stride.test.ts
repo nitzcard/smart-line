@@ -63,6 +63,30 @@ describe('stride lanes', () => {
     expect(asked.at(-1)).toContain('i=99')
   })
 
+  it('joins a request still waiting for its answer, however long it waits, instead of asking again', async () => {
+    const { asked, releaseOne } = heldFetch()
+    const { stride } = await import('./stride.ts')
+    const t0 = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(t0)
+    void stride('/siri_vehicle_locations/list', { line: 1 }, 30)
+    await tick()
+    clock.mockReturnValue(t0 + 60_000) // past its 30 s, still no answer: a refresh asks for it again
+    void stride('/siri_vehicle_locations/list', { line: 1 }, 30)
+    await tick()
+    expect(asked).toHaveLength(1)
+    releaseOne()
+    await tick()
+    clock.mockReturnValue(t0 + 80_000) // 20 s after the answer: still fresh
+    void stride('/siri_vehicle_locations/list', { line: 1 }, 30)
+    await tick()
+    expect(asked).toHaveLength(1)
+    clock.mockReturnValue(t0 + 95_000) // 35 s after the answer: stale
+    void stride('/siri_vehicle_locations/list', { line: 1 }, 30)
+    await tick()
+    expect(asked).toHaveLength(2)
+    clock.mockRestore()
+  })
+
   it("never queues live arrivals behind Stride's requests", async () => {
     const { asked } = heldFetch()
     const { stride, curlbusStop } = await import('./stride.ts')

@@ -13,6 +13,8 @@ import { liveVehicles, progress, progressKmh, rideStopsFrom } from './transit.ts
 const MIN = 60_000
 const DAY = 24 * 3600 * 1000
 const NEAR_M = 300
+/** History windows start and end on this grid. */
+const GRID = 30 * MIN
 
 const t = (s: string) => +new Date(s)
 /** Israel calendar date (YYYY-MM-DD) of a moment; UTC dates are wrong for trips around midnight. */
@@ -92,10 +94,12 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
   // Filtering by the rides' *scheduled start* is ~100x faster on Stride than filtering by GPS timestamp
   // (0.3s vs 40s+), so we select rides that were scheduled to start within ±45 min of ours.
   const start = leg.ride_start ? t(leg.ride_start) : dep - (leg.board_offset_sec ?? 0) * 1000
+  // Widened to whole half hours, so routes on the same line leaving a few minutes apart share one query per day
+  // (and its cache) instead of each asking for an almost identical window.
   const windows = shifts.map((shift) => ({
     shift,
-    from: Math.floor((start - shift - 45 * MIN) / MIN) * MIN,
-    to: Math.ceil((start - shift + (laterLeg ? 100 : 45) * MIN) / MIN) * MIN, // later legs: leave room for a late first leg
+    from: Math.floor((start - shift - 45 * MIN) / GRID) * GRID,
+    to: Math.ceil((start - shift + (laterLeg ? 100 : 45) * MIN) / GRID) * GRID, // later legs: leave room for a late first leg
   }))
   const results = await Promise.all(
     windows.map((w) =>

@@ -301,14 +301,15 @@ async function rideAtStop(lineRef: number, stopCode: number): Promise<number | n
  * mean speed. Stride publishes SIRI with a delay of several minutes, so a short window can come back empty.
  */
 export async function liveVehicles(lineRef: number, operatorRef: number, windowMin = 6) {
-  const now = Date.now()
+  // Whole minutes, so every route on the line (and the map's buses) asks the same query in the same minute.
+  const now = Math.floor(Date.now() / MIN) * MIN
   const rows = await stride<VehicleRow>(
     '/siri_vehicle_locations/list',
     {
       siri_routes__line_ref: lineRef,
       siri_routes__operator_ref: operatorRef,
-      recorded_at_time_from: iso(Math.floor((now - windowMin * MIN) / MIN) * MIN),
-      recorded_at_time_to: iso(now + 5 * MIN),
+      recorded_at_time_from: iso(now - windowMin * MIN),
+      recorded_at_time_to: iso(now + 6 * MIN),
       limit: 3000,
     },
     30,
