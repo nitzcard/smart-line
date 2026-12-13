@@ -415,7 +415,7 @@ MOT announces detours, cancelled and moved stops and changed times as GTFS-RT se
    route card    a ride's line during that ride, or its board / alight stop removed then → the same line on the card
 ```
 
-The line opens every alert's full text (`src/components/AlertNote.tsx`, matching in `src/lib/alerts.ts`). Not done yet: dropping or penalising a route the alert breaks (DATA-PROVIDERS §2).
+On the line screen the note stays pinned at the top of the stop list while it scrolls. The line opens every alert's full text (`src/components/AlertNote.tsx`, matching in `src/lib/alerts.ts`). Not done yet: dropping or penalising a route the alert breaks (DATA-PROVIDERS §2).
 
 ### 2.14 Get off soon
 

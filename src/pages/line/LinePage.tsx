@@ -184,7 +184,9 @@ export function LinePage({ search }: { search: LineSearch }) {
     const el = sc.querySelector<HTMLElement>(`[data-seq="${focusSeq}"]`)
     if (!el) return
     const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop
-    sc.scrollTop = Math.max(0, top - sc.clientHeight / 4)
+    // The pinned alert note covers the list's top: keep the stops before this one below it.
+    const note = sc.querySelector<HTMLElement>('[data-alert-note]')?.offsetHeight ?? 0
+    sc.scrollTop = Math.max(0, top - note - sc.clientHeight / 4)
   })
   useEffect(() => {
     const sc = scroller.current
@@ -265,7 +267,7 @@ export function LinePage({ search }: { search: LineSearch }) {
         />
       </SheetHead>
       <SheetBody ref={scroller}>
-        <AlertNote alerts={lineAlerts} />
+        <AlertNote alerts={lineAlerts} className={styles.alertPinned} />
         {error && !shown?.stops.length ? <p className={status.note}>{errorText(error, m.errorCause)}</p> : null}
         {!shown && !error ? (
           <div role="status">

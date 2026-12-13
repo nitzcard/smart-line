@@ -47,3 +47,33 @@ test('no alert, no line for it', async ({ page, api }) => {
   await expect(page.getByRole('button', { name: /תחנה 1/ })).toBeVisible()
   await expect(page.locator('[data-alert-note]')).toHaveCount(0)
 })
+
+test('the line’s alert note stays at the top while its stops scroll', async ({ page, api }) => {
+  const many = Array.from({ length: 40 }, (_, i) => ({
+    seq: i + 1,
+    stop_id: 100 + i,
+    code: 5000 + i,
+    name: `תחנה ${i + 1}`,
+    city: 'תל אביב',
+    lat: 32.08 + i / 1000,
+    lon: 34.78,
+    arrival: at('07:01'),
+    departure: at('07:01'),
+    dist: null,
+  }))
+  api.on('line', () => ({ stops: many, shape: null }))
+  api.on('alerts', () => [DETOUR])
+  await page.goto(LINE)
+  const note = page.locator('[data-alert-note]')
+  await expect(note).toBeVisible()
+  await expect(page.getByRole('button', { name: /תחנה 40/ })).toBeAttached()
+  const last = page.getByRole('button', { name: /תחנה 40/ })
+  await last.scrollIntoViewIfNeeded()
+  // Scrolled, it sits at the list's top edge, over the rows.
+  const gap = await note.evaluate((el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top)
+  expect(gap).toBeCloseTo(0, 0)
+  expect(await note.evaluate((el) => el.parentElement!.scrollTop)).toBeGreaterThan(100)
+  // Still in front of the rows it covers, and still opens the full text.
+  await note.click()
+  await expect(page.getByRole('dialog', { name: 'שינויים בשירות' })).toBeVisible()
+})
