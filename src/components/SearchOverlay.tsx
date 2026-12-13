@@ -90,8 +90,10 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const [near] = useState(searchNear)
   const kind = end === 'line' ? 'line' : 'place'
   // Each part is its own answer, shown as soon as it comes: stops (our files, at once), places (address search)
-  // or lines (Stride), which can take seconds.
-  const parts: SearchPart[] = kind === 'line' ? ['stops', 'lines'] : ['stops', 'places']
+  // or lines (Stride), which can take seconds. The destination also finds lines (#42): a line number typed there
+  // opens the line, with no detour through line search.
+  const parts: SearchPart[] =
+    kind === 'line' ? ['stops', 'lines'] : end === 'to' ? ['stops', 'places', 'lines'] : ['stops', 'places']
   const answers = useQueries({
     queries: parts.map((part) => ({ ...queries.search(query, lang, kind, part, near), enabled: !!query })),
   })
@@ -144,9 +146,11 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
 
   // Results for what's typed now; nothing while the debounced request catches up.
   const fetched = q.trim() && query === q.trim() ? data : undefined
-  // Two separate searches: a start or destination is an address or a stop (a line isn't somewhere to go),
-  // a line search is lines and stops (an address isn't a line). The server already answers only those.
-  const found = fetched && (end === 'line' ? { ...fetched, places: [] } : { ...fetched, lines: [] })
+  // A start is an address or a stop (a line isn't somewhere to start); a destination is one too, or a line to open;
+  // a line search is lines and stops (an address isn't a line). The Engine already answers only those.
+  const found =
+    fetched &&
+    (end === 'line' ? { ...fetched, places: [] } : end === 'from' ? { ...fetched, lines: [] } : fetched)
   const nothing = found && !found.lines.length && !found.places.length && !found.stops.length
   // Nothing yet while a part is still coming isn't "no results": keep waiting for it.
   const current = found && (!nothing || settled) ? found : undefined
@@ -346,6 +350,8 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
               </>
             ) : (
               <>
+                {/* Lines come only for a text that names one (a number): then they are what was meant. */}
+                {linesSection(current)}
                 {placesSection(current)}
                 {stopsSection(current)}
               </>

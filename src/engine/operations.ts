@@ -48,14 +48,14 @@ const answers: Answers = {
   nearStops: ({ lat, lon, radius }) => nearbyStops(lat, lon, radius, 20),
   stopsInArea: ({ s, w, n, e }) => stopsInBbox(s, w, n, e, STOP_CAP),
   // Each part on its own: our stops file answers at once, address search and Stride can take seconds.
-  // kind=place: a start or destination (no lines). kind=line: a line or stop (no addresses).
+  // kind=place: a start or destination (lines only when the text names one). kind=line: a line or stop (no addresses).
   search: async ({ text, kind, part, lang, near }) => ({
     stops: part === 'stops' ? await searchStops(text) : [],
     places:
       part === 'places' && kind === 'place' && text.length > 2 && !/^\d+$/.test(text)
         ? await geocode(text, lang).catch(() => [])
         : [],
-    lines: part === 'lines' && kind === 'line' ? await searchLines(text, near).catch(() => []) : [],
+    lines: part === 'lines' ? await searchLines(text, near).catch(() => []) : [],
   }),
   stop: ({ code }) => stopSchedule(code),
   stopDayLines: ({ code }) => stopDayLines(code),

@@ -1,5 +1,6 @@
-// Two separate searches: a start or destination finds places and stops (never lines), a line search finds lines
-// and stops (never addresses), and the destination search can hand over to the line search.
+// Separate searches: a start finds places and stops (never lines), a destination finds those and the lines a number
+// names (opening one shows the line), a line search finds lines and stops (never addresses), and the destination
+// search can hand over to the line search.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import type { Route, SearchResponse } from '../shared/types.ts'
@@ -26,16 +27,32 @@ const mixed: SearchResponse = {
 const groups = (page: Page) => page.getByRole('listbox').getByRole('group')
 const withMixed = (api: MockApi) => api.on('search', () => mixed)
 
-test('a destination search lists places and stops, no lines, and asks only for those', async ({ page, api }) => {
+test('a start search lists places and stops, no lines, and asks only for those', async ({ page, api }) => {
   withMixed(api)
   await page.goto('/')
   await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('button', { name: /^מוצא:/ }).click()
   await page.getByRole('searchbox').fill('5')
   await expect(groups(page)).toHaveCount(2)
   await expect(groups(page).nth(0)).toContainText('מקומות וכתובות')
   await expect(groups(page).nth(1)).toContainText('תחנות')
   expect(api.calls('search').at(-1)?.kind).toBe('place')
+  expect(api.calls('search').map((c) => c.part)).not.toContain('lines')
+})
+
+test('a destination search also finds the line a number names, first, and opens it', async ({ page, api }) => {
+  withMixed(api)
+  await page.goto('/')
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('searchbox').fill('5')
+  await expect(groups(page)).toHaveCount(3)
+  await expect(groups(page).nth(0)).toContainText('קווים')
+  await expect(groups(page).nth(1)).toContainText('מקומות וכתובות')
+  await expect(groups(page).nth(2)).toContainText('תחנות')
+  await groups(page).nth(0).getByRole('option').first().click()
+  await expect(page).toHaveURL(/\/line\?.*ref=1/)
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
 test('from a destination search, "find a line" switches to the line search with the same text', async ({
