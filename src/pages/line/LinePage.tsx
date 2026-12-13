@@ -24,7 +24,7 @@ import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
 import { mergeVehicles, plannedStops, type PlannedStop } from '../../lib/vehicles'
 import styles from './LinePage.module.css'
-import { Timetable } from './Timetable'
+import { RideTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
 import buttons from '../../ui/Buttons.module.css'
 import { SwapIcon } from '../../ui/Icons'
@@ -320,7 +320,17 @@ export function LinePage({ search }: { search: LineSearch }) {
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}
                     {cancelled.has(s.code) ? <span className="sr-only">, {m.alerts.stopCancelled}</span> : null}
                   </span>
-                  <span className={styles.time}>{'departure' in s ? time(s.departure as string) : null}</span>
+                  <span className={styles.time}>
+                    {!('departure' in s) ? null : open ? (
+                      <RideTime
+                        line={{ line_ref: search.ref, operator_ref: search.op }}
+                        stop={s.code}
+                        sched={s.departure as string}
+                      />
+                    ) : (
+                      time(s.departure as string)
+                    )}
+                  </span>
                 </Button>
                 {open ? (
                   <Timetable

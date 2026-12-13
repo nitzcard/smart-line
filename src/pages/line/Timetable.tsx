@@ -34,28 +34,7 @@ export function Timetable({
   lead?: ReactNode
 }) {
   const { m, time } = useI18n()
-  const { data, error, dataUpdatedAt } = useQuery(
-    queries.timetable({ lineRef: line.line_ref, operatorRef: line.operator_ref, stop }),
-  )
-  // Live estimates come from the stop's live arrivals, a separate (fast) source: the times don't wait for them,
-  // and they're put on the times when they come.
-  const { data: stopLive } = useQuery(queries.stopLive(stop))
-  const liveTimes = useMemo(
-    () =>
-      (stopLive?.lines ?? [])
-        .filter((l) => l.line_ref === line.line_ref)
-        .flatMap((l) => l.live.flatMap((v) => (v.eta ? [v.eta] : [])))
-        .toSorted(),
-    [stopLive, line.line_ref],
-  )
-  // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
-  const now = dataUpdatedAt
-
-  // A departure with a live estimate shows the real time; it counts as gone or next by that time, not the scheduled one.
-  const rows = useMemo(() => {
-    const live = matchLive(data?.times ?? [], liveTimes)
-    return (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched }))
-  }, [data, liveTimes])
+  const { data, error, rows, now } = useStopTimes(line, stop)
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
   // Only the next few show at the stop (#31), without the one the row already shows; the whole day opens in a dialog.
   const upcoming = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)) : []
@@ -137,6 +116,62 @@ export function Timetable({
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * A line's departures from a stop, each with its live estimate when the stop's live arrivals have one. Shared by
+ * the timetable strip and the ride's own time on the stop's row (the same two queries: nothing asked twice).
+ */
+function useStopTimes(line: { line_ref: number; operator_ref: number }, stop: number) {
+  const { data, error, dataUpdatedAt } = useQuery(
+    queries.timetable({ lineRef: line.line_ref, operatorRef: line.operator_ref, stop }),
+  )
+  // Live estimates come from the stop's live arrivals, a separate (fast) source: the times don't wait for them,
+  // and they're put on the times when they come.
+  const { data: stopLive } = useQuery(queries.stopLive(stop))
+  const liveTimes = useMemo(
+    () =>
+      (stopLive?.lines ?? [])
+        .filter((l) => l.line_ref === line.line_ref)
+        .flatMap((l) => l.live.flatMap((v) => (v.eta ? [v.eta] : [])))
+        .toSorted(),
+    [stopLive, line.line_ref],
+  )
+  // A departure with a live estimate shows the real time; it counts as gone or next by that time, not the scheduled one.
+  const rows = useMemo(() => {
+    const live = matchLive(data?.times ?? [], liveTimes)
+    return (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched }))
+  }, [data, liveTimes])
+  // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
+  return { data, error, rows, now: dataUpdatedAt }
+}
+
+/**
+ * The ride's own time at the open stop (its row's time): live, green with the live dot, once the stop's live
+ * arrivals have the ride; the timetable's otherwise. The strip under it leaves this ride out, so without this a bus
+ * standing at the stop never showed live anywhere (#43).
+ */
+export function RideTime({
+  line,
+  stop,
+  sched,
+}: {
+  line: { line_ref: number; operator_ref: number }
+  stop: number
+  sched: string
+}) {
+  const { m, time } = useI18n()
+  const { rows } = useStopTimes(line, stop)
+  const real = rows.find((r) => sameMinute(r.sched, sched))?.real
+  if (!real) return <>{time(sched)}</>
+  return (
+    <span className={styles.real}>
+      <span className={status.liveDot} aria-hidden="true" />
+      {time(real)}
+      <span className="sr-only">, {m.liveWord}</span>
+      {time(real) !== time(sched) ? <s className={styles.was}>{time(sched)}</s> : null}
+    </span>
   )
 }
 
