@@ -8,7 +8,11 @@ import styles from './Eta.module.css'
 
 /** No time to show: the row's trailing column keeps its place. */
 export function NoEta() {
-  return <span className={styles.eta}>—</span>
+  return (
+    <span className={styles.eta}>
+      <span>—</span>
+    </span>
+  )
 }
 
 /**
@@ -22,14 +26,16 @@ export function Eta({ line }: { line: Pick<StopLine, 'live' | 'scheduled'> }) {
     const mins = Math.max(0, minsUntil(live.eta))
     return (
       <span className={cx(styles.eta, styles.live)}>
-        {mins === 0 ? (
-          <span className={cx(textStyles.num, styles.minutes)}>{m.now}</span>
-        ) : (
-          <>
-            <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
-            <span className={styles.unit}>{m.minutes}</span>
-          </>
-        )}
+        <span>
+          {mins === 0 ? (
+            <span className={cx(textStyles.num, styles.minutes)}>{m.now}</span>
+          ) : (
+            <>
+              <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
+              <span className={styles.unit}>{m.minutes}</span>
+            </>
+          )}
+        </span>
         <span className={styles.at}>
           <span className={status.liveDot} />
           {m.liveAt(time(live.eta))}
@@ -41,8 +47,10 @@ export function Eta({ line }: { line: Pick<StopLine, 'live' | 'scheduled'> }) {
   if (!sched[0]) return <NoEta />
   return (
     <span className={styles.eta}>
-      <span className={cx(textStyles.num, styles.minutes)}>{Math.max(0, minsUntil(sched[0].time))}</span>
-      <span className={styles.unit}>{m.minutes}</span>
+      <span>
+        <span className={cx(textStyles.num, styles.minutes)}>{Math.max(0, minsUntil(sched[0].time))}</span>
+        <span className={styles.unit}>{m.minutes}</span>
+      </span>
       <span className={styles.at}>{m.scheduledAt(sched.map((s) => time(s.time)).join(', '))}</span>
     </span>
   )
