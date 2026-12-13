@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { useName } from '../lib/names'
-import { alarm, useGetOff } from '../lib/getOff'
+import { alarm } from '../lib/alarm'
+import { useGetOff } from '../lib/getOff'
 import { Notice } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { BellRingIcon, CloseIcon } from '../ui/Icons'
@@ -17,7 +18,7 @@ export function GetOffNotice() {
   const { target, phase, meters, stop } = useGetOff()
   useEffect(() => {
     const t = useGetOff.getState().target
-    if (phase === 'wake' && t) alarm(t, m.getOff.wakeTitle)
+    if (phase === 'wake' && t) alarm(m.getOff.wakeTitle, t.name, 'get-off')
   }, [phase, m])
   if (!target) return null
   const wake = phase === 'wake'

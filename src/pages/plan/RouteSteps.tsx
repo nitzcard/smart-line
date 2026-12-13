@@ -1,5 +1,6 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { BoardSoonButton } from '../../components/BoardSoonButton'
 import { Chip } from '../../components/Chip'
 import { GetOffButton } from '../../components/GetOffButton'
 import { useI18n } from '../../i18n/useI18n'
@@ -73,18 +74,28 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
             ) : null}
             <div className={styles.ride} style={{ '--c': lineColor(leg.route) } as CSSProperties}>
               <p className={styles.line}>
-                {/* At the ride's first line, where the thumb reaches: wakes the rider before getting off, at the stop
-                    before (the boarding one when there's none between). */}
-                <GetOffButton stop={leg.alight} before={between?.at(-1) ?? (between ? leg.board : null)} />
                 <Chip route={leg.route} small />
                 <span className={styles.toward}>{m.steps.toward(name(leg.route.headsign))}</span>
               </p>
               <p className={styles.stop}>
+                {/* Buzzes when this ride's bus nears the boarding station. */}
+                <BoardSoonButton
+                  target={{
+                    code: leg.board.code,
+                    name: leg.board.name,
+                    lineRef: leg.route.line_ref,
+                    line: leg.route.short_name,
+                    time: board,
+                  }}
+                />
                 <b className={textStyles.num}>{time(new Date(board).toISOString())}</b>
                 <Station s={leg.board} label={m.steps.board} />
               </p>
               {between?.length ? <Between stops={between} /> : null}
               <p className={styles.stop}>
+                {/* Wakes the rider before getting off, at the stop before (the boarding one when there's none
+                    between). */}
+                <GetOffButton stop={leg.alight} before={between?.at(-1) ?? (between ? leg.board : null)} />
                 <b className={textStyles.num}>{time(new Date(alight).toISOString())}</b>
                 <Station s={leg.alight} label={m.steps.alight} />
               </p>

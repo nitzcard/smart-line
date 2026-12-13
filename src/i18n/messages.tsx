@@ -403,6 +403,16 @@ const he = {
     stopsN: (n: number) => (n === 1 ? 'תחנה אחת בדרך' : `${n} תחנות בדרך`),
   },
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
+  boardSoon: {
+    set: 'להתריע כשהקו מתקרב לתחנת העלייה',
+    cancel: 'לבטל את ההתראה על הגעת הקו',
+    watching: (line: string) => `אזמזם כשקו ${line} מתקרב`,
+    near: (line: string) => `קו ${line} מתקרב לתחנה`,
+    here: (line: string) => `קו ${line} בתחנה`,
+    inMin: (n: number) => (n < 1 ? 'עכשיו' : `בעוד ${n} דק׳`),
+    noLive: 'עוד אין מיקום חי',
+    stop: 'לבטל את ההתראה',
+  },
   getOff: {
     set: 'להתריע לפני התחנה',
     cancel: 'לבטל את ההתראה לפני התחנה',
@@ -954,6 +964,16 @@ const en: Messages = {
     stopsN: (n) => (n === 1 ? '1 stop on the way' : `${n} stops on the way`),
   },
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
+  boardSoon: {
+    set: 'Buzz me when the bus nears this stop',
+    cancel: 'Stop buzzing for this bus',
+    watching: (line) => `I’ll buzz when line ${line} is near`,
+    near: (line) => `Line ${line} is almost here`,
+    here: (line) => `Line ${line} is at the stop`,
+    inMin: (n) => (n < 1 ? 'now' : `in ${n} min`),
+    noLive: 'no live position yet',
+    stop: 'Stop the alert',
+  },
   getOff: {
     set: 'Buzz me before this stop',
     cancel: 'Stop buzzing before this stop',

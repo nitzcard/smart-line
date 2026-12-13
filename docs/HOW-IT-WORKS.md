@@ -430,7 +430,7 @@ On the line screen the note stays pinned at the top of the stop list while it sc
 
 ### 2.14 Get off soon
 
-The bell (on a line's open stop, at the start of its departures; on each ride of a route's steps) watches the **phone's own location**: bus GPS reaches us about 7 minutes late, too late to wake anyone. `src/lib/getOff.ts`:
+The bell (on a line's open stop, at the start of its departures; on each ride's get-off station in a route's steps) watches the **phone's own location**: bus GPS reaches us about 7 minutes late, too late to wake anyone. `src/lib/getOff.ts`:
 
 ```
  each location fix ─► within 150 m of the stop before?  ─┐
@@ -439,6 +439,8 @@ The bell (on a line's open stop, at the start of its departures; on each ride of
 ```
 
 While it watches, the notice under the top edge shows the stop and the distance, with ✕ to stop; it stops by itself 10 minutes after waking. The screen is kept on (Wake Lock), because browsers stop location updates for a page in the background, so the app must stay open. iPhones don't vibrate for web pages: the beep and the notification stand in.
+
+**Bus coming.** A second bell, on each ride's boarding station in a route's steps, watches that stop's live arrivals (curlbus, every 5 s) for the ride's line. `src/lib/boardSoon.ts` follows the line's live bus nearest the planned boarding time (by vehicle, so a later bus can't take its place) and buzzes, beeps and notifies twice: when it is **3 minutes** away (`NEAR_MIN`) and when it is at the stop (under 30 s, or gone from the stop's arrivals once near). Its notice shows the line, the stop and the minutes; it stops by itself 15 minutes after the bus came. Same rules as above: the app must stay open, the screen is kept on (`src/lib/alarm.ts`, shared by both bells).
 
 ### 2.15 Your location
 

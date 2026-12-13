@@ -4,6 +4,7 @@
 // because browsers stop location updates for a page in the background.
 import { create } from 'zustand'
 import { haversine } from '../../shared/geo'
+import { keepScreenOn, prepareAlarm } from './alarm'
 
 export interface GetOffStop {
   code: number
@@ -42,59 +43,14 @@ interface GetOffState {
 }
 
 let watchId: number | null = null
-let wakeLock: { release: () => Promise<void> } | null = null
-let audio: AudioContext | null = null
 let stopTimer: ReturnType<typeof setTimeout> | null = null
 
 function release() {
   if (watchId != null) navigator.geolocation?.clearWatch(watchId)
   watchId = null
-  void wakeLock?.release().catch(() => {})
-  wakeLock = null
+  keepScreenOn('get-off', false)
   if (stopTimer) clearTimeout(stopTimer)
   stopTimer = null
-  document.removeEventListener('visibilitychange', relock)
-}
-
-/** The screen's wake lock is dropped whenever the page is hidden: take it again when it comes back. */
-function relock() {
-  if (document.visibilityState === 'visible' && watchId != null) void lockScreen()
-}
-
-async function lockScreen() {
-  const wl = (navigator as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } })
-    .wakeLock
-  wakeLock = (await wl?.request('screen').catch(() => null)) ?? null
-}
-
-/** Three short beeps, from an AudioContext opened while the rider pressed (browsers allow sound only then). */
-function beep() {
-  if (!audio) return
-  for (let i = 0; i < 3; i++) {
-    const osc = audio.createOscillator()
-    const gain = audio.createGain()
-    osc.frequency.value = 880
-    gain.gain.value = 0.25
-    osc.connect(gain).connect(audio.destination)
-    const t = audio.currentTime + i * 0.35
-    osc.start(t)
-    osc.stop(t + 0.2)
-  }
-}
-
-/** Buzz, beep and notify: called by the notice (components/GetOffNotice.tsx) once, with the title in its language. */
-export function alarm(t: GetOffTarget, title: string) {
-  navigator.vibrate?.([400, 150, 400, 150, 800])
-  beep()
-  if ('Notification' in window && Notification.permission === 'granted') {
-    // Through the service worker where there is one: Android shows only those.
-    const options: NotificationOptions = { body: t.name, tag: 'get-off', requireInteraction: true }
-    void navigator.serviceWorker?.getRegistration().then((reg) => {
-      if (reg) void reg.showNotification(title, options)
-      // oxlint-disable-next-line no-new -- a page notification shows itself; nothing to keep
-      else new Notification(title, options)
-    })
-  }
 }
 
 export const useGetOff = create<GetOffState>()((set, get) => ({
@@ -105,14 +61,8 @@ export const useGetOff = create<GetOffState>()((set, get) => ({
     release()
     set({ target: t, phase: 'watching', meters: null })
     if (!navigator.geolocation) return set({ phase: 'denied' })
-    // Opened inside the press, so sound is allowed later; the notification permission is asked now too.
-    const Ctx = window.AudioContext ?? (window as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    audio ??= Ctx ? new Ctx() : null
-    void audio?.resume().catch(() => {})
-    if ('Notification' in window && Notification.permission === 'default')
-      void Notification.requestPermission().catch(() => {})
-    void lockScreen()
-    document.addEventListener('visibilitychange', relock)
+    prepareAlarm()
+    keepScreenOn('get-off', true)
     watchId = navigator.geolocation.watchPosition(
       ({ coords }) => {
         const s = get()
