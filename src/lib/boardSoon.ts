@@ -18,7 +18,7 @@ export interface BoardSoonTarget {
 }
 
 /** "Your bus is coming" this many minutes before it reaches the stop. */
-export const NEAR_MIN = 3
+const NEAR_MIN = 3
 /** Within this of its arrival, the bus is at the stop. */
 const HERE_MIN = 0.5
 /** A live arrival this long gone is no longer coming. */
