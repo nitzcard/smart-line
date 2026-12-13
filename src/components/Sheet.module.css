@@ -104,15 +104,15 @@
   gap: 4px;
   min-height: var(--head-h);
 }
-/* Back and the star are drawn narrower here than elsewhere, so the title sits close to Back with no dead space; the
-   touch area still reaches 44px past the drawn button. */
+/* Back and the star are drawn narrower here than elsewhere (a 20px icon in 28px), so the title and the star sit
+   close to Back with no dead space (#46); the touch area still reaches 44px past the drawn button. */
 .headTools > :global(a),
 .headTools > :global(button) {
-  width: 36px;
+  width: 28px;
 }
 .headTools > :global(a)::before,
 .headTools > :global(button)::before {
-  inset: -4px -4px;
+  inset: -4px -8px;
 }
 /* Title and subtitle share one line when both fit; otherwise the subtitle moves under the title, whole. A short
    title is centred on Back's height, as before; a longer one starts level with it. */
