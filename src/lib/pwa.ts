@@ -82,7 +82,7 @@ export function registerServiceWorker() {
 
 let applying = false
 /** Switches to the waiting version: it takes over, and the page reloads once on it. */
-export function applyUpdate() {
+function applyUpdate() {
   if (!waiting) return location.reload()
   if (applying) return // asked again (two taps) before the new version took over
   applying = true
