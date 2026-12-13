@@ -27,7 +27,7 @@ import { useKeyboardInset } from '../lib/keyboardInset'
 import { mapApi } from '../map/mapApi'
 import { endsChosen, useStore, type End } from '../store'
 import type { SearchPart } from '../../shared/engine'
-import type { Route, SearchResponse } from '../types'
+import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
 import { BackIcon, CheckIcon, HistoryIcon, HoldIcon, LocateIcon } from '../ui/Icons'
 
@@ -35,6 +35,7 @@ type Choice =
   | { kind: 'line'; line: Route }
   | { kind: 'saved'; line: LineSearch }
   | { kind: 'point'; lat: number; lon: number; label: string }
+  | { kind: 'stop'; stop: Stop }
 
 /**
  * Search for a start point (places, stops) or a destination (places, stops, and lines to open). Loaded on first open
@@ -130,6 +131,11 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
     closeSearch()
     if (c.kind === 'line') return void navigate({ to: '/line', search: lineSearch(c.line) })
     if (c.kind === 'saved') return void navigate({ to: '/line', search: c.line })
+    // A stop found from the destination opens its departures; its page has "Go here" to make it the destination.
+    if (c.kind === 'stop') {
+      useStore.getState().focusStop(c.stop)
+      return void navigate({ to: '/stop/$code', params: { code: c.stop.code } })
+    }
     // With both ends chosen this plans the trip (useAutoPlan); otherwise show where the point is.
     setPoint(end, { lat: c.lat, lon: c.lon, label: c.label })
     if (!endsChosen(useStore.getState())) mapApi.ease([c.lon, c.lat], 15.5)
@@ -211,7 +217,7 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
       r.stops.map((s) =>
         item(
           `s${s.id}`,
-          { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
+          end === 'to' ? { kind: 'stop', stop: s } : { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
           s.name,
           <span className={styles.main}>
             <span dir="auto">{name(s.name)}</span>

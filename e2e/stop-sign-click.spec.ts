@@ -4,7 +4,6 @@ import type { StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
 import { favoriteLine, rideStop } from './favorites.ts'
 import { SOURCE } from './places.ts'
-import { openTrip } from './trip.ts'
 
 const STOP = {
   id: 1,
@@ -95,14 +94,10 @@ test('a destination pin replaces the sign of the stop it stands on', async ({ pa
   api.on('stopsInArea', () => [STOP])
   api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
-  api.on('search', () => ({ lines: [], stops: [STOP], places: [] }))
   await page.goto('/stop/25609')
   await expect.poll(async () => (await yellowPixels(page)).n).toBeGreaterThan(20)
-  // The stop chosen as the destination: the trip plans at once (start: my location).
-  await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
-  await page.getByRole('searchbox').fill('אבן גבירול')
-  await page.getByRole('option', { name: /אבן גבירול/ }).click()
+  // The stop chosen as the destination from its page: the trip plans at once (start: my location).
+  await page.getByRole('button', { name: 'יעד לכאן' }).click()
   await expect(page.locator('[data-itin]').first()).toBeVisible()
   await expect.poll(async () => (await yellowPixels(page)).n).toBe(0)
 })

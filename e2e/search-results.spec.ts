@@ -1,5 +1,5 @@
 // Separate searches: a start finds places and stops (never lines), a destination finds those and the lines a number
-// names (opening one shows the line). There is no separate line search: the destination is the way to a line.
+// names (opening one shows the line); a stop picked there opens its departures. There is no separate line search: the destination is the way to a line.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import type { Route, SearchResponse } from '../shared/types.ts'
@@ -52,6 +52,23 @@ test('a destination search also finds the line a number names, first, and opens 
   await groups(page).nth(0).getByRole('option').first().click()
   await expect(page).toHaveURL(/\/line\?.*ref=1/)
   await expect(page.getByRole('searchbox')).toHaveCount(0)
+})
+
+test('a stop picked in the destination search opens its departures, and "Go here" makes it the destination', async ({
+  page,
+  api,
+}) => {
+  withMixed(api)
+  api.on('stop', () => ({ stop: mixed.stops[0], lines: [], live_available: false }))
+  await page.goto('/')
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('searchbox').fill('5')
+  await groups(page).nth(2).getByRole('option').first().click()
+  await expect(page).toHaveURL(/\/stop\/21005/)
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await page.getByRole('button', { name: 'יעד לכאן' }).click()
+  await expect(page).toHaveURL(/\/plan\?/)
 })
 
 test('an empty destination search lists the lines opened before, most opened first', async ({ page }) => {
