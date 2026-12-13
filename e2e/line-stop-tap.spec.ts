@@ -14,7 +14,7 @@ const STOP = { id: 7, code: 21001, name: 'דיזנגוף/פרישמן', city: '�
 async function stationSign(page: Page) {
   const box = (await page.locator('.maplibregl-canvas').boundingBox())!
   // Above the white round map buttons, which sit just over the sheet.
-  const buttonsTop = (await page.getByRole('button', { name: 'קרדיטים למפה' }).boundingBox())!.y - 8
+  const buttonsTop = (await page.getByRole('button', { name: 'מידע', exact: true }).boundingBox())!.y - 8
   const shot = (await page.screenshot({ clip: { ...box, height: buttonsTop - box.y } })).toString('base64')
   const found = await page.evaluate(async (b64) => {
     const img = new Image()

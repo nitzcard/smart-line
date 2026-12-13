@@ -134,21 +134,6 @@
 }
 
 /* Map credits: a small modal with the attribution text, padded like the other dialogs. */
-.sources {
-  margin-top: 4px;
-}
-.sources p {
-  margin: 0 0 8px;
-  font-size: 13px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.sources a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .toast {
   padding: 12px 16px;
   text-align: center;
@@ -210,34 +195,40 @@
 }
 
 /* The data status in the credits dialog: one compact block per scheduled source, no title. */
-.creditsBody {
-  position: relative;
-  padding: 12px 14px 12px;
+/* The info dialog: titled parts split by a rule, label/value rows lined up in two columns. */
+.part {
+  padding-block: 12px;
+  border-top: 1px solid var(--rule);
 }
-.dataNote {
-  margin: 8px 0 6px;
+.part:first-of-type {
+  padding-top: 4px;
+  border-top: 0;
+}
+.part:last-of-type {
+  padding-bottom: 0;
+}
+.part h4 {
+  margin: 0 0 8px;
   font-size: 12px;
-  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
-}
-.source {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.source:first-of-type {
-  padding-top: 0;
 }
 .source h5 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 8px;
-  margin: 0;
-  font-size: 13px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
 }
-
 /* "No change": whole, after the source's name or under it. */
 .result {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--wash);
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
@@ -246,8 +237,48 @@
 .failed {
   color: var(--warn);
 }
-.sourceMeta {
-  margin: 2px 0 0;
-  font-size: 12px;
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.facts dt {
   color: var(--ink-3);
 }
+.facts dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.facts .list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.facts a,
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link {
+  font-weight: 600;
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+}
+.infoBody .note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+

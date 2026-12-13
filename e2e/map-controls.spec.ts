@@ -28,7 +28,7 @@ test.describe('desktop map buttons', () => {
     const buttons = [
       page.getByRole('button', { name: 'Switch to English' }),
       page.getByRole('button', { name: 'המיקום שלי', exact: true }),
-      page.getByRole('button', { name: 'קרדיטים למפה' }),
+      page.getByRole('button', { name: 'מידע', exact: true }),
     ]
     const boxes = await Promise.all(buttons.map((b) => b.boundingBox()))
     const bottoms = boxes.map((b) => b!.y + b!.height)
@@ -47,10 +47,10 @@ test.describe('desktop map buttons', () => {
     expect(await page.evaluate(() => localStorage.getItem('lastMe'))).toBeNull()
   })
 
-  test('map credits open in a modal with the attribution text', async ({ page }) => {
+  test('the info button opens a modal with the attribution text', async ({ page }) => {
     await stubStyle(page)
     await page.goto('/')
-    await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+    await page.getByRole('button', { name: 'מידע', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
@@ -70,9 +70,10 @@ test.describe('desktop map buttons', () => {
       }),
     )
     await page.goto('/')
-    await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+    await page.getByRole('button', { name: 'מידע', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByText(/גרסת האפליקציה מתאריך \d/)).toBeVisible() // the code's own date, not the hourly data deploy
+    await expect(dialog.getByRole('definition').filter({ hasText: /^\d/ }).first()).toBeVisible()
+    await expect(dialog.getByText('גרסה', { exact: true })).toBeVisible() // the code's own date, not the hourly data deploy
     await expect(dialog.getByRole('heading', { name: 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)' })).toBeVisible()
     await expect(dialog.getByText('נכשל')).toBeVisible()
   })
@@ -128,7 +129,7 @@ test('the info dialog offers installing again after the app was installed and re
   await page.reload()
   await expect(page.getByText('הקווים שלי בסביבה')).toBeVisible()
   const dialog = page.getByRole('dialog')
-  await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+  await page.getByRole('button', { name: 'מידע', exact: true }).click()
   await expect(dialog.getByText(/הוספה למסך הבית/)).toBeVisible() // no offer from the browser yet: the steps
   await dialog.getByRole('button', { name: 'סגירה' }).click()
   await page.evaluate(() => {
@@ -137,7 +138,7 @@ test('the info dialog offers installing again after the app was installed and re
     window.dispatchEvent(e)
   })
   await expect(page.getByRole('complementary', { name: 'התקנה' })).toHaveCount(0) // no banner
-  await page.getByRole('button', { name: 'קרדיטים למפה' }).click()
+  await page.getByRole('button', { name: 'מידע', exact: true }).click()
   await dialog.getByRole('button', { name: 'התקנת האפליקציה' }).click()
   await expect.poll(() => page.evaluate(() => (window as { prompted?: boolean }).prompted)).toBe(true)
 })

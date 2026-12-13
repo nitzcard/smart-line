@@ -17,6 +17,7 @@ import { runsAsApp, useInstall } from '../lib/install'
 import { checkAndUpdate } from '../lib/pwa'
 import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
+import { Link } from './Link'
 
 /** Round map buttons: language switch, theme, my location, map credits and feedback. */
 export function MapControls() {
@@ -74,15 +75,17 @@ export function MapControls() {
         >
           {lang === 'he' ? 'עב' : 'EN'}
         </Button>
-        <MapCredits />
+        <InfoDialog />
       </div>
     </>
   )
 }
 
-/** The "i" button and a small modal with the map's attribution (the tiles' provider and data sources). */
-
-function MapCredits() {
+/**
+ * The "i" button and its dialog, in three titled parts: how fresh the scheduled data is (with a link to the docs on
+ * how the live data works), this app's version with checking for updates and installing, and the credits.
+ */
+function InfoDialog() {
   const { m, lang } = useI18n()
   // The data status is read only while the dialog is open, fresh each time it opens.
   const [opened, setOpened] = useState(false)
@@ -94,86 +97,116 @@ function MapCredits() {
     gcTime: 0,
   })
   return (
-    <>
-      <DialogTrigger onOpenChange={setOpened}>
-        <Button
-          className={cx(styles.fab, styles.credits)}
-          aria-label={m.mapCredits}
-          title={m.mapCredits}
-          aria-haspopup="dialog"
-        >
-          <InfoIcon />
-        </Button>
-        <Modal label={m.mapCredits} className={styles.creditsBody}>
+    <DialogTrigger onOpenChange={setOpened}>
+      <Button
+        className={cx(styles.fab, styles.credits)}
+        aria-label={m.info.title}
+        title={m.info.title}
+        aria-haspopup="dialog"
+      >
+        <InfoIcon />
+      </Button>
+      <Modal title={m.info.title} className={styles.infoBody}>
+        <section className={styles.part} aria-labelledby="info-data">
+          <h4 id="info-data">{m.info.data}</h4>
           {status.data ? (
             SOURCES.map((source) => {
               const s = status.data!.sources[source]
               return (
-                <section key={source} className={styles.source}>
+                <div key={source} className={styles.source}>
                   <h5>
                     {m.dataStatus.sources[source]}
                     <span className={cx(styles.result, s.result === 'failed' && styles.failed)}>
                       {m.dataStatus.results[s.result]}
                     </span>
                   </h5>
-                  <p className={styles.sourceMeta}>
-                    {m.dataStatus.lastCheck} {fmtDateTime(s.checked, lang)} · {m.dataStatus.lastNew}{' '}
-                    {s.updated ? fmtDateTime(s.updated, lang) : m.dataStatus.never}
-                  </p>
-                </section>
+                  <dl className={styles.facts}>
+                    <dt>{m.dataStatus.lastCheck}</dt>
+                    <dd>{fmtDateTime(s.checked, lang)}</dd>
+                    <dt>{m.dataStatus.lastNew}</dt>
+                    <dd>{s.updated ? fmtDateTime(s.updated, lang) : m.dataStatus.never}</dd>
+                  </dl>
+                </div>
               )
             })
           ) : (
-            <p className={styles.dataNote}>{status.isError || status.isFetched ? m.dataStatus.unavailable : '…'}</p>
+            <p className={styles.note}>{status.isError || status.isFetched ? m.dataStatus.unavailable : '…'}</p>
           )}
-          <p className={styles.dataNote}>
-            {m.dataStatus.schedule} · {m.dataStatus.live}
+          <p className={styles.note}>
+            {m.dataStatus.schedule} {m.dataStatus.live}{' '}
+            <Link
+              to="/docs/$"
+              params={{ _splat: 'docs/HOW-IT-WORKS.md' }}
+              hash="1-data-providers"
+              className={styles.link}
+            >
+              {m.info.howItWorks}
+            </Link>
           </p>
-          <p className={styles.dataNote}>
-            {m.dataStatus.built} {fmtDateTime(BUILT_AT, lang)} ·{' '}
-            <Button className={buttons.text} onPress={() => void checkAndUpdate()}>
-              {m.appUpdate.check}
-            </Button>
-          </p>
-          <InstallLine />
-          <div className={styles.sources}>
-            <p>
+        </section>
+        <section className={styles.part} aria-labelledby="info-app">
+          <h4 id="info-app">{m.info.app}</h4>
+          <dl className={styles.facts}>
+            <dt>{m.info.version}</dt>
+            <dd>{fmtDateTime(BUILT_AT, lang)}</dd>
+          </dl>
+          <AppActions />
+        </section>
+        <section className={styles.part} aria-labelledby="info-credits">
+          <h4 id="info-credits">{m.info.credits}</h4>
+          <dl className={styles.facts}>
+            <dt>{m.info.transit}</dt>
+            <dd className={styles.list}>
+              <span>{m.info.mot}</span>
+              <a href="https://open-bus-stride-api.hasadna.org.il/docs" target="_blank" rel="noopener">
+                Open Bus Stride
+              </a>
+              <a href="https://curlbus.app" target="_blank" rel="noopener">
+                curlbus
+              </a>
+            </dd>
+            <dt>{m.info.map}</dt>
+            <dd className={styles.list}>
               <a href="https://openfreemap.org" target="_blank" rel="noopener">
                 OpenFreeMap
-              </a>{' '}
-              <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">
+              </a>
+              <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener" dir="ltr">
                 © OpenMapTiles
-              </a>{' '}
-              {m.mapDataFrom}{' '}
+              </a>
               <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
                 OpenStreetMap
               </a>
-            </p>
-          </div>
-        </Modal>
-      </DialogTrigger>
-    </>
+            </dd>
+          </dl>
+        </section>
+      </Modal>
+    </DialogTrigger>
   )
 }
 
 /**
- * "Install the app" in the info dialog, for anyone who closed the banner or removed the app and wants it back.
- * Where the browser offers installing, a button; elsewhere (iOS, or a browser that hasn't offered yet) the steps.
+ * "Check for updates" and "Install the app", as buttons at the row's start where the thumb reaches. Installing is
+ * offered again for anyone who closed the banner or removed the app; where the browser can't install from a button
+ * (iOS, or a browser that hasn't offered yet) the steps show instead.
  */
-function InstallLine() {
+function AppActions() {
   const { m } = useI18n()
   const install = useInstall(true)
-  if (runsAsApp()) return null
+  const app = runsAsApp()
   return (
-    <p className={styles.dataNote}>
-      {install ? (
-        <Button className={buttons.text} onPress={install}>
-          {m.installAppLong}
+    <>
+      <div className={styles.actions}>
+        <Button className={buttons.secondary} onPress={() => void checkAndUpdate()}>
+          {m.appUpdate.check}
         </Button>
-      ) : (
-        m.installHow
-      )}
-    </p>
+        {!app && install && (
+          <Button className={buttons.secondary} onPress={install}>
+            {m.installAppLong}
+          </Button>
+        )}
+      </div>
+      {!app && !install && <p className={styles.note}>{m.installHow}</p>}
+    </>
   )
 }
 
