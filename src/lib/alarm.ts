@@ -27,6 +27,9 @@ function relock() {
   if (document.visibilityState === 'visible' && holders.size) void lockScreen()
 }
 
+/** Whether an alert is watching (get off soon, bus coming): a reload now would stop it unseen. */
+export const alertWatching = () => holders.size > 0
+
 /** Keeps the screen on for `who` (browsers stop a hidden page's updates), or lets it go. */
 export function keepScreenOn(who: string, on: boolean) {
   if (on) {

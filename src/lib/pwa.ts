@@ -1,16 +1,19 @@
+import { alertWatching } from './alarm'
+
 /** How often an open app looks for a new version: phones keep it open for days. */
 const CHECK_EVERY_MS = 30 * 60_000
 /** Away from the app this long, what it showed is stale: coming back counts as opening it afresh. */
 const AWAY_MS = 10 * 60_000
-/** How long after opening the app (or coming back to it) a version that gets ready is switched to at once. */
-const FRESH_MS = 15_000
 /** Set just before switching to a new version, so the page it reloads into says it has updated. */
 const UPDATED_KEY = 'sl-updated'
 
 let waiting: ServiceWorker | null = null
 let registration: ServiceWorkerRegistration | null = null
-/** Until when a new version is switched to without asking. */
-let switchUntil = 0
+/**
+ * Nothing on screen is the person's work yet: the app has just opened (or come back after a while away) and has not
+ * been touched since. A version that gets ready now is switched to at once, however long its download took.
+ */
+let untouched = true
 
 /**
  * Watches a registration for a new version: once it has installed (and an older one runs this page), it waits,
@@ -37,13 +40,16 @@ export function watchForUpdates(
  * switches to a new version by itself, like a web page does, never asking. Production only: in dev the modules change
  * on every save, and a cached copy would hide the change.
  * A switch reloads the page, which would drop a half-planned trip in front of the person, so it waits for a moment
- * nothing on screen is their work: right after the app opens or comes back after a while away (switched at once), or
- * else the next time they leave the app (it reloads while out of sight). The page it reloads into says it updated.
+ * nothing on screen is their work: after the app opens or comes back after a while away and before it is touched
+ * (switched at once), or else the next time they leave the app (it reloads while out of sight). Never while an alert
+ * (get off soon, bus coming) watches: a reload would stop it without the rider knowing. The page it reloads into says
+ * it updated.
  */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const container = navigator.serviceWorker
-  switchUntil = Date.now() + FRESH_MS
+  const touch = () => (untouched = false)
+  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, touch, { capture: true, passive: true })
   sayIfUpdated()
   container
     .register('/sw.js')
@@ -51,7 +57,7 @@ export function registerServiceWorker() {
       registration = reg
       watchForUpdates(reg, container, (worker) => {
         waiting = worker
-        if (Date.now() < switchUntil) applyUpdate()
+        if (untouched && !alertWatching()) applyUpdate()
       })
       // The app icon's "Check for updates" shortcut (manifest.webmanifest) opens /?update.
       const url = new URL(location.href)
@@ -67,12 +73,12 @@ export function registerServiceWorker() {
         if (document.visibilityState === 'hidden') {
           hiddenAt = Date.now()
           // Out of sight, a reload disturbs nothing: the person comes back to the new version.
-          if (waiting) applyUpdate()
+          if (waiting && !alertWatching()) applyUpdate()
           return
         }
         if (Date.now() - hiddenAt >= AWAY_MS) {
-          if (waiting) return applyUpdate()
-          switchUntil = Date.now() + FRESH_MS
+          untouched = true
+          if (waiting && !alertWatching()) return applyUpdate()
         }
         check()
       })
@@ -147,13 +153,11 @@ async function checkForUpdate(): Promise<UpdateCheck> {
   }
   const next = reg.installing ?? reg.waiting
   if (!next) return 'latest'
-  // A pressed check is a request to switch: no need to ask again once it is there.
-  const before = switchUntil
-  switchUntil = Infinity
+  // A pressed check is a request to switch: checkAndUpdate switches once it is there.
   await new Promise<void>((done) => {
     if (next.state !== 'installing') return done()
     next.addEventListener('statechange', () => next.state !== 'installing' && done())
   })
-  switchUntil = before
+  if (next.state === 'installed') waiting ??= next
   return next.state === 'redundant' ? 'offline' : 'ready'
 }

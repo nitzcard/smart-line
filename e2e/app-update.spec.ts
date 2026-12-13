@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, NOW, test } from './fixtures.ts'
+import { expect, test } from './fixtures.ts'
 
 test.use({ serviceWorkers: 'allow' })
 // Both change the served sw.js: one after the other.
@@ -25,10 +25,10 @@ async function deployNewVersion(page: Page) {
 const restore: (() => void)[] = []
 
 /**
- * Right after the app opens, a ready version is switched to at once (src/lib/pwa.ts, FRESH_MS): nothing on screen is
- * the person's work yet. A test of the app in use moves the clock past that window first.
+ * Until the app is touched, a ready version is switched to at once (src/lib/pwa.ts, untouched): nothing on screen is
+ * the person's work yet. A test of the app in use touches it first.
  */
-const pastFreshWindow = (page: Page) => page.clock.setFixedTime(new Date(Date.parse(NOW) + 60_000))
+const useApp = (page: Page) => page.keyboard.press('Shift')
 test.afterEach(() => {
   for (const r of restore.splice(0)) r()
 })
@@ -53,7 +53,7 @@ test('a new version found while the app is in use switches by itself once the pe
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   const before = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)
-  await pastFreshWindow(page)
+  await useApp(page)
   await deployNewVersion(page)
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)
   // In use: what is on screen may be a half-planned trip, so no reload under the person's thumb, and no prompt.
@@ -68,7 +68,9 @@ test('a new version found while the app is in use switches by itself once the pe
   await expect(updated(page)).toBeVisible()
 })
 
-test('a version ready right after opening is switched to at once, and the app says it updated', async ({ page }) => {
+test('a version ready before the app is touched is switched to at once, and the app says it updated', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   await expect(updated(page)).toHaveCount(0) // the first install takes over quietly
@@ -77,4 +79,46 @@ test('a version ready right after opening is switched to at once, and the app sa
   await reloaded
   await newVersionRuns(page)
   await expect(updated(page)).toBeVisible()
+})
+
+test('a version found while a get-off alert watches waits: leaving the app does not reload it', async ({
+  page,
+  api,
+  context,
+}) => {
+  const at = (hhmm: string) => new Date(`2026-11-26T${hhmm}:00+02:00`).toISOString()
+  const stops = [1, 2, 3].map((i) => ({
+    seq: i,
+    stop_id: 100 + i,
+    code: 5000 + i,
+    name: `תחנה ${i}`,
+    city: 'תל אביב',
+    lat: 32.05 + i / 100,
+    lon: 34.78,
+    arrival: at(`07:0${i}`),
+    departure: at(`07:0${i}`),
+    dist: null,
+  }))
+  api.on('line', () => ({ stops, shape: null }))
+  await context.setGeolocation({ latitude: stops[0]!.lat, longitude: stops[0]!.lon })
+  await page.goto('/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1')
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await page.getByRole('button', { name: /תחנה 3/ }).click()
+  await page
+    .getByRole('group', { name: /תחנה 3/ })
+    .getByRole('button', { name: 'להתריע לפני התחנה' })
+    .click()
+  await expect(page.getByRole('status').filter({ hasText: 'אזמזם לפני התחנה שלך' })).toBeVisible()
+  const before = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)
+
+  await deployNewVersion(page)
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)
+  await page.waitForTimeout(500) // the page has seen it too
+  let reloaded = false
+  page.on('load', () => (reloaded = true))
+  // The rider locks the screen mid-ride: a reload now would stop the alert without them knowing.
+  await leaveApp(page)
+  await page.waitForTimeout(1000)
+  expect(reloaded).toBe(false)
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(before)
 })
