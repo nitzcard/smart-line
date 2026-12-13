@@ -1,6 +1,6 @@
 // One Back (lib/back.ts), the browser's own: each step is a history entry. The phone's back button closes what is
-// open over the screen first (search list, trip panel, a sheet pulled up to full, the own-route builder, compare
-// mode), undoes trip changes, then goes to the screen before; on the first screen it warns before leaving. The
+// open over the screen first (search list, trip panel, the own-route builder, compare mode; not a sheet pulled up
+// to full), undoes trip changes, then goes to the screen before; on the first screen it warns before leaving. The
 // arrow in the title row goes to the screen before, so the two never disagree.
 import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
@@ -40,15 +40,18 @@ async function homeStopLine(page: Page, api: MockApi) {
   await expect(page).toHaveURL(/\/line\?/)
 }
 
-test('Back folds a full sheet to half before it leaves the screen', async ({ page, api }) => {
+test('a sheet pulled up to full leaves no extra step: one Back leaves the screen, and comes back full', async ({
+  page,
+  api,
+}) => {
   await homeStopLine(page, api)
-  await grip(page).click() // half → full
+  await grip(page).click() // half → full (as scrolling a long stop list does on the way)
   await expect.poll(() => snap(page)).toBe('full')
   await page.goBack()
-  await expect.poll(() => snap(page)).toBe('not full')
-  await expect(page).toHaveURL(/\/line\?/)
-  await page.goBack()
   await expect(page).toHaveURL(/\/stop\/25609$/)
+  await page.goForward()
+  await expect(page).toHaveURL(/\/line\?/)
+  await expect.poll(() => snap(page)).toBe('full')
 })
 
 test('a sheet folded by hand leaves no extra step for Back', async ({ page, api }) => {
@@ -232,4 +235,27 @@ test('Back, and Escape, close a popup on the map before anything else', async ({
   await page.keyboard.press('Escape')
   await expect(start).toHaveCount(0)
   await expect(page).toHaveURL(/\/plan\?/) // Escape closed the popup; it did not also reset to home
+})
+
+test('a line picked in the search list: one Back leaves it, without the search list coming back', async ({
+  page,
+  api,
+}) => {
+  api.on('search', () => ({
+    lines: [{ ...LINE, gtfs_route_id: 1 }],
+    stops: [],
+    places: [],
+  }))
+  api.on('stop', () => ({ stop: STOP, lines: [LINE], live_available: false }))
+  for (const start of ['/', `/stop/${STOP.code}`]) {
+    await page.goto('/')
+    await page.goto(start)
+    await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
+    await page.getByRole('searchbox').fill('68')
+    await page.getByRole('listbox').getByRole('option').first().click()
+    await expect(page).toHaveURL(/\/line\?/)
+    await page.goBack()
+    await expect(page).toHaveURL(start === '/' ? /\/$/ : /\/stop\/25609$/)
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
+  }
 })

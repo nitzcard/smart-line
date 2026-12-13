@@ -12,7 +12,10 @@ import { useStore, type State } from '../store'
 //     fields the app opened with;
 //   - what is open over the screen, in the order it opened: the trip panel, the search list, picking a point on
 //     the map, a dialog, a popup on the map, a mode of the screen (the own-route builder, picking routes to
-//     compare), a sheet pulled up to full height on a phone. Opening one is a step; Back closes it.
+//     compare). Opening one is a step; Back closes it.
+//   - whether the sheet was pulled up to full height on a phone. Not a step: scrolling a long list pulls it up on
+//     the way, and Back then has to leave the screen at once, not fold the sheet first (#45). Back to an entry
+//     brings back its height.
 //
 // The rules that keep the history to the person's steps:
 //   - Something closed by its own button (or by a drag) takes its entry back off, so Back never seems to do nothing.
@@ -26,6 +29,8 @@ type Inputs = Pick<State, 'from' | 'to' | 'when'>
 interface Entry extends Inputs {
   /** What is open over the screen, in the order it opened. */
   o: string[]
+  /** The sheet was at full height (phones). */
+  full?: boolean
   /** This entry was added only to open this; closing it goes back. */
   opened?: string
   /** Entries in a row, ending here, that each opened one thing: the last `chain` of `o`, one per entry. */
@@ -70,7 +75,7 @@ const entryKey = () => (hist?.location.state as { key?: string } | undefined)?.k
 
 // What can be open. Each has a key in an entry's `o`.
 
-const STORE_RANK: Record<string, number> = { search: 40, pick: 30, trip: 30, full: 10 }
+const STORE_RANK: Record<string, number> = { search: 40, pick: 30, trip: 30 }
 const showsFull = () => !desktop.matches && path() !== COMPARE
 
 function storeKeys(): string[] {
@@ -79,10 +84,10 @@ function storeKeys(): string[] {
   if (s.tripOpen) keys.push('trip')
   if (s.searchFor) keys.push(`search:${s.searchFor}`)
   if (s.pickFor) keys.push(`pick:${s.pickFor}`)
-  // The compare screen is full height by design: its Back leaves it.
-  if (s.snap === 'full' && showsFull()) keys.push('full')
   return keys
 }
+// The compare screen is full height by design: its entries don't keep the height.
+const isFull = () => store().snap === 'full' && showsFull()
 
 /** Open outside the store: dialogs, a popup on the map, a screen's own modes. */
 const layers = new Map<string, Layer>()
@@ -144,7 +149,13 @@ function go(delta: number, next: NonNullable<typeof pending>) {
   hist.go(delta)
 }
 
-const fresh = (runs: Entry['runs']): Entry => ({ ...inputsOf(store()), o: [...openKeys()], chain: 0, runs })
+const fresh = (runs: Entry['runs']): Entry => ({
+  ...inputsOf(store()),
+  o: [...openKeys()],
+  full: isFull(),
+  chain: 0,
+  runs,
+})
 
 /** Make the history match what is on show now: a step for each change the person made. */
 function sync() {
@@ -165,11 +176,13 @@ function sync() {
     if (!cur.guard && (cur.opened || cur.input || cur.o.length)) return write(e)
     return push({ ...e, guard: undefined, runs: pushRuns(cur.runs, screen()) })
   }
-  // Other trip changes follow the address (a plan link opened): this entry just records them.
-  const c = inputsChanged ? { ...cur, ...inputs } : cur
+  // Other trip changes follow the address (a plan link opened), and the sheet's height: this entry just records them.
+  const full = isFull()
+  const recorded = inputsChanged || full !== !!cur.full
+  const c = recorded ? { ...cur, ...inputs, full } : cur
   const added = o.filter((k) => !c.o.includes(k))
   const removed = c.o.filter((k) => !o.includes(k))
-  if (!added.length && !removed.length) return inputsChanged ? write(c) : undefined
+  if (!added.length && !removed.length) return recorded ? write(c) : undefined
   if (!removed.length)
     return push({
       ...c,
@@ -185,7 +198,7 @@ function sync() {
     let k = 0
     while (k < c.chain && removed.includes(c.o[c.o.length - 1 - k]!)) k++
     if (k) {
-      if (inputsChanged) write(c)
+      if (recorded) write(c)
       return go(-k, {})
     }
     return write({ ...c, o })
@@ -212,7 +225,7 @@ function restore(e: Entry) {
     searchFor: pick('search') as State['searchFor'],
     pickFor: pick('pick') as State['pickFor'],
   }
-  if (showsFull() && o.has('full') !== (s.snap === 'full')) patch.snap = o.has('full') ? 'full' : 'half'
+  if (showsFull() && !!e.full !== (s.snap === 'full')) patch.snap = e.full ? 'full' : 'half'
   useStore.setState(patch)
   for (const [k, l] of layers) if (!o.has(k) && l.open()) l.close()
   if (e.guard) onGuard()
@@ -369,9 +382,7 @@ function topLayer(): Layer | null {
         ? () => s.closeSearch()
         : kind === 'pick'
           ? () => useStore.setState({ pickFor: null })
-          : kind === 'trip'
-            ? () => s.setTripOpen(false)
-            : () => s.setSnap('half')
+          : () => s.setTripOpen(false)
     all.push({ rank: STORE_RANK[kind]!, open: () => true, close })
   }
   return all.reduce<Layer | null>((top, l) => (!top || l.rank > top.rank ? l : top), null)
@@ -379,7 +390,7 @@ function topLayer(): Layer | null {
 
 /**
  * Back from a trackpad swipe or the like: closes the top thing open, if any. True when it did. `minRank`: only
- * something at least that high (Escape closes what is open over the screen, not a sheet pulled up to full).
+ * something at least that high.
  */
 export function closeTopLayer(minRank = 0) {
   const top = topLayer()
