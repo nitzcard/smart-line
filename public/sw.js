@@ -3,8 +3,8 @@
 //   - Navigations go to the network and fall back to the cached shell, so client-side routes work offline.
 //   - /data/ (the timetable) is network-first, with the last good copy kept for offline use.
 //   - /api/ and cross-origin requests (live ETAs, geocoding, map tiles) are never cached: they go straight to the network.
-// A new version waits until the page says so (the "update" message, sent when the user taps Update; see
-// src/lib/pwa.ts): the open page keeps running the version it started with, whose files stay cached till then.
+// A new version waits until the page says so (the "update" message, sent at a moment the reload disturbs nothing;
+// see src/lib/pwa.ts): the open page keeps running the version it started with, whose files stay cached till then.
 // The build (vite.config.ts, precacheServiceWorker) replaces the two constants below. Without a build this
 // file is inert: VERSION 'dev' and an empty list.
 const VERSION = 'dev'
@@ -20,7 +20,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL).then((cache) => cache.addAll(PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' })))),
   )
-  // The first install has no page to disturb: take over at once. A new version waits for the user (below).
+  // The first install has no page to disturb: take over at once. A new version waits for the page (below).
   if (!self.registration.active) self.skipWaiting()
 })
 

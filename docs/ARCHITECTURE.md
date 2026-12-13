@@ -196,8 +196,9 @@ From a laptop: `npx wrangler login` once, then `npm run deploy`.
 
 How a deploy reaches phones (`public/sw.js`, `src/lib/pwa.ts`): opening the app always loads the newest version
 (pages come from the network first). An app left open finds a new version within 30 minutes or on coming back to it,
-and switches to it unasked in the first 15 s after it opens or returns from 10+ minutes away; otherwise an "Update"
-banner asks, since a reload drops a half-planned trip. "Check for updates" (info dialog's App part, under the version; or a
+and switches to it by itself, never asking: at once in the first 15 s after it opens or returns from 10+ minutes away,
+otherwise the next time the person leaves the app (the reload happens out of sight, so it never drops a half-planned trip
+under their thumb). The page it reloads into shows an "Updated to the latest version" toast. "Check for updates" (info dialog's App part, under the version; or a
 long press on the app icon, which opens `/?update`) looks now and switches at once. The icon, name, shortcuts and the
 colour under the app come from `manifest.webmanifest`, which the browser re-reads on its own schedule (about a day);
 reinstalling applies it now. The service worker never caches a file fetched after install, and its cache name carries

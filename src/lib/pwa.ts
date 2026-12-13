@@ -1,14 +1,11 @@
-import { create } from 'zustand'
-
-/** Whether a new version of the app has downloaded and waits for the user to switch to it (see UpdatePrompt). */
-export const useAppUpdate = create<{ ready: boolean }>()(() => ({ ready: false }))
-
 /** How often an open app looks for a new version: phones keep it open for days. */
 const CHECK_EVERY_MS = 30 * 60_000
 /** Away from the app this long, what it showed is stale: coming back counts as opening it afresh. */
 const AWAY_MS = 10 * 60_000
-/** How long after opening the app (or coming back to it) a version that gets ready is switched to unasked. */
+/** How long after opening the app (or coming back to it) a version that gets ready is switched to at once. */
 const FRESH_MS = 15_000
+/** Set just before switching to a new version, so the page it reloads into says it has updated. */
+const UPDATED_KEY = 'sl-updated'
 
 let waiting: ServiceWorker | null = null
 let registration: ServiceWorkerRegistration | null = null
@@ -17,7 +14,7 @@ let switchUntil = 0
 
 /**
  * Watches a registration for a new version: once it has installed (and an older one runs this page), it waits,
- * and `onReady` is told. A first install (no older version) needs no prompt.
+ * and `onReady` is told. A first install (no older version) has nothing to replace.
  */
 export function watchForUpdates(
   reg: ServiceWorkerRegistration,
@@ -37,16 +34,17 @@ export function watchForUpdates(
 
 /**
  * Registers the service worker (public/sw.js) that lets the browser install the app and open it offline, and
- * offers a new version once it is ready. Production only: in dev the modules change on every save, and a cached
- * copy would hide the change.
- * A phone keeps the installed app open for days, so a new version could wait for a tap that never comes. Right after
- * the app opens, or comes back after a while away, nothing on screen is the person's work yet, so a version ready
- * then is switched to unasked. After a short look elsewhere a reload would drop a half-planned trip: the banner asks.
+ * switches to a new version by itself, like a web page does, never asking. Production only: in dev the modules change
+ * on every save, and a cached copy would hide the change.
+ * A switch reloads the page, which would drop a half-planned trip in front of the person, so it waits for a moment
+ * nothing on screen is their work: right after the app opens or comes back after a while away (switched at once), or
+ * else the next time they leave the app (it reloads while out of sight). The page it reloads into says it updated.
  */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const container = navigator.serviceWorker
   switchUntil = Date.now() + FRESH_MS
+  sayIfUpdated()
   container
     .register('/sw.js')
     .then((reg) => {
@@ -54,7 +52,6 @@ export function registerServiceWorker() {
       watchForUpdates(reg, container, (worker) => {
         waiting = worker
         if (Date.now() < switchUntil) applyUpdate()
-        else useAppUpdate.setState({ ready: true })
       })
       // The app icon's "Check for updates" shortcut (manifest.webmanifest) opens /?update.
       const url = new URL(location.href)
@@ -69,6 +66,8 @@ export function registerServiceWorker() {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
           hiddenAt = Date.now()
+          // Out of sight, a reload disturbs nothing: the person comes back to the new version.
+          if (waiting) applyUpdate()
           return
         }
         if (Date.now() - hiddenAt >= AWAY_MS) {
@@ -87,6 +86,9 @@ export function applyUpdate() {
   if (!waiting) return location.reload()
   if (applying) return // asked again (two taps) before the new version took over
   applying = true
+  try {
+    sessionStorage.setItem(UPDATED_KEY, '1')
+  } catch {} // storage blocked: the switch still happens, just without the toast
   let reloaded = false
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloaded) return
@@ -96,6 +98,27 @@ export function applyUpdate() {
   // A ServiceWorker's postMessage takes no target origin (the rule is about window.postMessage).
   // eslint-disable-next-line unicorn/require-post-message-target-origin
   waiting.postMessage('update')
+}
+
+/** A page that a switch reloaded into says so, once the person can see it. */
+function sayIfUpdated() {
+  try {
+    if (!sessionStorage.getItem(UPDATED_KEY)) return
+    sessionStorage.removeItem(UPDATED_KEY)
+  } catch {
+    return
+  }
+  const say = async () => {
+    const { useStore } = await import('../store')
+    useStore.getState().showToast((m) => m.appUpdate.updated, true)
+  }
+  if (document.visibilityState === 'visible') return void say()
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible') return
+    document.removeEventListener('visibilitychange', onVisible)
+    void say()
+  }
+  document.addEventListener('visibilitychange', onVisible)
 }
 
 type UpdateCheck = 'ready' | 'latest' | 'offline'
@@ -110,8 +133,8 @@ export async function checkAndUpdate() {
 }
 
 /**
- * Looks for a new version now ("Check for updates"): 'ready' once it has downloaded (the switch follows, or the
- * banner, as for any new version), 'latest' when this is the newest, 'offline' when the check could not run.
+ * Looks for a new version now ("Check for updates"): 'ready' once it has downloaded (the switch follows),
+ * 'latest' when this is the newest, 'offline' when the check could not run.
  */
 async function checkForUpdate(): Promise<UpdateCheck> {
   const reg = registration

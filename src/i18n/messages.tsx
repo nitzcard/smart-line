@@ -80,10 +80,7 @@ const he = {
     start: 'קדימה לדרך',
   },
   appUpdate: {
-    ready: 'גרסה חדשה מוכנה',
-    hint: 'העדכון טוען את האפליקציה מחדש',
-    action: 'עדכון',
-    later: 'אחר כך',
+    updated: 'האפליקציה עודכנה לגרסה החדשה',
     check: 'בדיקת עדכונים',
     latest: 'זו הגרסה העדכנית',
     offline: 'אי אפשר לבדוק עדכונים כרגע',
@@ -640,10 +637,7 @@ const en: Messages = {
     start: 'Let’s go',
   },
   appUpdate: {
-    ready: 'A new version is ready',
-    hint: 'Updating reloads the app',
-    action: 'Update',
-    later: 'Later',
+    updated: 'Updated to the latest version',
     check: 'Check for updates',
     latest: 'You have the latest version',
     offline: 'Couldn’t check for updates just now',

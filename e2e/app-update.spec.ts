@@ -1,5 +1,5 @@
-// A new version of the app is offered, not forced: once it has downloaded, a prompt says so, and Update switches
-// to it. Runs the real service worker (see playwright.config.ts: only the PWA specs allow it).
+// A new version of the app is switched to by itself, never asked about, at a moment the reload disturbs nothing,
+// and the app says it updated. Runs the real service worker (see playwright.config.ts: only the PWA specs allow it).
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
@@ -25,57 +25,56 @@ async function deployNewVersion(page: Page) {
 const restore: (() => void)[] = []
 
 /**
- * Right after the app opens, a ready version is switched to unasked (src/lib/pwa.ts, FRESH_MS): nothing on screen is
- * the person's work yet. The prompt is for later, so these tests move the clock past that window first.
+ * Right after the app opens, a ready version is switched to at once (src/lib/pwa.ts, FRESH_MS): nothing on screen is
+ * the person's work yet. A test of the app in use moves the clock past that window first.
  */
 const pastFreshWindow = (page: Page) => page.clock.setFixedTime(new Date(Date.parse(NOW) + 60_000))
 test.afterEach(() => {
   for (const r of restore.splice(0)) r()
 })
 
-test('a new version prompts the user, and Update switches to it', async ({ page }) => {
+/** The person leaves the app (another app, the home screen, the screen locked): the page is out of sight. */
+const leaveApp = (page: Page) =>
+  page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+
+const updated = (page: Page) => page.getByRole('status').filter({ hasText: 'האפליקציה עודכנה לגרסה החדשה' })
+
+const newVersionRuns = async (page: Page) => {
+  const waiting = await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting)
+  expect(waiting, 'the new version has taken over').toBeNull()
+}
+
+test('a new version found while the app is in use switches by itself once the person leaves it, never asking', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
-  const prompt = page.getByRole('status').filter({ hasText: 'גרסה חדשה מוכנה' })
-  await expect(prompt).toHaveCount(0) // the first install takes over quietly
-
   const before = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)
   await pastFreshWindow(page)
   await deployNewVersion(page)
-
-  await expect(prompt).toBeVisible()
-  // The page keeps running the version it started with until the user says so.
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)
+  // In use: what is on screen may be a half-planned trip, so no reload under the person's thumb, and no prompt.
+  await page.waitForTimeout(500)
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toBe(before)
+  await expect(page.getByRole('button', { name: 'עדכון' })).toHaveCount(0)
 
   const reloaded = page.waitForEvent('load')
-  await prompt.getByRole('button', { name: 'עדכון' }).click()
+  await leaveApp(page)
   await reloaded
-  await expect(prompt).toHaveCount(0)
-  const waiting = await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting)
-  expect(waiting, 'the new version has taken over').toBeNull()
+  await newVersionRuns(page)
+  await expect(updated(page)).toBeVisible()
 })
 
-test('"Later" hides the prompt, and leaves no ripple where it was', async ({ page }) => {
+test('a version ready right after opening is switched to at once, and the app says it updated', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
-  await pastFreshWindow(page)
-  await deployNewVersion(page)
-  const prompt = page.getByRole('status').filter({ hasText: 'גרסה חדשה מוכנה' })
-  await expect(prompt).toBeVisible()
-  await prompt.getByRole('button', { name: 'אחר כך' }).click()
-  await expect(prompt).toHaveCount(0)
-  // The button is gone with its card, so its ink must not linger over the map. Read once, without retrying:
-  // a lingering ghost would only fade away on its own a moment later.
-  expect(await page.locator('.ripple-ghost').count()).toBe(0)
-})
-
-test('a version ready right after opening is switched to unasked, with no prompt', async ({ page }) => {
-  await page.goto('/')
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await expect(updated(page)).toHaveCount(0) // the first install takes over quietly
   const reloaded = page.waitForEvent('load')
   await deployNewVersion(page)
   await reloaded
-  await expect(page.getByRole('status').filter({ hasText: 'גרסה חדשה מוכנה' })).toHaveCount(0)
-  const waiting = await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting)
-  expect(waiting, 'the new version has taken over').toBeNull()
+  await newVersionRuns(page)
+  await expect(updated(page)).toBeVisible()
 })

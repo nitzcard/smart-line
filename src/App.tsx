@@ -2,7 +2,6 @@ import { Outlet, useLocation, useNavigate, useRouterState } from '@tanstack/reac
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { MapControls, Toast } from './components/MapControls'
 import { SearchCard, TripBar } from './components/SearchCard'
-import { UpdatePrompt } from './components/UpdatePrompt'
 import { GetOffNotice } from './components/GetOffNotice'
 import { InstallPrompt } from './components/InstallPrompt'
 import { Welcome } from './components/Welcome'
@@ -158,7 +157,6 @@ export function App() {
       <Notices>
         <GetOffNotice />
         <Toast />
-        <UpdatePrompt />
         <InstallPrompt />
       </Notices>
       <Welcome />
