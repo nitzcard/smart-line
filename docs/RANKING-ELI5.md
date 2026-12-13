@@ -172,7 +172,7 @@ So a trip with a 33-min ride can show **55**: you also wait for a bus that leave
 
 - **`recommend`:** lowest score gets "מומלץ", once at least two trips have numbers.
 - **`rankItineraries`:** same score order, so the badge is always on the top card.
-- **Your own route ("המסלול שלי")** stays pinned above the list (`src/pages/plan/PlanPage.tsx`).
+- **Your own route ("המסלול שלי")** stays pinned above the list (`src/pages/plan/PlanPage.tsx`). When the last line you name doesn't reach the destination (you're already on it and only named that one), one more line that does is added after it (`src/engine/myroute.ts`).
 
 **Decisions you might revisit:** sort your own route with the others? Keep failed trips in timetable position? On a slow connection the list reshuffles visibly when the last numbers arrive; the alternative is a loading state until all are in.
 

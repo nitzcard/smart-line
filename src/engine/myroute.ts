@@ -140,7 +140,11 @@ interface Arrival {
 
 /** Ride one leg of `line` from the frontier: the earliest arrival at every stop it can take you to. */
 async function rideLeg(f: Frontier, line: ViaLine, idx?: Index): Promise<Map<number, Arrival> | null> {
-  const rides = firstRides(await boardings(f, line, idx))
+  return ride(f, firstRides(await boardings(f, line, idx)), idx)
+}
+
+/** Board `rides` (each at its boarding stop in the frontier): the earliest arrival at every stop after it. */
+async function ride(f: Frontier, rides: RideStopRow[], idx?: Index): Promise<Map<number, Arrival> | null> {
   if (!rides.length) return null
   const seqs = await Promise.all(rides.map((r) => rideStopsFrom(r, idx).catch((): RideStop[] => [])))
   const out = new Map<number, Arrival>()
@@ -217,16 +221,53 @@ export async function viaDrafts(q: {
 }): Promise<Draft[] | ViaError> {
   const arrivals = await chain(await origin(q.from, +q.t0, q.idx), q.via, q.idx)
   if (typeof arrivals === 'string') return arrivals
+  // The last line named doesn't get there (someone already on a bus names only that one, #41): one more line,
+  // the first that does, finishes the trip from where it leaves you.
+  const best = bestAt(arrivals, q.to) ?? bestAt((await finish(arrivals, q.to, q.idx)) ?? new Map(), q.to)
+  return best ? [best] : 'via-not-near-destination'
+}
+
+/** The earliest trip among the arrivals that ends near `to` (with the walk there), if any does. */
+function bestAt(arrivals: Map<number, Arrival>, to: LatLon): Draft | null {
   let best: Draft | null = null
   for (const a of arrivals.values()) {
-    const dm = Math.round(haversine(a.stop.lat, a.stop.lon, q.to.lat, q.to.lon))
+    const dm = Math.round(haversine(a.stop.lat, a.stop.lon, to.lat, to.lon))
     if (dm > (a.rail ? RAIL_RADIUS : BUS_RADIUS)) continue
     const walk = walkSec(dm)
     const arrive = a.at + walk * 1000
     if (best && best.arrive <= arrive) continue
     best = { ...a.path, walks: [...a.path.walks, walk], walkMeters: [...a.path.walkMeters, dm], arrive }
   }
-  return best ? [best] : 'via-not-near-destination'
+  return best
+}
+
+/** The rides that, by a later stop, call near `to`: ride id → that stop's highest sequence. */
+async function reachingRides(to: LatLon, from: number, idx?: Index): Promise<Map<number, number>> {
+  const near = await nearbyStops(to.lat, to.lon, RAIL_RADIUS, 400, idx)
+  const dist = new Map(near.map((s) => [s.id, s.dist]))
+  const rows = await motCallsAt(
+    near.map((s) => s.id),
+    from,
+    from + 200 * MIN,
+    {},
+    idx,
+  )
+  const out = new Map<number, number>()
+  for (const r of rows) {
+    const d = dist.get(r.gtfs_stop_id) ?? Infinity
+    if (r.drop_off_type === 1 || d > (isRail(r) ? RAIL_RADIUS : BUS_RADIUS)) continue
+    out.set(r.gtfs_ride_id, Math.max(out.get(r.gtfs_ride_id) ?? 0, r.stop_sequence))
+  }
+  return out
+}
+
+/** One more leg, on any line that reaches `to`, from where the arrivals leave you. */
+async function finish(arrivals: Map<number, Arrival>, to: LatLon, idx?: Index) {
+  const frontier = await transfer(arrivals, idx)
+  if (!frontier.size) return null
+  const from = Math.min(...[...frontier.values()].map((r) => r.at))
+  const [rows, reaches] = await Promise.all([boardings(frontier, null, idx), reachingRides(to, from, idx)])
+  return ride(frontier, firstRides(rows.filter((r) => (reaches.get(r.gtfs_ride_id) ?? -1) > r.stop_sequence)), idx)
 }
 
 /**
@@ -251,22 +292,8 @@ export async function lineOptions(q: {
   const rows = await boardings(frontier, null, q.idx, 60 * MIN)
   const last = q.via.length ? parseViaLine(q.via.at(-1)!).name : undefined
   // Rides that also stop near the destination, later on: those lines finish the trip.
-  const dNear = await nearbyStops(q.to.lat, q.to.lon, RAIL_RADIUS, 400, q.idx)
-  const dDist = new Map(dNear.map((s) => [s.id, s.dist]))
   const from = Math.min(...[...frontier.values()].map((r) => r.at))
-  const dRows = await motCallsAt(
-    dNear.map((s) => s.id),
-    from,
-    from + 200 * MIN,
-    {},
-    q.idx,
-  )
-  const reachesAfter = new Map<number, number>() // ride -> highest stop_sequence near the destination
-  for (const r of dRows) {
-    const d = dDist.get(r.gtfs_stop_id) ?? Infinity
-    if (r.drop_off_type === 1 || d > (isRail(r) ? RAIL_RADIUS : BUS_RADIUS)) continue
-    reachesAfter.set(r.gtfs_ride_id, Math.max(reachesAfter.get(r.gtfs_ride_id) ?? 0, r.stop_sequence))
-  }
+  const reachesAfter = await reachingRides(q.to, from, q.idx)
 
   const byLine = new Map<string, LineOption & { at: number }>()
   for (const r of rows) {

@@ -527,6 +527,25 @@ describe("plan: the user's own route (via)", () => {
     expect((await runVia(['20'])).errorCode).toBe('via-not-near-destination')
     expect((await runVia(['20', '30'])).errorCode).toBe('via-no-route')
   })
+
+  it('finishes with one more line when the last one named does not get there (someone already on it)', async () => {
+    ride(2000, { id: 20, line: 20 }, [
+      ['O1', '08:05'],
+      ['X1', '08:15'],
+    ])
+    ride(3000, { id: 30, line: 30 }, [
+      ['X2', '08:20'],
+      ['D1', '08:30'],
+    ])
+    // a line from the change stop that doesn't go to the destination is no use
+    ride(4000, { id: 40, line: 40 }, [
+      ['X2', '08:18'],
+      ['Z', '08:40'],
+    ])
+    const p = await runVia(['20'])
+    expect(lines(p)).toEqual(['20>30'])
+    expect(p.itineraries[0]!.id).toMatch(/^my-/)
+  })
 })
 
 describe("plan: the user's own route, more than two lines", () => {
