@@ -1,6 +1,7 @@
 // Escape clears the search and goes home, and hover and focus on tappable rows leave room around their content.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { openTrip } from './trip.ts'
 import { favoriteLine, rideStop } from './favorites.ts'
 import { PLAN_LINK, SOURCE } from './places.ts'
 
@@ -12,7 +13,7 @@ test.describe('Escape clears the search and goes home', () => {
     await expect(cards(page)).toHaveCount(7)
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole('button', { name: /לאן נוסעים\?/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /לאן\? יעד, קו או תחנה/ })).toBeVisible()
   })
 
   test('from comparing, straight home', async ({ page }) => {
@@ -95,10 +96,11 @@ test.describe('Escape clears the search and goes home', () => {
 
   test('the search overlay closes and home stays home', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: /חיפוש קו/ }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    await openTrip(page)
+    await page.getByRole('button', { name: /^יעד:/ }).click()
+    await expect(page.getByRole('searchbox')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByRole('searchbox')).toBeHidden()
     await expect(page).toHaveURL(/\/$/)
   })
 })

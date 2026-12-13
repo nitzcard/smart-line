@@ -9,3 +9,10 @@ export async function openTrip(page: Page) {
   await panel.waitFor()
   return panel
 }
+
+/** The destination search, which also finds lines and stops (there is no separate line search). */
+export async function openDestinationSearch(page: Page) {
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('searchbox').waitFor()
+}

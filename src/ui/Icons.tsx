@@ -17,7 +17,6 @@ import {
   LocateFixed,
   MapPin,
   MessageSquare,
-  Route,
   TrainFront,
   TramFront,
   X,
@@ -41,7 +40,6 @@ export const WalkIcon = () => <Footprints aria-hidden />
 export const TrainIcon = () => <TrainFront aria-hidden />
 export const TramIcon = () => <TramFront aria-hidden />
 export const CableIcon = () => <CableCar aria-hidden />
-export const LineIcon = () => <Route aria-hidden />
 export const HoldIcon = () => <MapPin aria-hidden />
 export const LocateIcon = () => <LocateFixed aria-hidden />
 export const HistoryIcon = () => <History aria-hidden />

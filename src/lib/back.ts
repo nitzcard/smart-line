@@ -222,7 +222,8 @@ function restore(e: Entry) {
   const patch: Partial<State> = {
     ...inputsOf(e),
     tripOpen: o.has('trip'),
-    searchFor: pick('search') as State['searchFor'],
+    // An entry from before line search was folded into the destination can still say `search:line`.
+    searchFor: ((k) => (k === 'from' || k === 'to' ? k : null))(pick('search')),
     pickFor: pick('pick') as State['pickFor'],
   }
   if (showsFull() && !!e.full !== (s.snap === 'full')) patch.snap = e.full ? 'full' : 'half'

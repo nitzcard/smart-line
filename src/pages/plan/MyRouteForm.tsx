@@ -155,7 +155,7 @@ function NextLine(props: {
   const [text, setText] = useState('')
   const options = data?.options ?? []
   const q = text.trim().toLowerCase()
-  // A line is read the way the home page's line search reads it (shared/lineQuery): a number, with or without
+  // A line is read the way the destination search reads it (shared/lineQuery): a number, with or without
   // "קו" ("1" → 1, 10, 125, R1, from the start while typing; "r1" → R1), or the light rail by any of its names
   // ("הרכבת הקלה", "רק״ל", "אדום"). Any other text: the destination, mode or operator, anywhere.
   const filter = lineQuery(text)

@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { PLAN_LINK } from './places.ts'
+import { openTrip } from './trip.ts'
 
 const PLAN = PLAN_LINK
 const cards = (page: Page) => page.locator('[data-itin]')
@@ -162,13 +163,14 @@ test("compare takes exactly two routes: the other cards can't be picked until on
   await expect(pick(2)).toBeEnabled()
 })
 
-test('"find a line or stop" beside the trip bar opens a line search', async ({ page }) => {
+test('the destination search says it takes a place, a line or a stop, and there is no separate line button', async ({
+  page,
+}) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
-  const box = page.getByRole('searchbox', { name: /מספר קו/ })
-  await expect(box).toBeFocused()
-  // no "my location" / "pick on the map": those are for trip ends
-  await expect(page.getByRole('button', { name: 'בחירה על המפה' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /חיפוש קו/ })).toHaveCount(0)
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await expect(page.getByRole('searchbox', { name: 'יעד, מספר קו או תחנה' })).toBeFocused()
 })
 
 // The same one field on a desktop: the browser's own date-and-time field, from today on.

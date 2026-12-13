@@ -137,7 +137,7 @@ export function LinePage({ search }: { search: LineSearch }) {
     if (shown) draw(shown, shown === data ? 'ride' : 'local')
   }, [shown, data])
 
-  // Each opening of a line counts toward the line search's frequent lines. Keyed by the line alone,
+  // Each opening of a line counts toward the destination search's frequent lines. Keyed by the line alone,
   // so moving between its stops doesn't count again.
   const recordLine = useEffectEvent((_line: string) => useHistory.getState().recordLine(search))
   const key = lineKey(search)

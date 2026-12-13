@@ -7,7 +7,7 @@ import type { StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
 import { PLAN_LINK } from './places.ts'
 import type { MockApi } from './mock-api.ts'
-import { openTrip } from './trip.ts'
+import { openDestinationSearch, openTrip } from './trip.ts'
 
 const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
 const LINE: StopLine = {
@@ -122,7 +122,7 @@ test('Back undoes a destination chosen on home: the plan goes and the field is e
   await expect(page).toHaveURL(/\/plan\?/)
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('button', { name: /^תכנון נסיעה: לאן נוסעים\?/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^תכנון נסיעה: לאן\? יעד, קו או תחנה/ })).toBeVisible()
   await expect(panel(page)).toBeHidden()
 })
 
@@ -250,7 +250,7 @@ test('a line picked in the search list: one Back leaves it, without the search l
   for (const start of ['/', `/stop/${STOP.code}`]) {
     await page.goto('/')
     await page.goto(start)
-    await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
+    await openDestinationSearch(page)
     await page.getByRole('searchbox').fill('68')
     await page.getByRole('listbox').getByRole('option').first().click()
     await expect(page).toHaveURL(/\/line\?/)

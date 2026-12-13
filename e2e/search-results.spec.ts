@@ -1,6 +1,5 @@
 // Separate searches: a start finds places and stops (never lines), a destination finds those and the lines a number
-// names (opening one shows the line), a line search finds lines and stops (never addresses), and the destination
-// search can hand over to the line search.
+// names (opening one shows the line). There is no separate line search: the destination is the way to a line.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import type { Route, SearchResponse } from '../shared/types.ts'
@@ -55,38 +54,13 @@ test('a destination search also finds the line a number names, first, and opens 
   await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
-test('from a destination search, "find a line" switches to the line search with the same text', async ({
-  page,
-  api,
-}) => {
-  withMixed(api)
-  await page.goto('/')
-  await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
-  await page.getByRole('searchbox').fill('5')
-  await page.getByRole('button', { name: 'חיפוש קו', exact: true }).click()
-  await expect(page.getByRole('searchbox')).toHaveValue('5')
-  await expect(page.getByRole('searchbox')).toBeFocused()
-  await expect(groups(page).nth(0)).toContainText('קווים')
-  await expect(groups(page).nth(0).getByRole('option')).toHaveCount(5)
-  expect(api.calls('search').at(-1)?.kind).toBe('line')
-})
-
-test('a line search lists lines first, all of them', async ({ page, api }) => {
-  withMixed(api)
-  await page.goto('/')
-  await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
-  await page.getByRole('searchbox').fill('5')
-  await expect(groups(page).nth(0)).toContainText('קווים')
-  await expect(groups(page).nth(0).getByRole('option')).toHaveCount(5)
-})
-
-test('an empty line search lists the lines opened before, most opened first', async ({ page }) => {
+test('an empty destination search lists the lines opened before, most opened first', async ({ page }) => {
   await page.goto('/line?ref=1&op=3&mode=bus&name=5&to=%D7%99%D7%A2%D7%93%201&route=1')
   await page.goto('/line?ref=2&op=3&mode=bus&name=72&to=%D7%99%D7%A2%D7%93%202&route=2&stop=21005')
   await page.goto('/line?ref=2&op=3&mode=bus&name=72&to=%D7%99%D7%A2%D7%93%202&route=2')
   await page.goto('/')
-  await page.getByRole('button', { name: /חיפוש קו או תחנה/ }).click()
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
   const saved = page.getByRole('listbox', { name: 'קווים קבועים' }).getByRole('option')
   await expect(saved).toHaveCount(2)
   await expect(saved.nth(0)).toContainText('יעד 2')

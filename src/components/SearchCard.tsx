@@ -1,17 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { useName } from '../lib/names'
 import { israelDate } from '../lib/format'
-import { parseLineSearch, routeFromSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
 import { useStore, type Point } from '../store'
-import { BackIcon, ClockIcon, CloseIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
+import { BackIcon, ClockIcon, CloseIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
 import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
-import { Chip } from './Chip'
 import styles from './SearchCard.module.css'
 import { Button } from '../ui/Button'
 
@@ -56,23 +53,14 @@ function usePointLabel(usesMe: boolean) {
           : m.toPlaceholder
 }
 
-/** The line on show (the /line screen), if any: line search shows it in place of its placeholder. */
-function useOpenLine() {
-  return useRouterState({
-    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
-  })
-}
-
-/** Start, destination and departure time. `lineButton`: also the way into line search (desktop). */
-function TripFields({ lineButton }: { lineButton?: boolean }) {
+/** Start, destination and departure time. The destination field also finds lines and stops (#42). */
+function TripFields() {
   const { m } = useI18n()
-  const name = useName()
   const from = useStore((s) => s.from)
   const to = useStore((s) => s.to)
   const label = usePointLabel(!!(from?.me || to?.me))
   const openSearch = useStore((s) => s.openSearch)
   const swap = useStore((s) => s.swap)
-  const openLine = useOpenLine()
   const fromText = label(from, 'from')
   const toText = label(to, 'to')
 
@@ -105,26 +93,6 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
       </div>
       <div className={styles.when}>
         <WhenField />
-        {lineButton ? (
-          <Button
-            className={styles.line}
-            onPress={() => openSearch('line')}
-            aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, name(openLine.to))}` : m.searchLine}
-            title={m.searchLineHint}
-          >
-            {openLine ? (
-              <>
-                <Chip route={routeFromSearch(openLine)} small />
-                <span className={styles.lineTo}>{m.toward(name(openLine.to))}</span>
-              </>
-            ) : (
-              <>
-                <LineIcon />
-                <span>{m.lineOrStop}</span>
-              </>
-            )}
-          </Button>
-        ) : null}
       </div>
     </>
   )
@@ -197,7 +165,7 @@ export function SearchCard() {
         <span className={styles.brandName}>{m.appName}</span>
         <span className={styles.brandTag}>{m.tagline}</span>
       </div>
-      <TripFields lineButton />
+      <TripFields />
     </header>
   )
 }
@@ -238,16 +206,13 @@ function TripPanel() {
   )
 }
 
-/** Phones: the single trip field at the foot of the bottom sheet, and line search, named, beside it. */
+/** Phones: the single trip field at the foot of the bottom sheet. Its destination search also finds lines and stops. */
 export function TripBar() {
   const { m, day: fmtDay } = useI18n()
-  const name = useName()
   const to = useStore((s) => s.to)
   const when = useStore((s) => s.when)
   const label = usePointLabel(!!to?.me)
-  const openSearch = useStore((s) => s.openSearch)
   const setTripOpen = useStore((s) => s.setTripOpen)
-  const openLine = useOpenLine()
   const summary = [
     to ? m.tripTo(label(to, 'to')) : m.toPlaceholder,
     when.mode === 'at' ? `${fmtDay(when.at.slice(0, 10))} ${when.at.slice(11, 16)}` : null,
@@ -264,15 +229,6 @@ export function TripBar() {
       >
         <SearchIcon />
         <span className={cx(styles.label, !to && styles.placeholder)}>{summary}</span>
-      </Button>
-      <Button
-        className={styles.barLine}
-        onPress={() => openSearch('line')}
-        aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, name(openLine.to))}` : m.searchLine}
-        title={m.searchLineHint}
-      >
-        <LineIcon />
-        <span>{m.lineOrStop}</span>
       </Button>
     </div>
   )
