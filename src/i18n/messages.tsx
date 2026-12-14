@@ -238,6 +238,7 @@ const he = {
   inactiveLines: 'קווים לא פעילים',
   noRidesSoonHint: 'נסו תחנה אחרת או שעה אחרת',
   noLive: 'אין זמן אמת',
+  liveChecking: 'בודק זמן אמת…',
   liveAt: (time: string) => `${time} בזמן אמת`,
   scheduledAt: (times: string) => `לפי הלו״ז ${times}`,
 
@@ -812,6 +813,7 @@ const en: Messages = {
   inactiveLines: 'Inactive lines',
   noRidesSoonHint: 'Try another stop or another time',
   noLive: 'no live times',
+  liveChecking: 'checking live…',
   liveAt: (time) => `${time} live`,
   scheduledAt: (times) => `Scheduled ${times}`,
 

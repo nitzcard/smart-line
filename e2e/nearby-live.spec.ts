@@ -1,0 +1,60 @@
+// The stops nearest you say on their own line whether their times are live: checking while curlbus is asked, then
+// live, or "no live times" when curlbus has nothing (or fails) for the stop and the rows show the timetable.
+import type { StopLine } from '../shared/types.ts'
+import { expect, NOW, test } from './fixtures.ts'
+import { SOURCE } from './places.ts'
+
+const STOP = { id: 20699, code: 20699, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: SOURCE.lat, lon: SOURCE.lon }
+
+const at = (min: number) => new Date(+new Date(NOW) + min * 60_000).toISOString()
+
+const line = (live: number | null): StopLine => ({
+  mode: 'bus',
+  line_ref: 22826,
+  operator_ref: 5,
+  short_name: '24',
+  long_name: '',
+  headsign: 'רמת אביב',
+  agency: 'דן',
+  route_type: 3,
+  scheduled: live == null ? [{ time: at(6), gtfs_ride_id: 1, seq: 3 }] : [],
+  live: live == null ? [] : [{ eta: at(live), vehicle_ref: 'v', lat: 0, lon: 0 }],
+  next: null,
+  sample_ride_id: null,
+})
+
+const nearby = (page: import('@playwright/test').Page) => page.locator('#sheet section[data-nearby]')
+
+test.beforeEach(async ({ page, api }) => {
+  await page.context().setGeolocation({ latitude: SOURCE.lat, longitude: SOURCE.lon })
+  api.on('nearStops', () => [{ ...STOP, dist: 40 }])
+  api.on('stop', () => ({ stop: STOP, lines: [line(null)], live_available: false }))
+})
+
+test('a nearby stop says it is checking live times, then shows them live @critical', async ({ page, api }) => {
+  let answer!: () => void
+  const curlbus = new Promise<void>((r) => (answer = r))
+  api.on('stopLive', async () => {
+    await curlbus
+    return { stop: STOP, lines: [line(3)], live_available: true }
+  })
+  await page.goto('/')
+
+  const stop = nearby(page).getByRole('link', { name: new RegExp(STOP.name) })
+  await expect(stop).toContainText('בודק זמן אמת…')
+  await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
+
+  answer()
+  await expect(stop).toContainText('בזמן אמת')
+  await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('בזמן אמת')
+})
+
+test('a nearby stop with no live arrivals says so instead of looking like it is still loading', async ({
+  page,
+  api,
+}) => {
+  api.on('stopLive', () => ({ stop: STOP, lines: [], live_available: false }))
+  await page.goto('/')
+  await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('אין זמן אמת')
+  await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
+})

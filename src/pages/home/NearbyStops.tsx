@@ -51,6 +51,18 @@ function NearbyStop({ stop }: { stop: NearStop }) {
   const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
   const lines = (merged?.lines ?? []).filter((l) => l.next).slice(0, LINES)
   const settled = !schedule.isPending && !live.isPending
+  // Whether the times are live, on the stop's own line: checking (curlbus can take a few seconds), live, or not
+  // (curlbus has nothing or fails for this stop, so the rows show the timetable).
+  const liveState = live.isPending ? (
+    <span className={styles.stopLive}>{m.liveChecking}</span>
+  ) : merged?.live_available ? (
+    <span className={styles.stopLive}>
+      <span className={status.liveDot} />
+      {m.live}
+    </span>
+  ) : (
+    <span className={styles.stopLive}>{m.noLive}</span>
+  )
   return (
     <section className={styles.group} aria-label={name(stop.name)} data-nearby="">
       <Link
@@ -61,6 +73,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
       >
         <WalkIcon />
         <span className={styles.stopName}>{name(stop.name)}</span>
+        {liveState}
         <span className={styles.stopDist}>{m.meters(stop.dist)}</span>
       </Link>
       {lines.length ? (

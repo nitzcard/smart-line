@@ -11,6 +11,11 @@
   },
   {
     "time": "2026-12-14T17:55:00Z",
+    "he": "בתחנות הקרובות בדף הבית: ליד שם התחנה כתוב אם הזמנים בזמן אמת, אם עוד בודקים, או שאין זמן אמת לתחנה כרגע (ואז מוצג הלו״ז)",
+    "en": "Stops near you on home: next to the stop's name it says whether its times are live, still being checked, or that the stop has no live times right now (the timetable shows instead)"
+  },
+  {
+    "time": "2026-12-14T17:55:00Z",
     "he": "בדף קו: כפתור החלפת הכיוון עבר לתחילת שורת המשנה, והכותרת חוזרת לכל רוחב השורה",
     "en": "On a line page: the switch-direction button moved to the start of the subtitle line, so the title has the row's full width"
   },

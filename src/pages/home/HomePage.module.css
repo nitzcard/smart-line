@@ -32,6 +32,10 @@
 .stopDist {
   color: var(--ink-3);
 }
+.stopLive {
+  color: var(--ink-3);
+  white-space: nowrap;
+}
 
 /* The next ride card's title, with "All routes" at its start. */
 .cardHead {
