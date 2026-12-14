@@ -270,18 +270,20 @@ export function LinePage({ search }: { search: LineSearch }) {
               <Chip route={line} />
             </>
           }
-          // Next to the star, where the thumb reaches; the pill takes no line of its own.
-          actions={
-            other ? (
-              <Button className={buttons.pill} onPress={reverse} aria-label={m.switchDirection(name(other.headsign))}>
-                <SwapIcon />
-              </Button>
-            ) : undefined
-          }
           title={dest.title}
           // The line's vehicles now, on the last stop's line: no row of its own.
           subtitle={
             <>
+              {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). */}
+              {other ? (
+                <Button
+                  className={cx(buttons.pill, styles.swap)}
+                  onPress={reverse}
+                  aria-label={m.switchDirection(name(other.headsign))}
+                >
+                  <SwapIcon />
+                </Button>
+              ) : null}
               {dest.detail}
               <span className={styles.vehicles}>
                 {!vehicles ? (
