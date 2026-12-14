@@ -8,7 +8,8 @@ import { GetOffButton } from '../../components/GetOffButton'
 import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
-import { useName } from '../../lib/names'
+import { useDestination, useName } from '../../lib/names'
+import { lastStopCity } from '../../../shared/headsign'
 import { alertsForLine } from '../../lib/alerts'
 import { signDirection } from '../../lib/bearing'
 import { lineKey, useHistory } from '../../lib/history'
@@ -36,6 +37,7 @@ import { SwapIcon } from '../../ui/Icons'
 export function LinePage({ search }: { search: LineSearch }) {
   const { m, time } = useI18n()
   const name = useName()
+  const destination = useDestination()
   const line = routeFromSearch(search)
   const stopCode = search.stop
   const { data, error } = useQuery(
@@ -217,7 +219,7 @@ export function LinePage({ search }: { search: LineSearch }) {
     if (!other) return
     void navigate({
       to: '/line',
-      search: { ...search, to: other.headsign, dir: other.dir, ride: undefined, route: undefined },
+      search: { ...search, to: other.headsign, city: undefined, dir: other.dir, ride: undefined, route: undefined },
       replace: true,
     })
   }
@@ -226,6 +228,9 @@ export function LinePage({ search }: { search: LineSearch }) {
   // Speed only from Stride (curlbus's positions carry none): the line's average over the last minutes.
   const speeds = (strideVehicles.data ?? []).flatMap((v) => (v.velocity == null ? [] : [v.velocity]))
   const avg = speeds.length ? Math.round(speeds.reduce((a, b) => a + b, 0) / speeds.length) : null
+
+  // "To <city>" over the last stop, as on the stop's rows; the city from the stop screen, else the last stop's.
+  const dest = destination({ ...line, to_city: line.to_city || lastStopCity(line.headsign, shown?.stops.at(-1)?.city) })
 
   return (
     <>
@@ -246,11 +251,11 @@ export function LinePage({ search }: { search: LineSearch }) {
               </Button>
             ) : undefined
           }
-          title={m.toward(name(line.headsign))}
-          // The line's vehicles now, on the operator's line: no row of its own.
+          title={dest.title}
+          // The line's vehicles now, on the last stop's line: no row of its own.
           subtitle={
             <>
-              {name(line.agency) || m.modes[line.mode]}
+              {dest.detail}
               <span className={styles.vehicles}>
                 {!vehicles ? (
                   m.locatingVehicles

@@ -14,6 +14,8 @@ import { queries } from '../../lib/queries'
 import { mapApi } from '../../map/mapApi'
 import { NO_OVERLAY, endsChosen, useStore } from '../../store'
 import buttons from '../../ui/Buttons.module.css'
+import { lastStopCity } from '../../../shared/headsign'
+import { LineDestination } from '../../components/LineDestination'
 import rows from '../../ui/Rows.module.css'
 import { cx } from '../../lib/cx'
 import status from '../../ui/Status.module.css'
@@ -115,6 +117,10 @@ function FavoriteLines() {
     })),
   })
   const stopsOf = (i: number) => (unknown(i) ? stride[i]?.data?.stops : local[i]?.data)
+  // A line starred before it kept its destination's city: its last stop's, when the destination ends with it.
+  const cityOf = new Map(
+    favorites.map((l, i) => [lineKey(l), l.city || lastStopCity(l.to, stopsOf(i)?.at(-1)?.city)] as const),
+  )
   const settled = favorites.every((_, i) => stopsOf(i) || local[i]?.isError || stride[i]?.isError)
   const groups =
     lat == null || lon == null
@@ -150,10 +156,7 @@ function FavoriteLines() {
                   <FavoriteButton line={l} />
                   <Link className={rows.row} data-press-whole to="/line" search={{ ...l, stop: g.stop.code }}>
                     <Chip route={routeFromSearch(l)} />
-                    <span className={rows.main}>
-                      <span className={rows.title}>{m.toward(name(l.to))}</span>
-                      {l.agency ? <span className={rows.meta}>{name(l.agency)}</span> : null}
-                    </span>
+                    <LineDestination line={{ ...routeFromSearch(l), to_city: cityOf.get(lineKey(l)) }} />
                     <span />
                   </Link>
                 </li>

@@ -9,6 +9,7 @@ import { BackLink } from '../../components/BackLink'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { useName } from '../../lib/names'
+import { LineDestination } from '../../components/LineDestination'
 import { alertsForLine, alertsForStop } from '../../lib/alerts'
 import { lineSearch } from '../../lib/nav'
 import { errorText } from '../../lib/engine'
@@ -16,7 +17,6 @@ import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
 import type { Route } from '../../types'
-import { headsignStop } from '../../../shared/headsign'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
@@ -117,18 +117,14 @@ export function StopPage({ code }: { code: number }) {
                 <FavoriteButton line={lineSearch(l)} />
                 <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, code)}>
                   <Chip route={l} />
-                  <span className={rows.main}>
-                    <span className={rows.title}>{m.toward(name(l.to_city || l.headsign))}</span>
-                    <span className={rows.meta}>
-                      {l.to_city ? name(headsignStop(l)) : name(l.agency) || m.modes[l.mode]}
-                      {changed(l.line_ref) ? (
-                        <span className={styles.changed}>
-                          <AlertIcon />
-                          {m.alerts.changed}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
+                  <LineDestination line={l}>
+                    {changed(l.line_ref) ? (
+                      <span className={styles.changed}>
+                        <AlertIcon />
+                        {m.alerts.changed}
+                      </span>
+                    ) : null}
+                  </LineDestination>
                   <Eta line={l} />
                 </Link>
               </li>
@@ -144,7 +140,6 @@ export function StopPage({ code }: { code: number }) {
 /** Lines that call here today but not in the next two hours: still openable (path, stops, timetable) and starrable. */
 function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
   const { m } = useI18n()
-  const name = useName()
   return (
     <section aria-labelledby="inactive-lines">
       <h3 id="inactive-lines" className={styles.sectionTitle}>
@@ -156,12 +151,7 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
             <FavoriteButton line={lineSearch(l)} />
             <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
               <Chip route={l} />
-              <span className={rows.main}>
-                <span className={rows.title}>{m.toward(name(l.to_city || l.headsign))}</span>
-                <span className={rows.meta}>
-                  {l.to_city ? name(headsignStop(l)) : name(l.agency) || m.modes[l.mode]}
-                </span>
-              </span>
+              <LineDestination line={l} />
               <NoEta />
             </Link>
           </li>

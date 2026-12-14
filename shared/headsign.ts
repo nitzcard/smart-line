@@ -14,6 +14,10 @@ export function headsignCity(headsign: string, isCity: (name: string) => boolean
   return ''
 }
 
+/** The destination's city when it is the line's last stop's: `to_city` where a list of a line's stops is at hand. */
+export const lastStopCity = (headsign: string, city: string | undefined) =>
+  city ? headsignCity(headsign, (c) => c === city) : ''
+
 /** The destination without its city: the last stop alone (the whole destination when its city is unknown). */
 export function headsignStop(r: Pick<Route, 'headsign' | 'to_city'>): string {
   const head = r.to_city && r.headsign.endsWith(r.to_city) ? r.headsign.slice(0, -r.to_city.length).trim() : ''

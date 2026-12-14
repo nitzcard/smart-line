@@ -84,6 +84,8 @@ export interface LineSearch {
   mode: Mode
   name: string
   to: string
+  /** The destination's city (Route's `to_city`), when known. */
+  city?: string
   agency?: string
   ride?: number
   route?: number
@@ -98,6 +100,7 @@ export const parseLineSearch = (s: Record<string, unknown>): LineSearch => ({
   mode: MODES.find((m) => m === s.mode) ?? 'bus',
   name: str(s.name) ?? '',
   to: str(s.to) ?? '',
+  city: str(s.city),
   agency: str(s.agency),
   ride: int(s.ride),
   route: int(s.route),
@@ -111,6 +114,7 @@ export const lineSearch = (l: Route & { sample_ride_id?: number | null }, stopCo
   mode: l.mode,
   name: l.short_name,
   to: l.headsign,
+  city: l.to_city || undefined,
   agency: l.agency || undefined,
   ride: l.sample_ride_id ?? undefined,
   route: l.sample_ride_id ? undefined : l.gtfs_route_id,
@@ -124,6 +128,7 @@ export const routeFromSearch = (s: LineSearch): Route => ({
   short_name: s.name,
   long_name: '',
   headsign: s.to,
+  to_city: s.city,
   agency: s.agency ?? '',
   route_type: 3,
 })

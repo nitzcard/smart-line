@@ -31,3 +31,17 @@ test("a stop's rows show the destination's city, its last stop under it", async 
   // No known city: the whole destination, and the operator under it.
   await expect(page.getByRole('link', { name: /תל אביב מרכז/ })).toContainText('מטרופולין')
 })
+
+test('the line screen opened from that row heads the same way', async ({ page, api }) => {
+  api.on('stop', () => ({
+    stop,
+    lines: [line(235, 'מסוף אור יהודה/הורדה-אור יהודה', 'אור יהודה')],
+    live_available: false,
+  }))
+  await page.goto('/stop/31596')
+  await page.getByRole('link', { name: /235/ }).click()
+  const head = page.getByRole('heading', { name: 'אל אור יהודה' })
+  await expect(head).toBeVisible()
+  await expect(page.getByText('מסוף אור יהודה/הורדה')).toBeVisible()
+  await expect(page.getByText('מטרופולין')).toHaveCount(0)
+})
