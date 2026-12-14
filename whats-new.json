@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T18:08:00Z",
+    "he": "זמן אמת לא נעלם יותר בגלל בקשה אחת שנכשלה, ובתחנה כתוב אם אין רכב בדרך או שזמן אמת לא זמין כרגע",
+    "en": "Live times no longer vanish when one request fails, and a stop now tells \"no bus on its way\" apart from \"live times unavailable now\""
+  },
+  {
     "time": "2026-12-14T17:59:00Z",
     "he": "האפליקציה תמיד נפתחת על המיקום הנוכחי שלך, וחוזרת אליו בכל פעם שחוזרים אליה. קישור לתחנה, לקו או למסלול נפתח כרגיל",
     "en": "The app always opens on where you are now, and returns there every time you come back to it. A link to a stop, line or route still opens on it"

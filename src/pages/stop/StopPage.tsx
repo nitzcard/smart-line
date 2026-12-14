@@ -86,7 +86,7 @@ export function StopPage({ code }: { code: number }) {
                     {m.live}
                   </span>
                 ) : (
-                  <span className={styles.liveNote}>{m.noLive}</span>
+                  <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
                 )
               ) : null}
             </>

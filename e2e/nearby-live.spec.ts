@@ -1,8 +1,10 @@
 // The stops nearest you say on their own line whether their times are live: checking while curlbus is asked, then
-// live, or "no live times" when curlbus has nothing (or fails) for the stop and the rows show the timetable.
+// live, "no bus on its way" when curlbus lists none, or "unavailable" when curlbus fails for the stop. Without live,
+// the rows show the timetable.
 import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
 import { expect, NOW, test } from './fixtures.ts'
+import { OperationError } from './mock-api.ts'
 import { SOURCE } from './places.ts'
 
 const STOP = { id: 20699, code: 20699, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: SOURCE.lat, lon: SOURCE.lon }
@@ -56,6 +58,15 @@ test('a nearby stop with no live arrivals says so instead of looking like it is 
 }) => {
   api.on('stopLive', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/')
-  await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('אין זמן אמת')
+  await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('אין רכב בדרך')
+  await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
+})
+
+test('a nearby stop curlbus fails for says live is unavailable, and shows the timetable', async ({ page, api }) => {
+  api.on('stopLive', () => {
+    throw new OperationError('unavailable')
+  })
+  await page.goto('/')
+  await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('זמן אמת לא זמין כרגע')
   await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
 })

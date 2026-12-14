@@ -37,7 +37,6 @@ import {
 import { routeShapes } from './shapes.ts'
 import { cityCentroids, getStops, israelDate, stopByCode, withDestinationCity, type Index } from './stops.ts'
 import {
-  curlbusStop,
   curlbusStopOrFail,
   iso,
   parseCurlbusTime,
@@ -219,10 +218,26 @@ export async function stopDayLines(code: number): Promise<Route[]> {
   )
 }
 
-/** A stop's lines from its live arrivals alone (curlbus), one per line_ref: see mergeStopLines. */
+/** Each stop's last live answer, kept over a failed poll: see stopLive. */
+const lastLive = new Map<number, { at: number; answer: StopLinesResponse }>()
+/** How long one stop's last live answer stands in for failed polls before the stop says live is unavailable. */
+const LIVE_GRACE_MS = 60_000
+
+/**
+ * A stop's lines from its live arrivals alone (curlbus), one per line_ref: see mergeStopLines. When curlbus fails
+ * (it answers 500 for some stops, or times out), the stop's last answer stands for a minute, so one failed poll
+ * doesn't wipe the live times; after that it fails, and the screen says live is unavailable rather than "no bus".
+ */
 export async function stopLive(code: number): Promise<StopLinesResponse> {
   const stop = await stopOrThrow(code)
-  const visits = await curlbusStop(stop.code)
+  let visits: CurlbusVisit[]
+  try {
+    visits = await curlbusStopOrFail(stop.code)
+  } catch (e) {
+    const last = lastLive.get(code)
+    if (last && Date.now() - last.at < LIVE_GRACE_MS) return last.answer
+    throw new EngineError('unavailable', `curlbus: ${(e as Error).message}`)
+  }
   const lines = new Map<number, StopLine>()
   for (const v of visits) {
     const lr = Number(v.route_id ?? v.line_id)
@@ -250,7 +265,9 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
     })
   }
   const named = await withDestinationCity([...lines.values()])
-  return mergeStopLines(undefined, { stop, lines: named, live_available: visits.length > 0 }, Date.now())!
+  const answer = mergeStopLines(undefined, { stop, lines: named, live_available: visits.length > 0 }, Date.now())!
+  lastLive.set(code, { at: Date.now(), answer })
+  return answer
 }
 
 /** Start of the Israel service day containing `at` (epoch ms). */

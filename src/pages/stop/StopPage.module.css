@@ -1,4 +1,4 @@
-/* "· live" (or "· no live times") at the end of the subtitle: costs no row of its own. */
+/* "· live" (or "· no bus on its way", "· live times unavailable now") at the end of the subtitle: costs no row of its own. */
 .liveNote {
   white-space: nowrap;
 }
