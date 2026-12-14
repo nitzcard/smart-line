@@ -39,6 +39,7 @@ const STOPS = {
   O_FAR: { id: 3, ...north(FROM, -900) }, // bus stop too far to walk to
   O_RAIL: { id: 4, ...north(FROM, -900) }, // a rail station at the same distance is fine
   D1: { id: 11, ...north(TO, -150) },
+  D_WALK: { id: 12, ...north(TO, -850) }, // past the walking radius, still a fair walk after one ride
   X1: { id: 21, lat: 32.03, lon: 34.8 }, // transfer pair, 50m apart
   X2: { id: 22, ...north({ lat: 32.03, lon: 34.8 }, 50) },
   Z: { id: 31, lat: 32.2, lon: 34.8 }, // far away
@@ -253,6 +254,25 @@ describe('plan: direct rides', () => {
     ])
     const p = await run(at('08:00'))
     expect(p.itineraries.map((i) => i.legs[0]!.route.mode)).toEqual(['train'])
+  })
+
+  it('offers one bus with a longer walk at the end (850 m), beside faster routes with a change (#52)', async () => {
+    ride(1000, { id: 50, line: 50 }, [
+      ['O1', '08:05'],
+      ['D_WALK', '08:20'],
+    ])
+    // A faster way with a change, and a slower bus that stops nowhere near the destination.
+    ride(2000, { id: 20, line: 20 }, [
+      ['O2', '08:09'],
+      ['X1', '08:13'],
+    ])
+    ride(2100, { id: 21, line: 21 }, [
+      ['X2', '08:16'],
+      ['D1', '08:20'],
+    ])
+    const p = await run(at('08:00'))
+    expect(lines(p)).toEqual(['20>21', '50'])
+    expect(p.itineraries[1]!.walkMeters).toEqual([100, 850])
   })
 
   it('says which end has no stops nearby', async () => {

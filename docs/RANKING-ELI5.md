@@ -23,11 +23,12 @@ Every number on the results screen, how the "מומלץ" (recommended) route is 
 
   keep:  earliest arrivals · ≤2 trips per first line · drop >50 min after the best
          show 6 · plus the best train/light-rail if within 30 min of the fastest
+         plus the best single ride (even with a walk up to 1 km at the end) if within 20 min
 ```
 
 The order at this point is **by timetable arrival**, which is why the recommended one used to not be first.
 
-**Knobs:** 700 m / 1.2 km / 350 m, the 90 s cushion, "≤2 per first line", the 50 and 30 min cutoffs, 6 trips.
+**Knobs:** 700 m / 1.2 km / 350 m, 1 km for a single bus, the 90 s cushion, "≤2 per first line", the 50, 30 and 20 min cutoffs, 6 trips.
 
 ---
 

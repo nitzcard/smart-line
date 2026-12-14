@@ -32,6 +32,13 @@ import { withStreets } from './streets.ts'
 const MAX_ROUTES_EACH_SIDE = 80
 /** Bus stops searched at each end, nearest first (within BUS_RADIUS). */
 const MAX_STOPS_EACH_END = 80
+/**
+ * A single bus whose nearest stop to the destination is this far (past BUS_RADIUS) is still offered, with the
+ * longer walk: one ride and ~14 minutes on foot often beats two rides and a change (#52).
+ */
+const DIRECT_WALK_RADIUS = 1000
+/** The best route with no change is always offered when it arrives at most this many minutes after the fastest. */
+const DIRECT_KEEP_MIN = 20
 
 const HOUR = 60 * MIN
 const WEEK = 7 * 24 * HOUR
@@ -291,6 +298,23 @@ async function planOn({
   originRoutes.forEach((A, i) => {
     const downstream = (oSeqs[i] ?? []).filter((s) => s.seq > A.stop_sequence)
     if (!downstream.length) return
+    // One ride and a longer walk (#52): a line whose nearest stop is past the walking radius but within
+    // DIRECT_WALK_RADIUS of the destination is a route of its own, often better than two rides.
+    if (!isRail(A)) {
+      const out = downstream.reduce((a, b) => (distToDest(b) < distToDest(a) ? b : a))
+      const outM = Math.round(distToDest(out))
+      if (outM > BUS_RADIUS && outM <= DIRECT_WALK_RADIUS) {
+        const walkIn = walkSec(oDist(A.gtfs_stop_id))
+        const walkOut = walkSec(outM)
+        itineraries.push({
+          legs: [makeLeg(A, fromRow(A, A.departure_time), fromSeq(out, out.arrival))],
+          walks: [walkIn, walkOut],
+          walkMeters: [oDist(A.gtfs_stop_id), outM],
+          leave: t(A.departure_time) - walkIn * 1000,
+          arrive: t(out.arrival) + walkOut * 1000,
+        })
+      }
+    }
     // Only consider rides that actually bring us closer to the destination.
     const startD = distToDest({ lat: A.gtfs_stop__lat, lon: A.gtfs_stop__lon })
     if (Math.min(...downstream.map(distToDest)) > startD * 0.8) return
@@ -397,6 +421,14 @@ function finish(t0: Date, itineraries: Draft[], via?: string[]): Plan {
   if (!via && !picked.some(hasRail)) {
     const rail = itineraries.find((it) => hasRail(it) && (!picked[0] || it.arrive - picked[0].arrive <= 30 * MIN))
     if (rail) picked.push({ ...rail, sig: sigOf(rail) })
+  }
+
+  // And the best single ride (no change to miss) within DIRECT_KEEP_MIN of the fastest (#52).
+  if (!via && !picked.some((it) => it.legs.length === 1)) {
+    const one = itineraries.find(
+      (it) => it.legs.length === 1 && (!picked[0] || it.arrive - picked[0].arrive <= DIRECT_KEEP_MIN * MIN),
+    )
+    if (one) picked.push({ ...one, sig: sigOf(one) })
   }
 
   return {

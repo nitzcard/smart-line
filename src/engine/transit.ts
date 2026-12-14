@@ -514,8 +514,8 @@ export async function lineDirections(lineRef: number): Promise<LineDirection[]> 
   return out
 }
 
-/** "…<->…-1#": the route's direction and alternative, as MOT writes them at the end of its long name. */
-const routeDir = (long: string) => /-(\d+)([#א-ת]?)$/.exec(long)
+/** "…<->…-1#", "…-20": the route's direction (a digit) and alternative, as MOT writes them at the end of its long name. */
+const routeDir = (long: string) => /-(\d)([#א-ת\d]?)$/.exec(long)
 
 /**
  * The route the same line runs back on: same operator and number, the other direction, between the same two cities
@@ -534,7 +534,7 @@ async function returnRoute(lineRef: number): Promise<number | undefined> {
     const m = routeDir(l)
     if (dir && m?.[1] === dir) continue
     const [f, t] = routeCities(l)
-    const score = (f === to && t === from ? 2 : 0) + (m?.[2] === '#' || !m?.[2] ? 1 : 0)
+    const score = (f === to && t === from ? 2 : 0) + (!m?.[2] || m[2] === '#' || m[2] === '0' ? 1 : 0)
     if (score >= 2 && (!best || score > best.score)) best = { ref: Number(id), score }
   }
   return best?.ref

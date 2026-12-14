@@ -191,6 +191,8 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
 
  DIRECT       ●══════ line X ══════●
             origin stop        destination stop (later in the same ride)
+              or a bus whose nearest stop is 700 m–1 km away: the longer walk is
+              added to the arrival (one ride, no change to miss)
 
  ONE CHANGE   ●══ line A ══●  ≤350 m walk  ●══ line B ══●
                      arrive A + walk + 90 s ≤ first B departure
@@ -207,6 +209,7 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
                 between the same two stops (R1 / R3) → the earlier only
               drop > 50 min worse than the best
               show 6  + best rail/light-rail if within 30 min of the fastest
+                      + best single ride (no change) if within 20 min of the fastest
 ```
 
 ```math
