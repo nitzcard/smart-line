@@ -67,7 +67,8 @@
   pointer-events: none;
 }
 
-/* Small pills over the map, just above the button row and centred: "zoom in for stops", "finding vehicles".
+/* Small pills over the map, just above the button row and centred: "zoom in for stops", "finding vehicles", a new
+   version (UpdatePrompt).
    They sit on the map, so they take no room from the sheet. */
 .hints {
   position: fixed;

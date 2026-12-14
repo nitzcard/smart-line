@@ -5,7 +5,6 @@ import { SearchCard, TripBar } from './components/SearchCard'
 import { BoardSoonNotice } from './components/BoardSoonNotice'
 import { GetOffNotice } from './components/GetOffNotice'
 import { InstallPrompt } from './components/InstallPrompt'
-import { UpdatePrompt } from './components/UpdatePrompt'
 import { Welcome } from './components/Welcome'
 import { Notices } from './ui/Banner'
 import { Sheet } from './components/Sheet'
@@ -178,7 +177,6 @@ export function App() {
         <BoardSoonNotice />
         <GetOffNotice />
         <Toast />
-        <UpdatePrompt />
         <InstallPrompt />
       </Notices>
       <Welcome />

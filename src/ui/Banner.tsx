@@ -15,8 +15,8 @@ export function Notice({ className, ...props }: ComponentProps<'div'>) {
 }
 
 /**
- * The app's one prompt: a bar under the top edge with the app icon, a title and a line under it, one action and a
- * close button. "Install the app" and "A new version is ready" both use it, so every prompt looks the same.
+ * A prompt under the top edge with the app icon, a title and a line under it, one action and a close button: "Install
+ * the app". (A new version's prompt is a quieter pill above the map buttons: components/UpdatePrompt.)
  */
 export function Banner(props: {
   title: ReactNode
@@ -25,12 +25,10 @@ export function Banner(props: {
   onAction: () => void
   closeLabel: string
   onClose: () => void
-  /** `status` when it appears by itself (a new version): screen readers announce it. */
-  role?: 'status'
   label?: string
 }) {
   return (
-    <aside className={cx(styles.card, styles.banner)} role={props.role} aria-label={props.label}>
+    <aside className={cx(styles.card, styles.banner)} aria-label={props.label}>
       <img className={styles.icon} src="/icons/icon-192.png" alt="" width={40} height={40} />
       <p className={styles.text}>
         <b>{props.title}</b>

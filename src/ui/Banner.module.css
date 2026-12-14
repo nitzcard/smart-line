@@ -1,4 +1,4 @@
-/* Notices and prompts (toast, "still loading…", new version, install): one column under the top edge, over the
+/* Notices and prompts (toast, "still loading…", install): one column under the top edge, over the
    map, each on the same card. */
 .notices {
   position: fixed;

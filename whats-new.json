@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T23:05:00Z",
+    "he": "הודעות העדכון נקיות ושקטות יותר: \"מתעדכן ברקע\" הוא כדור קטן מעל כפתורי המפה, ו\"עדכון מוכן\" הוא שורה אחת קומפקטית באותו מקום, בלי לכסות את החיפוש או את הכפתורים",
+    "en": "Update notices are cleaner and calmer: \"Updating in the background\" is a small pill above the map buttons, and \"Update ready\" is one compact row in the same place, covering neither the search nor the buttons"
+  },
+  {
     "time": "2026-12-14T22:55:00Z",
     "he": "בדף קו: הזמן בזמן אמת מופיע גם בשורת התחנה שלך כשהיא סגורה",
     "en": "On a line page: your stop's live time also shows when its row is collapsed"

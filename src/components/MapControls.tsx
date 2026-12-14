@@ -19,8 +19,9 @@ import { checkAndUpdate } from '../lib/pwa'
 import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
 import { Link } from './Link'
+import { UpdatePrompt } from './UpdatePrompt'
 
-/** Round map buttons: language switch (the current language's flag, like the theme button shows the current theme), theme, my location, map credits and feedback. */
+/** Round map buttons: language switch (the current language's flag, like the theme button shows the current theme), theme, my location, map credits and feedback. Above them, the map's pills and a new version's prompt. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
@@ -34,21 +35,21 @@ export function MapControls() {
   const setTheme = useStore((s) => s.setTheme)
   return (
     <>
-      {(zoomedOut || vehiclesLoading) && (
-        <div className={styles.hints} data-sheet-follow>
-          {vehiclesLoading && (
-            <div className={styles.hint} role="status">
-              <span className={styles.spinner} aria-hidden="true" />
-              {m.vehiclesLoading}
-            </div>
-          )}
-          {zoomedOut && (
-            <Button className={cx(styles.hint, styles.hintAction)} onPress={() => mapApi.zoomTo(STOPS_MIN_ZOOM)}>
-              {m.zoomForStops}
-            </Button>
-          )}
-        </div>
-      )}
+      {/* Always there (empty, it shows nothing): a new version's prompt inside keeps its "Later" across map moves. */}
+      <div className={styles.hints} data-sheet-follow>
+        {vehiclesLoading && (
+          <div className={styles.hint} role="status">
+            <span className={styles.spinner} aria-hidden="true" />
+            {m.vehiclesLoading}
+          </div>
+        )}
+        {zoomedOut && (
+          <Button className={cx(styles.hint, styles.hintAction)} onPress={() => mapApi.zoomTo(STOPS_MIN_ZOOM)}>
+            {m.zoomForStops}
+          </Button>
+        )}
+        <UpdatePrompt />
+      </div>
       <div className={styles.fabs} data-sheet-follow>
         <Button
           haptic

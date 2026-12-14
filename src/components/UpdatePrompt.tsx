@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { BUILT_AT } from '../lib/dataStatus'
 import { applyUpdate, useAppUpdate } from '../lib/pwa'
-import { Banner, Notice } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Dialog'
+import { CloseIcon } from '../ui/Icons'
 import styles from './UpdatePrompt.module.css'
 
 type Change = { time: string; he: string; en: string }
@@ -25,8 +25,10 @@ function useChanges(ready: boolean) {
 }
 
 /**
- * A new version's two steps (lib/pwa.ts): "Updating in the background…" while it downloads, then "Update ready ·
- * Install update" (with its changelog under "What's new") once it can be switched to. Installing reloads the app.
+ * A new version's two steps (lib/pwa.ts), in the map's small pills above its buttons (MapControls), so neither
+ * covers the search or the sheet: a quiet "Updating in the background…" pill while it downloads, then one compact
+ * row, "Update ready" with "What's new" under it, "Install update" and "Later", once it can be switched to.
+ * Installing reloads the app; nothing reloads by itself.
  */
 export function UpdatePrompt() {
   const { m, lang, dir } = useI18n()
@@ -34,27 +36,39 @@ export function UpdatePrompt() {
   const changes = useChanges(state === 'ready')
   const [later, setLater] = useState(false)
   const [open, setOpen] = useState(false)
-  if (state === 'downloading') return <Notice role="status">{m.appUpdate.downloading}</Notice>
+  if (state === 'downloading')
+    return (
+      <div className={styles.pill} role="status">
+        <span className={styles.spinner} aria-hidden="true" />
+        {m.appUpdate.downloading}
+      </div>
+    )
   if (state !== 'ready' || later) return null
   return (
     <>
-      <Banner
-        role="status"
-        title={m.appUpdate.ready}
-        hint={
-          changes.length ? (
+      <aside className={styles.ready} role="status">
+        <Button className={styles.install} onPress={applyUpdate}>
+          {m.appUpdate.action}
+        </Button>
+        <p className={styles.text}>
+          <b>{m.appUpdate.ready}</b>
+          {changes.length ? (
             <Button className={styles.more} onPress={() => setOpen(true)}>
               {m.appUpdate.whatsNew} ({changes.length})
             </Button>
           ) : (
-            m.appUpdate.hint
-          )
-        }
-        action={m.appUpdate.action}
-        onAction={applyUpdate}
-        closeLabel={m.appUpdate.later}
-        onClose={() => setLater(true)}
-      />
+            <span>{m.appUpdate.hint}</span>
+          )}
+        </p>
+        <Button
+          className={styles.close}
+          aria-label={m.appUpdate.later}
+          title={m.appUpdate.later}
+          onPress={() => setLater(true)}
+        >
+          <CloseIcon />
+        </Button>
+      </aside>
       <Modal title={m.appUpdate.whatsNew} isOpen={open} onOpenChange={setOpen}>
         <ul className={styles.list} dir={dir} lang={lang}>
           {changes.map((c) => (
