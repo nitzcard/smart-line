@@ -152,7 +152,11 @@ function useStopTimes(
     const live = withBuses(data?.times ?? [], matched.live, buses ?? [], lineLive, rideVehicle)
     return {
       rideEta: matched.rideEta,
-      rows: (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched })),
+      rows: (data?.times ?? []).map((sched) => ({
+        sched,
+        real: live.get(sched) ?? null,
+        at: live.get(sched) ?? sched,
+      })),
     }
   }, [data, stopLive, line.line_ref, rideTime, rideVehicle, buses])
   // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
@@ -182,7 +186,8 @@ export function RideTime({
   const { m, time } = useI18n()
   const { rows, rideEta } = useStopTimes(line, stop, sched, vehicle)
   // Its own bus's estimate here; else, with that bus on the map, where it is says more than a time-nearest arrival.
-  const real = rideEta ?? (vehicle ? estimate : undefined) ?? rows.find((r) => sameMinute(r.sched, sched))?.real ?? estimate
+  const real =
+    rideEta ?? (vehicle ? estimate : undefined) ?? rows.find((r) => sameMinute(r.sched, sched))?.real ?? estimate
   if (!real) return <>{time(sched)}</>
   return (
     <span className={styles.real}>
