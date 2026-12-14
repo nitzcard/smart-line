@@ -4,6 +4,10 @@
   margin: 0;
   padding: 0;
 }
+/* A picked result: its card and steps stay, the other results fold away (back with the card's own button). */
+.cards:has(> [data-open]) > .card:not([data-open]) {
+  display: none;
+}
 .card {
   position: relative;
   padding: 8px 0 7px;

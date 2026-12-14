@@ -83,6 +83,9 @@ test('compare picks stay off until "compare" is pressed; pressing a card shows i
   // the sheet stays open, and the card opens into the route step by step: the stations, with their names (#37)
   const steps = second.getByRole('list', { name: 'המסלול שלב אחר שלב' })
   await expect(steps).toBeVisible()
+  // only the picked result stays in the sheet; the others fold away
+  await expect(cards(page).first()).toBeHidden()
+  await expect(second).toBeVisible()
   // a station to board at and one to get off at for each line of the route (this one has a change)
   await expect(steps.getByRole('button', { name: /הצגה במפה$/ })).toHaveCount(4)
   await expect(steps).toContainText('עולים ב')
@@ -90,6 +93,7 @@ test('compare picks stay off until "compare" is pressed; pressing a card shows i
   // pressing it again folds the steps away; the route stays on the map
   await show.click()
   await expect(steps).toHaveCount(0)
+  await expect(cards(page).first()).toBeVisible() // the other results are back
   await expect(show).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'השוואה', exact: true }).click()
   // no checkbox: the card itself is the toggle, and a picked card is styled as picked

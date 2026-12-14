@@ -11,6 +11,17 @@ export const STOPS_MIN_ZOOM = 14
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const dur = (ms: number) => (reducedMotion.matches ? 0 : ms)
 
+/**
+ * Where the sheet's edge is going to be, from the height set for it (the sheet itself may still be sliding there):
+ * a route fitted as the sheet settles is framed above its final edge, not its edge at that moment.
+ */
+function sheetTarget(): number | null {
+  const root = document.documentElement.style
+  const height = root.getPropertyValue('--sheet-h')
+  if (!height.endsWith('px')) return null
+  return parseFloat(height) + (parseFloat(root.getPropertyValue('--hidden-bottom')) || 0)
+}
+
 /** Keeps map content clear of the search card and the sheet, wherever they sit in the current direction. */
 function mapPadding(): PaddingOptions {
   const sheet = document.getElementById('sheet')?.getBoundingClientRect()
@@ -31,7 +42,7 @@ function mapPadding(): PaddingOptions {
   const fabSide = document.documentElement.dir === 'rtl' ? 'right' : 'left'
   return {
     top: (search?.bottom ?? 0) + 16,
-    bottom: Math.max(30, h - (sheet?.top ?? h) + 16),
+    bottom: Math.max(30, sheetTarget() ?? h - (sheet?.top ?? h)) + 16,
     left: fabSide === 'left' ? 76 : 30,
     right: fabSide === 'right' ? 76 : 30,
   }

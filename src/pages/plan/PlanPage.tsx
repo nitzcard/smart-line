@@ -33,6 +33,7 @@ import { itinLabel, lineName } from '../../lib/labels'
 import { parseVia, tripOf, useLocatedPlan, type PlanSearch } from '../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../lib/queries'
 import { useStore } from '../../store'
+import { setSheetHeight, sheetHeights } from '../../lib/sheetLayout'
 import type { Insights, Itinerary, Mode, Plan } from '../../types'
 import { ItineraryOnMap } from './ItineraryOnMap'
 import { RouteSteps } from './RouteSteps'
@@ -382,6 +383,7 @@ function ItinCard(props: {
     <li
       className={cx(styles.card, active && !comparing && styles.active)}
       data-itin={it.id}
+      data-open={open && !comparing ? '' : undefined}
       data-my-route={mine ? 'ok' : undefined}
       data-picked={comparing && picked ? '' : undefined}
       data-unpickable={comparing && !pickable ? '' : undefined}
@@ -411,11 +413,15 @@ function ItinCard(props: {
           if (open) return onOpen(null)
           setActiveItin(it.id)
           onOpen(it.id)
-          // The route shows on the map and its steps in the sheet (#37): the sheet stays open, with room for them.
+          // The route shows on the map and its card with its steps in the sheet, the other results folded away: the
+          // sheet comes to half height (down from full, up from folded) and the map frames the route above it.
           const s = useStore.getState()
-          if (s.snap === 'min') s.setSnap('half')
+          if (s.snap !== 'half') {
+            setSheetHeight(sheetHeights().half)
+            s.setSnap('half')
+          }
           requestAnimationFrame(() =>
-            document.querySelector(`[data-itin="${CSS.escape(it.id)}"]`)?.scrollIntoView({ block: 'nearest' }),
+            document.querySelector(`[data-itin="${CSS.escape(it.id)}"]`)?.scrollIntoView({ block: 'start' }),
           )
         }}
         data-part="when"
