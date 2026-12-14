@@ -285,11 +285,7 @@ export function LinePage({ search }: { search: LineSearch }) {
               {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). A bare
                   icon, set in the text like a letter: it covers nothing and takes no more room than one (#57). */}
               {other ? (
-                <Button
-                  className={styles.swap}
-                  onPress={reverse}
-                  aria-label={m.switchDirection(name(other.headsign))}
-                >
+                <Button className={styles.swap} onPress={reverse} aria-label={m.switchDirection(name(other.headsign))}>
                   <SwapIcon />
                 </Button>
               ) : null}
@@ -384,7 +380,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                         <span className="sr-only">{m.getOff.watching}</span>
                       </span>
                     ) : null}
-                    {!sched ? null : open ? (
+                    {!sched ? null : open || s.code === homeCode ? (
                       <RideTime
                         line={{ line_ref: search.ref, operator_ref: search.op }}
                         stop={s.code}
