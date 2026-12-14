@@ -15,6 +15,7 @@ import { isDark, onThemeChange } from '../lib/theme'
 import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
+import { nearestTap } from './nearestTap'
 import styles from './MapView.module.css'
 import { BASEMAP_URL, paintBasemap } from './basemap'
 import { Button } from '../ui/Button'
@@ -613,22 +614,24 @@ export function MapView() {
       'moveend',
       debounce(() => void loadStops(map, box), 200),
     )
-    // The selected stop is drawn by its own layer; it stays tappable like the rest.
+    // One handler for every stop a tap can land on, so a tap picks one stop, the one nearest it. A line's own stops
+    // (drawn over the stop signs) come first: they open in the line's list (onLineStop). The selected stop is drawn
+    // by its own layer; it stays tappable like the rest.
     const stopLayers = ['stops-sel', 'stops']
-    map.on('click', stopLayers, (e) => {
-      const id = e.features?.[0]?.properties.id as number | undefined
+    const tapLayers = ['route-stops-hit', ...stopLayers]
+    map.on('click', tapLayers, (e) => {
+      const project = (c: [number, number]) => map.project(c)
+      const hits = e.features ?? []
+      const onLine = hits.filter((f) => f.layer.id === 'route-stops-hit')
+      const code = nearestTap(onLine, e.point, project)?.properties.code as number | undefined
+      if (code != null && onLineStop(code)) return
+      const signs = hits.filter((f) => f.layer.id !== 'route-stops-hit')
+      const id = nearestTap(signs, e.point, project)?.properties.id as number | undefined
       const stop = id != null ? stopsById.current.get(id) : undefined
       if (stop) onStopClick(stop)
     })
-    map.on('mouseenter', stopLayers, () => (map.getCanvas().style.cursor = 'pointer'))
-    map.on('mouseleave', stopLayers, () => (map.getCanvas().style.cursor = ''))
-    // A line's own stops, drawn over the stop signs: they open in the line's list (onLineStop).
-    map.on('click', 'route-stops-hit', (e) => {
-      const code = e.features?.[0]?.properties.code as number | undefined
-      if (code != null) onLineStop(code)
-    })
-    map.on('mouseenter', 'route-stops-hit', () => (map.getCanvas().style.cursor = 'pointer'))
-    map.on('mouseleave', 'route-stops-hit', () => (map.getCanvas().style.cursor = ''))
+    map.on('mouseenter', tapLayers, () => (map.getCanvas().style.cursor = 'pointer'))
+    map.on('mouseleave', tapLayers, () => (map.getCanvas().style.cursor = ''))
     map.on('click', 'ride-jam-hit', (e) => onTrafficClick(map, e))
     map.on('click', (e) => onMapClick(e.lngLat))
 
