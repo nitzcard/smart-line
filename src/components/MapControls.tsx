@@ -20,7 +20,7 @@ import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
 import { Link } from './Link'
 
-/** Round map buttons: language switch (the flag of the language it switches to), theme, my location, map credits and feedback. */
+/** Round map buttons: language switch (the current language's flag, like the theme button shows the current theme), theme, my location, map credits and feedback. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
@@ -83,7 +83,7 @@ export function MapControls() {
           title={m.language}
           onPress={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
-          <span aria-hidden="true">{lang === 'he' ? '🇺🇸' : '🇮🇱'}</span>
+          <span aria-hidden="true">{lang === 'he' ? '🇮🇱' : '🇺🇸'}</span>
         </Button>
         <InfoDialog />
       </div>
