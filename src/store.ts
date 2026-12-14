@@ -109,7 +109,10 @@ interface Actions {
   /** null: back to the defaults. */
   setWeights: (weights: Weights | null) => void
   setCmpTab: (tab: State['cmpTab']) => void
-  /** `startup`: the automatic first fix — recenters only while the home screen is showing. */
+  /**
+   * `startup`: the automatic fix when the app opens (or comes back after a long while): recenters only while the home
+   * screen is showing and the map wasn't moved by hand meanwhile.
+   */
   locate: (center: boolean, startup?: boolean) => void
   showToast: (text: (m: Messages) => string, ok?: boolean) => void
   setSnap: (snap: Snap) => void
@@ -293,8 +296,10 @@ export const useStore = create<State & Actions>()((set, get) => ({
       return
     }
     set({ locating: true })
-    let centred = false
+    // 'rough': centred on a quick Wi-Fi or IP guess, which the precise fix still moves on from.
+    let centred: false | 'rough' | 'precise' = false
     let warned = false
+    const handMoves = mapApi.handMoves()
     const show = (me: LatLon, rough: boolean) => {
       // A desktop without GPS places you by Wi-Fi or by IP address, which can be another city: say so, and offer
       // the long-press instead of trusting it.
@@ -302,8 +307,11 @@ export const useStore = create<State & Actions>()((set, get) => ({
         warned = true
         get().showToast((m) => m.locationRough)
       }
-      if (!center || centred || (startup && window.location.pathname !== '/')) return
-      centred = true
+      if (!center || centred === 'precise' || (rough && centred)) return
+      // At start the app opens on where you are, but a link to a stop, a line or a plan wins, and so does the map
+      // once it was moved by hand while the fix was on its way.
+      if (startup && (window.location.pathname !== '/' || mapApi.handMoves() !== handMoves)) return
+      centred = rough ? 'rough' : 'precise'
       mapApi.ease([me.lon, me.lat], rough ? 12 : 16, 600)
       // The button (not the automatic first fix): the map then follows the device as it moves.
       if (!startup && !rough) mapApi.follow(true)

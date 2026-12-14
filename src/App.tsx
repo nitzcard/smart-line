@@ -117,6 +117,30 @@ function useCloseSearchOnNavigate(pathname: string) {
 }
 
 /** The app shell: map, search card and sheet stay mounted; the router fills the sheet. */
+/** Away this long, coming back to the app counts as opening it again. */
+const REOPEN_AFTER_MS = 10 * 60_000
+
+/**
+ * The app opens on where you are: at start, and again when it comes back to the front after a long while (a phone
+ * keeps an installed app alive in the background, so opening it is often a resume, not a start). Only on the home
+ * screen with nothing in progress: a stop, a line or a trip being planned stays as it was.
+ */
+function useLocateOnOpen() {
+  useEffect(() => {
+    useStore.getState().locate(true, true)
+    let hiddenAt = 0
+    const onVisibility = () => {
+      if (document.hidden) return void (hiddenAt = Date.now())
+      const away = hiddenAt && Date.now() - hiddenAt >= REOPEN_AFTER_MS
+      hiddenAt = 0
+      const s = useStore.getState()
+      if (away && !s.to && !s.searchFor && !s.tripOpen) s.locate(true, true)
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+}
+
 export function App() {
   const pathname = useLocation({ select: (l) => l.pathname })
   const href = useLocation({ select: (l) => l.href })
@@ -141,7 +165,7 @@ export function App() {
   usePreloadOnIdle()
   useBack()
   useSwipeBack(pathname !== '/')
-  useEffect(() => useStore.getState().locate(true, true), [])
+  useLocateOnOpen()
   return (
     <>
       <MapView />

@@ -644,7 +644,7 @@ export function MapView() {
     for (const ev of ['touchend', 'touchcancel', 'touchmove', 'movestart', 'zoomstart'] as const) map.on(ev, cancel)
     // Moving the map by hand (a drag, a pinch, the wheel) stops it following the device's location.
     map.on('movestart', (e) => {
-      if (e.originalEvent) mapApi.follow(false)
+      if (e.originalEvent) mapApi.handMoved()
     })
 
     return () => {

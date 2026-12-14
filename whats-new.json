@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T17:59:00Z",
+    "he": "האפליקציה תמיד נפתחת על המיקום הנוכחי שלך, גם כשחוזרים אליה אחרי זמן מה. קישור לתחנה, לקו או למסלול נפתח כרגיל",
+    "en": "The app always opens on where you are now, also when you come back to it after a while. A link to a stop, line or route still opens on it"
+  },
+  {
     "time": "2026-12-14T17:58:00Z",
     "he": "בדף קו: כשהאוטובוס של הנסיעה נראה במפה, התחנה שבה הוא נמצא וכל התחנות שאחריה מראות זמן בזמן אמת (ירוק), לפי האיחור שלו",
     "en": "On a line page: once the ride's bus is on the map, the stop it is at and every stop after it show live times (green), with its delay added"

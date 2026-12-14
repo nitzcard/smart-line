@@ -42,3 +42,23 @@ test('on a stop screen, "my location" leaves the stop for the stops near me', as
   await expect(page.getByText('תחנות קרובות')).toBeVisible()
   expect(api.calls('nearStops').length).toBeGreaterThan(0)
 })
+
+// Far from the default view (central Tel Aviv) and from SOURCE: only centring on the device brings it into view.
+const HAIFA = { latitude: 32.794, longitude: 34.9896 }
+
+test('the app opens on where the device is, not on the last place it was', async ({ page, context }) => {
+  await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
+  await page.addInitScript(() => localStorage.setItem('lastMe', JSON.stringify({ lat: 32.0853, lon: 34.7818 })))
+  await context.setGeolocation(HAIFA)
+  await page.goto('/')
+  await expect.poll(() => dotInView(page), { timeout: 5000 }).toBe(true)
+})
+
+test('a link to a stop opens on that stop, not on where the device is', async ({ page, context }) => {
+  await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
+  await context.setGeolocation(HAIFA)
+  await page.goto('/stop/20700')
+  await expect(page.getByRole('heading', { name: 'אבן גבירול/ארלוזורוב' })).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(await dotInView(page)).toBe(false)
+})

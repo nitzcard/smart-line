@@ -9,6 +9,8 @@ let map: MlMap | null = null
  * by hand or by the app (a stop, a line, a route), ends it: the next fix must not pull the map away from that.
  */
 let following = false
+/** Counts the camera moves made by hand: an automatic centring that started before one gives way to it. */
+let handMoves = 0
 
 export const DESKTOP_MQ = '(min-width: 900px)'
 /** Stops are drawn from this zoom on; below it the map asks the user to zoom in (MapControls). */
@@ -102,6 +104,14 @@ export const mapApi = {
   /** Zooms in to `zoom` around the map's current centre. */
   zoomTo(zoom: number) {
     map?.easeTo({ zoom, duration: dur(500) })
+  },
+  /** The map was moved by hand (a drag, a pinch, the wheel): it stops following, and a pending start-up centring is off. */
+  handMoved() {
+    handMoves++
+    following = false
+  },
+  handMoves() {
+    return handMoves
   },
   /** Start (or stop) following the device's location: see `following`. */
   follow(on: boolean) {
