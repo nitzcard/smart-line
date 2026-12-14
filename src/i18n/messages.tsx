@@ -419,6 +419,8 @@ const he = {
     showOnMap: (stop: string) => `${stop}: הצגה במפה`,
     stopsN: (n: number) => (n === 1 ? 'תחנה אחת בדרך' : `${n} תחנות בדרך`),
   },
+  /** Small label above a route card's trip time: it runs to the destination, not to the bus. */
+  toDest: 'עד היעד',
   durSource: { live: 'לפי המצב עכשיו', usual: 'בדרך כלל', timetable: 'לפי הלו״ז', loading: 'בודק…' },
   boardSoon: {
     set: 'להתריע כשהקו מתקרב לתחנת העלייה',
@@ -997,6 +999,7 @@ const en: Messages = {
     showOnMap: (stop) => `${stop}: show on map`,
     stopsN: (n) => (n === 1 ? '1 stop on the way' : `${n} stops on the way`),
   },
+  toDest: 'to destination',
   durSource: { live: 'with traffic now', usual: 'usually', timetable: 'timetable', loading: 'checking…' },
   boardSoon: {
     set: 'Buzz me when the bus nears this stop',

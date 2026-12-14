@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T18:50:00Z",
+    "he": "בתוצאות המסלול: מעל הזמן הגדול כתוב עכשיו \"עד היעד\", כדי שלא יתבלבל עם מתי האוטובוס מגיע לתחנה",
+    "en": "In route results: the big time now says \"to destination\" above it, so it isn't mistaken for when the bus reaches the stop"
+  },
+  {
     "time": "2026-12-14T18:35:00Z",
     "he": "בדף קו, בתחנה הפתוחה: גם אוטובוס של נסיעה קודמת שמאחר ועומד בתחנה, או שעוד לא מופיע בזמני ההגעה, מראה זמן בזמן אמת. בתכנון \"עכשיו\" אוטובוס מאחר שעוד אפשר להגיע אליו נחשב, ותקלה רגעית בזמני ההגעה לא מחזירה את הכרטיס ללוח הזמנים",
     "en": "On a line page's open stop, a late bus of an earlier ride standing at the stop, or not yet in its arrivals, shows a live time too. Planning for now counts a late bus you can still reach, and a brief live-data hiccup no longer drops a route card back to the timetable"

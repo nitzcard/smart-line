@@ -470,6 +470,8 @@ function Duration({ it, ins, rank }: { it: Itinerary; ins: Insights | null | und
   const t = measuredTrip(it, ins)
   return (
     <span className={styles.duration} data-source={t.source}>
+      {/* The big minutes run to the destination: said above them, so they aren't read as when the bus comes. */}
+      <span className={styles.toDest}>{m.toDest}</span>
       <span className={styles.minutesRow}>
         <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
         <span className={styles.unit}>{m.minutes}</span>
