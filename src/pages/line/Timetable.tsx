@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { cx } from '../../lib/cx'
 import { ms } from '../../lib/format'
 import { queries } from '../../lib/queries'
-import { matchLive } from '../../lib/timetable'
+import { matchStopLive } from '../../lib/timetable'
 import { Button } from '../../ui/Button'
 import buttons from '../../ui/Buttons.module.css'
 import { DialogTrigger, Modal } from '../../ui/Dialog'
@@ -23,6 +23,7 @@ export function Timetable({
   stop,
   stopName,
   rideTime,
+  rideVehicle,
   lead,
 }: {
   line: { line_ref: number; operator_ref: number }
@@ -30,11 +31,13 @@ export function Timetable({
   stopName: string
   /** The departure the stop's row shows (the ride on screen), left out of the next few. */
   rideTime?: string
+  /** The ride's bus, when the map knows it: its live estimate is the ride's, whatever its delay (#48). */
+  rideVehicle?: string
   /** An action at the strip's start, before "show all" (the get-off bell). */
   lead?: ReactNode
 }) {
   const { m, time } = useI18n()
-  const { data, error, rows, now } = useStopTimes(line, stop)
+  const { data, error, rows, now } = useStopTimes(line, stop, rideTime, rideVehicle)
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
   // Only the next few show at the stop (#31), without the one the row already shows; the whole day opens in a dialog.
   const upcoming = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)) : []
@@ -123,28 +126,35 @@ export function Timetable({
  * A line's departures from a stop, each with its live estimate when the stop's live arrivals have one. Shared by
  * the timetable strip and the ride's own time on the stop's row (the same two queries: nothing asked twice).
  */
-function useStopTimes(line: { line_ref: number; operator_ref: number }, stop: number) {
+function useStopTimes(
+  line: { line_ref: number; operator_ref: number },
+  stop: number,
+  rideTime?: string,
+  rideVehicle?: string,
+) {
   const { data, error, dataUpdatedAt } = useQuery(
     queries.timetable({ lineRef: line.line_ref, operatorRef: line.operator_ref, stop }),
   )
   // Live estimates come from the stop's live arrivals, a separate (fast) source: the times don't wait for them,
   // and they're put on the times when they come.
   const { data: stopLive } = useQuery(queries.stopLive(stop))
-  const liveTimes = useMemo(
-    () =>
-      (stopLive?.lines ?? [])
-        .filter((l) => l.line_ref === line.line_ref)
-        .flatMap((l) => l.live.flatMap((v) => (v.eta ? [v.eta] : [])))
-        .toSorted(),
-    [stopLive, line.line_ref],
-  )
   // A departure with a live estimate shows the real time; it counts as gone or next by that time, not the scheduled one.
-  const rows = useMemo(() => {
-    const live = matchLive(data?.times ?? [], liveTimes)
-    return (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched }))
-  }, [data, liveTimes])
+  // The ride on screen takes its own bus's estimate when the bus is known.
+  const { rows, rideEta } = useMemo(() => {
+    const lineLive = (stopLive?.lines ?? []).filter((l) => l.line_ref === line.line_ref).flatMap((l) => l.live)
+    const ride = rideTime ? { sched: rideTime, vehicle: rideVehicle } : undefined
+    const matched = matchStopLive(data?.times ?? [], lineLive, ride)
+    return {
+      rideEta: matched.rideEta,
+      rows: (data?.times ?? []).map((sched) => ({
+        sched,
+        real: matched.live.get(sched) ?? null,
+        at: matched.live.get(sched) ?? sched,
+      })),
+    }
+  }, [data, stopLive, line.line_ref, rideTime, rideVehicle])
   // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
-  return { data, error, rows, now: dataUpdatedAt }
+  return { data, error, rows, rideEta, now: dataUpdatedAt }
 }
 
 /**
@@ -156,14 +166,17 @@ export function RideTime({
   line,
   stop,
   sched,
+  vehicle,
 }: {
   line: { line_ref: number; operator_ref: number }
   stop: number
   sched: string
+  /** The ride's bus, when the map knows it (#48). */
+  vehicle?: string
 }) {
   const { m, time } = useI18n()
-  const { rows } = useStopTimes(line, stop)
-  const real = rows.find((r) => sameMinute(r.sched, sched))?.real
+  const { rows, rideEta } = useStopTimes(line, stop, sched, vehicle)
+  const real = rideEta ?? rows.find((r) => sameMinute(r.sched, sched))?.real
   if (!real) return <>{time(sched)}</>
   return (
     <span className={styles.real}>

@@ -24,3 +24,35 @@ export function matchLive(scheduled: string[], live: string[]): Map<string, stri
   }
   return out
 }
+
+/** One bus's live estimate at a stop (the stop's live arrivals). */
+interface LiveAt {
+  eta: string | null
+  vehicle_ref: string
+}
+
+/**
+ * `matchLive` for a stop's departures, with the ride on screen pinned to its own bus when that bus is known (its
+ * vehicle, from the line's buses): a late bus would otherwise pair with the next departure, the closer one in time,
+ * and the ride lost its live time though its bus was on the map (#48). Returns scheduled ISO → live ISO, and the
+ * ride's own estimate (null when its bus has none here).
+ */
+export function matchStopLive(
+  scheduled: string[],
+  live: LiveAt[],
+  ride?: { sched: string; vehicle?: string },
+): { live: Map<string, string>; rideEta: string | null } {
+  const own = ride?.vehicle ? live.find((v) => v.vehicle_ref === ride.vehicle && v.eta) : undefined
+  const rideEta = own?.eta ?? null
+  if (!ride || !rideEta) return { live: matchLive(scheduled, etas(live)), rideEta }
+  const minute = (iso: string) => Math.floor(ms(iso) / MIN)
+  const mine = scheduled.find((s) => minute(s) === minute(ride.sched))
+  const out = matchLive(
+    scheduled.filter((s) => s !== mine),
+    etas(live.filter((v) => v !== own)),
+  )
+  if (mine) out.set(mine, rideEta)
+  return { live: out, rideEta }
+}
+
+const etas = (live: LiveAt[]) => live.flatMap((v) => (v.eta ? [v.eta] : []))

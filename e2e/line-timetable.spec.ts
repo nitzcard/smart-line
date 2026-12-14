@@ -127,6 +127,56 @@ test('the ride on screen shows live, in green, on its own row once the stop’s 
   ])
 })
 
+test('a late ride keeps its own live time, by its bus on the map, though the next departure is nearer (#48)', async ({
+  page,
+  api,
+}) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
+  // This ride's bus (it started 07:01) runs 15 min late: due 07:16, nearer the 07:20 departure than its own.
+  api.on('vehiclesLive', () => [
+    {
+      ride_id: 0,
+      vehicle_ref: 'late',
+      lat: 32.0805,
+      lon: 34.78,
+      bearing: null,
+      velocity: null,
+      recorded_at: at('06:59'),
+      scheduled_start: at('07:01'),
+    },
+  ])
+  api.on('stopLive', () => ({
+    stop: { id: 101, code: 5001, name: 'תחנה 1', city: 'תל אביב', lat: 32.081, lon: 34.78 },
+    lines: [
+      {
+        mode: 'bus',
+        line_ref: 987,
+        operator_ref: 15,
+        short_name: '68',
+        long_name: 'יפו',
+        headsign: 'יפו',
+        agency: '',
+        route_type: 3,
+        scheduled: [],
+        live: [{ eta: at('07:16'), vehicle_ref: 'late', lat: 0, lon: 0 }],
+        next: at('07:16'),
+        sample_ride_id: null,
+      },
+    ],
+    live_available: true,
+  }))
+  await page.goto(LINE)
+  const row = page.getByRole('button', { name: /תחנה 1/ })
+  await row.click()
+  await expect(row).toContainText('07:16')
+  await expect(row).toContainText('בזמן אמת')
+  await expect(row.locator('s')).toHaveText('07:01')
+  // the 07:20 departure isn't given this bus's time
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
+  await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
+})
+
 test('an empty or failed timetable says so', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)

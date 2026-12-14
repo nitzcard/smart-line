@@ -16,6 +16,7 @@ import { lineKey, useHistory } from '../../lib/history'
 import { routeFromSearch, type LineSearch } from '../../lib/nav'
 import { errorText } from '../../lib/engine'
 import { queries } from '../../lib/queries'
+import { ms } from '../../lib/format'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { NO_OVERLAY, useStore } from '../../store'
@@ -68,6 +69,12 @@ export function LinePage({ search }: { search: LineSearch }) {
       }),
     [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError],
   )
+  // The ride's own bus, by its planned start (curlbus and Stride both give it): its live time at the open stop is
+  // the ride's, however late it runs (#48).
+  const rideStart = shown?.stops[0] && 'departure' in shown.stops[0] ? (shown.stops[0].departure as string) : undefined
+  const rideVehicle = rideStart
+    ? vehicles?.find((v) => v.scheduled_start && Math.abs(ms(v.scheduled_start) - ms(rideStart)) < 60_000)?.vehicle_ref
+    : undefined
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
@@ -331,6 +338,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                         line={{ line_ref: search.ref, operator_ref: search.op }}
                         stop={s.code}
                         sched={s.departure as string}
+                        vehicle={rideVehicle}
                       />
                     ) : (
                       time(s.departure as string)
@@ -343,6 +351,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     stop={s.code}
                     stopName={name(s.name)}
                     rideTime={'departure' in s ? (s.departure as string) : undefined}
+                    rideVehicle={rideVehicle}
                     lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}
                   />
                 ) : null}
