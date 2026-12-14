@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T17:58:00Z",
+    "he": "בדף קו: כשהאוטובוס של הנסיעה נראה במפה, התחנה שבה הוא נמצא וכל התחנות שאחריה מראות זמן בזמן אמת (ירוק), לפי האיחור שלו",
+    "en": "On a line page: once the ride's bus is on the map, the stop it is at and every stop after it show live times (green), with its delay added"
+  },
+  {
     "time": "2026-12-14T17:55:00Z",
     "he": "בדף קו: כפתור החלפת הכיוון עבר לתחילת שורת המשנה, והכותרת חוזרת לכל רוחב השורה",
     "en": "On a line page: the switch-direction button moved to the start of the subtitle line, so the title has the row's full width"

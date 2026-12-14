@@ -24,7 +24,7 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
-import { mergeVehicles, plannedStops, type PlannedStop } from '../../lib/vehicles'
+import { mergeVehicles, plannedStops, rideProgress, type PlannedStop } from '../../lib/vehicles'
 import styles from './LinePage.module.css'
 import { RideTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
@@ -74,9 +74,12 @@ export function LinePage({ search }: { search: LineSearch }) {
   // The ride's own bus, by its planned start (curlbus and Stride both give it): its live time at the open stop is
   // the ride's, however late it runs (#48).
   const rideStart = shown?.stops[0] && 'departure' in shown.stops[0] ? (shown.stops[0].departure as string) : undefined
-  const rideVehicle = rideStart
-    ? vehicles?.find((v) => v.scheduled_start && Math.abs(ms(v.scheduled_start) - ms(rideStart)) < 60_000)?.vehicle_ref
+  const rideBus = rideStart
+    ? vehicles?.find((v) => v.scheduled_start && Math.abs(ms(v.scheduled_start) - ms(rideStart)) < 60_000)
     : undefined
+  const rideVehicle = rideBus?.vehicle_ref
+  // Where that bus is on the ride and how late: its stop and the ones after it show live, its lateness added (#53, #55).
+  const progress = rideBus && data?.stops.length ? rideProgress(rideBus, data.stops) : null
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
@@ -328,18 +331,21 @@ export function LinePage({ search }: { search: LineSearch }) {
         <ul className={styles.timeline} style={{ '--line-color': color } as CSSProperties}>
           {shown?.stops.map((s, i) => {
             const busNear = (vehicles ?? []).some((v) => metres(v, s) < 250)
-            // The ride's bus standing at the open stop: curlbus no longer lists it there, so its time would go grey
-            // (#53). Its own bus when known; else a line bus at the stop around the ride's time.
             const sched = 'departure' in s ? (s.departure as string) : undefined
-            const atStop =
-              !!sched &&
-              (vehicles ?? []).some(
-                (v) =>
-                  metres(v, s) < AT_STOP_M &&
-                  (rideVehicle
-                    ? v.vehicle_ref === rideVehicle
-                    : Math.abs(ms(v.recorded_at) - ms(sched)) < AT_STOP_WINDOW_MS),
-              )
+            // The ride's own bus is at this stop or before it: due its lateness later than planned (#53, #55). With its
+            // bus unknown, a line bus at the stop around the ride's time stands for it there.
+            const estimate = !sched
+              ? undefined
+              : progress
+                ? s.seq >= progress.seq
+                  ? new Date(ms(sched) + progress.lateMin * 60_000).toISOString()
+                  : undefined
+                : !rideVehicle &&
+                    (vehicles ?? []).some(
+                      (v) => metres(v, s) < AT_STOP_M && Math.abs(ms(v.recorded_at) - ms(sched)) < AT_STOP_WINDOW_MS,
+                    )
+                  ? sched
+                  : undefined
             const bell = s.code === getOffCode || s.code === boardCode
             const open = s.seq === focusSeq
             const cls = cx(
@@ -378,8 +384,14 @@ export function LinePage({ search }: { search: LineSearch }) {
                         stop={s.code}
                         sched={sched}
                         vehicle={rideVehicle}
-                        atStop={atStop}
+                        estimate={estimate}
                       />
+                    ) : estimate ? (
+                      <span className={styles.live}>
+                        {s.seq === progress?.seq ? <span className={status.liveDot} aria-hidden="true" /> : null}
+                        {time(estimate)}
+                        <span className="sr-only">, {m.liveWord}</span>
+                      </span>
                     ) : (
                       time(sched)
                     )}

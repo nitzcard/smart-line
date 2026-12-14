@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Vehicle } from '../types'
-import { mergeVehicles, plannedStops, rideTimes } from './vehicles'
+import { mergeVehicles, plannedStops, rideProgress, rideTimes } from './vehicles'
 
 const bus = (o: Partial<Vehicle>): Vehicle => ({
   ride_id: 0,
@@ -69,5 +69,27 @@ describe('rideTimes', () => {
 
   it('says nothing without a planned start', () => {
     expect(rideTimes(bus({}), plan)).toBeNull()
+  })
+})
+
+describe('rideProgress', () => {
+  const stops = [
+    { seq: 1, lat: 32, lon: 34.8, departure: '2026-12-11T21:00:00Z' },
+    { seq: 2, lat: 32.01, lon: 34.8, departure: '2026-12-11T21:10:00Z' },
+    { seq: 3, lat: 32, lon: 34.8001, departure: '2026-12-11T21:40:00Z' },
+  ]
+
+  it('finds the stop the ride’s bus is at and how late it runs there', () => {
+    expect(rideProgress(bus({ lat: 32.0101, recorded_at: '2026-12-11T21:14:00Z' }), stops)).toEqual({
+      seq: 2,
+      lateMin: 4,
+    })
+  })
+
+  it('takes the pass nearer in time on a loop, and says nothing between stops', () => {
+    expect(rideProgress(bus({ recorded_at: '2026-12-11T21:38:00Z' }), stops)).toEqual({ seq: 3, lateMin: -2 })
+    expect(rideProgress(bus({ lat: 32.005 }), stops)).toBeNull()
+    // waiting at the first stop before its time: due on time, not early
+    expect(rideProgress(bus({ recorded_at: '2026-12-11T20:55:00Z' }), stops)).toEqual({ seq: 1, lateMin: 0 })
   })
 })

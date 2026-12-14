@@ -177,6 +177,35 @@ test('a late ride keeps its own live time, by its bus on the map, though the nex
   await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
 })
 
+test('the stop the ride’s bus is at, and the ones after it, show live times with its delay (#53, #55)', async ({
+  page,
+  api,
+}) => {
+  api.on('line', () => ({ stops, shape: null }))
+  // This ride's bus (it started 07:01) stands at stop 2 at 07:07, 5 min late; the stops' arrivals don't list it.
+  api.on('vehiclesLive', () => [
+    {
+      ride_id: 0,
+      vehicle_ref: 'mine',
+      lat: 32.0821,
+      lon: 34.78,
+      bearing: null,
+      velocity: null,
+      recorded_at: at('07:07'),
+      scheduled_start: at('07:01'),
+    },
+  ])
+  await page.goto(LINE)
+  const row = (n: number) => page.getByRole('button', { name: new RegExp(`תחנה ${n}`) })
+  await expect(row(2)).toContainText('07:07')
+  await expect(row(2)).toContainText('בזמן אמת')
+  await expect(row(3)).toContainText('07:08')
+  await expect(row(3)).toContainText('בזמן אמת')
+  // the stop it has passed keeps its planned time
+  await expect(row(1)).toContainText('07:01')
+  await expect(row(1)).not.toContainText('בזמן אמת')
+})
+
 test('an empty or failed timetable says so', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)

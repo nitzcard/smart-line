@@ -178,6 +178,8 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
 
 Tapping a bus: **on the road N min** (its ride's planned start, curlbus `departed` / Stride `scheduled_start_time`, to the time of its position) and, within 300 m of a stop, **due here HH:MM · N min late/early**: the line screen's ride's stop times as minutes from its first stop, added to the tapped bus's start (`rideTimes`, `src/lib/vehicles.ts`). No extra request. The start is the planned one (no feed says when the bus really left), so a bus that left late shows that as lateness.
 
+**The ride's own times go green:** the ride on screen finds its bus by planned start (`scheduled_start` within a minute of its first departure). When that bus is within 300 m of one of the ride's stops (`rideProgress`), that stop (with the live dot) and every stop after it show the planned time plus the bus's lateness there, in green. The open stop prefers the bus's own curlbus ETA when the stop still lists it. Between stops (over 300 m from all) the times stay planned until the next refresh finds it at one.
+
 ### 2.3 Trip planner (direct + one transfer)
 
 Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride query, no third-party planner. A plan takes about 0.1–0.2 s.

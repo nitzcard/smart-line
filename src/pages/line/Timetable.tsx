@@ -167,27 +167,20 @@ export function RideTime({
   stop,
   sched,
   vehicle,
-  atStop,
+  estimate,
 }: {
   line: { line_ref: number; operator_ref: number }
   stop: number
   sched: string
   /** The ride's bus, when the map knows it (#48). */
   vehicle?: string
-  /** The map has the ride's bus standing at this stop: live, though the stop's arrivals no longer list it (#53, #55). */
-  atStop?: boolean
+  /** The ride's time here from where its bus is on the map, for when the stop's arrivals don't list it (#53, #55). */
+  estimate?: string
 }) {
   const { m, time } = useI18n()
   const { rows, rideEta } = useStopTimes(line, stop, sched, vehicle)
-  const real = rideEta ?? rows.find((r) => sameMinute(r.sched, sched))?.real
-  if (!real && atStop)
-    return (
-      <span className={styles.real}>
-        <span className={status.liveDot} aria-hidden="true" />
-        {time(sched)}
-        <span className="sr-only">, {m.liveWord}</span>
-      </span>
-    )
+  // Its own bus's estimate here; else, with that bus on the map, where it is says more than a time-nearest arrival.
+  const real = rideEta ?? (vehicle ? estimate : undefined) ?? rows.find((r) => sameMinute(r.sched, sched))?.real ?? estimate
   if (!real) return <>{time(sched)}</>
   return (
     <span className={styles.real}>

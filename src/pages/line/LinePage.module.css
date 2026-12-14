@@ -66,6 +66,20 @@
   font-size: 12px;
   color: var(--ink-3);
 }
+/* The ride's time from where its bus is now (#53, #55) */
+.time .live {
+  display: inline-flex;
+  align-items: center;
+  color: var(--live);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .time .live {
+    color: #43d08a;
+  }
+}
+:root[data-theme='dark'] .time .live {
+  color: #43d08a;
+}
 /* Loading: placeholder stops, the real rows' height (6px padding around a 14px line). */
 .timeline > .skelStop {
   display: flex;

@@ -99,3 +99,42 @@ export function rideTimes(v: Vehicle, plan: PlannedStop[] = []): RideTimes | nul
       : null,
   }
 }
+
+/** Two stops of a ride this close are one spot passed twice (a loop): told apart by time. */
+const SAME_SPOT_M = 20
+
+/** Where a ride's own bus is on the ride's stops: the stop it is at, and how late it runs there. */
+export interface RideProgress {
+  /** The stop's sequence number (on a loop, the pass nearer the bus's time). */
+  seq: number
+  /** Whole minutes behind the timetable there; negative: early. */
+  lateMin: number
+}
+
+/**
+ * The ride's bus against the ride's own timetable: the nearest stop it stands at (within AT_STOP_M) and how late it is there.
+ * The stops after it are due that much later (#53, #55). Null away from every stop, or without times.
+ */
+export function rideProgress(
+  v: Vehicle,
+  stops: { seq: number; lat: number; lon: number; departure?: string }[],
+): RideProgress | null {
+  const at = +new Date(v.recorded_at)
+  if (!Number.isFinite(at)) return null
+  const first = stops[0]?.departure ? +new Date(stops[0].departure) : NaN
+  // The nearest stop; a stop passed twice (the same spot) by the pass nearer in time.
+  let best: { seq: number; d: number; late: number } | null = null
+  for (const s of stops) {
+    const t = s.departure ? +new Date(s.departure) : NaN
+    if (!Number.isFinite(t)) continue
+    const d = Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 111_000 * Math.cos((s.lat * Math.PI) / 180))
+    const late = (at - t) / 60_000
+    if (d > AT_STOP_M) continue
+    if (!best || d < best.d - SAME_SPOT_M || (d <= best.d + SAME_SPOT_M && Math.abs(late) < Math.abs(best.late)))
+      best = { seq: s.seq, d, late }
+  }
+  if (!best) return null
+  // Waiting at the start before its time: it leaves on time, not early.
+  const late = at < first ? Math.max(0, best.late) : best.late
+  return { seq: best.seq, lateMin: Math.round(late) }
+}
