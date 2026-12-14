@@ -77,6 +77,20 @@ test.describe('desktop map buttons', () => {
     await expect(dialog.getByRole('heading', { name: 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)' })).toBeVisible()
     await expect(dialog.getByText('נכשל')).toBeVisible()
   })
+
+  test('the info dialog links to the docs, and Back from them opens the info dialog again', async ({ page }) => {
+    await stubStyle(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'מידע', exact: true }).click()
+    await page.getByRole('dialog').getByRole('link', { name: 'כל המסמכים' }).click()
+    await expect(page).toHaveURL(/\/docs\/?$/)
+    await expect(page.getByRole('link', { name: 'README.md' }).first()).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('dialog').getByRole('link', { name: 'כל המסמכים' })).toBeVisible()
+    await page.goBack() // Back closes it, as it closes any dialog
+    await expect(page.getByRole('dialog')).toBeHidden()
+  })
 })
 
 test('the install banner offers installing while the browser does, and "not now" keeps it away', async ({ page }) => {

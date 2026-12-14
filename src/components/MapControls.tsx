@@ -93,13 +93,26 @@ export function MapControls() {
 }
 
 /**
+ * A docs link in the info dialog was followed. The docs are a page outside the app shell, so coming back (Back, or
+ * the docs' own link home) mounts the app again: the dialog then opens again where the person left it.
+ */
+let reopenInfo = false
+const leaveForDocs = () => {
+  reopenInfo = true
+}
+
+/**
  * The "i" button and its dialog, in three titled parts: how fresh the scheduled data is (with a link to the docs on
- * how the live data works), this app's version with checking for updates and installing, and the credits.
+ * how the live data works), this app's version with checking for updates and installing, and links to the docs,
+ * and the credits.
  */
 function InfoDialog() {
   const { m, lang } = useI18n()
   // The data status is read only while the dialog is open, fresh each time it opens.
-  const [opened, setOpened] = useState(false)
+  const [opened, setOpened] = useState(() => reopenInfo)
+  useEffect(() => {
+    reopenInfo = false
+  }, [])
   const status = useQuery({
     queryKey: ['data-status'],
     queryFn: fetchDataStatus,
@@ -108,7 +121,7 @@ function InfoDialog() {
     gcTime: 0,
   })
   return (
-    <DialogTrigger onOpenChange={setOpened}>
+    <DialogTrigger isOpen={opened} onOpenChange={setOpened}>
       <Button
         haptic
           className={cx(styles.fab, styles.credits)}
@@ -151,6 +164,7 @@ function InfoDialog() {
               params={{ _splat: 'docs/HOW-IT-WORKS.md' }}
               hash="1-data-providers"
               className={styles.link}
+              onPress={leaveForDocs}
             >
               {m.info.howItWorks}
             </Link>
@@ -161,6 +175,12 @@ function InfoDialog() {
           <dl className={styles.facts}>
             <dt>{m.info.version}</dt>
             <dd>{fmtDateTime(BUILT_AT, lang)}</dd>
+            <dt>{m.info.docs}</dt>
+            <dd>
+              <Link to="/docs/$" params={{ _splat: '' }} onPress={leaveForDocs}>
+                {m.info.allDocs}
+              </Link>
+            </dd>
           </dl>
           <AppActions />
         </section>

@@ -12,7 +12,7 @@ export function DocsRoute() {
 }
 
 /**
- * Hidden: nothing links here. A page of its own, without the map and the sheet: `/docs` lists the project's Markdown
+ * Opened from the info dialog. A page of its own, without the map and the sheet: `/docs` lists the project's Markdown
  * files, `/docs/<path>` reads one, `/docs/<path>#heading` opens it at that heading. The bar on top goes back to the
  * app and to the list.
  */

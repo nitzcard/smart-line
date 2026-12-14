@@ -23,7 +23,7 @@ import { useStore } from './store'
 //   /line?ref=…&op=…       a line
 //   /plan?from=…&to=…      trip options
 //   /plan/compare?…&a&b    two options side by side
-//   /docs/README.md        hidden: the project's Markdown files, a page of their own
+//   /docs/README.md        the project's Markdown files (from the info dialog), a page of their own
 // In the app (all but /docs) the map, search card and sheet stay mounted; only the sheet content changes.
 
 const rootRoute = createRootRoute({ notFoundComponent: () => <Navigate to="/" replace /> })
@@ -84,12 +84,12 @@ const compareRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/plan/compare/ComparePage'), 'CompareRoute'),
 })
 
-// Hidden (nothing links to it): the project's Markdown files, as a page of their own (no map, no sheet).
+// Linked from the info dialog: the project's Markdown files, as a page of their own (no map, no sheet).
 // /docs lists them, /docs/<path> reads one, /docs/<path>#heading opens it at that heading.
 const docsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/docs/$',
-  // Lazy: Markdown rendering (marked) is only for this hidden screen.
+  // Lazy: Markdown rendering (marked) is only for this screen.
   component: lazyRouteComponent(() => import('./pages/docs/DocsPage'), 'DocsRoute'),
 })
 
