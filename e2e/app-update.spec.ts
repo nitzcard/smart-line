@@ -75,8 +75,8 @@ test('"What\'s new" lists the changes newer than the running version', async ({ 
   writeFileSync(
     CHANGELOG,
     JSON.stringify([
-      { time: future, text: 'Bus coming: a new bell' },
-      { time: '2000-01-01T00:00:00Z', text: 'An old change' },
+      { time: future, he: 'פעמון חדש', en: 'A new bell' },
+      { time: '2000-01-01T00:00:00Z', he: 'שינוי ישן', en: 'An old change' },
     ]),
   )
   await page.goto('/')
@@ -85,6 +85,7 @@ test('"What\'s new" lists the changes newer than the running version', async ({ 
   await expect(prompt(page)).toBeVisible()
   await page.getByRole('button', { name: /מה חדש/ }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('Bus coming: a new bell')).toBeVisible()
-  await expect(dialog.getByText('An old change')).toHaveCount(0)
+  await expect(dialog.getByText('פעמון חדש')).toBeVisible() // the app's language, read right to left
+  await expect(dialog.locator('ul')).toHaveAttribute('dir', 'rtl')
+  await expect(dialog.getByText('שינוי ישן')).toHaveCount(0)
 })

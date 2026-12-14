@@ -7,7 +7,7 @@ import { Button } from '../ui/Button'
 import { Modal } from '../ui/Dialog'
 import styles from './UpdatePrompt.module.css'
 
-type Change = { time: string; text: string }
+type Change = { time: string; he: string; en: string }
 
 /** What the waiting version changed: the commits newer than the one running (public changelog.json, made at build). */
 function useChanges(ready: boolean) {
@@ -17,7 +17,7 @@ function useChanges(ready: boolean) {
     let stale = false
     fetch('/changelog.json', { cache: 'no-store' })
       .then((res) => (res.ok ? (res.json() as Promise<Change[]>) : []))
-      .then((all) => !stale && setChanges(all.filter((c) => c.time > BUILT_AT).slice(0, 8)))
+      .then((all) => !stale && setChanges(all.filter((c) => Date.parse(c.time) > Date.parse(BUILT_AT)).slice(0, 8)))
       .catch(() => {}) // no list is fine: the prompt still works
     return () => void (stale = true)
   }, [ready])
@@ -29,7 +29,7 @@ function useChanges(ready: boolean) {
  * Install update" (with its changelog under "What's new") once it can be switched to. Installing reloads the app.
  */
 export function UpdatePrompt() {
-  const { m } = useI18n()
+  const { m, lang, dir } = useI18n()
   const state = useAppUpdate((s) => s.state)
   const changes = useChanges(state === 'ready')
   const [later, setLater] = useState(false)
@@ -56,9 +56,9 @@ export function UpdatePrompt() {
         onClose={() => setLater(true)}
       />
       <Modal title={m.appUpdate.whatsNew} isOpen={open} onOpenChange={setOpen}>
-        <ul className={styles.list}>
+        <ul className={styles.list} dir={dir} lang={lang}>
           {changes.map((c) => (
-            <li key={c.time + c.text}>{c.text}</li>
+            <li key={c.time}>{c[lang]}</li>
           ))}
         </ul>
         <p className={styles.note}>{m.appUpdate.hint}</p>

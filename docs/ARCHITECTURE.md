@@ -197,8 +197,8 @@ From a laptop: `npx wrangler login` once, then `npm run deploy`.
 How a deploy reaches phones (`public/sw.js`, `src/lib/pwa.ts`): opening the app always loads the newest version
 (pages come from the network first). An app left open finds a new version within 30 minutes or on coming back to it,
 and downloads it in the background ("Updating in the background…"). When it is ready, a banner offers "Install update"
-(reloads the app; "What's new" lists the commits newer than the running build, from `changelog.json`, written at build
-and fetched network-first). Nothing reloads by itself, so a half-planned trip or a get-off alert is never dropped; left
+(reloads the app; "What's new" lists the entries of `whats-new.json` newer than the running build, hand-written in Hebrew and English,
+copied to `changelog.json` at build and fetched network-first; add an entry with each user-visible change). Nothing reloads by itself, so a half-planned trip or a get-off alert is never dropped; left
 alone, the browser switches when the app is closed. The page it reloads into shows an "Updated to the latest version"
 toast. "Check for updates" (info dialog's App part, under the version; or a
 long press on the app icon, which opens `/?update`) looks now and switches at once. The icon, name, shortcuts and the

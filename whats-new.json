@@ -1,0 +1,17 @@
+[
+  {
+    "time": "2026-12-14T06:30:00Z",
+    "he": "לחיצה על תוצאת מסלול מקטינה את החלונית לכרטיס שנבחר ולשלביו, והמפה מתמקדת במסלול",
+    "en": "Picking a route shrinks the sheet to that card and its steps, and the map zooms to the route"
+  },
+  {
+    "time": "2026-12-14T00:10:00Z",
+    "he": "עדכונים: «מתעדכן ברקע…», ואז «התקנת עדכון» עם רשימת «מה חדש»",
+    "en": "Updates: “Updating in the background…”, then “Install update” with this “What’s new” list"
+  },
+  {
+    "time": "2026-12-13T22:00:00Z",
+    "he": "פעמון «האוטובוס מגיע» בתחנת העלייה: רטט כשהאוטובוס במרחק 3 דקות ושוב בתחנה; פעמון הירידה עבר לתחנת הירידה",
+    "en": "“Bus coming” bell on the boarding station: buzzes when the bus is 3 min away and again at the stop; the get-off bell moved to the get-off station"
+  }
+]
