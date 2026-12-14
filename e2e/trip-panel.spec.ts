@@ -11,7 +11,7 @@ const panel = (page: Page) => page.getByRole('dialog', { name: 'תכנון נס�
 test('the map has the screen: no search card on top, one trip bar in the sheet', async ({ page }) => {
   await page.goto('/')
   const bar = page.getByRole('button', { name: /^תכנון נסיעה:/ })
-  await expect(bar).toHaveText('לאן? יעד, קו או תחנה')
+  await expect(bar).toHaveText('לאן? כתובת או מקום')
   // the bar is inside the bottom sheet, and nothing covers the top of the map
   await expect(page.locator('#sheet').getByRole('button', { name: /^תכנון נסיעה:/ })).toBeVisible()
   await expect(page.locator('#search')).toHaveCount(0)

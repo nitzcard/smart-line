@@ -22,6 +22,7 @@ import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import { groupByNearestStop } from './favorites'
 import { likelyDestination } from './likelyRide'
+import { NearbyStops } from './NearbyStops'
 import { NextRide } from './NextRide'
 import styles from './HomePage.module.css'
 import { Button } from '../../ui/Button'
@@ -58,6 +59,7 @@ export function HomePage() {
       </SheetHead>
       <SheetBody>
         {me && likely ? <NextRide me={me} dest={likely} onAll={() => goTo(likely)} /> : null}
+        {me ? <NearbyStops me={me} /> : null}
         {frequent.length ? (
           <>
             <h3 className={styles.sectionTitle}>{m.frequentDestinations}</h3>

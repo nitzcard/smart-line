@@ -226,7 +226,17 @@ export function LinePage({ search }: { search: LineSearch }) {
     if (!other) return
     void navigate({
       to: '/line',
-      search: { ...search, to: other.headsign, city: undefined, dir: other.dir, ride: undefined, route: undefined },
+      // The other way may be a route of its own (another line_ref): then its first stop sequence.
+      search: {
+        ...search,
+        ref: other.lineRef ?? search.ref,
+        to: other.headsign,
+        city: undefined,
+        dir: other.dir,
+        ride: undefined,
+        route: undefined,
+        stop: other.lineRef ? undefined : search.stop,
+      },
       replace: true,
     })
   }

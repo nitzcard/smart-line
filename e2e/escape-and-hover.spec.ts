@@ -13,7 +13,7 @@ test.describe('Escape clears the search and goes home', () => {
     await expect(cards(page)).toHaveCount(7)
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByRole('button', { name: /לאן\? יעד, קו או תחנה/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /לאן\? כתובת או מקום/ })).toBeVisible()
   })
 
   test('from comparing, straight home', async ({ page }) => {

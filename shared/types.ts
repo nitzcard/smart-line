@@ -337,7 +337,10 @@ export interface PathTrafficResponse {
 
 /** One direction of a line: `dir` is the stop sequence's index (the `dir` of line and lineLocal), `last` its last stop. */
 export interface LineDirection {
+  /** The stop sequence, of this route or of `lineRef`'s. */
   dir: number
   last: number
   headsign: string
+  /** The line's route the other way (its own line_ref), when it isn't the route asked about. */
+  lineRef?: number
 }

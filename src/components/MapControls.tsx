@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { SOURCES } from '../../shared/dataStatus'
 import { useI18n } from '../i18n/useI18n'
@@ -24,6 +25,8 @@ export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
   const locating = useStore((s) => s.locating)
+  const navigate = useNavigate()
+  const pathname = useRouterState({ select: (r) => r.location.pathname })
   // A line or route on the map draws its own stops at any zoom: then there is nothing to zoom in for.
   const zoomedOut = useStore((s) => s.zoomedOut && !s.overlay.routeStops.features.length)
   const vehiclesLoading = useStore((s) => s.overlay.vehiclesLoading)
@@ -48,16 +51,23 @@ export function MapControls() {
       )}
       <div className={styles.fabs} data-sheet-follow>
         <Button
+          haptic
           className={cx(styles.fab, styles.locate)}
           aria-label={m.myLocation}
           title={m.myLocation}
           // GPS can take seconds: the button pulses until the fix comes, so the tap visibly did something.
           aria-busy={locating || undefined}
-          onPress={() => locate(true)}
+          onPress={() => {
+            locate(true)
+            // The location view: a stop's screen gives way to home, with the stops nearest you (home also unpicks
+            // the stop on the map, so it no longer keeps the focus).
+            if (pathname.startsWith('/stop/')) void navigate({ to: '/' })
+          }}
         >
           <LocateIcon />
         </Button>
         <Button
+          haptic
           className={cx(styles.fab, styles.theme)}
           aria-label={m.themeAria(m.themes[theme])}
           title={m.themeAria(m.themes[theme])}
@@ -67,6 +77,7 @@ export function MapControls() {
         </Button>
         <FeedbackButton />
         <Button
+          haptic
           className={cx(styles.fab, styles.lang)}
           lang={lang === 'he' ? 'en' : 'he'}
           aria-label={m.languageAria}
@@ -99,7 +110,8 @@ function InfoDialog() {
   return (
     <DialogTrigger onOpenChange={setOpened}>
       <Button
-        className={cx(styles.fab, styles.credits)}
+        haptic
+          className={cx(styles.fab, styles.credits)}
         aria-label={m.info.title}
         title={m.info.title}
         aria-haspopup="dialog"

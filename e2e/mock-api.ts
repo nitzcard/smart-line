@@ -120,6 +120,13 @@ export class MockApi {
     })
     this.on('nextLines', ({ via, time }) => lineOptionsFor(via, time || this.now()))
     this.on('ride', () => ({ stops: [], shape: { coords: [], stopIdx: [] } }))
+    // A stop from the nearby list (home shows the nearest ones): no rides, unless a spec gives its own answer.
+    this.on('stop', ({ code }) => {
+      const near = (nearFixture as NearStop[]).find((st) => st.code === code)
+      if (!near) throw new OperationError('not-found', `stop ${code}`)
+      const { dist: _, ...stop } = near
+      return { stop, lines: [], live_available: false }
+    })
     // Live arrivals: none, at whatever stop the spec's `stop` answer names (a spec can give its own).
     this.on('stopLive', async (args) => ({ ...(await this.answerOf('stop', args)), lines: [], live_available: false }))
     // Lines not running now: none, unless a spec gives some.

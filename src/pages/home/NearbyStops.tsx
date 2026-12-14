@@ -1,0 +1,86 @@
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
+import { Chip } from '../../components/Chip'
+import { Eta } from '../../components/Eta'
+import { FavoriteButton } from '../../components/FavoriteButton'
+import { LineDestination } from '../../components/LineDestination'
+import { Link } from '../../components/Link'
+import { useI18n } from '../../i18n/useI18n'
+import { cx } from '../../lib/cx'
+import { lineSearch } from '../../lib/nav'
+import { useName } from '../../lib/names'
+import { queries } from '../../lib/queries'
+import { mergeStopLines } from '../../../shared/stopLines'
+import { useStore } from '../../store'
+import type { NearStop } from '../../types'
+import { WalkIcon } from '../../ui/Icons'
+import rows from '../../ui/Rows.module.css'
+import status from '../../ui/Status.module.css'
+import { SkeletonRows } from '../../ui/SkeletonRows'
+import styles from './HomePage.module.css'
+
+/** How many of the nearest stops show, and how many of each one's next lines. */
+const STOPS = 2
+const LINES = 4
+
+/**
+ * The stops nearest the device, each with its next lines (timetable merged with live arrivals, like the stop
+ * screen), so the location view says at once what can be caught from here. A stop's name opens its screen.
+ */
+export function NearbyStops({ me }: { me: { lat: number; lon: number } }) {
+  const { m } = useI18n()
+  const near = useQuery({ ...queries.nearStops(me.lat, me.lon), placeholderData: keepPreviousData })
+  const stops = (near.data ?? []).slice(0, STOPS)
+  return (
+    <>
+      <h3 className={styles.sectionTitle}>{m.nearbyStops}</h3>
+      {near.isPending ? (
+        <SkeletonRows />
+      ) : stops.length ? (
+        stops.map((s) => <NearbyStop key={s.code} stop={s} />)
+      ) : (
+        <p className={status.empty}>{m.nearbyStopsNone}</p>
+      )}
+    </>
+  )
+}
+
+function NearbyStop({ stop }: { stop: NearStop }) {
+  const { m } = useI18n()
+  const name = useName()
+  const [schedule, live] = useQueries({ queries: [queries.stop(stop.code), queries.stopLive(stop.code)] })
+  const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
+  const lines = (merged?.lines ?? []).filter((l) => l.next).slice(0, LINES)
+  const settled = !schedule.isPending && !live.isPending
+  return (
+    <section className={styles.group} aria-label={name(stop.name)} data-nearby="">
+      <Link
+        className={styles.stop}
+        to="/stop/$code"
+        params={{ code: stop.code }}
+        onClick={() => useStore.getState().focusStop(stop)}
+      >
+        <WalkIcon />
+        <span className={styles.stopName}>{name(stop.name)}</span>
+        <span className={styles.stopDist}>{m.meters(stop.dist)}</span>
+      </Link>
+      {lines.length ? (
+        <ul className={rows.list}>
+          {lines.map((l) => (
+            <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
+              <FavoriteButton line={lineSearch(l)} />
+              <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, stop.code)}>
+                <Chip route={l} />
+                <LineDestination line={l} />
+                <Eta line={l} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : settled ? (
+        <p className={status.empty}>{m.noRidesSoon}</p>
+      ) : (
+        <SkeletonRows />
+      )}
+    </section>
+  )
+}

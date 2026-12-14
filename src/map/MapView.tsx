@@ -642,6 +642,10 @@ export function MapView() {
       press = setTimeout(() => openPointMenu(map, e.lngLat), 550)
     })
     for (const ev of ['touchend', 'touchcancel', 'touchmove', 'movestart', 'zoomstart'] as const) map.on(ev, cancel)
+    // Moving the map by hand (a drag, a pinch, the wheel) stops it following the device's location.
+    map.on('movestart', (e) => {
+      if (e.originalEvent) mapApi.follow(false)
+    })
 
     return () => {
       cancel()
@@ -748,15 +752,25 @@ export function MapView() {
     return () => pins.forEach((p) => p.remove())
   }, [from, to])
 
+  // One dot for the device's location, moved with each fix (GPS updates come every second or so while moving).
+  const meMarker = useRef<maplibregl.Marker | null>(null)
   useEffect(() => {
     if (!me || hideMe()) return
-    const el = document.createElement('div')
-    el.className = styles.me!
-    const marker = new maplibregl.Marker({ element: el }).setLngLat([me.lon, me.lat]).addTo(mapRef.current!)
-    return () => {
-      marker.remove()
+    if (meMarker.current) meMarker.current.setLngLat([me.lon, me.lat])
+    else {
+      const el = document.createElement('div')
+      el.className = styles.me!
+      el.dataset.me = ''
+      meMarker.current = new maplibregl.Marker({ element: el }).setLngLat([me.lon, me.lat]).addTo(mapRef.current!)
     }
   }, [me])
+  useEffect(
+    () => () => {
+      meMarker.current?.remove()
+      meMarker.current = null
+    },
+    [],
+  )
 
   return <div className={styles.map} ref={container} aria-label={m.map} />
 }

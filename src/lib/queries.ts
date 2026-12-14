@@ -55,6 +55,10 @@ export const queries = {
   search: (text: string, lang: string, kind: 'place' | 'line', part: SearchPart, near?: { lat: number; lon: number }) =>
     queryOptions({ ...operation('search', { text, kind, part, lang, near }), staleTime: 5 * 60_000, retry: false }),
 
+  /** The stops nearest a point (our files, at once), nearest first. */
+  nearStops: (lat: number, lon: number) =>
+    queryOptions({ ...operation('nearStops', { lat, lon, radius: 500 }), staleTime: Infinity }),
+
   /** A stop's lines from the timetable (merge with stopLive: mergeStopLines). Refreshed every 30s. */
   stop: (code: number) => queryOptions({ ...operation('stop', { code }), refetchInterval: 30_000 }),
 

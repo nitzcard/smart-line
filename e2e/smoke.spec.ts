@@ -13,8 +13,7 @@ test('home shows my favorite lines under the stop nearest me', { tag: '@critical
   const group = page.getByRole('region', { name: 'לוי אשכול' })
   await expect(group.getByRole('link', { name: /יפו/ })).toHaveAttribute('href', /stop=25610/)
   await expect(page.getByRole('region', { name: 'רימון' })).toHaveCount(0)
-  // No stops to choose from: the nearby-stops list is gone. Our files knew the line: Stride wasn't asked.
-  expect(api.calls('nearStops')).toEqual([])
+  // Our files knew the line: Stride wasn't asked.
   expect(api.calls('line')).toEqual([])
 })
 
@@ -51,6 +50,38 @@ test('a line starred at its stop, one direction only, shows on home', async ({ p
   const group = page.getByRole('region', { name: 'לוי אשכול' })
   await expect(group.getByRole('link', { name: /יפו/ })).toBeVisible()
   await expect(group.getByRole('link', { name: /רמת אביב/ })).toHaveCount(0)
+})
+
+test('home shows the nearest stops with their next lines, each opening its stop or line', async ({ page, api, now }) => {
+  const at = (min: number) => new Date(+new Date(now) + min * 60_000).toISOString()
+  api.on('stop', ({ code }) => ({
+    stop: { id: code, code, name: `תחנה ${code}`, city: 'תל אביב יפו', lat: 32.08, lon: 34.78 },
+    lines: [
+      {
+        line_ref: code,
+        operator_ref: 5,
+        mode: 'bus' as const,
+        short_name: String(code % 100),
+        long_name: '',
+        route_type: 3,
+        headsign: `יעד ${code}`,
+        agency: 'דן',
+        live: [],
+        scheduled: [{ time: at(7), gtfs_ride_id: 1, seq: 3 }],
+        next: at(7),
+        sample_ride_id: 1,
+      },
+    ],
+    live_available: false,
+  }))
+  await page.goto('/')
+  await expect(page.getByText('תחנות קרובות')).toBeVisible()
+  // The two nearest (near.json): both sides of the street, by their own names, each with its line.
+  const stops = page.getByRole('region', { name: 'אבן גבירול/ארלוזורוב' })
+  await expect(stops).toHaveCount(2)
+  await expect(stops.nth(0).getByRole('link', { name: /יעד 20700/ })).toHaveAttribute('href', /stop=20700/)
+  await expect(stops.nth(1).getByRole('link', { name: /יעד 20699/ })).toBeVisible()
+  await expect(stops.nth(0).getByRole('link', { name: /אבן גבירול/ })).toHaveAttribute('href', '/stop/20700')
 })
 
 test('home with no favorite lines says how to get some', async ({ page }) => {

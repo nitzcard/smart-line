@@ -14,7 +14,8 @@ const FAVORITE = { ref: 2259, op: 5, mode: 'bus', name: '5', to: 'חולון', a
 /** Where the user usually goes: the next ride card offers its lines. */
 const USUAL = { ...TEL_AVIV_UNIVERSITY, label: 'אוניברסיטת תל אביב', count: 5, last: 0 }
 
-const favorites = (page: Page) => page.locator('#sheet section[aria-label] a[href^="/line"]')
+/** The starred lines' rows (not those of the stops nearest you, which are sections too). */
+const favorites = (page: Page) => page.locator('#sheet section[aria-label]:not([data-nearby]) a[href^="/line"]')
 const nextRide = (page: Page) => page.locator('#sheet section[aria-labelledby="next-ride"] a[href^="/line"]')
 /** A next ride row with its live time (the live dot's "… live" line). */
 const nextRideLive = (page: Page) => nextRide(page).filter({ hasText: 'בזמן אמת' })

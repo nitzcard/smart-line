@@ -15,7 +15,11 @@ type Extra = {
   className?: string
   /** The hover tooltip. react-aria leaves `title` off its buttons, so it is set on the element here. */
   title?: string
+  /** A short buzz as the finger lands (phones that can), for buttons floating on the map with no row around them. */
+  haptic?: boolean
 }
+
+const buzz = () => navigator.vibrate?.(10)
 
 /** A ref callback that writes `title` on the element. */
 const useTitle = (title: string | undefined) =>
@@ -29,8 +33,14 @@ const useTitle = (title: string | undefined) =>
   )
 
 type ButtonProps = Omit<AriaButtonProps, 'className'> & Extra
-export function Button({ title, ...props }: ButtonProps) {
-  return <AriaButton {...props} ref={useTitle(title)} />
+export function Button({ title, haptic, onPressStart, ...props }: ButtonProps) {
+  return (
+    <AriaButton
+      {...props}
+      onPressStart={haptic ? (e) => (buzz(), onPressStart?.(e)) : onPressStart}
+      ref={useTitle(title)}
+    />
+  )
 }
 
 /** A button that stays on or off (a star, a picked card): `isSelected` gives it `aria-pressed` and `data-selected`. */

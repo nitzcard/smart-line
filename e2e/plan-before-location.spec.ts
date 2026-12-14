@@ -19,6 +19,8 @@ async function holdLocation(page: Page) {
     const real = geo.getCurrentPosition.bind(geo)
     const waiting: [PositionCallback, PositionErrorCallback | null | undefined][] = []
     geo.getCurrentPosition = (ok, err) => void waiting.push([ok, err])
+    // The watch that keeps the dot on the device waits too.
+    geo.watchPosition = (ok, err) => (waiting.push([ok, err]), 1)
     const w = window as unknown as Record<string, () => void>
     w.__fix = () => waiting.splice(0).forEach(([ok, err]) => real(ok, err))
     w.__fail = () =>

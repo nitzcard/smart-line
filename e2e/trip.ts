@@ -10,9 +10,8 @@ export async function openTrip(page: Page) {
   return panel
 }
 
-/** The destination search, which also finds lines (stops there are destinations). */
-export async function openDestinationSearch(page: Page) {
-  await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
+/** Line search ("Line / stop", first in the trip bar on phones): lines and stops. */
+export async function openLineSearch(page: Page) {
+  await page.getByRole('button', { name: /^חיפוש קו או תחנה/ }).click()
   await page.getByRole('searchbox').waitFor()
 }

@@ -114,7 +114,8 @@ test('the tapped stop stays highlighted while its page loads', async ({ page, ap
   })
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   await page.goto('/')
-  const link = page.getByRole('link', { name: /אבן גבירול/ }).first()
+  // The starred line's stop (the stops nearest you, listed above it, are others).
+  const link = page.locator('#sheet a[href="/stop/25609"]').first()
   await expect(link).toBeVisible()
   await expect.poll(() => api.calls('stopsInArea').length).toBeGreaterThan(0)
   await page.waitForTimeout(500) // the signs are drawn

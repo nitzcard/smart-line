@@ -343,3 +343,46 @@ describe('vehiclesFromVisits', () => {
     ])
   })
 })
+
+describe("a line's directions (lineDirections, #51)", () => {
+  it("adds the route the line runs back on, when it is a route of its own, and not another town's line", async () => {
+    const { vi } = await import('vite-plus/test')
+    const stops = [
+      { id: 1, code: 100, name: 'מסוף רדינג', city: 'תל אביב יפו', lat: 32.1, lon: 34.79 },
+      { id: 2, code: 200, name: 'מתחם מידטאון', city: 'תל אביב יפו', lat: 32.08, lon: 34.79 },
+      { id: 3, code: 300, name: 'מסוף', city: 'חולון', lat: 32.01, lon: 34.77 },
+    ]
+    const motLines = {
+      feed: 'x',
+      from: '2026-12-01',
+      days: 1,
+      agencies: { '15': 'מטרופולין' },
+      routes: {
+        '963': [15, '36', 'מתחם מידטאון-תל אביב יפו<->מסוף רדינג-תל אביב יפו-1#', 3],
+        '964': [15, '36', 'מסוף רדינג-תל אביב יפו<->מתחם מידטאון-תל אביב יפו-2#', 3],
+        '965': [15, '36', 'מסוף-חולון<->מסוף-חולון-1#', 3],
+      },
+      stops: {},
+    }
+    // 963, 964 and 965 all fall in different line-stops files (ref % 256).
+    const files: Record<number, unknown> = {
+      [963 % 256]: { '963': [{ c: [200, 100], t: [[0, 60]] }] },
+      [964 % 256]: { '964': [{ c: [100, 200], t: [[0, 60]] }] },
+      [965 % 256]: { '965': [{ c: [300, 300], t: [[0, 60]] }] },
+    }
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/data/stops.json') return Response.json(stops)
+      if (url === '/data/mot-lines.json') return Response.json(motLines)
+      const file = /\/data\/line-stops\/(\d+)\.json$/.exec(url)?.[1]
+      if (file && files[Number(file)]) return Response.json(files[Number(file)])
+      return new Response('{}', { status: 404 })
+    })
+    vi.resetModules()
+    const { lineDirections } = await import('./transit.ts')
+    expect(await lineDirections(963)).toEqual([
+      { dir: 0, last: 100, headsign: 'מסוף רדינג' },
+      { dir: 0, last: 200, headsign: 'מתחם מידטאון', lineRef: 964 },
+    ])
+    vi.unstubAllGlobals()
+  })
+})

@@ -147,6 +147,24 @@ function saveLastMe(me: LatLon) {
   }
 }
 
+let watchId: number | null = null
+/** One watch on the device's location for the whole visit, started by the first fix asked for. */
+function watchMe(onFix: PositionCallback, onDenied: () => void) {
+  if (watchId != null) return
+  watchId = navigator.geolocation.watchPosition(
+    onFix,
+    (e) => {
+      // Denied: nothing will come. A timeout or a lost signal: the watch carries on by itself.
+      if (e.code !== e.PERMISSION_DENIED || watchId == null) return
+      navigator.geolocation.clearWatch(watchId)
+      watchId = null
+      onDenied()
+    },
+    // A fresh GPS fix each time (no cached one), as often as the device has one.
+    { enableHighAccuracy: true, maximumAge: 0 },
+  )
+}
+
 const THEME_KEY = 'theme'
 function savedWeights(): Weights {
   try {
@@ -266,6 +284,14 @@ export const useStore = create<State & Actions>()((set, get) => ({
 
   locate: (center, startup = false) => {
     if (!navigator.geolocation) return set({ meFailed: true })
+    // The watch already keeps the dot on the device: the button centres on it at once (no wait for another fix)
+    // and from then on the map follows it.
+    const known = get().me
+    if (center && !startup && known && watchId != null) {
+      mapApi.ease([known.lon, known.lat], Math.max(mapApi.zoom(), 16), 600)
+      mapApi.follow(true)
+      return
+    }
     set({ locating: true })
     let centred = false
     let warned = false
@@ -279,6 +305,8 @@ export const useStore = create<State & Actions>()((set, get) => ({
       if (!center || centred || (startup && window.location.pathname !== '/')) return
       centred = true
       mapApi.ease([me.lon, me.lat], rough ? 12 : 16, 600)
+      // The button (not the automatic first fix): the map then follows the device as it moves.
+      if (!startup && !rough) mapApi.follow(true)
     }
     const fix = (p: GeolocationPosition) => ({
       me: { lat: p.coords.latitude, lon: p.coords.longitude },
@@ -311,6 +339,16 @@ export const useStore = create<State & Actions>()((set, get) => ({
       },
       // No cached fix: the startup's rough one (or an old IP guess) would come back as if it were precise.
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
+    )    // Then keep the dot on the device as it moves: every new GPS fix, not only the one asked for on a tap.
+    watchMe(
+      (p) => {
+        const { me, rough } = fix(p)
+        // A Wi-Fi or IP guess never moves a dot that a GPS fix placed.
+        if (rough && get().me) return
+        set({ me, locating: false, meFailed: false })
+        if (!rough) mapApi.followTo([me.lon, me.lat])
+      },
+      () => set({ locating: false, meFailed: true }),
     )
   },
 

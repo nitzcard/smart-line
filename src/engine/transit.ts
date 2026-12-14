@@ -488,19 +488,56 @@ export async function lineStopsLocal(lineRef: number, stopCode?: number, dir?: n
   return stops
 }
 
-/** A line's directions from our files: one per different last stop, in the order of the stop sequences. */
+/**
+ * A line's directions from our files: one per different last stop, in the order of the stop sequences. Most lines
+ * run each way as a route of its own (its own line_ref): that route is added too (`lineRef`), so the line screen
+ * can always turn the line around (#51).
+ */
 export async function lineDirections(lineRef: number): Promise<LineDirection[]> {
   const patterns = await linePatterns(lineRef)
   if (!patterns?.length) return []
   const idx = await getStops()
   const out: LineDirection[] = []
-  patterns.forEach((p, dir) => {
-    const last = p.c.at(-1)
-    const stop = last == null ? null : idx.byCode.get(last)
-    if (last != null && stop && p.c.length > 1 && !out.some((d) => d.last === last))
-      out.push({ dir, last, headsign: stop.name })
-  })
+  const add = (ref: number | undefined, pats: typeof patterns) =>
+    pats.forEach((p, dir) => {
+      const last = p.c.at(-1)
+      const stop = last == null ? null : idx.byCode.get(last)
+      if (last != null && stop && p.c.length > 1 && !out.some((d) => d.last === last))
+        out.push({ dir, last, headsign: stop.name, ...(ref == null ? {} : { lineRef: ref }) })
+    })
+  add(undefined, patterns)
+  if (out.length < 2) {
+    const back = await returnRoute(lineRef)
+    const pats = back == null ? null : await linePatterns(back)
+    if (back != null && pats?.length) add(back, pats.slice(0, 1))
+  }
   return out
+}
+
+/** "…<->…-1#": the route's direction and alternative, as MOT writes them at the end of its long name. */
+const routeDir = (long: string) => /-(\d+)([#א-ת]?)$/.exec(long)
+
+/**
+ * The route the same line runs back on: same operator and number, the other direction, between the same two cities
+ * the other way round; the main alternative (#) first.
+ */
+async function returnRoute(lineRef: number): Promise<number | undefined> {
+  const lines = await motLines()
+  const me = lines?.routes[String(lineRef)]
+  if (!lines || !me) return undefined
+  const [op, short, long] = me
+  const dir = routeDir(long)?.[1]
+  const [from, to] = routeCities(long)
+  let best: { ref: number; score: number } | undefined
+  for (const [id, [o, sh, l]] of Object.entries(lines.routes)) {
+    if (o !== op || sh !== short || Number(id) === lineRef) continue
+    const m = routeDir(l)
+    if (dir && m?.[1] === dir) continue
+    const [f, t] = routeCities(l)
+    const score = (f === to && t === from ? 2 : 0) + (m?.[2] === '#' || !m?.[2] ? 1 : 0)
+    if (score >= 2 && (!best || score > best.score)) best = { ref: Number(id), score }
+  }
+  return best?.ref
 }
 
 /**
@@ -540,6 +577,9 @@ export function routeCities(longName = '') {
  * lines nationwide, so the ones nearest `near` (the map centre) come first: a line counts as near if either end
  * city is.
  */
+/** How many of the lines found (nearest towns first) are put in order by their nearest stop. */
+const NEAREST_BY_STOP = 12
+
 export async function searchLines(q: string, near?: { lat: number; lon: number }): Promise<Route[]> {
   const filter = lineQuery(q)
   if (!filter) return []
@@ -571,6 +611,24 @@ export async function searchLines(q: string, near?: { lat: number; lon: number }
       )
     const d = new Map(routes.map((r) => [r, dist(r)]))
     routes = routes.toSorted((a, b) => d.get(a)! - d.get(b)!)
+    // The nearest few by city, then by how close their nearest stop is (#51): of a line's two directions and the
+    // same number in the next town, the one that stops by you comes first.
+    const idx = await getStops()
+    const head = routes.slice(0, NEAREST_BY_STOP)
+    const byStop = new Map(
+      await Promise.all(
+        head.map(async (r) => {
+          let best = Infinity
+          for (const p of (await linePatterns(r.line_ref).catch(() => null)) ?? [])
+            for (const code of p.c) {
+              const st = idx.byCode.get(code)
+              if (st) best = Math.min(best, haversine(near.lat, near.lon, st.lat, st.lon))
+            }
+          return [r, best] as const
+        }),
+      ),
+    )
+    routes = [...head.toSorted((a, b) => byStop.get(a)! - byStop.get(b)!), ...routes.slice(NEAREST_BY_STOP)]
   }
   return routes.slice(0, 40)
 }

@@ -26,6 +26,21 @@
   position: relative;
   /* A finger that drifts a little while pressing would otherwise start a map pan and swallow the tap. */
   touch-action: none;
+  transition:
+    scale 0.18s ease-out,
+    background-color 0.25s;
+}
+/* Pressed: the button sinks and darkens at once, and springs back as the finger lifts, so even a quick tap shows
+   (the global wash alone lasts only as long as the touch, too short to see under a thumb). */
+.fab[data-pressed] {
+  scale: 0.86;
+  background-color: color-mix(in srgb, var(--on-map) 78%, var(--ink));
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab[data-pressed] {
+    scale: none;
+  }
 }
 /* A round button only answers inside its circle: the touch area reaches past it, into the gaps between buttons,
    so a tap near the edge of the icon still counts. */

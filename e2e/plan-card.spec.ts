@@ -167,11 +167,11 @@ test("compare takes exactly two routes: the other cards can't be picked until on
   await expect(pick(2)).toBeEnabled()
 })
 
-test('the destination search says it takes a place, a line or a stop', async ({ page }) => {
+test('the destination search says it takes an address or place', async ({ page }) => {
   await page.goto('/')
   await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()
-  await expect(page.getByRole('searchbox', { name: 'יעד, מספר קו או תחנה' })).toBeFocused()
+  await expect(page.getByRole('searchbox', { name: 'לאן? כתובת או מקום' })).toBeFocused()
 })
 
 test('"Line / stop", first in the trip bar where the thumb starts, opens a line search (#50)', async ({ page }) => {

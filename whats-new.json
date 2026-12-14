@@ -1,5 +1,25 @@
 [
   {
+    "time": "2026-12-14T08:00:00Z",
+    "he": "המיקום שלך מתעדכן כל הזמן לפי ה-GPS, ואחרי לחיצה על כפתור המיקום המפה עוקבת אחריך (עד שמזיזים אותה)",
+    "en": "Your location now updates continuously from GPS, and after the location button the map follows you (until you move it)"
+  },
+  {
+    "time": "2026-12-14T07:59:00Z",
+    "he": "במסך הבית: התחנות הקרובות אליך והקווים הבאים בהן. כפתור המיקום במסך תחנה חוזר אליהן",
+    "en": "Home shows the stops nearest you with their next lines; the location button on a stop screen goes back to them"
+  },
+  {
+    "time": "2026-12-14T07:58:00Z",
+    "he": "«לאן?» מחפש כתובות ומקומות בלבד. קו או תחנה מוצאים בכפתור «קו / תחנה»",
+    "en": "“Where to?” searches addresses and places only; lines and stops are under the “Line / stop” button"
+  },
+  {
+    "time": "2026-12-14T07:57:00Z",
+    "he": "בחיפוש קו, הקו הקרוב אליך ראשון; במסך הקו אפשר תמיד להפוך כיוון",
+    "en": "Line search puts the line nearest you first; the line screen can always switch direction"
+  },
+  {
     "time": "2026-12-14T06:30:00Z",
     "he": "לחיצה על תוצאת מסלול מקטינה את החלונית לכרטיס שנבחר ולשלביו, והמפה מתמקדת במסלול",
     "en": "Picking a route shrinks the sheet to that card and its steps, and the map zooms to the route"

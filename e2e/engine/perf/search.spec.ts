@@ -17,17 +17,17 @@ const section = (page: Page, title: string) =>
     .filter({ has: page.getByText(title, { exact: true }) })
     .getByRole('option')
 
-async function searchDestination(page: Page, sw: Stopwatch) {
+/** The start search: stops and places (the destination is places only). */
+async function searchStart(page: Page, sw: Stopwatch) {
   await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('button', { name: /^מוצא:/ }).click()
   sw.restart()
   await page.getByRole('searchbox').fill(PLACE)
 }
 
-/** A line number typed in the destination search: lines and stops answer (no address search for digits). */
+/** A line number typed in line search ("Line / stop"): lines and stops answer. */
 async function searchLine(page: Page, sw: Stopwatch) {
-  await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('button', { name: /^חיפוש קו או תחנה/ }).click()
   sw.restart()
   await page.getByRole('searchbox').fill(LINE)
 }
@@ -36,11 +36,11 @@ test('baseline: every part soon, every source answering at once (records)', asyn
   test.setTimeout(240_000)
   await outside(RECORDING_NAME)
   await page.goto('/')
-  await searchDestination(page, stopwatch)
+  await searchStart(page, stopwatch)
   // Parts of one screen are timed side by side: each its own time, not the time of the slower one before it.
   await Promise.all([
-    stopwatch.shows('destination search: stops (after typing)', section(page, 'תחנות')),
-    stopwatch.shows('destination search: places (after typing)', section(page, 'מקומות וכתובות')),
+    stopwatch.shows('start search: stops (after typing)', section(page, 'תחנות')),
+    stopwatch.shows('start search: places (after typing)', section(page, 'מקומות וכתובות')),
   ])
   // The browser's history entry remembers the open trip panel, so a reload would reopen it: forget it first, to start
   // the second search from a clean home.
@@ -48,20 +48,20 @@ test('baseline: every part soon, every source answering at once (records)', asyn
   await page.goto('/')
   await searchLine(page, stopwatch)
   await Promise.all([
-    stopwatch.shows('destination search by line number: lines (after typing)', section(page, 'קווים')),
-    stopwatch.shows('destination search by line number: stops (after typing)', section(page, 'תחנות')),
+    stopwatch.shows('line search: lines (after typing)', section(page, 'קווים')),
+    stopwatch.shows('line search: stops (after typing)', section(page, 'תחנות')),
   ])
 })
 
-test('destination search: slow address search leaves the stops on time', async ({ page, outside, stopwatch }) => {
+test('start search: slow address search leaves the stops on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
   await outside(RECORDING_NAME, { delay: slow('places') })
   await page.goto('/')
-  await searchDestination(page, stopwatch)
-  await stopwatch.shows('destination search: stops (after typing)', section(page, 'תחנות'))
+  await searchStart(page, stopwatch)
+  await stopwatch.shows('start search: stops (after typing)', section(page, 'תחנות'))
 })
 
-test('line number in the destination: a slow Stride leaves the lines and stops on time', async ({
+test('line search: a slow Stride leaves the lines and stops on time', async ({
   page,
   outside,
   stopwatch,
@@ -71,7 +71,7 @@ test('line number in the destination: a slow Stride leaves the lines and stops o
   await page.goto('/')
   await searchLine(page, stopwatch)
   await Promise.all([
-    stopwatch.shows('destination search by line number: lines from our files (after typing)', section(page, 'קווים')),
-    stopwatch.shows('destination search by line number: stops (after typing)', section(page, 'תחנות')),
+    stopwatch.shows('line search: lines from our files (after typing)', section(page, 'קווים')),
+    stopwatch.shows('line search: stops (after typing)', section(page, 'תחנות')),
   ])
 })

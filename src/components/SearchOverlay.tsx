@@ -38,8 +38,8 @@ type Choice =
   | { kind: 'stop'; stop: Stop }
 
 /**
- * Search for a start point (places, stops), a destination (places, stops, and lines to open), or a line or stop to
- * look up (lines, stops: a stop opens its departures). Loaded on first open
+ * Search for a start point (places, stops), a destination (places only: lines and stops are looked up through the
+ * Line / stop button), or a line or stop to look up (lines, stops: a stop opens its departures). Loaded on first open
  * (see App). Phones: anchored to the bottom for one-handed use, the field at the very bottom (just above the
  * keyboard) and the results growing upwards from it, best match nearest the thumb. Desktop: under the top edge,
  * by the trip fields it opens from. Only the drawing is flipped: the list stays best-first, which is what typing
@@ -89,11 +89,10 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const query = useDebounced(q.trim(), 280)
   const [near] = useState(searchNear)
   // Each part is its own answer, shown as soon as it comes: stops (our files, at once), places (address search)
-  // or lines (Stride), which can take seconds. The destination also finds lines (#42): a line number typed there
-  // opens the line. Line search (its own button, #50) is lines and stops.
+  // or lines (Stride), which can take seconds. The destination is places only: a line or stop is picked through
+  // line search (its own button, #50), which is lines and stops.
   const kind = end === 'line' ? 'line' : 'place'
-  const parts: SearchPart[] =
-    kind === 'line' ? ['stops', 'lines'] : end === 'to' ? ['stops', 'places', 'lines'] : ['stops', 'places']
+  const parts: SearchPart[] = kind === 'line' ? ['stops', 'lines'] : end === 'to' ? ['places'] : ['stops', 'places']
   const answers = useQueries({
     queries: parts.map((part) => ({ ...queries.search(query, lang, kind, part, near), enabled: !!query })),
   })
@@ -110,8 +109,8 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const pickOnMap = useStore((s) => s.pickOnMap)
   const locate = useStore((s) => s.locate)
   const frequent = useFrequentDestinations(5)
-  // Line search shows the most used lines; the destination a few, above frequent destinations.
-  const frequentLines = useFrequentLines(end === 'line' ? 6 : 3)
+  // Line search shows the most used lines.
+  const frequentLines = useFrequentLines(6)
 
   // What is already chosen (the open line, or this end's point), so its row can say so.
   const openLine = useRouterState({
@@ -147,10 +146,15 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
 
   // Results for what's typed now; nothing while the debounced request catches up.
   const fetched = q.trim() && query === q.trim() ? data : undefined
-  // A start is an address or a stop (a line isn't somewhere to start); a destination is one too, or a line to open;
-  // a line search is lines and stops (an address isn't a line). The Engine already answers only those.
+  // A start is an address or a stop (a line isn't somewhere to start); a destination is an address; a line search
+  // is lines and stops (an address isn't a line). The Engine already answers only those.
   const found =
-    fetched && (end === 'line' ? { ...fetched, places: [] } : end === 'from' ? { ...fetched, lines: [] } : fetched)
+    fetched &&
+    (end === 'line'
+      ? { ...fetched, places: [] }
+      : end === 'from'
+        ? { ...fetched, lines: [] }
+        : { ...fetched, lines: [], stops: [] })
   const nothing = found && !found.lines.length && !found.places.length && !found.stops.length
   // Nothing yet while a part is still coming isn't "no results": keep waiting for it.
   const current = found && (!nothing || settled) ? found : undefined
@@ -263,7 +267,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
       <div className={styles.results}>
         {!current ? (
           <>
-            {frequentLines.length && !q.trim() && end !== 'from' ? (
+            {frequentLines.length && !q.trim() && end === 'line' ? (
               <ListBox
                 aria-label={m.frequentLines}
                 onAction={(key) => {

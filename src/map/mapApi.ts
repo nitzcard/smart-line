@@ -4,6 +4,11 @@ import type { LngLat } from '../types'
 // The single MapLibre instance, set by <MapView>. Store actions use these helpers to move the camera
 // without importing MapLibre itself (keeps the store testable and the map chunk separate).
 let map: MlMap | null = null
+/**
+ * The camera follows the device's location as it moves (set by the "my location" button). Any other camera move,
+ * by hand or by the app (a stop, a line, a route), ends it: the next fix must not pull the map away from that.
+ */
+let following = false
 
 export const DESKTOP_MQ = '(min-width: 900px)'
 /** Stops are drawn from this zoom on; below it the map asks the user to zoom in (MapControls). */
@@ -60,6 +65,7 @@ export const mapApi = {
   },
   fit(coords: LngLat[], maxZoom = 16.5) {
     if (!map || !coords.length) return
+    following = false
     let [w, s] = coords[0]!
     let [e, n] = coords[0]!
     for (const [lon, lat] of coords) {
@@ -87,6 +93,7 @@ export const mapApi = {
     )
   },
   ease(center: LngLat, zoom?: number, duration = 500) {
+    following = false
     map?.easeTo({ center, zoom: zoom ?? map.getZoom(), padding: mapPadding(), duration: dur(duration) })
   },
   zoom() {
@@ -95,5 +102,17 @@ export const mapApi = {
   /** Zooms in to `zoom` around the map's current centre. */
   zoomTo(zoom: number) {
     map?.easeTo({ zoom, duration: dur(500) })
+  },
+  /** Start (or stop) following the device's location: see `following`. */
+  follow(on: boolean) {
+    following = on
+  },
+  following() {
+    return following
+  },
+  /** While following: keep the device's new location in view, at the zoom the person chose. */
+  followTo(center: LngLat) {
+    if (!following || !map) return
+    map.easeTo({ center, padding: mapPadding(), duration: dur(400) })
   },
 }

@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test'
 import type { LineResponse, LngLat, Route, Vehicle } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
-import { openDestinationSearch } from './trip.ts'
+import { openLineSearch } from './trip.ts'
 import { PLAN_LINK } from './places.ts'
 
 // A map style with no tiles: loads at once and offline, so the camera really flies.
@@ -91,7 +91,7 @@ test('picking a line from search while another line is open shows the new line a
   await expect(page.getByText('תחנה 1-0')).toBeVisible()
   await expect.poll(() => vehicleInView(page, 1), { timeout: 5000 }).toBe(true)
 
-  await openDestinationSearch(page)
+  await openLineSearch(page)
   await page.getByRole('searchbox').fill('115')
   await page.getByRole('listbox').getByRole('option').first().click()
 
@@ -136,7 +136,7 @@ test('the stop list shows at once while the vehicles are still coming, and the v
   await expect.poll(() => vehicleInView(page, 1), { timeout: 5000 }).toBe(true)
 })
 
-test('picking a line from the destination search after planning a trip drops the destination', async ({
+test('picking a line from line search after planning a trip drops the destination', async ({
   page,
   api,
 }) => {
@@ -147,10 +147,10 @@ test('picking a line from the destination search after planning a trip drops the
   await page.goto(PLAN_LINK)
   await expect(page.locator('[data-itin]').first()).toBeVisible()
 
-  await openDestinationSearch(page)
+  await openLineSearch(page)
   await page.getByRole('searchbox').fill('115')
   await page.getByRole('listbox').getByRole('option').first().click()
 
   await expect(page.getByText('תחנה 2-0')).toBeVisible()
-  await expect(page.getByRole('button', { name: /לאן\? יעד, קו או תחנה/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /לאן\? כתובת או מקום/ })).toBeVisible()
 })

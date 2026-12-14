@@ -65,6 +65,7 @@ export function FeedbackButton() {
   return (
     <>
       <Button
+        haptic
         className={cx(mapStyles.fab, mapStyles.feedback)}
         aria-label={m.feedback.button}
         title={m.feedback.button}
