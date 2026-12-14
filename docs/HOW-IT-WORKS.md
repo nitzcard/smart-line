@@ -451,7 +451,7 @@ While it watches, the notice under the top edge shows the stop and the distance,
 
 `locate` in `src/store.ts`. At startup a quick rough fix shows the dot first, then a precise one (GPS, never a cached fix) takes over. A fix less sure than 2 km (`ROUGH_FIX_M`, from the browser's `coords.accuracy`) came from Wi-Fi or the IP address, which on a desktop without GPS is often another city: the app still uses it, but zooms out less, says it may be wrong (long-press or right-click the map to choose a point), and doesn't remember it as where the map opens next time.
 
-The app always opens on where you are: the map starts on the last precise fix (`lastMe`) and moves to this visit's fix when it comes (a rough first one, then the precise one). It doesn't when the app opened on a link (a stop, a line, a plan), or when the map was moved by hand before the fix came. An installed app often resumes instead of starting, so coming back after 10 minutes away (`useLocateOnOpen` in `src/App.tsx`) counts as opening it, on the home screen with no trip in progress. With no location (denied, or none), the map stays on the default view.
+The app always opens on where you are: the map starts on the last precise fix (`lastMe`) and moves to this visit's fix when it comes (a rough first one, then the precise one). It doesn't when the app opened on a link (a stop, a line, a plan), or when the map was moved by hand before the fix came. An installed app often resumes instead of starting, so every time it comes back to the front (`useLocateOnOpen` in `src/App.tsx`) counts as opening it, on the home screen with no trip in progress. With no location (denied, or none), the map stays on the default view.
 
 ## 3. Known limits
 

@@ -62,3 +62,19 @@ test('a link to a stop opens on that stop, not on where the device is', async ({
   await page.waitForTimeout(1500)
   expect(await dotInView(page)).toBe(false)
 })
+
+test('coming back to the app centres it on where the device is now', async ({ page, context }) => {
+  await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
+  await page.goto('/')
+  await expect.poll(() => dotInView(page), { timeout: 5000 }).toBe(true)
+  // Away, the device moves to another city; back, the map is there too.
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+  await setHidden(true)
+  await context.setGeolocation(HAIFA)
+  await setHidden(false)
+  await expect.poll(() => dotInView(page), { timeout: 5000 }).toBe(true)
+})

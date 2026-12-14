@@ -1,8 +1,8 @@
 [
   {
     "time": "2026-12-14T17:59:00Z",
-    "he": "האפליקציה תמיד נפתחת על המיקום הנוכחי שלך, גם כשחוזרים אליה אחרי זמן מה. קישור לתחנה, לקו או למסלול נפתח כרגיל",
-    "en": "The app always opens on where you are now, also when you come back to it after a while. A link to a stop, line or route still opens on it"
+    "he": "האפליקציה תמיד נפתחת על המיקום הנוכחי שלך, וחוזרת אליו בכל פעם שחוזרים אליה. קישור לתחנה, לקו או למסלול נפתח כרגיל",
+    "en": "The app always opens on where you are now, and returns there every time you come back to it. A link to a stop, line or route still opens on it"
   },
   {
     "time": "2026-12-14T17:58:00Z",
