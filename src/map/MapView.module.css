@@ -5,8 +5,12 @@
   background: var(--paper);
 }
 
-/* Markers. No `position` on the roots: MapLibre positions markers absolutely and an override misplaces them. */
+/* Markers. No `position` on the roots: MapLibre positions markers absolutely and an override misplaces them.
+   They stack by kind, not by when they were added (the buses are put back on every refresh, so they would end up
+   over everything): my location, then the buses, then the trip's start and destination. MapLibre's popups sit
+   outside the markers' layer, over all of them. */
 .me {
+  z-index: 1;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -15,6 +19,7 @@
   box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.2);
 }
 .vehicle {
+  z-index: 2;
   width: 34px;
   height: 34px;
   display: grid;
@@ -55,12 +60,16 @@
   border-bottom: 7px solid var(--mode-color);
 }
 .pinFrom {
+  z-index: 3;
   width: 18px;
   height: 18px;
   border-radius: 50%;
   background: #fff;
   border: 5px solid #13233a;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.pinTo {
+  z-index: 3;
 }
 .pinTo svg {
   display: block;

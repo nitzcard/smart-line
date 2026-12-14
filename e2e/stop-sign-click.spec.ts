@@ -125,3 +125,46 @@ test('the tapped stop stays highlighted while its page loads', async ({ page, ap
   await page.waitForTimeout(500)
   expect((await yellowPixels(page)).n, 'the tapped stop is still highlighted').toBeGreaterThan(20)
 })
+
+test("the highlighted stop is drawn over its line's stop dot", async ({ page, api }) => {
+  // Far enough apart that the whole line shows zoomed out, where each of its stops is a white dot.
+  const far = { ...STOP, id: 2, code: 25610, lat: STOP.lat + 0.08, lon: STOP.lon + 0.06 }
+  api.on('stopsInArea', () => [STOP])
+  api.on('stop', () => ({ stop: STOP, lines: [LINE], live_available: false }))
+  api.on('line', () => ({ stops: [rideStop(STOP, 1), rideStop(far, 2)], shape: null }))
+  await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
+  await page.goto('/stop/25609')
+  await page.getByRole('link', { name: /יפו/ }).click()
+  await expect(page).toHaveURL(/\/line\?/)
+  await page.waitForTimeout(900) // the camera settles on the line
+  // The sign's plate (the top of its yellow frame) is navy with a yellow mark: the dot under it shows no white there.
+  const box = (await page.locator('.maplibregl-canvas').boundingBox())!
+  const sheetTop = (await page.locator('#sheet').boundingBox())!.y
+  const shot = (await page.screenshot({ clip: { ...box, height: sheetTop - box.y } })).toString('base64')
+  const found = await page.evaluate(async (b64) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${b64}`
+    await img.decode()
+    const c = new OffscreenCanvas(img.width, img.height)
+    const g = c.getContext('2d')!
+    g.drawImage(img, 0, 0)
+    const d = g.getImageData(0, 0, img.width, img.height).data
+    const px = (x: number, y: number) => d.subarray((y * img.width + x) * 4, (y * img.width + x) * 4 + 3)
+    let [x0, y0, x1, y1, n] = [Infinity, Infinity, -1, -1, 0]
+    for (let y = 0; y < img.height; y++)
+      for (let x = 0; x < img.width; x++) {
+        const [r, gr, b] = px(x, y) as unknown as number[]
+        if (r! > 230 && gr! > 170 && gr! < 215 && b! < 80) {
+          ;[x0, y0, x1, y1, n] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y), n + 1]
+        }
+      }
+    // Inside the frame: its top half, a few pixels in from the edge.
+    let white = 0
+    const inset = 3
+    for (let y = y0 + inset; y < y0 + (y1 - y0) / 2; y++)
+      for (let x = x0 + inset; x <= x1 - inset; x++) if ([...px(x, y)].every((v) => v > 235)) white++
+    return { n, white }
+  }, shot)
+  expect(found.n, 'the yellow sign is on the map').toBeGreaterThan(20)
+  expect(found.white, 'no white dot over the sign').toBe(0)
+})

@@ -403,7 +403,13 @@ function installLayers(map: MlMap, geo: Record<GeoName, FeatureCollection>, sele
     },
     paint: { 'icon-color': ['get', 'color'] },
   })
+  // The selected stop goes on top of everything we draw: a line's stop dots and signs sit on the same spot, and
+  // would otherwise hide it.
+  for (const id of SELECTED_ON_TOP) map.moveLayer(id)
 }
+
+/** Our layers that must be drawn last, bottom to top. */
+const SELECTED_ON_TOP = ['stops-sel-bg', 'stops-sel']
 
 const pinToSvg =
   '<svg viewBox="0 0 24 24"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>'
