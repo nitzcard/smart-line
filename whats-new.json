@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T18:20:00Z",
+    "he": "בדף קו: כפתור החלפת הכיוון הוא עכשיו סמל קטן בתחילת שורת התחנה האחרונה, בלי לכסות דבר ובלי לתפוס מקום",
+    "en": "On a line page: the switch-direction button is now a small icon at the start of the last stop's line, covering nothing and taking no room"
+  },
+  {
     "time": "2026-12-14T18:08:00Z",
     "he": "זמן אמת לא נעלם יותר בגלל בקשה אחת שנכשלה, ובתחנה כתוב אם אין רכב בדרך או שזמן אמת לא זמין כרגע",
     "en": "Live times no longer vanish when one request fails, and a stop now tells \"no bus on its way\" apart from \"live times unavailable now\""

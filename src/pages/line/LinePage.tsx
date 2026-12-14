@@ -28,7 +28,6 @@ import { mergeVehicles, plannedStops, rideProgress, type PlannedStop } from '../
 import styles from './LinePage.module.css'
 import { RideTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
-import buttons from '../../ui/Buttons.module.css'
 import { BellRingIcon, SwapIcon } from '../../ui/Icons'
 import { useGetOff } from '../../lib/getOff'
 import { useBoardSoon } from '../../lib/boardSoon'
@@ -277,10 +276,11 @@ export function LinePage({ search }: { search: LineSearch }) {
           // The line's vehicles now, on the last stop's line: no row of its own.
           subtitle={
             <>
-              {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). */}
+              {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). A bare
+                  icon, set in the text like a letter: it covers nothing and takes no more room than one (#57). */}
               {other ? (
                 <Button
-                  className={cx(buttons.pill, styles.swap)}
+                  className={styles.swap}
                   onPress={reverse}
                   aria-label={m.switchDirection(name(other.headsign))}
                 >
