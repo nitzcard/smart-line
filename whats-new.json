@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T17:50:00Z",
+    "he": "בדף קו: אוטובוס שעומד בתחנה מסומן בזמן אמת (ירוק), פתיחת קו מחיפוש מראה את התחנה הקרובה אליך, והפעמון שהוגדר נשאר מסומן גם כשהתחנה סגורה",
+    "en": "On a line page: a bus standing at the stop shows live (green), a line opened from search opens at the stop nearest you, and a set bell stays marked when its stop is collapsed"
+  },
+  {
     "time": "2026-12-14T08:30:00Z",
     "he": "התכנון מציע גם אוטובוס אחד עם הליכה של עד ק״מ בסוף, ותמיד מראה את המסלול הטוב בלי החלפה כשהוא לא איטי בהרבה",
     "en": "Planning also offers one bus with up to 1 km of walking at the end, and always shows the best route with no change when it isn't much slower"

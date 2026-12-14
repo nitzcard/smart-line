@@ -146,3 +146,14 @@
 .alertPinned ~ .timeline > li {
   scroll-margin-top: 40px;
 }
+/* A bell set on a stop whose row is closed: kept in sight at the time's start (#54). */
+.bellMark {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-end: 4px;
+  color: var(--accent);
+}
+.bellMark svg {
+  width: 14px;
+  height: 14px;
+}

@@ -29,7 +29,9 @@ import styles from './LinePage.module.css'
 import { RideTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
 import buttons from '../../ui/Buttons.module.css'
-import { SwapIcon } from '../../ui/Icons'
+import { BellRingIcon, SwapIcon } from '../../ui/Icons'
+import { useGetOff } from '../../lib/getOff'
+import { useBoardSoon } from '../../lib/boardSoon'
 
 /**
  * A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. The
@@ -90,7 +92,15 @@ export function LinePage({ search }: { search: LineSearch }) {
   const color = lineColorValue(line)
   // `shape` keeps its identity across the 15s refreshes, so this only changes with the path.
   const shape = shown?.shape?.coords
-  const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === stopCode)?.seq ?? null) : tappedSeq
+  // Opened from a search (no stop): the stop nearest where you were when it opened stands for "your" stop (#53).
+  const me = useStore((s) => s.me)
+  const [origin, setOrigin] = useState(me)
+  if (!origin && me) setOrigin(me)
+  const homeCode = stopCode ?? (origin && shown ? nearestStop(shown.stops, origin) : undefined)
+  const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === homeCode)?.seq ?? null) : tappedSeq
+  // The bells set on this line's stops stay marked on their rows when the row is closed (#54).
+  const getOffCode = useGetOff((s) => s.target?.code)
+  const boardCode = useBoardSoon((s) => (s.target?.lineRef === search.ref ? s.target.code : undefined))
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
@@ -315,12 +325,23 @@ export function LinePage({ search }: { search: LineSearch }) {
         {shown && !shown.stops.length ? <p className={status.note}>{m.noStopList}</p> : null}
         <ul className={styles.timeline} style={{ '--line-color': color } as CSSProperties}>
           {shown?.stops.map((s, i) => {
-            const busNear = (vehicles ?? []).some(
-              (v) => Math.hypot((v.lat - s.lat) * 111_000, (v.lon - s.lon) * 94_000) < 250,
-            )
+            const busNear = (vehicles ?? []).some((v) => metres(v, s) < 250)
+            // The ride's bus standing at the open stop: curlbus no longer lists it there, so its time would go grey
+            // (#53). Its own bus when known; else a line bus at the stop around the ride's time.
+            const sched = 'departure' in s ? (s.departure as string) : undefined
+            const atStop =
+              !!sched &&
+              (vehicles ?? []).some(
+                (v) =>
+                  metres(v, s) < AT_STOP_M &&
+                  (rideVehicle
+                    ? v.vehicle_ref === rideVehicle
+                    : Math.abs(ms(v.recorded_at) - ms(sched)) < AT_STOP_WINDOW_MS),
+              )
+            const bell = s.code === getOffCode || s.code === boardCode
             const open = s.seq === focusSeq
             const cls = cx(
-              s.code === stopCode && styles.here,
+              s.code === homeCode && styles.here,
               busNear && styles.vehicleNear,
               open && styles.open,
               cancelled.has(s.code) && styles.cancelled,
@@ -338,20 +359,27 @@ export function LinePage({ search }: { search: LineSearch }) {
                   <span className={styles.node} />
                   <span className={styles.name} dir="auto">
                     {name(s.name)}
-                    {s.code === stopCode ? <span className="sr-only">, {m.yourStop}</span> : null}
+                    {s.code === homeCode ? <span className="sr-only">, {m.yourStop}</span> : null}
                     {busNear ? <span className="sr-only">, {m.vehicleNear}</span> : null}
                     {cancelled.has(s.code) ? <span className="sr-only">, {m.alerts.stopCancelled}</span> : null}
                   </span>
                   <span className={styles.time}>
-                    {!('departure' in s) ? null : open ? (
+                    {bell && !open ? (
+                      <span className={styles.bellMark}>
+                        <BellRingIcon />
+                        <span className="sr-only">{m.getOff.watching}</span>
+                      </span>
+                    ) : null}
+                    {!sched ? null : open ? (
                       <RideTime
                         line={{ line_ref: search.ref, operator_ref: search.op }}
                         stop={s.code}
-                        sched={s.departure as string}
+                        sched={sched}
                         vehicle={rideVehicle}
+                        atStop={atStop}
                       />
                     ) : (
-                      time(s.departure as string)
+                      time(sched)
                     )}
                   </span>
                 </Button>
@@ -372,4 +400,24 @@ export function LinePage({ search }: { search: LineSearch }) {
       </SheetBody>
     </>
   )
+}
+
+/** A bus this close to a stop is at it. */
+const AT_STOP_M = 120
+/** With its own bus unknown, a line bus at the stop this near the ride's time is taken for it. */
+const AT_STOP_WINDOW_MS = 10 * 60_000
+/** Where the stop list's search starts: beyond this, no stop is "yours". */
+const NEAR_STOP_M = 3000
+
+const metres = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.hypot((a.lat - b.lat) * 111_000, (a.lon - b.lon) * 94_000)
+
+/** The line's stop nearest a point, if one is within walking reach. */
+function nearestStop(stops: { code: number; lat: number; lon: number }[], at: { lat: number; lon: number }) {
+  let best: { code: number; d: number } | undefined
+  for (const s of stops) {
+    const d = metres(s, at)
+    if (d < NEAR_STOP_M && (!best || d < best.d)) best = { code: s.code, d }
+  }
+  return best?.code
 }
