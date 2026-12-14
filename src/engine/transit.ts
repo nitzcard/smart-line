@@ -35,7 +35,7 @@ import {
   rideStop,
 } from './mot.ts'
 import { routeShapes } from './shapes.ts'
-import { cityCentroids, getStops, israelDate, stopByCode, type Index } from './stops.ts'
+import { cityCentroids, getStops, israelDate, stopByCode, withDestinationCity, type Index } from './stops.ts'
 import {
   curlbusStop,
   curlbusStopOrFail,
@@ -201,7 +201,8 @@ export async function stopSchedule(code: number): Promise<StopLinesResponse> {
   }
   for (const l of lines.values()) l.scheduled.sort((a, b) => a.time.localeCompare(b.time))
   // Each line's next departure, soonest first: as the stop screen merges them.
-  return mergeStopLines({ stop, lines: [...lines.values()], live_available: false }, undefined, now)!
+  const named = await withDestinationCity([...lines.values()])
+  return mergeStopLines({ stop, lines: named, live_available: false }, undefined, now)!
 }
 
 /**
@@ -213,7 +214,7 @@ export async function stopDayLines(code: number): Promise<Route[]> {
   const lines = new Map<number, Route>()
   for (const r of rows)
     if (r.pickup_type !== 1 && !lines.has(r.gtfs_route__line_ref)) lines.set(r.gtfs_route__line_ref, routeInfo(r))
-  return [...lines.values()].toSorted(
+  return (await withDestinationCity([...lines.values()])).toSorted(
     (a, b) => a.short_name.localeCompare(b.short_name, 'he', { numeric: true }) || a.headsign.localeCompare(b.headsign),
   )
 }
@@ -248,7 +249,8 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
       sample_ride_id: null,
     })
   }
-  return mergeStopLines(undefined, { stop, lines: [...lines.values()], live_available: visits.length > 0 }, Date.now())!
+  const named = await withDestinationCity([...lines.values()])
+  return mergeStopLines(undefined, { stop, lines: named, live_available: visits.length > 0 }, Date.now())!
 }
 
 /** Start of the Israel service day containing `at` (epoch ms). */

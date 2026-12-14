@@ -23,6 +23,8 @@ export interface Route {
   long_name: string
   /** Destination, parsed from long_name. */
   headsign: string
+  /** The destination's city, where the headsign ends with one (a stop's lines): see shared/headsign.ts. */
+  to_city?: string
   agency: string
   route_type: number
   gtfs_route_id?: number

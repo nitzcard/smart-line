@@ -16,6 +16,7 @@ import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
 import type { Route } from '../../types'
+import { headsignStop } from '../../../shared/headsign'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
@@ -117,9 +118,9 @@ export function StopPage({ code }: { code: number }) {
                 <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, code)}>
                   <Chip route={l} />
                   <span className={rows.main}>
-                    <span className={rows.title}>{m.toward(name(l.headsign))}</span>
+                    <span className={rows.title}>{m.toward(name(l.to_city || l.headsign))}</span>
                     <span className={rows.meta}>
-                      {name(l.agency) || m.modes[l.mode]}
+                      {l.to_city ? name(headsignStop(l)) : name(l.agency) || m.modes[l.mode]}
                       {changed(l.line_ref) ? (
                         <span className={styles.changed}>
                           <AlertIcon />
@@ -156,8 +157,10 @@ function InactiveLines({ lines, code }: { lines: Route[]; code: number }) {
             <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
               <Chip route={l} />
               <span className={rows.main}>
-                <span className={rows.title}>{m.toward(name(l.headsign))}</span>
-                <span className={rows.meta}>{name(l.agency) || m.modes[l.mode]}</span>
+                <span className={rows.title}>{m.toward(name(l.to_city || l.headsign))}</span>
+                <span className={rows.meta}>
+                  {l.to_city ? name(headsignStop(l)) : name(l.agency) || m.modes[l.mode]}
+                </span>
               </span>
               <NoEta />
             </Link>

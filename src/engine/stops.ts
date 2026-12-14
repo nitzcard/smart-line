@@ -1,7 +1,8 @@
 // National stops index, with a grid for spatial lookups: every stop a ride calls at in the timetable's window, from
 // MOT's GTFS (/data/stops.json, written by the data job with the timetable, dataFormat.ts). Stop ids are MOT's;
 // stop codes (the number on the sign) are what joins them to Stride's live data.
-import type { NearStop, Stop } from '../../shared/types.ts'
+import type { NearStop, Route, Stop } from '../../shared/types.ts'
+import { headsignCity } from '../../shared/headsign.ts'
 import { readData } from './data.ts'
 import { MOT_STOPS } from './dataFormat.ts'
 import { haversine } from '../../shared/geo.ts'
@@ -149,6 +150,15 @@ export async function cityCentroids() {
     centroids = { idx, byCity }
   }
   return centroids.byCity
+}
+
+/** The line with its destination's city (`to_city`) when the headsign ends with a city our stops know. */
+export async function withDestinationCity<R extends Route>(lines: R[]): Promise<R[]> {
+  const byCity = await cityCentroids()
+  return lines.map((l) => {
+    const city = headsignCity(l.headsign, (c) => byCity.has(c))
+    return city ? { ...l, to_city: city } : l
+  })
 }
 
 /** A stop by its code (the number on the sign). */
