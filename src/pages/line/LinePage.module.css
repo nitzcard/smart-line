@@ -102,6 +102,13 @@
   margin-inline: 6px;
   color: var(--ink-3);
 }
+/* "● 3 buses now": the green dot already sets it apart, so no "·" before it, and the text keeps that room. */
+.vehicles:has(> span)::before {
+  content: none;
+}
+.vehicles:has(> span) {
+  margin-inline-start: 8px;
+}
 
 /* The stop you came from */
 .here {
