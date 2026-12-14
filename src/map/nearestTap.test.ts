@@ -1,5 +1,5 @@
 import type { Feature } from 'geojson'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { nearestTap } from './nearestTap'
 
 const stop = (code: number, x: number, y: number): Feature => ({
