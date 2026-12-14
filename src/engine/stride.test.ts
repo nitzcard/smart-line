@@ -143,7 +143,7 @@ describe('when curlbus fails', () => {
     vi.setSystemTime(Date.now() + 10_000)
     expect(await curlbusStopOrFail(38438)).toHaveLength(1)
     vi.setSystemTime(Date.now() + 3 * 60_000)
-    await expect(curlbusStopOrFail(38438)).rejects.toThrow()
+    await expect(curlbusStopOrFail(38438)).rejects.toThrow("HTTP 502")
     vi.useRealTimers()
   })
 })
