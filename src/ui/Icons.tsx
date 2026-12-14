@@ -61,3 +61,26 @@ export const StarIcon = () => <Star aria-hidden />
 export const BellIcon = () => <Bell aria-hidden />
 export const BellRingIcon = () => <BellRing aria-hidden />
 export const AutoThemeIcon = () => <SunMoon aria-hidden />
+
+// Outline flags for the language button, drawn in lucide's style (24 grid, the same stroke and colour as the other
+// icons), so the button stays as quiet as its neighbours. Not mirrored: a flag reads the same both ways.
+/** Israel: the two stripes and the Star of David. */
+export const IsraelFlagIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="2" y="4.5" width="20" height="15" rx="2" />
+    <path d="M2 7.5h20M2 16.5h20" />
+    <path d="M12 8.6l2.9 5H9.1zM12 15.4l-2.9-5h5.8z" strokeWidth="1.3" strokeLinejoin="miter" />
+  </svg>
+)
+/** The United States: the stars' canton (dotted) and the stripes. */
+export const UsFlagIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="2" y="4.5" width="20" height="15" rx="2" />
+    <path d="M2 12h9.5V4.5M11.5 8.25H22M2 15.75h20" />
+    <g fill="currentColor" stroke="none">
+      <circle cx="5" cy="7.2" r="0.9" />
+      <circle cx="8.5" cy="7.2" r="0.9" />
+      <circle cx="6.75" cy="9.6" r="0.9" />
+    </g>
+  </svg>
+)

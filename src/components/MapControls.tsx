@@ -9,7 +9,7 @@ import { useStore } from '../store'
 import { DialogTrigger, Modal } from '../ui/Dialog'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
-import { AutoThemeIcon, CheckIcon, DarkIcon, InfoIcon, LightIcon, LocateIcon } from '../ui/Icons'
+import { AutoThemeIcon, CheckIcon, DarkIcon, InfoIcon, IsraelFlagIcon, LightIcon, LocateIcon, UsFlagIcon } from '../ui/Icons'
 import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
@@ -83,7 +83,7 @@ export function MapControls() {
           title={m.language}
           onPress={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
-          <span aria-hidden="true">{lang === 'he' ? '🇮🇱' : '🇺🇸'}</span>
+          {lang === 'he' ? <IsraelFlagIcon /> : <UsFlagIcon />}
         </Button>
         <InfoDialog />
       </div>

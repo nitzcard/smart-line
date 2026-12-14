@@ -54,15 +54,6 @@
   width: 20px;
   height: 20px;
 }
-.lang {
-  font-size: 22px;
-  line-height: 1;
-}
-/* The flag shows the current language and stays grey, like the other buttons' icons: it shouldn't draw the eye. */
-.lang span {
-  filter: grayscale(1);
-  opacity: 0.85;
-}
 
 /* While a finger drags the sheet, follow its edge at once: an eased `bottom` would trail behind it. */
 :global(body.sheet-dragging) .fabs,
