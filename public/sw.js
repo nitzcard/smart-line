@@ -1,9 +1,9 @@
 // Smart Line's service worker. It makes the app installable and lets it open offline.
 //   - The app shell (HTML, JS, CSS, icons, manifest) is precached at install and served from the cache first.
 //   - Navigations go to the network and fall back to the cached shell, so client-side routes work offline.
-//   - /data/ (the timetable) is network-first, with the last good copy kept for offline use.
+//   - /data/ (the timetable) and /changelog.json (what a waiting version changed) are network-first, with the last good copy kept for offline use.
 //   - /api/ and cross-origin requests (live ETAs, geocoding, map tiles) are never cached: they go straight to the network.
-// A new version waits until the page says so (the "update" message, sent at a moment the reload disturbs nothing;
+// A new version waits until the page says so (the "update" message, sent when the person presses "Install update";
 // see src/lib/pwa.ts): the open page keeps running the version it started with, whose files stay cached till then.
 // The build (vite.config.ts, precacheServiceWorker) replaces the two constants below. Without a build this
 // file is inert: VERSION 'dev' and an empty list.
@@ -49,7 +49,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
 
   if (request.mode === 'navigate') event.respondWith(networkThenShell(request))
-  else if (url.pathname.startsWith('/data/')) event.respondWith(networkThenData(request))
+  else if (url.pathname.startsWith('/data/') || url.pathname === '/changelog.json')
+    event.respondWith(networkThenData(request))
   else event.respondWith(shellFirst(request))
 })
 

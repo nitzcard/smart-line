@@ -1,19 +1,15 @@
-import { alertWatching } from './alarm'
+import { create } from 'zustand'
+
+/** A new version's progress, for UpdatePrompt: it downloads in the background, then waits for "Install update". */
+export const useAppUpdate = create<{ state: 'idle' | 'downloading' | 'ready' }>()(() => ({ state: 'idle' }))
 
 /** How often an open app looks for a new version: phones keep it open for days. */
 const CHECK_EVERY_MS = 30 * 60_000
-/** Away from the app this long, what it showed is stale: coming back counts as opening it afresh. */
-const AWAY_MS = 10 * 60_000
 /** Set just before switching to a new version, so the page it reloads into says it has updated. */
 const UPDATED_KEY = 'sl-updated'
 
 let waiting: ServiceWorker | null = null
 let registration: ServiceWorkerRegistration | null = null
-/**
- * Nothing on screen is the person's work yet: the app has just opened (or come back after a while away) and has not
- * been touched since. A version that gets ready now is switched to at once, however long its download took.
- */
-let untouched = true
 
 /**
  * Watches a registration for a new version: once it has installed (and an older one runs this page), it waits,
@@ -23,11 +19,15 @@ export function watchForUpdates(
   reg: ServiceWorkerRegistration,
   container: ServiceWorkerContainer,
   onReady: (worker: ServiceWorker) => void,
+  onStart?: (worker: ServiceWorker) => void,
 ) {
-  const follow = (worker: ServiceWorker | null) =>
-    worker?.addEventListener('statechange', () => {
+  const follow = (worker: ServiceWorker | null) => {
+    if (!worker) return
+    if (worker.state === 'installing' && container.controller) onStart?.(worker)
+    worker.addEventListener('statechange', () => {
       if (worker.state === 'installed' && container.controller) onReady(worker)
     })
+  }
   if (reg.waiting && container.controller) onReady(reg.waiting)
   // Opening the app makes the browser look for a new version itself, so one is often already installing by the
   // time we watch: its 'updatefound' has gone by (the installed app opens cold, so it missed the banner every time).
@@ -36,29 +36,35 @@ export function watchForUpdates(
 }
 
 /**
- * Registers the service worker (public/sw.js) that lets the browser install the app and open it offline, and
- * switches to a new version by itself, like a web page does, never asking. Production only: in dev the modules change
+ * Registers the service worker (public/sw.js) that lets the browser install the app and open it offline. A new
+ * version downloads in the background ("Updating in the background…"); once ready, UpdatePrompt offers "Install
+ * update", which reloads the app on it. Nothing reloads by itself: a reload would drop a half-planned trip or stop a
+ * get-off alert. Left alone, the browser switches when the app is closed. Production only: in dev the modules change
  * on every save, and a cached copy would hide the change.
- * A switch reloads the page, which would drop a half-planned trip in front of the person, so it waits for a moment
- * nothing on screen is their work: after the app opens or comes back after a while away and before it is touched
- * (switched at once), or else the next time they leave the app (it reloads while out of sight). Never while an alert
- * (get off soon, bus coming) watches: a reload would stop it without the rider knowing. The page it reloads into says
- * it updated.
  */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const container = navigator.serviceWorker
-  const touch = () => (untouched = false)
-  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, touch, { capture: true, passive: true })
   sayIfUpdated()
   container
     .register('/sw.js')
     .then((reg) => {
       registration = reg
-      watchForUpdates(reg, container, (worker) => {
-        waiting = worker
-        if (untouched && !alertWatching()) applyUpdate()
-      })
+      watchForUpdates(
+        reg,
+        container,
+        (worker) => {
+          waiting = worker
+          useAppUpdate.setState({ state: 'ready' })
+        },
+        (worker) => {
+          useAppUpdate.setState({ state: 'downloading' })
+          // A download that fails leaves nothing to install: the next check starts again.
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'redundant' && !waiting) useAppUpdate.setState({ state: 'idle' })
+          })
+        },
+      )
       // The app icon's "Check for updates" shortcut (manifest.webmanifest) opens /?update.
       const url = new URL(location.href)
       if (url.searchParams.has('update')) {
@@ -68,27 +74,14 @@ export function registerServiceWorker() {
       }
       const check = () => void reg.update().catch(() => {}) // offline: try again next time
       setInterval(check, CHECK_EVERY_MS)
-      let hiddenAt = 0
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          hiddenAt = Date.now()
-          // Out of sight, a reload disturbs nothing: the person comes back to the new version.
-          if (waiting && !alertWatching()) applyUpdate()
-          return
-        }
-        if (Date.now() - hiddenAt >= AWAY_MS) {
-          untouched = true
-          if (waiting && !alertWatching()) return applyUpdate()
-        }
-        check()
-      })
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check())
     })
     .catch((err: unknown) => console.warn('Service worker not registered', err))
 }
 
 let applying = false
 /** Switches to the waiting version: it takes over, and the page reloads once on it. */
-function applyUpdate() {
+export function applyUpdate() {
   if (!waiting) return location.reload()
   if (applying) return // asked again (two taps) before the new version took over
   applying = true
@@ -153,7 +146,6 @@ async function checkForUpdate(): Promise<UpdateCheck> {
   }
   const next = reg.installing ?? reg.waiting
   if (!next) return 'latest'
-  // A pressed check is a request to switch: checkAndUpdate switches once it is there.
   await new Promise<void>((done) => {
     if (next.state !== 'installing') return done()
     next.addEventListener('statechange', () => next.state !== 'installing' && done())

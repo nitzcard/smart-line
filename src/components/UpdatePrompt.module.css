@@ -1,0 +1,25 @@
+/* A text button inside the banner's hint line; padded so its pressed fill never touches the text. */
+.more {
+  min-height: var(--hit);
+  margin-block: -8px;
+  padding: 8px;
+  margin-inline-start: -8px;
+  border: 0;
+  background: none;
+  color: var(--tonal-ink);
+  font: inherit;
+  text-align: start;
+}
+.list {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}

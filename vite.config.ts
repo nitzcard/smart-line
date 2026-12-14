@@ -20,6 +20,22 @@ function versionTime() {
   }
 }
 
+/** The latest commits, newest first, for the "What's new" list of an update prompt (changelog.json). */
+function recentChanges() {
+  try {
+    const out = execSync('git log -40 --format=%cI%x09%s', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    return out
+      .split('\n')
+      .filter((line) => line && !line.includes('\tMerge '))
+      .map((line) => {
+        const [time = '', ...rest] = line.split('\t')
+        return { time, text: rest.join('\t').replace(/\s*\(#\d+\)$/, '') }
+      })
+  } catch {
+    return []
+  }
+}
+
 /**
  * Fills public/sw.js in the built output: the list of every built file (the app shell) and a version that changes
  * whenever any of them does, so an installed app picks up a new build. The timetable under /data/ is not precached
@@ -35,10 +51,11 @@ function precacheServiceWorker(): Plugin {
     },
     closeBundle() {
       const swPath = path.join(outDir, 'sw.js')
+      writeFileSync(path.join(outDir, 'changelog.json'), JSON.stringify(recentChanges()))
       const files = readdirSync(outDir, { recursive: true })
         .map((f) => f.toString().split(path.sep).join('/'))
         .filter((f) => statSync(path.join(outDir, f)).isFile())
-        .filter((f) => f !== 'sw.js' && f !== '_headers' && !f.startsWith('data/'))
+        .filter((f) => f !== 'sw.js' && f !== 'changelog.json' && f !== '_headers' && !f.startsWith('data/'))
         .toSorted()
       const hash = createHash('sha256')
       for (const f of files) hash.update(f).update(readFileSync(path.join(outDir, f)))
