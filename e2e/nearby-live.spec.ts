@@ -1,5 +1,6 @@
 // The stops nearest you say on their own line whether their times are live: checking while curlbus is asked, then
 // live, or "no live times" when curlbus has nothing (or fails) for the stop and the rows show the timetable.
+import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
 import { expect, NOW, test } from './fixtures.ts'
 import { SOURCE } from './places.ts'
@@ -23,7 +24,7 @@ const line = (live: number | null): StopLine => ({
   sample_ride_id: null,
 })
 
-const nearby = (page: import('@playwright/test').Page) => page.locator('#sheet section[data-nearby]')
+const nearby = (page: Page) => page.locator('#sheet section[data-nearby]')
 
 test.beforeEach(async ({ page, api }) => {
   await page.context().setGeolocation({ latitude: SOURCE.lat, longitude: SOURCE.lon })
