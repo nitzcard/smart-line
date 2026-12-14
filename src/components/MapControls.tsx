@@ -19,8 +19,9 @@ import { checkAndUpdate } from '../lib/pwa'
 import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
 import { Link } from './Link'
+import { IsraelFlag, UkFlag } from '../ui/Flags'
 
-/** Round map buttons: language switch, theme, my location, map credits and feedback. */
+/** Round map buttons: language switch (the flag of the language it switches to), theme, my location, map credits and feedback. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
   const locate = useStore((s) => s.locate)
@@ -79,12 +80,11 @@ export function MapControls() {
         <Button
           haptic
           className={cx(styles.fab, styles.lang)}
-          lang={lang === 'he' ? 'en' : 'he'}
           aria-label={m.languageAria}
           title={m.language}
           onPress={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
-          {lang === 'he' ? 'עב' : 'EN'}
+          {lang === 'he' ? <UkFlag /> : <IsraelFlag />}
         </Button>
         <InfoDialog />
       </div>
