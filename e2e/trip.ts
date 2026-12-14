@@ -10,7 +10,7 @@ export async function openTrip(page: Page) {
   return panel
 }
 
-/** The destination search, which also finds lines and stops (there is no separate line search). */
+/** The destination search, which also finds lines (stops there are destinations). */
 export async function openDestinationSearch(page: Page) {
   await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()

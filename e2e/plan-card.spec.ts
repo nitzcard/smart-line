@@ -167,14 +167,25 @@ test("compare takes exactly two routes: the other cards can't be picked until on
   await expect(pick(2)).toBeEnabled()
 })
 
-test('the destination search says it takes a place, a line or a stop, and there is no separate line button', async ({
-  page,
-}) => {
+test('the destination search says it takes a place, a line or a stop', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: /חיפוש קו/ })).toHaveCount(0)
   await openTrip(page)
   await page.getByRole('button', { name: /^יעד:/ }).click()
   await expect(page.getByRole('searchbox', { name: 'יעד, מספר קו או תחנה' })).toBeFocused()
+})
+
+test('"Line / stop", first in the trip bar where the thumb starts, opens a line search (#50)', async ({ page }) => {
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'חיפוש קו או תחנה' })
+  await expect(button).toHaveText('קו / תחנה')
+  // Hebrew: the row starts on the right, so the button sits right of the trip field.
+  const field = await page.getByRole('button', { name: /^תכנון נסיעה:/ }).boundingBox()
+  const box = await button.boundingBox()
+  expect(box!.x).toBeGreaterThan(field!.x + field!.width - 1)
+  await button.click()
+  await expect(page.getByRole('searchbox', { name: /מספר קו/ })).toBeFocused()
+  // no "my location" / "pick on the map": those are for trip ends
+  await expect(page.getByRole('button', { name: 'בחירה על המפה' })).toHaveCount(0)
 })
 
 // The same one field on a desktop: the browser's own date-and-time field, from today on.

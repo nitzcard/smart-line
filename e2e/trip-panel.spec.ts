@@ -61,11 +61,13 @@ test('Escape closes the search list first, then the panel', async ({ page }) => 
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('the stop screen has no "start here" / "go here" buttons', async ({ page, api }) => {
+// "Go here" came back on Dec 13 (a stop found in line search becomes the destination from its page); "start here" didn't.
+test('the stop screen has "go here" but no "start here"', async ({ page, api }) => {
   api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/stop/25609')
   await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
-  await expect(page.getByRole('button', { name: /יציאה מכאן|יעד לכאן/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'יעד לכאן' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /יציאה מכאן/ })).toHaveCount(0)
 })
 
 test('the sheet folds down to its grip and the trip bar, leaving the map', async ({ page }) => {

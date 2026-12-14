@@ -11,6 +11,8 @@ import { readWeights, WEIGHTS_KEY, type Weights } from '../shared/ranking'
 /** A trip end: the device location, or a fixed point. `label: null` means "a point on the map". */
 export type Point = { me: true } | (LatLon & { me?: false; label: string | null })
 export type End = 'from' | 'to'
+/** What the search overlay is for: a trip end, or looking up a line (or stop) on its own. */
+export type SearchFor = End | 'line'
 export type Snap = 'min' | 'half' | 'full'
 export type Theme = 'system' | 'light' | 'dark'
 
@@ -52,7 +54,7 @@ export interface State {
   /** Which end the next plain map tap sets. */
   pickFor: End | null
   /** What the search overlay is choosing; null when closed. */
-  searchFor: End | null
+  searchFor: SearchFor | null
   /** Phones: the trip panel (start, destination, time) is open over the map. */
   tripOpen: boolean
   /**
@@ -90,7 +92,7 @@ interface Actions {
   focusStop: (stop: Stop) => void
   setPoint: (end: End, p: Point | null) => void
   swap: () => void
-  openSearch: (what: End) => void
+  openSearch: (what: SearchFor) => void
   closeSearch: () => void
   /** Back to the start: no destination, starting from here, leaving now, nothing open or picked. */
   resetTrip: () => void
@@ -225,7 +227,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
   },
   pickOnMap: () => {
     // The trip panel closes too: the map has to show to be tapped.
-    set((s) => ({ pickFor: s.searchFor, searchFor: null, tripOpen: false }))
+    set((s) => ({ pickFor: s.searchFor === 'line' ? null : s.searchFor, searchFor: null, tripOpen: false }))
     get().showToast((m) => m.pickOnMapToast)
   },
   pickAt: (p) => {

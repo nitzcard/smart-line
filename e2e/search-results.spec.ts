@@ -1,5 +1,6 @@
 // Separate searches: a start finds places and stops (never lines), a destination finds those and the lines a number
-// names (opening one shows the line); a stop picked there opens its departures. There is no separate line search: the destination is the way to a line.
+// names (opening one shows the line); a stop picked there is the destination (#49). The "Line / stop" button, first
+// in the trip bar (#50), finds lines and stops, and a stop picked there opens its departures.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import type { Route, SearchResponse } from '../shared/types.ts'
@@ -55,21 +56,40 @@ test('a destination search also finds the line a number names, first, and opens 
   await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
-test('a stop picked in the destination search opens its departures, and "Go here" makes it the destination', async ({
+test('line search, first in the trip bar, finds lines and stops; a stop opens its departures, and "Go here" makes it the destination', async ({
   page,
   api,
 }) => {
   withMixed(api)
   api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/')
-  await openTrip(page)
-  await page.getByRole('button', { name: /^יעד:/ }).click()
+  const bar = page.locator('#trip-bar').getByRole('button')
+  await expect(bar.first()).toHaveAccessibleName('חיפוש קו או תחנה')
+  await bar.first().click()
   await page.getByRole('searchbox').fill('5')
-  await groups(page).nth(2).getByRole('option').first().click()
+  await expect(groups(page)).toHaveCount(2)
+  await expect(groups(page).nth(0)).toContainText('קווים')
+  await expect(groups(page).nth(1)).toContainText('תחנות')
+  expect(api.calls('search').at(-1)?.kind).toBe('line')
+  await groups(page).nth(1).getByRole('option').first().click()
   await expect(page).toHaveURL(/\/stop\/21005/)
   await expect(page.getByRole('searchbox')).toHaveCount(0)
   await page.getByRole('button', { name: 'יעד לכאן' }).click()
   await expect(page).toHaveURL(/\/plan\?/)
+})
+
+test('on a stop page, a stop picked in the destination search is the destination and plans the trip (#49)', async ({
+  page,
+  api,
+}) => {
+  withMixed(api)
+  api.on('stop', () => ({ stop: { ...STOP, code: 21006, id: 10 }, lines: [], live_available: false }))
+  await page.goto('/stop/21006')
+  await openTrip(page)
+  await page.getByRole('button', { name: /^יעד:/ }).click()
+  await page.getByRole('searchbox').fill('5')
+  await groups(page).nth(2).getByRole('option').first().click()
+  await expect(page).toHaveURL(/\/plan\?.*to=32\.08/)
 })
 
 test('an empty destination search lists the lines opened before, most opened first', async ({ page }) => {

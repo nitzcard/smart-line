@@ -173,6 +173,42 @@
   width: 16px;
   height: 16px;
 }
+/* Find a line or stop: next to the trip fields, since it's the other way to start. */
+.line {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.line svg {
+  width: 16px;
+  height: 16px;
+}
+/* The open line's direction, cut short: the button shares its row with "now / later". */
+.lineTo {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* "To <bdi>name</bdi>": the name cuts at its own end, so its start shows in either language (as in ui/Rows). */
+.lineTo:has(> bdi) {
+  display: flex;
+  white-space: pre;
+}
+.lineTo > bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .brand {
   display: none;
 }
@@ -214,7 +250,7 @@
 }
 
 /* Phones: the single trip field at the foot of the bottom sheet (so at the bottom of the screen, under the
-   thumb, whatever the sheet's height). Its destination search also finds lines and stops. */
+   thumb, whatever the sheet's height), with line search before it. */
 .bar {
   flex: none;
   display: flex;
@@ -237,11 +273,28 @@
   text-align: start;
   font-size: 16px;
 }
-.barField svg {
+.barField svg,
+.barLine svg {
   flex: none;
   width: 20px;
   height: 20px;
   color: var(--ink-2);
+}
+/* Line search, named under its icon (an icon alone didn't say "search for a line"), first in the row (#50). */
+.barLine {
+  flex: none;
+  min-width: 42px;
+  padding: 0 8px;
+  height: 42px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
 }
 
 /* Phones: the trip panel covers the page, its fields gathered at the bottom where a thumb reaches them. It

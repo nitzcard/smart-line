@@ -25,7 +25,7 @@ import { lineSearch, parseLineSearch, routeFromSearch, type LineSearch } from '.
 import { queries } from '../lib/queries'
 import { useKeyboardInset } from '../lib/keyboardInset'
 import { mapApi } from '../map/mapApi'
-import { endsChosen, useStore, type End } from '../store'
+import { endsChosen, useStore, type SearchFor } from '../store'
 import type { SearchPart } from '../../shared/engine'
 import type { Route, SearchResponse, Stop } from '../types'
 import { Chip } from './Chip'
@@ -38,17 +38,18 @@ type Choice =
   | { kind: 'stop'; stop: Stop }
 
 /**
- * Search for a start point (places, stops) or a destination (places, stops, and lines to open). Loaded on first open
+ * Search for a start point (places, stops), a destination (places, stops, and lines to open), or a line or stop to
+ * look up (lines, stops: a stop opens its departures). Loaded on first open
  * (see App). Phones: anchored to the bottom for one-handed use, the field at the very bottom (just above the
  * keyboard) and the results growing upwards from it, best match nearest the thumb. Desktop: under the top edge,
  * by the trip fields it opens from. Only the drawing is flipped: the list stays best-first, which is what typing
  * highlights, Enter picks and a screen reader reads, and react-aria's arrows already follow the drawn order.
  */
-export function SearchOverlay({ end }: { end: End }) {
+export function SearchOverlay({ end }: { end: SearchFor }) {
   const { m } = useI18n()
   useKeyboardInset()
   const closeSearch = useStore((s) => s.closeSearch)
-  const label = end === 'from' ? m.searchFrom : m.searchTo
+  const label = end === 'from' ? m.searchFrom : end === 'to' ? m.searchTo : m.searchLinePlaceholder
   return (
     <AriaLocale>
       <ModalOverlay className={styles.backdrop} isOpen onOpenChange={(open) => !open && closeSearch()} isDismissable>
@@ -80,7 +81,7 @@ function searchNear() {
   return { lat: r(p.lat), lon: r(p.lon) }
 }
 
-function SearchPanel({ end, label }: { end: End; label: string }) {
+function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const { m, lang } = useI18n()
   const name = useName()
   const navigate = useNavigate()
@@ -89,10 +90,12 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
   const [near] = useState(searchNear)
   // Each part is its own answer, shown as soon as it comes: stops (our files, at once), places (address search)
   // or lines (Stride), which can take seconds. The destination also finds lines (#42): a line number typed there
-  // opens the line. There is no separate line search.
-  const parts: SearchPart[] = end === 'to' ? ['stops', 'places', 'lines'] : ['stops', 'places']
+  // opens the line. Line search (its own button, #50) is lines and stops.
+  const kind = end === 'line' ? 'line' : 'place'
+  const parts: SearchPart[] =
+    kind === 'line' ? ['stops', 'lines'] : end === 'to' ? ['stops', 'places', 'lines'] : ['stops', 'places']
   const answers = useQueries({
-    queries: parts.map((part) => ({ ...queries.search(query, lang, 'place', part, near), enabled: !!query })),
+    queries: parts.map((part) => ({ ...queries.search(query, lang, kind, part, near), enabled: !!query })),
   })
   const settled = answers.every((a) => !a.isPending)
   let data: SearchResponse | undefined
@@ -107,14 +110,14 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
   const pickOnMap = useStore((s) => s.pickOnMap)
   const locate = useStore((s) => s.locate)
   const frequent = useFrequentDestinations(5)
-  // Lines open from the destination too: the few most used, above frequent destinations.
-  const frequentLines = useFrequentLines(3)
+  // Line search shows the most used lines; the destination a few, above frequent destinations.
+  const frequentLines = useFrequentLines(end === 'line' ? 6 : 3)
 
   // What is already chosen (the open line, or this end's point), so its row can say so.
   const openLine = useRouterState({
     select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
   })
-  const current_ = useStore((s) => s[end])
+  const current_ = useStore((s) => (end === 'line' ? null : s[end]))
   const isCurrent = (c: Choice) => {
     if (c.kind === 'line' || c.kind === 'saved') {
       const l = c.kind === 'line' ? lineSearch(c.line) : c.line
@@ -131,11 +134,12 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
     closeSearch()
     if (c.kind === 'line') return void navigate({ to: '/line', search: lineSearch(c.line) })
     if (c.kind === 'saved') return void navigate({ to: '/line', search: c.line })
-    // A stop found from the destination opens its departures; its page has "Go here" to make it the destination.
+    // A stop found in line search opens its departures (its page has "Go here"); from a trip end it is that end (#49).
     if (c.kind === 'stop') {
       useStore.getState().focusStop(c.stop)
       return void navigate({ to: '/stop/$code', params: { code: c.stop.code } })
     }
+    if (end === 'line') return
     // With both ends chosen this plans the trip (useAutoPlan); otherwise show where the point is.
     setPoint(end, { lat: c.lat, lon: c.lon, label: c.label })
     if (!endsChosen(useStore.getState())) mapApi.ease([c.lon, c.lat], 15.5)
@@ -144,8 +148,9 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
   // Results for what's typed now; nothing while the debounced request catches up.
   const fetched = q.trim() && query === q.trim() ? data : undefined
   // A start is an address or a stop (a line isn't somewhere to start); a destination is one too, or a line to open;
-  // the Engine already answers only those.
-  const found = fetched && (end === 'from' ? { ...fetched, lines: [] } : fetched)
+  // a line search is lines and stops (an address isn't a line). The Engine already answers only those.
+  const found =
+    fetched && (end === 'line' ? { ...fetched, places: [] } : end === 'from' ? { ...fetched, lines: [] } : fetched)
   const nothing = found && !found.lines.length && !found.places.length && !found.stops.length
   // Nothing yet while a part is still coming isn't "no results": keep waiting for it.
   const current = found && (!nothing || settled) ? found : undefined
@@ -217,7 +222,7 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
       r.stops.map((s) =>
         item(
           `s${s.id}`,
-          end === 'to' ? { kind: 'stop', stop: s } : { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
+          end === 'line' ? { kind: 'stop', stop: s } : { kind: 'point', lat: s.lat, lon: s.lon, label: s.name },
           s.name,
           <span className={styles.main}>
             <span dir="auto">{name(s.name)}</span>
@@ -237,26 +242,28 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
           <Input placeholder={label} autoComplete="off" enterKeyHint="search" />
         </SearchField>
       </div>
-      <div className={styles.shortcuts}>
-        <Button
-          onPress={() => {
-            setPoint(end, { me: true })
-            if (!useStore.getState().me) locate(true)
-            closeSearch()
-          }}
-        >
-          <LocateIcon />
-          {m.myLocation}
-        </Button>
-        <Button onPress={pickOnMap} aria-label={m.pickOnMap}>
-          <HoldIcon />
-          {m.pickOnMapShort}
-        </Button>
-      </div>
+      {end === 'line' ? null : (
+        <div className={styles.shortcuts}>
+          <Button
+            onPress={() => {
+              setPoint(end, { me: true })
+              if (!useStore.getState().me) locate(true)
+              closeSearch()
+            }}
+          >
+            <LocateIcon />
+            {m.myLocation}
+          </Button>
+          <Button onPress={pickOnMap} aria-label={m.pickOnMap}>
+            <HoldIcon />
+            {m.pickOnMapShort}
+          </Button>
+        </div>
+      )}
       <div className={styles.results}>
         {!current ? (
           <>
-            {frequentLines.length && !q.trim() && end === 'to' ? (
+            {frequentLines.length && !q.trim() && end !== 'from' ? (
               <ListBox
                 aria-label={m.frequentLines}
                 onAction={(key) => {
@@ -283,7 +290,7 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
                 )}
               </ListBox>
             ) : null}
-            {frequent.length && !q.trim() ? (
+            {frequent.length && !q.trim() && end !== 'line' ? (
               <ListBox
                 aria-label={m.frequentDestinations}
                 onAction={(key) => {
@@ -310,12 +317,14 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
                 )}
               </ListBox>
             ) : null}
-            <div className={status.empty}>{end === 'to' ? m.searchHintTo : m.searchHint}</div>
+            <div className={status.empty}>
+              {end === 'line' ? m.searchLineEmpty : end === 'to' ? m.searchHintTo : m.searchHint}
+            </div>
           </>
         ) : empty ? (
           <div className={status.empty}>
             <b>{m.noResults}</b>
-            {m.noResultsHint}
+            {end === 'line' ? m.noResultsLineHint : m.noResultsHint}
           </div>
         ) : (
           <ListBox
@@ -325,9 +334,10 @@ function SearchPanel({ end, label }: { end: End; label: string }) {
               if (c) choose(c)
             }}
           >
-            {/* Lines come only for a text that names one (a number): then they are what was meant. */}
+            {/* Lines come only for a text that names one (a number): then they are what was meant. Line search
+                has no places. */}
             {linesSection(current)}
-            {placesSection(current)}
+            {end === 'line' ? null : placesSection(current)}
             {stopsSection(current)}
           </ListBox>
         )}

@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { useName } from '../lib/names'
 import { israelDate } from '../lib/format'
+import { parseLineSearch, routeFromSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
 import { useStore, type Point } from '../store'
-import { BackIcon, ClockIcon, CloseIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
+import { BackIcon, ClockIcon, CloseIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
 import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
+import { Chip } from './Chip'
 import styles from './SearchCard.module.css'
 import { Button } from '../ui/Button'
 
@@ -53,8 +56,46 @@ function usePointLabel(usesMe: boolean) {
           : m.toPlaceholder
 }
 
-/** Start, destination and departure time. The destination field also finds lines and stops (#42). */
-function TripFields() {
+/** The line on show (the /line screen), if any: the line search button shows it. */
+function useOpenLine() {
+  return useRouterState({
+    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
+  })
+}
+
+/**
+ * Find a line or stop on its own (#50): a stop opens its departures, a line its screen. `bar`: the phone's, at the
+ * start of the trip bar where the thumb reaches; else the desktop's, beside the time.
+ */
+function LineSearchButton({ bar }: { bar?: boolean }) {
+  const { m } = useI18n()
+  const name = useName()
+  const openSearch = useStore((s) => s.openSearch)
+  const openLine = useOpenLine()
+  return (
+    <Button
+      className={bar ? styles.barLine : styles.line}
+      onPress={() => openSearch('line')}
+      aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, name(openLine.to))}` : m.searchLine}
+      title={m.searchLineHint}
+    >
+      {openLine && !bar ? (
+        <>
+          <Chip route={routeFromSearch(openLine)} small />
+          <span className={styles.lineTo}>{m.toward(name(openLine.to))}</span>
+        </>
+      ) : (
+        <>
+          <LineIcon />
+          <span>{m.lineOrStop}</span>
+        </>
+      )}
+    </Button>
+  )
+}
+
+/** Start, destination and departure time. The destination field also finds lines (#42). `lineButton`: desktop. */
+function TripFields({ lineButton }: { lineButton?: boolean }) {
   const { m } = useI18n()
   const from = useStore((s) => s.from)
   const to = useStore((s) => s.to)
@@ -93,6 +134,7 @@ function TripFields() {
       </div>
       <div className={styles.when}>
         <WhenField />
+        {lineButton ? <LineSearchButton /> : null}
       </div>
     </>
   )
@@ -165,7 +207,7 @@ export function SearchCard() {
         <span className={styles.brandName}>{m.appName}</span>
         <span className={styles.brandTag}>{m.tagline}</span>
       </div>
-      <TripFields />
+      <TripFields lineButton />
     </header>
   )
 }
@@ -206,7 +248,7 @@ function TripPanel() {
   )
 }
 
-/** Phones: the single trip field at the foot of the bottom sheet. Its destination search also finds lines and stops. */
+/** Phones: line search first (where the thumb starts, #50), then the trip field, at the foot of the bottom sheet. */
 export function TripBar() {
   const { m, day: fmtDay } = useI18n()
   const to = useStore((s) => s.to)
@@ -221,6 +263,7 @@ export function TripBar() {
     .join(' · ')
   return (
     <div className={styles.bar} id="trip-bar">
+      <LineSearchButton bar />
       <Button
         className={styles.barField}
         aria-haspopup="dialog"
