@@ -19,7 +19,6 @@ import { checkAndUpdate } from '../lib/pwa'
 import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
 import { Link } from './Link'
-import { IsraelFlag, UkFlag } from '../ui/Flags'
 
 /** Round map buttons: language switch (the flag of the language it switches to), theme, my location, map credits and feedback. */
 export function MapControls() {
@@ -84,7 +83,7 @@ export function MapControls() {
           title={m.language}
           onPress={() => setLang(lang === 'he' ? 'en' : 'he')}
         >
-          {lang === 'he' ? <UkFlag /> : <IsraelFlag />}
+          <span aria-hidden="true">{lang === 'he' ? '🇺🇸' : '🇮🇱'}</span>
         </Button>
         <InfoDialog />
       </div>

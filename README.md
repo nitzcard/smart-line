@@ -20,7 +20,7 @@ Ministry of Transport's GTFS feed, and shows at once. Stride is asked only for w
 positions now and on past days (live buses, history, traffic), which fill in after. A small Cloudflare Worker (`worker/`) does the
 few things a browser can't: address search, live ETAs (curlbus) and feedback.
 
-Hebrew and English: the round map button with a flag (the UK flag in Hebrew, the Israeli flag in English) switches language. The choice is saved in the browser.
+Hebrew and English: the round map button with a flag (🇺🇸 in Hebrew, 🇮🇱 in English) switches language. The choice is saved in the browser.
 In English, stop, city and operator names and line destinations come from the English names in MOT's feed (`translations.txt`, written to `names-en.json` by the data job and loaded only in English); a name the feed has no English for, and service alerts MOT wrote only in Hebrew, stay in Hebrew.
 Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the right (desktop) and the map buttons sit on the right (phone). In English both move to the left.
 
