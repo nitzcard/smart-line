@@ -470,11 +470,15 @@ function Duration({ it, ins, rank }: { it: Itinerary; ins: Insights | null | und
   const t = measuredTrip(it, ins)
   return (
     <span className={styles.duration} data-source={t.source}>
-      {/* The big minutes run to the destination: said above them, so they aren't read as when the bus comes. */}
-      <span className={styles.toDest}>{m.toDest}</span>
       <span className={styles.minutesRow}>
-        <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
-        <span className={styles.unit}>{m.minutes}</span>
+        {/* The big minutes run to the destination: said right above them, so they aren't read as when the bus comes. */}
+        <span className={styles.timeCol}>
+          <span className={styles.toDest}>{m.toDest}</span>
+          <span className={styles.timeLine}>
+            <span className={cx(textStyles.num, styles.minutes)}>{t.min ?? '…'}</span>
+            <span className={styles.unit}>{m.minutes}</span>
+          </span>
+        </span>
         {/* Always there: while past days' times are still coming, it says so and explains the rest. */}
         <InfoDialog className={styles.info} label={m.details.button(t.min)} title={m.details.title}>
           <Details it={it} ins={ins ?? null} rank={rank} loading={ins === undefined} />

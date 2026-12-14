@@ -165,13 +165,23 @@
 }
 .minutesRow {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   line-height: 1;
   white-space: nowrap;
 }
+/* "To destination" over the number, starting where the number starts; the "i" sits beside both. */
+.timeCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.timeLine {
+  display: flex;
+  align-items: baseline;
+}
 /* The "i" next to the time: sits on the number's middle, not its baseline. */
 .info {
-  align-self: center;
+  align-self: flex-end;
   margin-inline-start: 2px;
 }
 .minutes {
