@@ -432,4 +432,19 @@ describe('insights (GPS measurement and live data)', () => {
     expect(r.liveEstimate!.parts[0]).toMatchObject({ board: at('08:09'), source: 'live', factor: 1.5 })
     expect(r.liveEstimate!.arrive).toBe(new Date(ms('08:09') + 11 * 1.5 * MIN + 180_000).toISOString())
   })
+
+  it('leaving now, boards a late bus still reachable before the planned ride (#58)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(ms('07:50'))
+    // the 07:45 bus runs late, due 07:53; the planned ride is 08:05; the stop is a 2 min walk
+    vi.mocked(curlbusStop).mockResolvedValue([
+      { route_id: '10', line_name: '10', operator_id: '3', vehicle_ref: 'late', eta: '2026-11-26 07:53:00+02:00' },
+      { route_id: '10', line_name: '10', operator_id: '3', vehicle_ref: 'mine', eta: '2026-11-26 08:06:00+02:00' },
+    ] satisfies CurlbusVisit[])
+    const now = await insights(trip, { n: 1, now: true })
+    expect(now.liveEstimate!.parts[0]).toMatchObject({ board: at('07:53'), source: 'live' })
+    // planned for a chosen time: the bus for that time
+    const later = await insights(trip, { n: 1 })
+    expect(later.liveEstimate!.parts[0]).toMatchObject({ board: at('08:06'), source: 'live' })
+  })
 })

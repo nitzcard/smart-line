@@ -2,6 +2,7 @@ import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react
 import type { Args, Operation, SearchPart, Trip } from '../../shared/engine'
 import type { Basis, Itinerary, LngLat } from '../types'
 import { ask } from './engine'
+import { useStore } from '../store'
 import type { InsightsById } from './itinerary'
 
 /**
@@ -131,9 +132,9 @@ export const queries = {
    * History, replay and live estimate of one itinerary of a plan. The history is cached by the Engine for the day,
    * so a refresh only asks again for the live part: while the trip leaves within the hour (when it has one).
    */
-  insights: (itinerary: Itinerary, basis: Basis) =>
+  insights: (itinerary: Itinerary, basis: Basis, now = false) =>
     queryOptions({
-      ...operation('insights', { itinerary, basis, n: basis === 'weekday' ? 4 : 5 }),
+      ...operation('insights', { itinerary, basis, n: basis === 'weekday' ? 4 : 5, now }),
       staleTime: Infinity,
       refetchInterval: () => (Math.abs(+new Date(itinerary.leave) - Date.now()) <= 3600_000 ? 15_000 : false),
       retry: false,
@@ -146,8 +147,10 @@ export const useMyRoute = (trip: Trip, via: string[]) =>
 
 /** Insights for each of these itineraries (cached per itinerary and basis). */
 export function useInsights(its: Itinerary[], basis: Basis): InsightsById {
+  // Leaving now: a late bus still reachable counts, not only the planned ride (#58).
+  const now = useStore((s) => s.when.mode === 'now')
   return useQueries({
-    queries: its.map((it) => queries.insights(it, basis)),
+    queries: its.map((it) => queries.insights(it, basis, now)),
     combine: (rs) => Object.fromEntries(rs.map((r, i) => [its[i]!.id, r.isError ? null : r.data])),
   })
 }

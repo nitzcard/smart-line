@@ -138,3 +138,47 @@ export function rideProgress(
   const late = at < first ? Math.max(0, best.late) : best.late
   return { seq: best.seq, lateMin: Math.round(late) }
 }
+
+/** A line bus on its way to a stop (or at it), with when its own ride is due there and when it will really come. */
+export interface BusDue {
+  vehicle_ref: string
+  /** Its ride's planned time at the stop (ISO). */
+  sched: string
+  /** That plus how late it runs where it is now (ISO). */
+  eta: string
+}
+
+/**
+ * The line's buses not yet past stop `seq` of `stops` (one ride's stop list, with times), each placed by `rideProgress`
+ * on its own ride: the same stops and gaps, moved to its planned start. A stop's live arrivals drop a bus once it
+ * reaches the stop, and leave out some on their way: this says when each one the map has will come (#59).
+ */
+export function busesDue(
+  vehicles: Vehicle[],
+  stops: { seq: number; lat: number; lon: number; departure?: string }[],
+  seq: number,
+): BusDue[] {
+  const t0 = stops[0]?.departure ? +new Date(stops[0].departure) : NaN
+  const target = stops.find((s) => s.seq === seq)
+  const at = target?.departure ? +new Date(target.departure) : NaN
+  if (!Number.isFinite(t0) || !Number.isFinite(at)) return []
+  return vehicles.flatMap((v) => {
+    const start = v.scheduled_start ? +new Date(v.scheduled_start) : NaN
+    if (!Number.isFinite(start)) return []
+    const shift = start - t0
+    const own = stops.map((s) => ({
+      ...s,
+      departure: s.departure ? new Date(+new Date(s.departure) + shift).toISOString() : undefined,
+    }))
+    const p = rideProgress(v, own)
+    if (!p || p.seq > seq) return []
+    const sched = at + shift
+    return [
+      {
+        vehicle_ref: v.vehicle_ref,
+        sched: new Date(sched).toISOString(),
+        eta: new Date(sched + p.lateMin * 60_000).toISOString(),
+      },
+    ]
+  })
+}

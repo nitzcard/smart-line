@@ -119,7 +119,9 @@ interface Operations {
   /** Lines that can come after `via` in the user's own route (the first line when `via` is empty). */
   nextLines: { args: Trip & { via: string[] }; result: LineOptions }
   /** History, replay and live estimate of one itinerary, over the last `n` comparable days. */
-  insights: { args: { itinerary: Itinerary; basis: Basis; n: number }; result: Insights }
+  /** `now`: the trip leaves now (not at a chosen time), so its first line's bus is the first one that can still be
+   * reached, even a late one due before the planned ride. */
+  insights: { args: { itinerary: Itinerary; basis: Basis; n: number; now?: boolean }; result: Insights }
   /** Live traffic along paths (the rides drawn on the map), cut into pieces. */
   trafficPath: { args: { paths: LngLat[][] }; result: PathTrafficResponse }
   /** Announced service changes that name lines or stops, now and coming (answered by the Edge). */

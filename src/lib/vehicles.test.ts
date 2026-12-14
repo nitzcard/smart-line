@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Vehicle } from '../types'
-import { mergeVehicles, plannedStops, rideProgress, rideTimes } from './vehicles'
+import { busesDue, mergeVehicles, plannedStops, rideProgress, rideTimes } from './vehicles'
 
 const bus = (o: Partial<Vehicle>): Vehicle => ({
   ride_id: 0,
@@ -91,5 +91,34 @@ describe('rideProgress', () => {
     expect(rideProgress(bus({ lat: 32.005 }), stops)).toBeNull()
     // waiting at the first stop before its time: due on time, not early
     expect(rideProgress(bus({ recorded_at: '2026-12-11T20:55:00Z' }), stops)).toEqual({ seq: 1, lateMin: 0 })
+  })
+})
+
+describe('busesDue', () => {
+  const stops = [
+    { seq: 1, lat: 32, lon: 34.8, departure: '2026-12-11T21:00:00Z' },
+    { seq: 2, lat: 32.01, lon: 34.8, departure: '2026-12-11T21:10:00Z' },
+    { seq: 3, lat: 32.02, lon: 34.8, departure: '2026-12-11T21:20:00Z' },
+  ]
+
+  it('says when each bus not yet past the stop comes, by where it is on its own ride', () => {
+    const due = busesDue(
+      [
+        // an earlier ride (20:40) standing at stop 3 at 21:06: 6 min late, due there now
+        bus({ vehicle_ref: 'early', lat: 32.02, scheduled_start: '2026-12-11T20:40:00Z', recorded_at: '2026-12-11T21:06:00Z' }),
+        // the 21:00 ride at stop 1 at 21:02: 2 min late
+        bus({ vehicle_ref: 'mine', scheduled_start: '2026-12-11T21:00:00Z', recorded_at: '2026-12-11T21:02:00Z' }),
+        // past stop 2 already: not due at it
+        bus({ vehicle_ref: 'gone', lat: 32.02, scheduled_start: '2026-12-11T20:50:00Z', recorded_at: '2026-12-11T21:10:00Z' }),
+      ],
+      stops,
+      2,
+    )
+    expect(due).toEqual([
+      { vehicle_ref: 'mine', sched: '2026-12-11T21:10:00.000Z', eta: '2026-12-11T21:12:00.000Z' },
+    ])
+    expect(busesDue([bus({ vehicle_ref: 'early', lat: 32.02, scheduled_start: '2026-12-11T20:40:00Z', recorded_at: '2026-12-11T21:06:00Z' })], stops, 3)).toEqual([
+      { vehicle_ref: 'early', sched: '2026-12-11T21:00:00.000Z', eta: '2026-12-11T21:06:00.000Z' },
+    ])
   })
 })

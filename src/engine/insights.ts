@@ -405,7 +405,9 @@ export function riskScore(
 
 export async function insights(
   itin: Itinerary,
-  opts: { basis?: Basis; n?: number; live?: boolean } = {},
+  /** `now`: leaving now, so the first bus that can still be reached from here counts, even a late one due before the
+   * planned ride (#58, #59). Else from the planned leave. */
+  opts: { basis?: Basis; n?: number; live?: boolean; now?: boolean } = {},
 ): Promise<Insights> {
   const { basis = 'weekday', n = 4 } = opts
   // Live ETAs and current speeds only describe a trip leaving around now, not one planned for another time.
@@ -425,7 +427,7 @@ export async function insights(
   let liveEstimate: Insights['liveEstimate'] = null
   if (live) {
     const now = Date.now()
-    let clock = Math.max(now, t(itin.leave)) + (itin.walks[0] ?? 0) * 1000
+    let clock = (opts.now ? now : Math.max(now, t(itin.leave))) + (itin.walks[0] ?? 0) * 1000
     const parts: NonNullable<Insights['liveEstimate']>['parts'] = []
     for (const [i, leg] of itin.legs.entries()) {
       const L = lives[i]!

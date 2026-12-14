@@ -230,14 +230,34 @@ export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> 
   return curlbusStopOrFail(stopCode).catch(() => [])
 }
 
-/** curlbusStop that throws when curlbus can't answer, for callers that must tell "none" from "unknown". */
+/**
+ * curlbusStop that throws when curlbus can't answer, for callers that must tell "none" from "unknown". curlbus
+ * sometimes takes over 15 s for a stop: then the stop's last answer, up to LAST_GOOD_MS old, stands in, so a live
+ * time doesn't drop to the timetable for one slow refresh (#58).
+ */
 export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVisit[]> {
+  const key = String(stopCode)
   return cached(edgeUrl.curlbus(stopCode), 4, () => ({
     promise: tracked('curlbus', 'live', () =>
       askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) }),
-    ).then((j) => j?.visits?.[String(stopCode)] ?? []),
+    ).then(
+      (j) => {
+        const visits = j?.visits?.[key] ?? []
+        lastGood.set(key, { at: Date.now(), visits })
+        return visits
+      },
+      (e: unknown) => {
+        const last = lastGood.get(key)
+        if (last && Date.now() - last.at < LAST_GOOD_MS) return last.visits
+        throw e
+      },
+    ),
   }))
 }
+
+/** How long a stop's last curlbus answer stands in for one that failed. */
+const LAST_GOOD_MS = 2 * 60_000
+const lastGood = new Map<string, { at: number; visits: CurlbusVisit[] }>()
 
 /** curlbus times look like `2026-11-26 01:17:00+02:00`. */
 export const parseCurlbusTime = (s: string) => +new Date(s.replace(' ', 'T'))

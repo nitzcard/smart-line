@@ -127,3 +127,23 @@ describe('when Stride fails', () => {
     expect(calls).toBe(1)
   })
 })
+
+describe('when curlbus fails', () => {
+  it("keeps a stop's last answer for a failed refresh, but not for long (#58)", async () => {
+    let fail = false
+    vi.stubGlobal('fetch', async () =>
+      fail
+        ? new Response('slow', { status: 502 })
+        : Response.json({ visits: { '38438': [{ vehicle_ref: 'v', eta: '2026-12-14 20:19:00+02:00' }] } }),
+    )
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const { curlbusStopOrFail } = await import('./stride.ts')
+    expect(await curlbusStopOrFail(38438)).toHaveLength(1)
+    fail = true
+    vi.setSystemTime(Date.now() + 10_000)
+    expect(await curlbusStopOrFail(38438)).toHaveLength(1)
+    vi.setSystemTime(Date.now() + 3 * 60_000)
+    await expect(curlbusStopOrFail(38438)).rejects.toThrow()
+    vi.useRealTimers()
+  })
+})

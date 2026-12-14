@@ -91,7 +91,7 @@ const answers: Answers = {
   plan: (args) => plan(args),
   planDirect: (args) => plan({ ...args, direct: true }),
   nextLines: (args) => nextLines(args),
-  insights: ({ itinerary, basis, n }) => insights(itinerary, { basis, n }),
+  insights: ({ itinerary, basis, n, now }) => insights(itinerary, { basis, n, now }),
   trafficPath: ({ paths }) => {
     if (paths.length > MAX_TRAFFIC_PATHS || !paths.every((p) => p.length <= MAX_TRAFFIC_POINTS && p.every(isPoint)))
       throw new EngineError('bad-input', `up to ${MAX_TRAFFIC_PATHS} paths of ${MAX_TRAFFIC_POINTS} points`)

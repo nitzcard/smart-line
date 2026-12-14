@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-14T18:35:00Z",
+    "he": "בדף קו, בתחנה הפתוחה: גם אוטובוס של נסיעה קודמת שמאחר ועומד בתחנה, או שעוד לא מופיע בזמני ההגעה, מראה זמן בזמן אמת. בתכנון \"עכשיו\" אוטובוס מאחר שעוד אפשר להגיע אליו נחשב, ותקלה רגעית בזמני ההגעה לא מחזירה את הכרטיס ללוח הזמנים",
+    "en": "On a line page's open stop, a late bus of an earlier ride standing at the stop, or not yet in its arrivals, shows a live time too. Planning for now counts a late bus you can still reach, and a brief live-data hiccup no longer drops a route card back to the timetable"
+  },
+  {
     "time": "2026-12-14T18:20:00Z",
     "he": "בדף קו: כפתור החלפת הכיוון הוא עכשיו סמל קטן בתחילת שורת התחנה האחרונה, בלי לכסות דבר ובלי לתפוס מקום",
     "en": "On a line page: the switch-direction button is now a small icon at the start of the last stop's line, covering nothing and taking no room"

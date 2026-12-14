@@ -1,4 +1,5 @@
 import { MIN, ms } from './format'
+import type { BusDue } from './vehicles'
 
 /** A live estimate this far from every scheduled departure belongs to none of them (a bus that is very late, or an extra trip). */
 const MATCH_WITHIN = 25 * MIN
@@ -56,3 +57,37 @@ export function matchStopLive(
 }
 
 const etas = (live: LiveAt[]) => live.flatMap((v) => (v.eta ? [v.eta] : []))
+
+/**
+ * The buses on the map that the stop's live arrivals leave out (one standing at the stop is dropped from them): each
+ * gives its time to its own departure, the timetable's nearest to its ride's planned time here that has no live
+ * time yet (#59). The ride on screen keeps its own (RideTime).
+ */
+export function withBuses(
+  times: string[],
+  live: Map<string, string>,
+  buses: BusDue[],
+  listed: { eta: string | null; vehicle_ref: string }[],
+  rideVehicle?: string,
+): Map<string, string> {
+  const known = new Set(listed.flatMap((l) => (l.eta ? [l.vehicle_ref] : [])))
+  const out = new Map(live)
+  for (const b of buses) {
+    if (known.has(b.vehicle_ref) || b.vehicle_ref === rideVehicle) continue
+    let best: string | undefined
+    let bestGap = BUS_MATCH_MS
+    for (const s of times) {
+      const gap = Math.abs(ms(s) - ms(b.sched))
+      if (!out.has(s) && gap <= bestGap) {
+        best = s
+        bestGap = gap
+      }
+    }
+    if (best) out.set(best, b.eta)
+  }
+  return out
+}
+
+/** A bus's ride is the timetable's departure this close to its planned time here (rides keep slightly different
+ * gaps between stops, so it can be off a little). */
+const BUS_MATCH_MS = 5 * MIN

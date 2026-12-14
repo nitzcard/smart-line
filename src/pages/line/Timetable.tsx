@@ -4,7 +4,8 @@ import { useI18n } from '../../i18n/useI18n'
 import { cx } from '../../lib/cx'
 import { ms } from '../../lib/format'
 import { queries } from '../../lib/queries'
-import { matchStopLive } from '../../lib/timetable'
+import { matchStopLive, withBuses } from '../../lib/timetable'
+import type { BusDue } from '../../lib/vehicles'
 import { Button } from '../../ui/Button'
 import buttons from '../../ui/Buttons.module.css'
 import { DialogTrigger, Modal } from '../../ui/Dialog'
@@ -24,6 +25,7 @@ export function Timetable({
   stopName,
   rideTime,
   rideVehicle,
+  buses,
   lead,
 }: {
   line: { line_ref: number; operator_ref: number }
@@ -33,11 +35,13 @@ export function Timetable({
   rideTime?: string
   /** The ride's bus, when the map knows it: its live estimate is the ride's, whatever its delay (#48). */
   rideVehicle?: string
+  /** The line's buses on the map on their way here, with when each comes (lib/vehicles busesDue). */
+  buses?: BusDue[]
   /** An action at the strip's start, before "show all" (the get-off bell). */
   lead?: ReactNode
 }) {
   const { m, time } = useI18n()
-  const { data, error, rows, now } = useStopTimes(line, stop, rideTime, rideVehicle)
+  const { data, error, rows, now } = useStopTimes(line, stop, rideTime, rideVehicle, buses)
   const nextAt = rows.find((r) => ms(r.at) >= now - 30_000)?.at
   // Only the next few show at the stop (#31), without the one the row already shows; the whole day opens in a dialog.
   const upcoming = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)) : []
@@ -131,6 +135,7 @@ function useStopTimes(
   stop: number,
   rideTime?: string,
   rideVehicle?: string,
+  buses?: BusDue[],
 ) {
   const { data, error, dataUpdatedAt } = useQuery(
     queries.timetable({ lineRef: line.line_ref, operatorRef: line.operator_ref, stop }),
@@ -144,15 +149,12 @@ function useStopTimes(
     const lineLive = (stopLive?.lines ?? []).filter((l) => l.line_ref === line.line_ref).flatMap((l) => l.live)
     const ride = rideTime ? { sched: rideTime, vehicle: rideVehicle } : undefined
     const matched = matchStopLive(data?.times ?? [], lineLive, ride)
+    const live = withBuses(data?.times ?? [], matched.live, buses ?? [], lineLive, rideVehicle)
     return {
       rideEta: matched.rideEta,
-      rows: (data?.times ?? []).map((sched) => ({
-        sched,
-        real: matched.live.get(sched) ?? null,
-        at: matched.live.get(sched) ?? sched,
-      })),
+      rows: (data?.times ?? []).map((sched) => ({ sched, real: live.get(sched) ?? null, at: live.get(sched) ?? sched })),
     }
-  }, [data, stopLive, line.line_ref, rideTime, rideVehicle])
+  }, [data, stopLive, line.line_ref, rideTime, rideVehicle, buses])
   // "Now" is the moment of the last refresh (every 30s): render stays pure and the table moves on with the data.
   return { data, error, rows, rideEta, now: dataUpdatedAt }
 }

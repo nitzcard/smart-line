@@ -206,6 +206,34 @@ test('the stop the ride’s bus is at, and the ones after it, show live times wi
   await expect(row(1)).not.toContainText('בזמן אמת')
 })
 
+test('a late bus of an earlier ride standing at the open stop shows its time, though the stop’s arrivals drop it (#59)', async ({
+  page,
+  api,
+}) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('timetable', () => ({ times: ['06:52', '07:02', '07:22'].map(at) }))
+  // The 06:51 ride's bus is at stop 2 now (07:00), 8 min late; the stop's live arrivals no longer list it.
+  api.on('vehiclesLive', () => [
+    {
+      ride_id: 0,
+      vehicle_ref: 'early',
+      lat: 32.082,
+      lon: 34.78,
+      bearing: null,
+      velocity: null,
+      recorded_at: at('07:00'),
+      scheduled_start: at('06:51'),
+    },
+  ])
+  await page.goto(LINE)
+  await page.getByRole('button', { name: /תחנה 2/ }).click()
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
+  const live = table.getByRole('listitem').first()
+  await expect(live).toContainText('07:00')
+  await expect(live).toContainText('בזמן אמת')
+  await expect(live.locator('s')).toHaveText('06:52')
+})
+
 test('an empty or failed timetable says so', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)

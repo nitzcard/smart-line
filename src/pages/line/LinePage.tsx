@@ -24,7 +24,7 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
-import { mergeVehicles, plannedStops, rideProgress, type PlannedStop } from '../../lib/vehicles'
+import { busesDue, mergeVehicles, plannedStops, rideProgress, type PlannedStop } from '../../lib/vehicles'
 import styles from './LinePage.module.css'
 import { RideTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
@@ -103,6 +103,12 @@ export function LinePage({ search }: { search: LineSearch }) {
   // The bells set on this line's stops stay marked on their rows when the row is closed (#54).
   const getOffCode = useGetOff((s) => s.target?.code)
   const boardCode = useBoardSoon((s) => (s.target?.lineRef === search.ref ? s.target.code : undefined))
+  // The line's buses on their way to the open stop, each with when it comes there: the stop's live arrivals drop a bus
+  // standing at it (#59).
+  const due = useMemo(
+    () => (vehicles && data?.stops.length && focusSeq != null ? busesDue(vehicles, data.stops, focusSeq) : undefined),
+    [vehicles, data, focusSeq],
+  )
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
@@ -404,6 +410,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     stopName={name(s.name)}
                     rideTime={'departure' in s ? (s.departure as string) : undefined}
                     rideVehicle={rideVehicle}
+                    buses={due}
                     lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}
                   />
                 ) : null}
