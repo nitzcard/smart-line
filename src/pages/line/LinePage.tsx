@@ -219,16 +219,18 @@ export function LinePage({ search }: { search: LineSearch }) {
   }, [stopCode])
   // The peeking row grows as its times come in (and the sheet goes back to its usual middle when it stops peeking).
   const peekRow = useRef<HTMLLIElement | null>(null)
+  // A new row peeks when the stop list is replaced (our files' by the ride's) or another stop opens.
+  const peekAt = peek ? `${focusSeq}:${shown === data}:${shown?.stops.length}` : null
   useEffect(() => {
     const el = peekRow.current
-    if (!peek || !el) return resettleSheet()
+    if (peekAt == null || !el) return resettleSheet()
     const ro = new ResizeObserver(() => resettleSheet())
     ro.observe(el)
     return () => {
       ro.disconnect()
       requestAnimationFrame(resettleSheet)
     }
-  }, [peek, focusSeq, shown])
+  }, [peekAt])
   const bringHere = useEffectEvent((_why: string) => {
     const sc = scroller.current
     if (!sc || touched.current || tappedSeq !== undefined || focusSeq == null) return
