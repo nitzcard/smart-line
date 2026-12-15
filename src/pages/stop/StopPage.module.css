@@ -26,10 +26,9 @@
   opacity: 0.75;
 }
 
-/* A line with an announced change: a short red mark after the operator, on the row's existing second line. Inline
-   text (not a flex box) so it sits on the operator's baseline; the icon is centred on the letters. */
+/* A line with an announced change: a short red mark on a third line under the last stop, so the stop's name keeps
+   its whole width. Inline text (not a flex box); the icon is centred on the letters. */
 .changed {
-  margin-inline-start: 8px;
   color: var(--late);
   font-weight: 600;
 }
