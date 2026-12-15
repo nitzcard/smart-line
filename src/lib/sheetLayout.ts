@@ -17,8 +17,27 @@ export function sheetHeights(): Record<Snap, number> {
   const bar = document.getElementById('trip-bar')
   const grip = document.getElementById('sheet')?.firstElementChild as HTMLElement | null | undefined
   const min = bar ? (grip?.offsetHeight ?? 15) + bar.offsetHeight : 132
-  return { min: Math.min(min, avail), half: Math.min(Math.round(screen * 0.55), avail), full: avail }
+  const half = Math.min(Math.round(screen * 0.55), avail)
+  return { min: Math.min(min, avail), half: Math.min(peekHeight(bar) ?? half, half), full: avail }
 }
+
+/**
+ * A screen can mark one row `data-sheet-peek` (the line opened from a stop: that stop and its times): then the middle
+ * height is just enough for the sheet's title and that row, and the map keeps the rest. The row sits at the top of
+ * the list (under the pinned alert note, if any).
+ */
+function peekHeight(bar: HTMLElement | null) {
+  const sheet = document.getElementById('sheet')
+  const row = sheet?.querySelector<HTMLElement>('[data-sheet-peek]')
+  const list = row?.closest<HTMLElement>('[data-sheet-body]')
+  if (!sheet || !row || !list || desktopMq.matches) return undefined
+  const note = list.querySelector<HTMLElement>('[data-alert-note]')?.offsetHeight ?? 0
+  const top = list.getBoundingClientRect().top - sheet.getBoundingClientRect().top
+  return Math.round(top + note + row.offsetHeight + (bar?.offsetHeight ?? 0) + 6)
+}
+
+/** Settle the sheet at its current snap's height again, after what it is measured from changed size. */
+export const resettleSheet = () => setSheetHeight(sheetHeights()[useStore.getState().snap])
 
 /**
  * How much of the bottom of the page the browser's own bar covers: Edge on Android draws its bottom address bar over
@@ -84,5 +103,5 @@ export function dragSheetHeight(els: readonly HTMLElement[], px: number) {
 
 /** Keep `--sheet-h` right when the desktop/mobile breakpoint is crossed. */
 export function useBreakpointSync() {
-  useEffect(() => onDesktopChange(() => setSheetHeight(sheetHeights()[useStore.getState().snap])), [])
+  useEffect(() => onDesktopChange(resettleSheet), [])
 }

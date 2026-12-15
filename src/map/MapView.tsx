@@ -47,12 +47,18 @@ function debounce<A extends unknown[]>(fn: (...a: A) => void, wait: number) {
   }
 }
 
+/** The layer popups are moved to: the map's own layer is under the round map buttons, a popup goes over them. */
+let popupLayer: HTMLDivElement | null = null
+
 /** Popup whose content is rendered by React, so it can use the same copy as the rest of the UI. */
 function reactPopup(map: MlMap, at: maplibregl.LngLatLike, content: ReactNode, offset = 6) {
   const el = document.createElement('div')
   const root = createRoot(el)
   root.render(content)
   const pop = new maplibregl.Popup({ closeButton: false, offset }).setLngLat(at).setDOMContent(el).addTo(map)
+  // The layer covers the screen from the same corner as the map, so MapLibre's placement still lines up.
+  const box = pop.getElement()
+  if (popupLayer && box) popupLayer.append(box)
   // Open over the map, like a small window: the phone's Back and Escape close it before anything else does.
   const offBack = addBackLayer(MAP_POPUP_RANK, () => pop.remove())
   pop.on('close', () => {
@@ -781,5 +787,15 @@ export function MapView() {
     [],
   )
 
-  return <div className={styles.map} ref={container} aria-label={m.map} />
+  return (
+    <>
+      <div className={styles.map} ref={container} aria-label={m.map} />
+      <div
+        className={styles.popups}
+        ref={(el) => {
+          popupLayer = el
+        }}
+      />
+    </>
+  )
 }

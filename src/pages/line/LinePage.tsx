@@ -19,6 +19,8 @@ import { queries } from '../../lib/queries'
 import { ms } from '../../lib/format'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
+import { resettleSheet } from '../../lib/sheetLayout'
+import { openedAfresh } from '../../lib/back'
 import { NO_OVERLAY, useStore } from '../../store'
 import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
@@ -100,6 +102,9 @@ export function LinePage({ search }: { search: LineSearch }) {
   if (!origin && me) setOrigin(me)
   const homeCode = stopCode ?? (origin && shown ? nearestStop(shown.stops, origin) : undefined)
   const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === homeCode)?.seq ?? null) : tappedSeq
+  // Opened from a stop: the map comes first, the sheet only as tall as the title and that stop with its times (#62),
+  // until another stop is tapped.
+  const peek = stopCode != null && tappedSeq === undefined
   // The bells set on this line's stops stay marked on their rows when the row is closed (#54).
   const getOffCode = useGetOff((s) => s.target?.code)
   const boardCode = useBoardSoon((s) => (s.target?.lineRef === search.ref ? s.target.code : undefined))
@@ -207,6 +212,23 @@ export function LinePage({ search }: { search: LineSearch }) {
   // sight, so its timetable (open under it) has the room below. Done again whenever the list changes under it (our
   // files' stops replaced by the ride's, an alert note above), until the person touches the list themselves.
   const touched = useRef(false)
+  // Opened from a stop, a sheet pulled up full (or folded) goes to the middle height, which the peek keeps low. Gone
+  // back or forward to, the screen keeps the height it had.
+  useEffect(() => {
+    if (stopCode != null && openedAfresh() && useStore.getState().snap !== 'half') useStore.getState().setSnap('half')
+  }, [stopCode])
+  // The peeking row grows as its times come in (and the sheet goes back to its usual middle when it stops peeking).
+  const peekRow = useRef<HTMLLIElement | null>(null)
+  useEffect(() => {
+    const el = peekRow.current
+    if (!peek || !el) return resettleSheet()
+    const ro = new ResizeObserver(() => resettleSheet())
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      requestAnimationFrame(resettleSheet)
+    }
+  }, [peek, focusSeq, shown])
   const bringHere = useEffectEvent((_why: string) => {
     const sc = scroller.current
     if (!sc || touched.current || tappedSeq !== undefined || focusSeq == null) return
@@ -215,7 +237,8 @@ export function LinePage({ search }: { search: LineSearch }) {
     const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop
     // The pinned alert note covers the list's top: keep the stops before this one below it.
     const note = sc.querySelector<HTMLElement>('[data-alert-note]')?.offsetHeight ?? 0
-    sc.scrollTop = Math.max(0, top - note - sc.clientHeight / 4)
+    // Peeking, the stop is the list's first row in sight; else a stop or two before it shows too.
+    sc.scrollTop = Math.max(0, top - note - (peek ? 0 : sc.clientHeight / 4))
   })
   useEffect(() => {
     const sc = scroller.current
@@ -357,7 +380,13 @@ export function LinePage({ search }: { search: LineSearch }) {
               cancelled.has(s.code) && styles.cancelled,
             )
             return (
-              <li key={`${s.seq}`} data-seq={s.seq} className={cls || undefined}>
+              <li
+                key={`${s.seq}`}
+                data-seq={s.seq}
+                className={cls || undefined}
+                data-sheet-peek={peek && open ? '' : undefined}
+                ref={peek && open ? peekRow : undefined}
+              >
                 <Button
                   className={styles.stop}
                   aria-expanded={open}

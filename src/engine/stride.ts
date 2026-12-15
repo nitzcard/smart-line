@@ -1,6 +1,7 @@
 // Thin client for the public data sources, with in-memory caching, request de-duplication and two queues with a
 // concurrency limit (Stride is slow-ish: 1-10s/query).
 import { UA } from '../../shared/ua.ts'
+import { haversine } from '../../shared/geo.ts'
 import { EngineError, type Topic } from '../../shared/engine.ts'
 import { strideTopic, track, tracked } from './activity.ts'
 import { askEdge, type CurlbusVisit, edgeUrl } from '../../shared/edge.ts'
@@ -242,7 +243,8 @@ export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVis
       askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) }),
     ).then(
       (j) => {
-        const visits = j?.visits?.[key] ?? []
+        const at = j?.stop_info?.location
+        const visits = (j?.visits?.[key] ?? []).filter((v) => !at || reachable(v, at))
         lastGood.set(key, { at: Date.now(), visits })
         return visits
       },
@@ -254,6 +256,23 @@ export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVis
     ),
   }))
 }
+
+/**
+ * Whether a visit's bus can be at the stop by its ETA. MOT sometimes keeps a bus's ETA at a stop it already passed
+ * ("now", while it drives on away from it) or gives one far too soon for where the bus is (#63): a bus farther, in a
+ * straight line, than it could drive by then is dropped. Generous on purpose: SLACK_M for a position a little old or
+ * a road that winds, and MAX_M_PER_MIN (72 km/h as the crow flies) from when MOT recorded the prediction.
+ */
+export function reachable(v: CurlbusVisit, stop: { lat: number; lon: number }) {
+  const lat = Number(v.location?.lat)
+  const lon = Number(v.location?.lon)
+  if (!v.eta || !lat || !lon) return true
+  const from = v.timestamp ? parseCurlbusTime(v.timestamp) : Date.now()
+  const mins = Math.max(0, (parseCurlbusTime(v.eta) - (Number.isNaN(from) ? Date.now() : from)) / 60_000)
+  return haversine(lat, lon, stop.lat, stop.lon) <= SLACK_M + mins * MAX_M_PER_MIN
+}
+const SLACK_M = 1500
+const MAX_M_PER_MIN = 1200
 
 /** How long a stop's last curlbus answer stands in for one that failed. */
 const LAST_GOOD_MS = 2 * 60_000

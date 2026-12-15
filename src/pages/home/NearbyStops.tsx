@@ -12,14 +12,13 @@ import { queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import { useStore } from '../../store'
 import type { NearStop } from '../../types'
-import { WalkIcon } from '../../ui/Icons'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import styles from './HomePage.module.css'
 
-/** How many of the nearest stops show, and how many of each one's next lines. */
-const STOPS = 2
+/** How many of the nearest stops show (all within a 500 m walk: queries.nearStops), and how many of each one's next lines. */
+const STOPS = 5
 const LINES = 4
 
 /**
@@ -71,7 +70,6 @@ function NearbyStop({ stop }: { stop: NearStop }) {
         params={{ code: stop.code }}
         onClick={() => useStore.getState().focusStop(stop)}
       >
-        <WalkIcon />
         <span className={styles.stopName}>{name(stop.name)}</span>
         {liveState}
         <span className={styles.stopDist}>{m.meters(stop.dist)}</span>

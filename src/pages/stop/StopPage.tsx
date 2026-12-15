@@ -75,19 +75,12 @@ export function StopPage({ code }: { code: number }) {
             ) : undefined
           }
           title={stop ? name(stop.name) : m.loading}
-          // Whether the times are live goes on the subtitle's line (each row also says it), once live has answered.
+          // Live times say so on their own rows; the subtitle's line only says when there are none, once live has answered.
           subtitle={
             <>
               {stop?.city ? m.stopMeta(name(stop.city), code) : m.stopCode(code)}
-              {data?.lines.length && !live.isPending ? (
-                data.live_available ? (
-                  <span className={styles.liveNote}>
-                    <span className={status.liveDot} />
-                    {m.live}
-                  </span>
-                ) : (
-                  <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
-                )
+              {data?.lines.length && !live.isPending && !data.live_available ? (
+                <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
               ) : null}
             </>
           }

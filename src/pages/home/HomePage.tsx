@@ -3,7 +3,7 @@ import { Link } from '../../components/Link'
 import { useEffect } from 'react'
 import { Chip } from '../../components/Chip'
 import { FavoriteButton } from '../../components/FavoriteButton'
-import { CloseIcon, HistoryIcon, WalkIcon } from '../../ui/Icons'
+import { CloseIcon, HistoryIcon } from '../../ui/Icons'
 import { HeadRow, SheetBody, SheetHead } from '../../components/Sheet'
 import { useI18n } from '../../i18n/useI18n'
 import { useName } from '../../lib/names'
@@ -148,7 +148,6 @@ function FavoriteLines() {
               params={{ code: g.stop.code }}
               onClick={() => useStore.getState().focusStop({ ...g.stop, id: g.stop.stop_id })}
             >
-              <WalkIcon />
               <span className={styles.stopName}>{name(g.stop.name)}</span>
               <span className={styles.stopDist}>{m.meters(Math.round(g.dist))}</span>
             </Link>

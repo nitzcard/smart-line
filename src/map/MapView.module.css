@@ -4,6 +4,16 @@
   z-index: 0;
   background: var(--paper);
 }
+/* MapLibre's popups, moved out of the map: over the round map buttons (z-index 15), under the search and the sheet. */
+.popups {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  overflow: hidden;
+  font-size: 12px; /* what the map gives its popups */
+  line-height: 20px;
+}
 
 /* Markers. No `position` on the roots: MapLibre positions markers absolutely and an override misplaces them.
    They stack by kind, not by when they were added (the buses are put back on every refresh, so they would end up

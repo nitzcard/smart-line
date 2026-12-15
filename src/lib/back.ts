@@ -241,8 +241,13 @@ function onGuard() {
   }, 3500)
 }
 
+/** How the screen on show was reached: opened (a link, a replace) or went back or forward to (its height kept). */
+let arrival: 'opened' | 'returned' = 'opened'
+export const openedAfresh = () => arrival === 'opened'
+
 function onHistory({ action }: { action: { type: string } }) {
   if (!hist || selfPush) return
+  arrival = action.type === 'PUSH' || action.type === 'REPLACE' ? 'opened' : 'returned'
   if (action.type === 'PUSH' || action.type === 'REPLACE') {
     // The router opened a screen (or changed this one): record it.
     lastKey = entryKey()

@@ -27,7 +27,8 @@ export interface EdgeAnswers {
   geocode: Place[]
   reverse: ReverseResponse
   walk: StreetWalk
-  curlbus: { visits?: Record<string, CurlbusVisit[]> }
+  /** `stop_info.location`: where the stop is (numbers here, unlike the visits'). */
+  curlbus: { visits?: Record<string, CurlbusVisit[]>; stop_info?: { location?: { lat: number; lon: number } } }
   alerts: ServiceAlert[]
   feedback: { ok: true }
 }

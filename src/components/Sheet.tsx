@@ -227,7 +227,7 @@ export const SheetHead = ({ children, brand }: { children: ReactNode; brand?: bo
 
 export function SheetBody({ children, ref }: { children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return (
-    <div className={styles.body} ref={ref}>
+    <div className={styles.body} ref={ref} data-sheet-body="">
       {children}
     </div>
   )
