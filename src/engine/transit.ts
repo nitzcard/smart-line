@@ -406,8 +406,17 @@ export function liveSampleStops(patterns: { c: number[] }[]): number[] {
   return [...codes].slice(0, LIVE_MAX_STOPS)
 }
 
-/** One bus per vehicle from these stops' arrivals: the line's own, with a position, the newest prediction of each. */
-export function vehiclesFromVisits(lineRef: number, visits: CurlbusVisit[]): Vehicle[] {
+/**
+ * A bus MOT hasn't heard from in this long has stopped reporting: parked with its ride left open, or off duty. MOT
+ * keeps predicting its arrivals, but a live bus pings about every minute (#65).
+ */
+const LIVE_MAX_AGE_MS = 5 * MIN
+
+/**
+ * One bus per vehicle from these stops' arrivals: the line's own, with a position, the newest prediction of each.
+ * A bus whose newest position is older than LIVE_MAX_AGE_MS is left out.
+ */
+export function vehiclesFromVisits(lineRef: number, visits: CurlbusVisit[], now = Date.now()): Vehicle[] {
   const byVehicle = new Map<string, Vehicle>()
   for (const v of visits) {
     if (Number(v.route_id ?? v.line_id) !== lineRef || !v.vehicle_ref || !v.location) continue
@@ -430,7 +439,7 @@ export function vehiclesFromVisits(lineRef: number, visits: CurlbusVisit[]): Veh
       scheduled_start: Number.isFinite(start) ? new Date(start).toISOString() : '',
     })
   }
-  return [...byVehicle.values()]
+  return [...byVehicle.values()].filter((v) => now - +new Date(v.recorded_at) <= LIVE_MAX_AGE_MS)
 }
 
 /**

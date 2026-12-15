@@ -24,6 +24,8 @@ const visit = (stop: number) =>
   }) as unknown as CurlbusVisit
 
 describe('lineVehiclesLive', () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime('2026-12-12T21:41:00Z')
   vi.mocked(linePatterns).mockResolvedValue([{ c: [1, 2, 3] }] as Awaited<ReturnType<typeof linePatterns>>)
 
   it("fails when curlbus answered for none of the stops, so the map keeps the last positions, not Stride's", async () => {
@@ -35,5 +37,12 @@ describe('lineVehiclesLive', () => {
       .mockReset()
       .mockImplementation((code) => (code === 3 ? Promise.resolve([visit(3)]) : Promise.reject(new Error('down'))))
     expect(await lineVehiclesLive(116)).toMatchObject([{ vehicle_ref: 'A', lat: 32.003 }])
+  })
+  it("leaves out a bus MOT hasn't heard from in over five minutes, though it still predicts its arrivals (#65)", async () => {
+    const parked = { ...visit(1), vehicle_ref: 'B', timestamp: '2026-12-12 23:35:05+02:00' } as CurlbusVisit
+    vi.mocked(curlbusStopOrFail)
+      .mockReset()
+      .mockResolvedValue([visit(3), parked])
+    expect((await lineVehiclesLive(116)).map((v) => v.vehicle_ref)).toEqual(['A'])
   })
 })

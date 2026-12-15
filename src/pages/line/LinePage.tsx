@@ -66,11 +66,13 @@ export function LinePage({ search }: { search: LineSearch }) {
   const liveVehicles = useQuery(queries.vehiclesLive(search.ref))
   const vehicles = useMemo(
     () =>
-      mergeVehicles(strideVehicles.data, liveVehicles.data, {
-        stride: strideVehicles.isError,
-        live: liveVehicles.isError,
-      }),
-    [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError],
+      mergeVehicles(
+        strideVehicles.data,
+        liveVehicles.data,
+        { stride: strideVehicles.isError, live: liveVehicles.isError },
+        line.mode,
+      ),
+    [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError, line.mode],
   )
   // The ride's own bus, by its planned start (curlbus and Stride both give it): its live time at the open stop is
   // the ride's, however late it runs (#48).

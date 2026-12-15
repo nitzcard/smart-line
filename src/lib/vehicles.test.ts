@@ -33,6 +33,12 @@ describe('mergeVehicles', () => {
     expect(mergeVehicles(undefined, [], { stride: true })).toEqual([])
     expect(mergeVehicles(undefined, undefined)).toBeUndefined()
   })
+  it("trusts curlbus's none on a bus line: a bus only Stride has stopped reporting (#65)", () => {
+    const stride = [bus({ ride_id: 7 })]
+    expect(mergeVehicles(stride, [], {}, 'bus')).toEqual([])
+    expect(mergeVehicles(stride, [], {}, 'lrt')).toBe(stride)
+    expect(mergeVehicles(stride, undefined, { live: true }, 'bus')).toBe(stride)
+  })
   it("doesn't show Stride's minutes-old buses before curlbus's first answer, only once it failed", () => {
     const stride = [bus({ ride_id: 7 })]
     expect(mergeVehicles(stride, undefined)).toBeUndefined()
