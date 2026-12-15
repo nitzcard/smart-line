@@ -311,6 +311,7 @@ describe('liveSampleStops', () => {
 })
 
 describe('vehiclesFromVisits', () => {
+  const NOW = +new Date('2026-12-11T21:31:30Z')
   const visit = (o: Partial<CurlbusVisit>): CurlbusVisit => ({
     route_id: '10',
     line_name: '5',
@@ -322,13 +323,18 @@ describe('vehiclesFromVisits', () => {
     location: { lat: '32.1', lon: '34.8' },
     ...o,
   })
-  it("keeps the line's buses with a position, the newest prediction of each", () => {
-    const got = vehiclesFromVisits(10, [
-      visit({}),
-      visit({ timestamp: '2026-12-11 23:31:00+02:00', location: { lat: '32.2', lon: '34.8' } }),
-      visit({ vehicle_ref: 'B', route_id: '11' }),
-      visit({ vehicle_ref: 'C', location: undefined }),
-    ])
+  it("keeps the line's buses with a position, the newest prediction of each, heard from in the last 5 min (#65)", () => {
+    const got = vehiclesFromVisits(
+      10,
+      [
+        visit({}),
+        visit({ timestamp: '2026-12-11 23:31:00+02:00', location: { lat: '32.2', lon: '34.8' } }),
+        visit({ vehicle_ref: 'B', route_id: '11' }),
+        visit({ vehicle_ref: 'C', location: undefined }),
+        visit({ vehicle_ref: 'D', timestamp: '2026-12-11 23:25:00+02:00' }),
+      ],
+      NOW,
+    )
     expect(got).toEqual([
       {
         ride_id: 0,
