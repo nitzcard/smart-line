@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-15T23:35:00Z",
+    "he": "בדף תחנה: הוסר הכפתור \"יעד לכאן\"",
+    "en": "On a stop page: the \"Go here\" button is gone"
+  },
+  {
     "time": "2026-12-14T23:20:00Z",
     "he": "במפה: התחנה המסומנת מצוירת עכשיו מעל הנקודות של תחנות הקו, ונקודת המיקום שלך, האוטובוסים וסיכות המוצא והיעד נשארים בסדר קבוע זה מעל זה",
     "en": "On the map: the highlighted stop is now drawn over the line's stop dots, and your location, the buses and the start and destination pins keep a fixed order over one another"

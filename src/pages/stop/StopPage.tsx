@@ -22,8 +22,6 @@ import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
 import { cx } from '../../lib/cx'
 import { AlertIcon } from '../../ui/Icons'
-import { Button } from '../../ui/Button'
-import buttons from '../../ui/Buttons.module.css'
 import styles from './StopPage.module.css'
 
 export function StopPage({ code }: { code: number }) {
@@ -63,17 +61,6 @@ export function StopPage({ code }: { code: number }) {
       <SheetHead>
         <HeadRow
           back={<BackLink to="/" />}
-          // The stop as the trip's destination (with a start chosen, the trip plans at once).
-          actions={
-            stop ? (
-              <Button
-                className={buttons.pill}
-                onPress={() => useStore.getState().setPoint('to', { lat: stop.lat, lon: stop.lon, label: stop.name })}
-              >
-                {m.goHere}
-              </Button>
-            ) : undefined
-          }
           title={stop ? name(stop.name) : m.loading}
           // Live times say so on their own rows; the subtitle's line only says when there are none, once live has answered.
           subtitle={

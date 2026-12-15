@@ -61,12 +61,12 @@ test('Escape closes the search list first, then the panel', async ({ page }) => 
   await expect(page).toHaveURL(/\/$/)
 })
 
-// "Go here" came back on Dec 13 (a stop found in line search becomes the destination from its page); "start here" didn't.
-test('the stop screen has "go here" but no "start here"', async ({ page, api }) => {
+// Removed on Dec 15 (Emerald): a stop's page shows its departures only; trip ends are picked from the map or search.
+test('the stop screen has neither "go here" nor "start here"', async ({ page, api }) => {
   api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
   await page.goto('/stop/25609')
   await expect(page.getByRole('heading', { name: STOP.name })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'יעד לכאן' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'יעד לכאן' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /יציאה מכאן/ })).toHaveCount(0)
 })
 

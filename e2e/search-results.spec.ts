@@ -53,7 +53,7 @@ test('a destination search lists places only, and asks only for those', async ({
   expect(api.calls('search').map((c) => c.part)).toEqual(['places'])
 })
 
-test('line search, first in the trip bar, finds lines and stops; a stop opens its departures, and "Go here" makes it the destination', async ({
+test('line search, first in the trip bar, finds lines and stops; and a stop opens its departures', async ({
   page,
   api,
 }) => {
@@ -71,8 +71,6 @@ test('line search, first in the trip bar, finds lines and stops; a stop opens it
   await groups(page).nth(1).getByRole('option').first().click()
   await expect(page).toHaveURL(/\/stop\/21005/)
   await expect(page.getByRole('searchbox')).toHaveCount(0)
-  await page.getByRole('button', { name: 'יעד לכאן' }).click()
-  await expect(page).toHaveURL(/\/plan\?/)
 })
 
 test('an empty line search lists the lines opened before, most opened first', async ({ page }) => {

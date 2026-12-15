@@ -96,7 +96,9 @@ test('a destination pin replaces the sign of the stop it stands on', async ({ pa
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   await page.goto('/stop/25609')
   await expect.poll(async () => (await yellowPixels(page)).n).toBeGreaterThan(20)
-  // The stop chosen as the destination from its page: the trip plans at once (start: my location).
+  // The stop chosen as the destination from the map's point menu: the trip plans at once (start: my location).
+  const sign = await yellowSign(page)
+  await page.mouse.click(sign.x, sign.y, { button: 'right' })
   await page.getByRole('button', { name: 'יעד לכאן' }).click()
   await expect(page.locator('[data-itin]').first()).toBeVisible()
   await expect.poll(async () => (await yellowPixels(page)).n).toBe(0)
