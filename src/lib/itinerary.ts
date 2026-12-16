@@ -1,5 +1,5 @@
 import type { Messages } from '../i18n/messages'
-import type { Insights, Itinerary, Plan, Route } from '../types'
+import type { Insights, Itinerary, Plan, Route, StopLinesResponse } from '../types'
 import {
   DEFAULT_WEIGHTS,
   partsTotalMin,
@@ -322,6 +322,15 @@ export function rankItineraries(
   return its.toSorted((a, b) => (score.get(a.id) ?? Infinity) - (score.get(b.id) ?? Infinity))
 }
 
+/** Minutes until the next two of these ETAs, a bus just past (up to a minute) as 0. */
+const nextMins = (etas: string[]) =>
+  etas
+    .map((e) => minsUntil(e))
+    .filter((n) => n >= -1)
+    .toSorted((a, b) => a - b)
+    .slice(0, 2)
+    .map((n) => Math.max(0, n))
+
 type Tone = 'good' | 'warn' | 'bad' | 'live'
 interface KeyFact {
   tone: Tone
@@ -331,16 +340,22 @@ interface KeyFact {
 /**
  * When the first line next reaches the boarding stop, live (the next two buses), or null without live data.
  * Always shown on a route card, beside any problem `keyFact` names: it is the first thing a rider looks for.
+ * `board`: the boarding stop's own live answer (stopLive), which comes long before the insights (#68); the
+ * insights' ETAs win once they are in.
  */
-export function liveArrival(m: Messages, ins: Insights | null | undefined): KeyFact | null {
-  const l0 = ins?.legs[0]
-  const mins = (l0?.live?.etas ?? [])
-    .map((e) => minsUntil(e.eta))
-    .filter((n) => n >= -1)
-    .slice(0, 2)
-    .map((n) => Math.max(0, n))
-  if (!l0 || !mins.length) return null
-  return { tone: 'live', text: m.keyFact.nextArrives(lineName(m, l0.mode, l0.line), mins) }
+export function liveArrival(
+  m: Messages,
+  ins: Insights | null | undefined,
+  it: Itinerary,
+  board?: StopLinesResponse,
+): KeyFact | null {
+  const first = it.legs[0]!
+  const etas =
+    ins?.legs[0]?.live?.etas.map((e) => e.eta) ??
+    (board?.lines.find((l) => l.line_ref === first.route.line_ref)?.live ?? []).flatMap((e) => (e.eta ? [e.eta] : []))
+  const mins = nextMins(etas)
+  if (!mins.length) return null
+  return { tone: 'live', text: m.keyFact.nextArrives(lineName(m, first.route.mode, first.route.short_name), mins) }
 }
 
 /**
@@ -362,7 +377,7 @@ export function keyFact(m: Messages, ins: Insights | null | undefined): KeyFact 
     return { tone: 'warn', text: m.keyFact.longTransfer(Math.round(s.transferWaitMin)) }
   const l0 = ins.legs[0]
   const d = l0?.history.delay
-  if (l0 && d && d.onTimeRate < 0.4 && d.p50 >= 180 && !liveArrival(m, ins))
+  if (l0 && d && d.onTimeRate < 0.4 && d.p50 >= 180 && !nextMins(l0.live?.etas.map((e) => e.eta) ?? []).length)
     return { tone: 'warn', text: m.keyFact.late(name(l0), Math.round(d.p50 / 60)) }
   return null
 }

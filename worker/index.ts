@@ -69,11 +69,24 @@ async function curlbus(code: string) {
     headers: { 'User-Agent': UA, Accept: 'application/json' },
     signal: AbortSignal.timeout(15_000),
   })
-  if (!res.ok) throw new HttpError(502, `curlbus answered ${res.status}`)
-  const visits = answer('curlbus', (await res.json()) as EdgeAnswers['curlbus'], 2)
+  if (!res.ok) {
+    // Throttled (#67): a copy up to STALE_SEC old beats no live time at all; else say so, and the app asks again.
+    if (res.status === 429) {
+      const stale = await edgeCache?.match(staleKey(url))
+      if (stale) return stale
+      throw new HttpError(503, 'curlbus is busy', 'rate-limit')
+    }
+    throw new HttpError(502, `curlbus answered ${res.status}`)
+  }
+  const body = (await res.json()) as EdgeAnswers['curlbus']
+  const visits = answer('curlbus', body, 2)
   await edgeCache?.put(url, visits.clone())
+  await edgeCache?.put(staleKey(url), answer('curlbus', body, STALE_SEC))
   return visits
 }
+/** How long a stop's last curlbus answer stands in while curlbus throttles us. */
+const STALE_SEC = 60
+const staleKey = (url: string) => `${url}?stale`
 
 /** Service alerts change every few minutes: every visitor shares one fetch per edge location for 5 minutes. */
 async function alerts() {

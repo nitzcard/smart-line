@@ -251,6 +251,27 @@
 .fact[data-tone='bad']::before {
   background: var(--late);
 }
+/* Where the live time will show, while curlbus is asked (#68): a green shimmer in the live colour. */
+.liveLoading {
+  width: 12em;
+  max-width: 60vw;
+  height: 10px;
+  align-self: center;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--live) 20%, transparent),
+    color-mix(in srgb, var(--live) 55%, transparent),
+    color-mix(in srgb, var(--live) 20%, transparent)
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
 .fact[data-tone='live']::before {
   background: var(--live);
   animation: blink 1.8s ease-in-out infinite;

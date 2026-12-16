@@ -304,6 +304,9 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   )
 }
 
+/** How often a route card asks its boarding stop for live times (route cards refresh every 15 s). */
+const BOARD_LIVE_POLL_MS = 15_000
+
 /** Whether two suggestion ids (`<rank>-<lines>`, see planner.ts) name the same lines. */
 const sameLines = (a: string, b: string | null) => !!b && a.slice(a.indexOf('-')) === b.slice(b.indexOf('-'))
 
@@ -375,7 +378,17 @@ function ItinCard(props: {
   const board = time(ins?.liveEstimate?.parts[0]?.board ?? first.board.time)
   const arrive = time(trip.arrive)
   const fact = keyFact(m, ins)
-  const live = liveArrival(m, ins)
+  // The boarding stop's live ETAs straight from curlbus (stopLive), so "comes in N min" shows within a second or two
+  // instead of waiting for the route's history (#68). Only when leaving now.
+  const nearNow = useStore((s) => s.when.mode === 'now')
+  const boardLive = useQuery({
+    ...queries.stopLive(first.board.code),
+    refetchInterval: BOARD_LIVE_POLL_MS,
+    enabled: nearNow && !ins?.legs[0]?.live,
+  })
+  const live = liveArrival(m, ins, it, boardLive.data)
+  // Still asking: a green placeholder where the live time goes, so the rider knows it is coming.
+  const liveLoading = !live && boardLive.isLoading
   // An announced change on one of its rides (detour, cancelled stop) comes before every other fact.
   const { data: allAlerts } = useQuery(queries.alerts())
   const itAlerts = allAlerts ? alertsForItinerary(allAlerts, it) : []
@@ -439,11 +452,15 @@ function ItinCard(props: {
       </ToggleButton>
       <AlertNote alerts={itAlerts} />
       <div className={styles.foot}>
-        {ins === undefined ? (
-          <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />
-        ) : fact || live ? (
+        {fact || live || liveLoading ? (
           // The live arrival first, always: when the bus reaches the stop is what a rider looks for.
           <div className={styles.facts}>
+            {liveLoading ? (
+              <p className={styles.fact} data-tone="live">
+                <span className="sr-only">{m.liveChecking}</span>
+                <span className={styles.liveLoading} aria-hidden="true" />
+              </p>
+            ) : null}
             {[live, fact].map((f) =>
               f ? (
                 <p key={f.tone + f.text} className={styles.fact} data-tone={f.tone}>
@@ -452,6 +469,8 @@ function ItinCard(props: {
               ) : null,
             )}
           </div>
+        ) : ins === undefined ? (
+          <span className={cx(status.loadingLine, styles.factLoading)} aria-hidden="true" />
         ) : (
           <span />
         )}

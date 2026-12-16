@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { MESSAGES } from '../i18n/messages'
-import type { Insights, Itinerary, LegHistory, Plan } from '../types'
+import type { Insights, Itinerary, LegHistory, Plan, StopLinesResponse } from '../types'
 import {
   fmtDay,
   fmtTime,
@@ -289,12 +289,24 @@ describe('keyFact', () => {
   })
   it('always says when the first line reaches the stop, live, beside any problem', () => {
     const legs = [{ line: '5', mode: 'bus' as const, gps: true, history: noHistory, live: live('heavy') }]
-    expect(liveArrival(MESSAGES.he, { ...insights('a', 0), legs })).toEqual({
+    expect(liveArrival(MESSAGES.he, { ...insights('a', 0), legs }, itin('a', ''))).toEqual({
       tone: 'live',
       text: 'אוטובוס 5 מגיע לתחנה בעוד 4 דק׳',
     })
     expect(keyFact(MESSAGES.en, { ...insights('a', 0), legs })?.text).toBe('Bus 5 is stuck in traffic now')
-    expect(liveArrival(MESSAGES.en, insights('a', 0))).toBeNull()
+    expect(liveArrival(MESSAGES.en, insights('a', 0), itin('a', ''))).toBeNull()
+  })
+  it("says when the bus comes from the boarding stop's own live answer, before the insights are in (#68)", () => {
+    const eta = (min: number) => ({
+      eta: new Date(Date.now() + min * 60_000).toISOString(),
+      vehicle_ref: '1',
+      lat: 32,
+      lon: 34.7,
+    })
+    const line = (line_ref: number, mins: number[]) =>
+      ({ line_ref, live: mins.map(eta) }) as unknown as StopLinesResponse['lines'][number]
+    const board = { lines: [line(9, [1]), line(1, [7, 3])] } as unknown as StopLinesResponse
+    expect(liveArrival(MESSAGES.en, undefined, itin('a', ''), board)?.text).toBe('Bus 5 reaches your stop in 3, 7 min')
   })
   it('drops "usually late" once the live arrival is known', () => {
     const history = { ...noHistory, delay: { p50: 600, p90: 900, onTimeRate: 0.2, earlyRate: 0 } }

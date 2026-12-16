@@ -239,9 +239,7 @@ export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> 
 export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVisit[]> {
   const key = String(stopCode)
   return cached(edgeUrl.curlbus(stopCode), 4, () => ({
-    promise: tracked('curlbus', 'live', () =>
-      askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) }),
-    ).then(
+    promise: tracked('curlbus', 'live', () => curlbusLimited(stopCode)).then(
       (j) => {
         const at = j?.stop_info?.location
         const visits = (j?.visits?.[key] ?? []).filter((v) => !at || reachable(v, at))
@@ -255,6 +253,43 @@ export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVis
       },
     ),
   }))
+}
+
+/**
+ * curlbus throttles our Worker when it asks for many stops at once (a plan's routes each ask for their boarding
+ * stop: in a burst of 7, most answered 429, #67). So at most CURLBUS_CONCURRENT stops are asked at a time, and a
+ * throttled stop is asked once more after CURLBUS_RETRY_MS.
+ */
+async function curlbusLimited(stopCode: number | string) {
+  for (let attempt = 0; ; attempt++) {
+    await curlbusSlot()
+    try {
+      return await askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) })
+    } catch (e) {
+      if (attempt >= 1 || !(e instanceof EngineError && e.code === 'rate-limit')) throw e
+    } finally {
+      curlbusRunning--
+      curlbusWaiting.shift()?.()
+    }
+    await new Promise((r) => setTimeout(r, CURLBUS_RETRY_MS))
+  }
+}
+const CURLBUS_CONCURRENT = 2
+const CURLBUS_RETRY_MS = 1500
+let curlbusRunning = 0
+const curlbusWaiting: (() => void)[] = []
+/** Resolves once a curlbus slot is free, and takes it. */
+function curlbusSlot(): Promise<void> {
+  if (curlbusRunning < CURLBUS_CONCURRENT) {
+    curlbusRunning++
+    return Promise.resolve()
+  }
+  return new Promise((r) =>
+    curlbusWaiting.push(() => {
+      curlbusRunning++
+      r()
+    }),
+  )
 }
 
 /**

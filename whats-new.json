@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-16T20:10:00Z",
+    "he": "במסלולים: מתי האוטובוס מגיע לתחנה מופיע מיד, עם סימון ירוק עד שהזמן מגיע. ומסלול לא יורד יותר לתחתית הרשימה רק כי זמן האמת שלו לא נטען",
+    "en": "Routes: when the bus reaches your stop shows right away, with a green placeholder until it does. And a route no longer drops to the bottom of the list just because its live time failed to load"
+  },
+  {
     "time": "2026-12-16T18:55:00Z",
     "he": "בדף קו ובמפת המסלול: האוטובוסים במפה הם אלה שבדרך לתחנה שלך, לפי המידע בזמן אמת של התחנה הזו בלבד. מהיר יותר, ואוטובוסים שכבר עברו אותה לא מוצגים",
     "en": "On a line page and a route's map: the buses on the map are the ones on their way to your stop, from that stop's live data alone. Faster, and buses already past it aren't shown"
