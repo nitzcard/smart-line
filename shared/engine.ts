@@ -104,7 +104,7 @@ interface Operations {
   /** A line's vehicles from Stride (~7 min behind, with speed). Merge with vehiclesLive: mergeVehicles. */
   vehicles: { args: LineId; result: Vehicle[] }
   /** A line's vehicles from MOT's live arrivals at a few of its stops (curlbus, about a minute old, no speed). */
-  vehiclesLive: { args: { lineRef: number }; result: Vehicle[] }
+  vehiclesLive: { args: { lineRef: number; stop?: number }; result: Vehicle[] }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */
   timetable: { args: LineId & { stop: number }; result: TimetableResponse }
   /**

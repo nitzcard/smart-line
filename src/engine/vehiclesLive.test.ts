@@ -45,4 +45,11 @@ describe('lineVehiclesLive', () => {
       .mockResolvedValue([visit(3), parked])
     expect((await lineVehiclesLive(116)).map((v) => v.vehicle_ref)).toEqual(['A'])
   })
+  it('asks only your stop when it is given', async () => {
+    vi.mocked(curlbusStopOrFail)
+      .mockReset()
+      .mockResolvedValue([visit(2)])
+    expect(await lineVehiclesLive(116, 2)).toMatchObject([{ vehicle_ref: 'A' }])
+    expect(vi.mocked(curlbusStopOrFail).mock.calls).toEqual([[2]])
+  })
 })

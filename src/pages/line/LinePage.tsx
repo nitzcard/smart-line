@@ -63,17 +63,6 @@ export function LinePage({ search }: { search: LineSearch }) {
   // The ride's stops once Stride has them; until then the line's stops from our files.
   const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
   const strideVehicles = useQuery(queries.vehicles(search.ref, search.op))
-  const liveVehicles = useQuery(queries.vehiclesLive(search.ref))
-  const vehicles = useMemo(
-    () =>
-      mergeVehicles(
-        strideVehicles.data,
-        liveVehicles.data,
-        { stride: strideVehicles.isError, live: liveVehicles.isError },
-        line.mode,
-      ),
-    [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError, line.mode],
-  )
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
@@ -94,12 +83,25 @@ export function LinePage({ search }: { search: LineSearch }) {
   const [origin, setOrigin] = useState(me)
   if (!origin && me) setOrigin(me)
   const homeCode = stopCode ?? (origin && shown ? nearestStop(shown.stops, origin) : undefined)
+  // The line's buses on their way to your stop: curlbus is asked for that one station only (Emerald, Dec 16).
+  const liveVehicles = useQuery(queries.vehiclesLive(search.ref, homeCode))
+  const vehicles = useMemo(
+    () =>
+      mergeVehicles(
+        strideVehicles.data,
+        liveVehicles.data,
+        { stride: strideVehicles.isError, live: liveVehicles.isError },
+        line.mode,
+      ),
+    [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError, line.mode],
+  )
   const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === homeCode)?.seq ?? null) : tappedSeq
   // The one bus the stop list follows, always one the map shows (#66): tapped on the map, else the one you are on or
   // beside, else the next to reach your stop. Its times are the shown ride's, moved to its start, plus its delay.
   const [tappedBus, setTappedBus] = useState<string | null>(null)
   const follow = useMemo(
-    () => (vehicles && data?.stops.length ? followBus(vehicles, data.stops, { tapped: tappedBus, me, seq: focusSeq }) : null),
+    () =>
+      vehicles && data?.stops.length ? followBus(vehicles, data.stops, { tapped: tappedBus, me, seq: focusSeq }) : null,
     [vehicles, data, tappedBus, me, focusSeq],
   )
   const followed = follow?.bus.vehicle_ref

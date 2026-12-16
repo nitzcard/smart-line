@@ -97,8 +97,9 @@ export const queries = {
   vehicles: (lineRef: number, operatorRef: number) =>
     queryOptions({ ...operation('vehicles', { lineRef, operatorRef }), refetchInterval: 15_000 }),
   /** The same line's buses where they are now (curlbus, at a few of its stops). Merge: mergeVehicles. */
-  vehiclesLive: (lineRef: number) =>
-    queryOptions({ ...operation('vehiclesLive', { lineRef }), refetchInterval: LIVE_POLL_MS, retry: false }),
+  /** A line's buses on their way to `stop` (your stop); without one, a few stops along the line. */
+  vehiclesLive: (lineRef: number, stop?: number) =>
+    queryOptions({ ...operation('vehiclesLive', { lineRef, stop }), refetchInterval: LIVE_POLL_MS, retry: false }),
 
   /** Live traffic along the drawn rides' paths, cut into pieces. `key` names the paths. Refreshed every minute. */
   pathTraffic: (key: string, paths: LngLat[][]) =>

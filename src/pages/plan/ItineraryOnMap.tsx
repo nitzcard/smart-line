@@ -157,7 +157,7 @@ export function ItineraryOnMap({ it, args }: { it: Itinerary; args: PlanSearch }
   const { lists: vehicles, loading } = useQueries({
     queries: [
       ...it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
-      ...it.legs.map((l) => queries.vehiclesLive(l.route.line_ref)),
+      ...it.legs.map((l) => queries.vehiclesLive(l.route.line_ref, l.board.code)),
     ],
     combine,
   })

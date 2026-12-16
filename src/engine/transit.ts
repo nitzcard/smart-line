@@ -443,16 +443,19 @@ export function vehiclesFromVisits(lineRef: number, visits: CurlbusVisit[], now 
 }
 
 /**
- * A line's buses where they are now, from MOT's live arrivals (curlbus) at a few stops along it: each stop's
- * arrivals carry the position of every bus heading there. About a minute old, where Stride's run ~7 minutes behind.
+ * A line's buses where they are now, from MOT's live arrivals (curlbus): each stop's arrivals carry the position of
+ * every bus heading there. With `stop` (your stop, the closest station), only that stop is asked: the buses on their
+ * way to you, one call (Emerald, Dec 16); buses past it are not shown. Without one, a few stops along the line.
+ * About a minute old, where Stride's run ~7 minutes behind.
  * Empty when our files don't know the line or curlbus has nothing (light rail and trains, often). Throws when
  * curlbus answered for none of the stops: an outage is not "no buses", and the map keeps the last positions
  * rather than falling back to Stride's minutes-old ones (the bus would jump back along its path).
  */
-export async function lineVehiclesLive(lineRef: number): Promise<Vehicle[]> {
+export async function lineVehiclesLive(lineRef: number, stop?: number): Promise<Vehicle[]> {
   const patterns = await linePatterns(lineRef)
   if (!patterns?.length) return []
-  const answers = await Promise.allSettled(liveSampleStops(patterns).map((code) => curlbusStopOrFail(code)))
+  const codes = stop != null ? [stop] : liveSampleStops(patterns)
+  const answers = await Promise.allSettled(codes.map((code) => curlbusStopOrFail(code)))
   const visits = answers.flatMap((a) => (a.status === 'fulfilled' ? [a.value] : []))
   if (answers.length && !visits.length) throw new Error('curlbus unavailable')
   return vehiclesFromVisits(lineRef, visits.flat())

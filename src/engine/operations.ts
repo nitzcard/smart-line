@@ -74,7 +74,7 @@ const answers: Answers = {
   lineDirections: ({ lineRef }) => lineDirections(lineRef),
   lineStops: ({ lineRef }) => lineStopsLocal(lineRef),
   vehicles: ({ lineRef, operatorRef }) => lineVehicles(lineRef, operatorRef),
-  vehiclesLive: ({ lineRef }) => lineVehiclesLive(lineRef),
+  vehiclesLive: ({ lineRef, stop }) => lineVehiclesLive(lineRef, stop),
   timetable: ({ lineRef, stop }) => lineTimetable(lineRef, stop),
   ride: async ({ id, at }) => {
     if (at)
