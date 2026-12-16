@@ -15,7 +15,6 @@ import {
 import { keyFact, liveArrival, rankItineraries, recommend, tripBreakdown } from './itinerary'
 import { DEFAULT_WEIGHTS } from '../../shared/ranking'
 import { itinLabel, lineName } from './labels'
-import { matchLive, matchStopLive } from './timetable'
 
 const leg = (mode: 'bus' | 'train' | 'lrt', short: string) => ({
   route: {
@@ -431,27 +430,6 @@ describe('trip parts', () => {
   })
 })
 
-describe('matchLive', () => {
-  const t = (hhmm: string) => `2026-11-26T${hhmm}:00Z`
-
-  it('pairs a late bus with the departure it is running for', () => {
-    const m = matchLive([t('07:10'), t('07:30'), t('07:50')], [t('07:34')])
-    expect([...m]).toEqual([[t('07:30'), t('07:34')]])
-  })
-
-  it('uses each departure once, in order', () => {
-    const m = matchLive([t('07:10'), t('07:30')], [t('07:12'), t('07:18')])
-    expect([...m]).toEqual([
-      [t('07:10'), t('07:12')],
-      [t('07:30'), t('07:18')],
-    ])
-  })
-
-  it('drops an estimate that is far from every departure', () => {
-    expect(matchLive([t('07:10')], [t('09:00')]).size).toBe(0)
-  })
-})
-
 describe('trip time breakdown', () => {
   const kinds = (b: ReturnType<typeof tripBreakdown>) => b.parts.map((p) => [p.kind, p.min])
 
@@ -508,31 +486,5 @@ describe('ranking weights', () => {
       'change',
       'direct',
     ])
-  })
-})
-
-describe('matchStopLive', () => {
-  const t = (hhmm: string) => `2026-11-26T${hhmm}:00Z`
-
-  it("gives the ride on screen its own bus's estimate, however late it runs (#48)", () => {
-    // The 07:10 ride's bus is 14 min late: by time alone its estimate is nearer the 07:30 departure.
-    const live = [
-      { eta: t('07:24'), vehicle_ref: 'A' },
-      { eta: t('07:31'), vehicle_ref: 'B' },
-    ]
-    const { live: m, rideEta } = matchStopLive([t('07:10'), t('07:30')], live, { sched: t('07:10'), vehicle: 'A' })
-    expect(rideEta).toBe(t('07:24'))
-    expect([...m]).toEqual([
-      [t('07:30'), t('07:31')],
-      [t('07:10'), t('07:24')],
-    ])
-  })
-
-  it('matches by time when the ride has no known bus', () => {
-    const { live: m, rideEta } = matchStopLive([t('07:10')], [{ eta: t('07:12'), vehicle_ref: 'A' }], {
-      sched: t('07:10'),
-    })
-    expect(rideEta).toBeNull()
-    expect([...m]).toEqual([[t('07:10'), t('07:12')]])
   })
 })

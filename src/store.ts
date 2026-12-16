@@ -21,6 +21,8 @@ interface VehicleGroup {
   vehicles: Vehicle[]
   /** The line's timetable, as minutes from its first stop: the bus's popup compares it with where the bus is. */
   plan?: PlannedStop[]
+  /** The bus the line screen's stop list follows: marked on the map. */
+  followed?: string
 }
 
 export const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -85,6 +87,8 @@ export interface State {
    * that stop in its list instead of leaving the line: the path stays on the map.
    */
   lineStopTap: { code: number; n: number } | null
+  /** A bus tapped on the map: the line screen's stop list follows it. */
+  vehicleTap: { ref: string; n: number } | null
 }
 
 interface Actions {
@@ -215,6 +219,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
   overlay: NO_OVERLAY,
   selectedStopId: -1,
   lineStopTap: null,
+  vehicleTap: null,
 
   focusStop: (stop) => {
     set({ selectedStopId: stop.id })

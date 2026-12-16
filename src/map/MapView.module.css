@@ -55,6 +55,15 @@
   line-height: 1;
   direction: ltr;
 }
+/* The bus the line screen's stop list follows (#66): on top, ringed. */
+.followed {
+  z-index: 3;
+}
+.followed .vehicleBadge {
+  box-shadow:
+    0 0 0 3px var(--mode-color),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
 /* Rotated by the vehicle's bearing; the triangle points where it's heading. */
 .heading {
   position: absolute;

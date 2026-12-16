@@ -86,7 +86,7 @@ test('picking a line from search while another line is open shows the new line a
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   api.on('search', () => ({ lines: [route(2)], stops: [], places: [] }))
   api.on('line', ({ lineRef }) => details(lineRef as 1 | 2))
-  api.on('vehicles', ({ lineRef }) => vehiclesOf(lineRef as 1 | 2))
+  api.on('vehiclesLive', ({ lineRef }) => vehiclesOf(lineRef as 1 | 2))
   await page.goto('/line?ref=1&op=3&mode=bus&name=18&to=%D7%99%D7%A2%D7%93%201&route=1')
   await expect(page.getByText('תחנה 1-0')).toBeVisible()
   await expect.poll(() => vehicleInView(page, 1), { timeout: 5000 }).toBe(true)
@@ -108,7 +108,7 @@ test('a line whose path is not known yet still brings its vehicles into view, an
   await page.route('https://tiles.openfreemap.org/styles/**', (r) => r.fulfill({ json: BARE_STYLE }))
   let calls = 0
   api.on('line', () => (calls++ ? details(2) : { stops: [], shape: null }))
-  api.on('vehicles', () => vehiclesOf(2))
+  api.on('vehiclesLive', () => vehiclesOf(2))
   await page.goto('/line?ref=2&op=3&mode=bus&name=115&to=%D7%99%D7%A2%D7%93%202')
   await expect.poll(() => vehicleInView(page, 2), { timeout: 5000 }).toBe(true)
   await page.clock.runFor(16_000)
@@ -123,8 +123,8 @@ test('the stop list shows at once while the vehicles are still coming, and the v
   let sendVehicles!: () => void
   const vehiclesReady = new Promise<void>((r) => (sendVehicles = r))
   api.on('line', () => details(1))
-  api.on('vehicles', async () => {
-    await vehiclesReady // Stride is slow with the GPS positions
+  api.on('vehiclesLive', async () => {
+    await vehiclesReady // the buses' positions are slow to come
     return vehiclesOf(1)
   })
   await page.goto('/line?ref=1&op=3&mode=bus&name=18&to=%D7%99%D7%A2%D7%93%201&route=1')
@@ -136,10 +136,7 @@ test('the stop list shows at once while the vehicles are still coming, and the v
   await expect.poll(() => vehicleInView(page, 1), { timeout: 5000 }).toBe(true)
 })
 
-test('picking a line from line search after planning a trip drops the destination', async ({
-  page,
-  api,
-}) => {
+test('picking a line from line search after planning a trip drops the destination', async ({ page, api }) => {
   api.on('search', () => ({ lines: [route(2)], stops: [], places: [] }))
   // The plan asks for its own lines' vehicles too: only line 2 has any.
   api.on('line', () => details(2))

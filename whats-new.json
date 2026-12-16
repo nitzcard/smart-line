@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-16T14:55:00Z",
+    "he": "בדף קו: זמני האמת ברשימת התחנות באים רק מהאוטובוסים שעל המפה. הרשימה עוקבת אחרי אוטובוס אחד, המסומן בטבעת במפה: זה שאתה בו או לידו, אחרת הבא שמגיע לתחנה שלך. הקשה על אוטובוס במפה עוברת לעקוב אחריו",
+    "en": "On a line page: live times in the stop list come only from the buses on the map. The list follows one bus, ringed on the map: the one you're on or beside, else the next to reach your stop. Tap a bus on the map to follow it"
+  },
+  {
     "time": "2026-12-15T23:35:00Z",
     "he": "בדף תחנה: הוסר הכפתור \"יעד לכאן\"",
     "en": "On a stop page: the \"Go here\" button is gone"

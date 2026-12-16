@@ -26,9 +26,9 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
-import { busesDue, mergeVehicles, plannedStops, rideProgress, type PlannedStop } from '../../lib/vehicles'
+import { busesDue, followBus, mergeVehicles, plannedStops, type PlannedStop } from '../../lib/vehicles'
 import styles from './LinePage.module.css'
-import { RideTime, Timetable } from './Timetable'
+import { StopTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
 import { BellRingIcon, SwapIcon } from '../../ui/Icons'
 import { useGetOff } from '../../lib/getOff'
@@ -39,7 +39,7 @@ import { useBoardSoon } from '../../lib/boardSoon'
  * stops and path from our files show at once; the ride's own (with times, from Stride) replace them when they come.
  */
 export function LinePage({ search }: { search: LineSearch }) {
-  const { m, time } = useI18n()
+  const { m } = useI18n()
   const name = useName()
   const destination = useDestination()
   const line = routeFromSearch(search)
@@ -74,15 +74,6 @@ export function LinePage({ search }: { search: LineSearch }) {
       ),
     [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError, line.mode],
   )
-  // The ride's own bus, by its planned start (curlbus and Stride both give it): its live time at the open stop is
-  // the ride's, however late it runs (#48).
-  const rideStart = shown?.stops[0] && 'departure' in shown.stops[0] ? (shown.stops[0].departure as string) : undefined
-  const rideBus = rideStart
-    ? vehicles?.find((v) => v.scheduled_start && Math.abs(ms(v.scheduled_start) - ms(rideStart)) < 60_000)
-    : undefined
-  const rideVehicle = rideBus?.vehicle_ref
-  // Where that bus is on the ride and how late: its stop and the ones after it show live, its lateness added (#53, #55).
-  const progress = rideBus && data?.stops.length ? rideProgress(rideBus, data.stops) : null
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
@@ -104,6 +95,14 @@ export function LinePage({ search }: { search: LineSearch }) {
   if (!origin && me) setOrigin(me)
   const homeCode = stopCode ?? (origin && shown ? nearestStop(shown.stops, origin) : undefined)
   const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === homeCode)?.seq ?? null) : tappedSeq
+  // The one bus the stop list follows, always one the map shows (#66): tapped on the map, else the one you are on or
+  // beside, else the next to reach your stop. Its times are the shown ride's, moved to its start, plus its delay.
+  const [tappedBus, setTappedBus] = useState<string | null>(null)
+  const follow = useMemo(
+    () => (vehicles && data?.stops.length ? followBus(vehicles, data.stops, { tapped: tappedBus, me, seq: focusSeq }) : null),
+    [vehicles, data, tappedBus, me, focusSeq],
+  )
+  const followed = follow?.bus.vehicle_ref
   // Opened from a stop: the map comes first, the sheet only as tall as the title and that stop with its times (#62),
   // until another stop is tapped.
   const peek = stopCode != null && tappedSeq === undefined
@@ -122,8 +121,8 @@ export function LinePage({ search }: { search: LineSearch }) {
   // The ride's stop times (Stride's), as minutes from its start: a tapped bus is compared with them where it is.
   const plan = useMemo(() => (data?.stops.length ? plannedStops(data.stops) : undefined), [data])
   // The vehicles go to the map on every refresh. Until the path is drawn, the camera goes to them, once.
-  const drawVehicles = useEffectEvent((list: Vehicle[], times: PlannedStop[] | undefined) => {
-    useStore.getState().setOverlay({ vehicles: [{ route: line, vehicles: list, plan: times }] })
+  const drawVehicles = useEffectEvent((list: Vehicle[], times: PlannedStop[] | undefined, following?: string) => {
+    useStore.getState().setOverlay({ vehicles: [{ route: line, vehicles: list, plan: times, followed: following }] })
     if (drawn.current || fitted.current || !list.length) return
     fitted.current = true
     mapApi.fit(
@@ -132,9 +131,9 @@ export function LinePage({ search }: { search: LineSearch }) {
     )
   })
   useEffect(() => {
-    if (vehicles) drawVehicles(vehicles, plan)
+    if (vehicles) drawVehicles(vehicles, plan, followed)
     useStore.getState().setOverlay({ vehiclesLoading: !vehicles })
-  }, [vehicles, plan])
+  }, [vehicles, plan, followed])
 
   // The path and stops go to the map as soon as they come (then the camera fits them, with the vehicles known by
   // then); the ride's own replace the line's from our files once, without moving the camera again.
@@ -197,6 +196,7 @@ export function LinePage({ search }: { search: LineSearch }) {
     () =>
       useStore.subscribe((s, prev) => {
         if (s.lineStopTap && s.lineStopTap !== prev.lineStopTap) openTapped(s.lineStopTap.code)
+        if (s.vehicleTap && s.vehicleTap !== prev.vehicleTap) setTappedBus(s.vehicleTap.ref)
       }),
     [],
   )
@@ -205,7 +205,7 @@ export function LinePage({ search }: { search: LineSearch }) {
   useEffect(
     () => () => {
       useStore.getState().setOverlay(NO_OVERLAY)
-      useStore.setState({ lineStopTap: null })
+      useStore.setState({ lineStopTap: null, vehicleTap: null })
     },
     [],
   )
@@ -360,21 +360,13 @@ export function LinePage({ search }: { search: LineSearch }) {
         <ul className={styles.timeline} style={{ '--line-color': color } as CSSProperties}>
           {shown?.stops.map((s, i) => {
             const busNear = (vehicles ?? []).some((v) => metres(v, s) < 250)
-            const sched = 'departure' in s ? (s.departure as string) : undefined
-            // The ride's own bus is at this stop or before it: due its lateness later than planned (#53, #55). With its
-            // bus unknown, a line bus at the stop around the ride's time stands for it there.
-            const estimate = !sched
-              ? undefined
-              : progress
-                ? s.seq >= progress.seq
-                  ? new Date(ms(sched) + progress.lateMin * 60_000).toISOString()
-                  : undefined
-                : !rideVehicle &&
-                    (vehicles ?? []).some(
-                      (v) => metres(v, s) < AT_STOP_M && Math.abs(ms(v.recorded_at) - ms(sched)) < AT_STOP_WINDOW_MS,
-                    )
-                  ? sched
-                  : undefined
+            // The followed bus's own planned time here; live (its delay added) from the stop it is at on (#53, #55).
+            const planned = 'departure' in s ? (s.departure as string) : undefined
+            const sched = planned && follow ? new Date(ms(planned) + follow.place.shiftMs).toISOString() : planned
+            const real =
+              sched && follow && s.seq >= follow.place.seq
+                ? new Date(ms(sched) + follow.place.lateMin * 60_000).toISOString()
+                : undefined
             const bell = s.code === getOffCode || s.code === boardCode
             const open = s.seq === focusSeq
             const cls = cx(
@@ -413,23 +405,14 @@ export function LinePage({ search }: { search: LineSearch }) {
                         <span className="sr-only">{m.getOff.watching}</span>
                       </span>
                     ) : null}
-                    {!sched ? null : open || s.code === homeCode ? (
-                      <RideTime
-                        line={{ line_ref: search.ref, operator_ref: search.op }}
-                        stop={s.code}
+                    {sched ? (
+                      <StopTime
                         sched={sched}
-                        vehicle={rideVehicle}
-                        estimate={estimate}
+                        real={real}
+                        here={s.seq === follow?.place.seq}
+                        strike={open || s.code === homeCode}
                       />
-                    ) : estimate ? (
-                      <span className={styles.live}>
-                        {s.seq === progress?.seq ? <span className={status.liveDot} aria-hidden="true" /> : null}
-                        {time(estimate)}
-                        <span className="sr-only">, {m.liveWord}</span>
-                      </span>
-                    ) : (
-                      time(sched)
-                    )}
+                    ) : null}
                   </span>
                 </Button>
                 {open ? (
@@ -437,8 +420,8 @@ export function LinePage({ search }: { search: LineSearch }) {
                     line={{ line_ref: search.ref, operator_ref: search.op }}
                     stop={s.code}
                     stopName={name(s.name)}
-                    rideTime={'departure' in s ? (s.departure as string) : undefined}
-                    rideVehicle={rideVehicle}
+                    rideTime={sched}
+                    rideVehicle={followed}
                     buses={due}
                     lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}
                   />
@@ -452,10 +435,6 @@ export function LinePage({ search }: { search: LineSearch }) {
   )
 }
 
-/** A bus this close to a stop is at it. */
-const AT_STOP_M = 120
-/** With its own bus unknown, a line bus at the stop this near the ride's time is taken for it. */
-const AT_STOP_WINDOW_MS = 10 * 60_000
 /** Where the stop list's search starts: beyond this, no stop is "yours". */
 const NEAR_STOP_M = 3000
 

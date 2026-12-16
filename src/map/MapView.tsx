@@ -692,10 +692,10 @@ export function MapView() {
 
   useEffect(() => {
     const map = mapRef.current!
-    const markers = overlay.vehicles.flatMap(({ route, vehicles, plan }) =>
+    const markers = overlay.vehicles.flatMap(({ route, vehicles, plan, followed }) =>
       vehicles.map((v) => {
         const el = document.createElement('div')
-        el.className = styles.vehicle!
+        el.className = v.vehicle_ref === followed ? `${styles.vehicle} ${styles.followed}` : styles.vehicle!
         el.style.setProperty('--mode-color', lineColorValue(route))
         const heading = document.createElement('div')
         heading.className = styles.heading!
@@ -709,6 +709,8 @@ export function MapView() {
         const marker = new maplibregl.Marker({ element: el }).setLngLat([v.lon, v.lat]).addTo(map)
         el.addEventListener('click', (ev) => {
           ev.stopPropagation()
+          const tap = useStore.getState().vehicleTap
+          useStore.setState({ vehicleTap: { ref: v.vehicle_ref, n: (tap?.n ?? 0) + 1 } })
           const age = Math.max(0, Math.round((Date.now() - +new Date(v.recorded_at)) / 1000))
           const ride = rideTimes(v, plan)
           reactPopup(

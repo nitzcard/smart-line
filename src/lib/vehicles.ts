@@ -142,6 +142,36 @@ export function rideProgress(
   return { seq: best.seq, lateMin: Math.round(late) }
 }
 
+/** One of the line's buses placed on the shown ride's stops, moved to its own planned start. */
+export interface BusPlace {
+  vehicle_ref: string
+  /** The stop it is at (or nearest, within AT_STOP_M). */
+  seq: number
+  /** Whole minutes behind its timetable there; negative: early. */
+  lateMin: number
+  /** Its ride's start minus the shown ride's (ms): add to a shown time for its own planned time. */
+  shiftMs: number
+}
+
+type RideStop = { seq: number; lat: number; lon: number; departure?: string }
+
+/**
+ * Where a bus is on the line: the shown ride's stops and gaps, moved to the bus's planned start, and `rideProgress`
+ * on them. Null without a planned start or away from every stop.
+ */
+function placeBus(v: Vehicle, stops: RideStop[]): BusPlace | null {
+  const t0 = stops[0]?.departure ? +new Date(stops[0].departure) : NaN
+  const start = v.scheduled_start ? +new Date(v.scheduled_start) : NaN
+  if (!Number.isFinite(t0) || !Number.isFinite(start)) return null
+  const shiftMs = start - t0
+  const own = stops.map((s) => ({
+    ...s,
+    departure: s.departure ? new Date(+new Date(s.departure) + shiftMs).toISOString() : undefined,
+  }))
+  const p = rideProgress(v, own)
+  return p ? { vehicle_ref: v.vehicle_ref, seq: p.seq, lateMin: p.lateMin, shiftMs } : null
+}
+
 /** A line bus on its way to a stop (or at it), with when its own ride is due there and when it will really come. */
 export interface BusDue {
   vehicle_ref: string
@@ -152,30 +182,17 @@ export interface BusDue {
 }
 
 /**
- * The line's buses not yet past stop `seq` of `stops` (one ride's stop list, with times), each placed by `rideProgress`
- * on its own ride: the same stops and gaps, moved to its planned start. A stop's live arrivals drop a bus once it
- * reaches the stop, and leave out some on their way: this says when each one the map has will come (#59).
+ * The line's buses not yet past stop `seq` of `stops` (one ride's stop list, with times), each placed by `placeBus`:
+ * when each one on the map will come there. The line screen's only live times: they always match the map.
  */
-export function busesDue(
-  vehicles: Vehicle[],
-  stops: { seq: number; lat: number; lon: number; departure?: string }[],
-  seq: number,
-): BusDue[] {
-  const t0 = stops[0]?.departure ? +new Date(stops[0].departure) : NaN
+export function busesDue(vehicles: Vehicle[], stops: RideStop[], seq: number): BusDue[] {
   const target = stops.find((s) => s.seq === seq)
   const at = target?.departure ? +new Date(target.departure) : NaN
-  if (!Number.isFinite(t0) || !Number.isFinite(at)) return []
+  if (!Number.isFinite(at)) return []
   return vehicles.flatMap((v) => {
-    const start = v.scheduled_start ? +new Date(v.scheduled_start) : NaN
-    if (!Number.isFinite(start)) return []
-    const shift = start - t0
-    const own = stops.map((s) => ({
-      ...s,
-      departure: s.departure ? new Date(+new Date(s.departure) + shift).toISOString() : undefined,
-    }))
-    const p = rideProgress(v, own)
+    const p = placeBus(v, stops)
     if (!p || p.seq > seq) return []
-    const sched = at + shift
+    const sched = at + p.shiftMs
     return [
       {
         vehicle_ref: v.vehicle_ref,
@@ -184,4 +201,39 @@ export function busesDue(
       },
     ]
   })
+}
+
+/** A bus this close to the person is the one they ride (or the one at their stop). */
+const RIDING_M = 200
+
+const metres = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) =>
+  Math.hypot((a.lat - b.lat) * 111_000, (a.lon - b.lon) * 111_000 * Math.cos((b.lat * Math.PI) / 180))
+
+/**
+ * The one bus the line screen's stop list follows, always one the map shows (#66): the bus tapped on the map; else
+ * the one the person is on or beside; else the next to reach their stop (`seq`), or with no stop the shown ride's.
+ * Null when none can be placed.
+ */
+export function followBus(
+  vehicles: Vehicle[],
+  stops: RideStop[],
+  opts: { tapped?: string | null; me?: { lat: number; lon: number } | null; seq?: number | null },
+): { bus: Vehicle; place: BusPlace } | null {
+  const placed = vehicles.flatMap((bus) => {
+    const place = placeBus(bus, stops)
+    return place ? [{ bus, place }] : []
+  })
+  const tapped = placed.find((p) => p.bus.vehicle_ref === opts.tapped)
+  if (tapped) return tapped
+  const me = opts.me
+  const near = me
+    ? placed
+        .filter((p) => metres(p.bus, me) <= RIDING_M)
+        .toSorted((a, b) => metres(a.bus, me) - metres(b.bus, me))[0]
+    : undefined
+  if (near) return near
+  const seq = opts.seq
+  // No stop of yours: the shown ride's own bus (the line's ride running now), else the one nearest it in time.
+  if (seq == null) return placed.toSorted((a, b) => Math.abs(a.place.shiftMs) - Math.abs(b.place.shiftMs))[0] ?? null
+  return placed.filter((p) => p.place.seq <= seq).toSorted((a, b) => b.place.seq - a.place.seq)[0] ?? null
 }

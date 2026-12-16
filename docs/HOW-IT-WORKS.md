@@ -182,9 +182,11 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
 
 Tapping a bus: **on the road N min** (its ride's planned start, curlbus `departed` / Stride `scheduled_start_time`, to the time of its position) and, within 300 m of a stop, **due here HH:MM · N min late/early**: the line screen's ride's stop times as minutes from its first stop, added to the tapped bus's start (`rideTimes`, `src/lib/vehicles.ts`). No extra request. The start is the planned one (no feed says when the bus really left), so a bus that left late shows that as lateness.
 
-**The ride's own times go green:** the ride on screen finds its bus by planned start (`scheduled_start` within a minute of its first departure). When that bus is within 300 m of one of the ride's stops (`rideProgress`), that stop (with the live dot) and every stop after it show the planned time plus the bus's lateness there, in green. The open stop prefers the bus's own curlbus ETA when the stop still lists it. Between stops (over 300 m from all) the times stay planned until the next refresh finds it at one.
+**Live times come from the map's buses only (#66):** the line screen has one live source, the line's buses drawn on the map (`vehiclesLive`), so a live time always has its bus in sight; the stop's own curlbus arrivals are not asked here. Each bus is placed on the shown ride's stops and gaps, moved to its own planned start (`placeBus`, `src/lib/vehicles.ts`): the stop it is at (within 300 m) and how late it runs there.
 
-**Every bus heading to the open stop:** the stop's live arrivals (curlbus) drop a bus once it reaches the stop and miss some on their way. So each line bus on the map is also placed on its own ride (the shown ride's stops and gaps, moved to its planned start; `busesDue`): one not yet past the open stop gives its time there (planned + its lateness) to its timetable departure (the nearest within 5 min that has no live time; `withBuses`, `src/lib/timetable.ts`). A slow curlbus answer (over 15 s) keeps the stop's last answer for up to 2 min rather than dropping to the timetable.
+**The stop list follows one bus** (`followBus`), ringed on the map: the bus tapped on the map; else the one within 200 m of you (you ride it, or it is at your stop); else the next to reach your stop; with no stop of yours, the shown ride's own. Every row shows that bus's planned time; from the stop it is at onward, green, with its delay added and the live dot where it is.
+
+**The open stop's strip:** every other bus on the map not yet past that stop gives its time (planned + its delay) to its own departure there, the timetable's nearest within 5 min (`busesDue`, `withBuses` in `src/lib/timetable.ts`).
 
 ### 2.3 Trip planner (direct + one transfer)
 

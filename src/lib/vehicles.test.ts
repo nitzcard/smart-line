@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Vehicle } from '../types'
-import { busesDue, mergeVehicles, plannedStops, rideProgress, rideTimes } from './vehicles'
+import { withBuses } from './timetable'
+import { busesDue, followBus, mergeVehicles, plannedStops, rideProgress, rideTimes } from './vehicles'
 
 const bus = (o: Partial<Vehicle>): Vehicle => ({
   ride_id: 0,
@@ -111,20 +112,91 @@ describe('busesDue', () => {
     const due = busesDue(
       [
         // an earlier ride (20:40) standing at stop 3 at 21:06: 6 min late, due there now
-        bus({ vehicle_ref: 'early', lat: 32.02, scheduled_start: '2026-12-11T20:40:00Z', recorded_at: '2026-12-11T21:06:00Z' }),
+        bus({
+          vehicle_ref: 'early',
+          lat: 32.02,
+          scheduled_start: '2026-12-11T20:40:00Z',
+          recorded_at: '2026-12-11T21:06:00Z',
+        }),
         // the 21:00 ride at stop 1 at 21:02: 2 min late
         bus({ vehicle_ref: 'mine', scheduled_start: '2026-12-11T21:00:00Z', recorded_at: '2026-12-11T21:02:00Z' }),
         // past stop 2 already: not due at it
-        bus({ vehicle_ref: 'gone', lat: 32.02, scheduled_start: '2026-12-11T20:50:00Z', recorded_at: '2026-12-11T21:10:00Z' }),
+        bus({
+          vehicle_ref: 'gone',
+          lat: 32.02,
+          scheduled_start: '2026-12-11T20:50:00Z',
+          recorded_at: '2026-12-11T21:10:00Z',
+        }),
       ],
       stops,
       2,
     )
-    expect(due).toEqual([
-      { vehicle_ref: 'mine', sched: '2026-12-11T21:10:00.000Z', eta: '2026-12-11T21:12:00.000Z' },
-    ])
-    expect(busesDue([bus({ vehicle_ref: 'early', lat: 32.02, scheduled_start: '2026-12-11T20:40:00Z', recorded_at: '2026-12-11T21:06:00Z' })], stops, 3)).toEqual([
-      { vehicle_ref: 'early', sched: '2026-12-11T21:00:00.000Z', eta: '2026-12-11T21:06:00.000Z' },
-    ])
+    expect(due).toEqual([{ vehicle_ref: 'mine', sched: '2026-12-11T21:10:00.000Z', eta: '2026-12-11T21:12:00.000Z' }])
+    expect(
+      busesDue(
+        [
+          bus({
+            vehicle_ref: 'early',
+            lat: 32.02,
+            scheduled_start: '2026-12-11T20:40:00Z',
+            recorded_at: '2026-12-11T21:06:00Z',
+          }),
+        ],
+        stops,
+        3,
+      ),
+    ).toEqual([{ vehicle_ref: 'early', sched: '2026-12-11T21:00:00.000Z', eta: '2026-12-11T21:06:00.000Z' }])
+  })
+})
+
+describe('followBus', () => {
+  const stops = [
+    { seq: 1, lat: 32, lon: 34.8, departure: '2026-12-11T21:00:00Z' },
+    { seq: 2, lat: 32.01, lon: 34.8, departure: '2026-12-11T21:10:00Z' },
+    { seq: 3, lat: 32.02, lon: 34.8, departure: '2026-12-11T21:20:00Z' },
+  ]
+  // the 20:50 ride at stop 3 (past stop 2), and the 21:00 ride at stop 1, 2 min late
+  const ahead = bus({
+    vehicle_ref: 'ahead',
+    lat: 32.02,
+    scheduled_start: '2026-12-11T20:50:00Z',
+    recorded_at: '2026-12-11T21:10:00Z',
+  })
+  const coming = bus({
+    vehicle_ref: 'coming',
+    scheduled_start: '2026-12-11T21:00:00Z',
+    recorded_at: '2026-12-11T21:02:00Z',
+  })
+
+  it('follows the next bus to reach your stop, with its own times (#66)', () => {
+    expect(followBus([ahead, coming], stops, { seq: 2 })?.place).toEqual({
+      vehicle_ref: 'coming',
+      seq: 1,
+      lateMin: 2,
+      shiftMs: 0,
+    })
+  })
+
+  it('follows the bus you are on, and a tapped one before either', () => {
+    expect(followBus([ahead, coming], stops, { seq: 2, me: { lat: 32.0201, lon: 34.8 } })?.bus.vehicle_ref).toBe(
+      'ahead',
+    )
+    expect(
+      followBus([ahead, coming], stops, { seq: 2, me: { lat: 32, lon: 34.8 }, tapped: 'ahead' })?.place,
+    ).toMatchObject({
+      seq: 3,
+      shiftMs: -10 * 60_000,
+    })
+    expect(followBus([ahead], stops, { seq: 2 })).toBeNull()
+  })
+})
+
+describe('withBuses', () => {
+  it('gives each bus on its way its own departure, by its planned time there', () => {
+    const live = withBuses(
+      ['2026-12-11T21:00:00Z', '2026-12-11T21:10:00Z'],
+      [{ vehicle_ref: 'A', sched: '2026-12-11T21:01:00Z', eta: '2026-12-11T21:09:00Z' }],
+    )
+    expect([...live]).toEqual([['2026-12-11T21:00:00Z', { eta: '2026-12-11T21:09:00Z', vehicle_ref: 'A' }]])
   })
 })
