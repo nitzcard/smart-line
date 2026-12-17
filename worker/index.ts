@@ -50,9 +50,9 @@ const num = (u: URL, name: string) => {
 }
 
 /**
- * Cloudflare's edge cache (absent in local dev): visitors watching the same stop share one curlbus call. Kept short
- * (2 s on curlbus answers, just enough to share a burst): curlbus already holds each stop 30 s, and every second
- * here adds to the ETA's age.
+ * Cloudflare's edge cache (absent in local dev): visitors watching the same stop share one curlbus call. 10 s on
+ * curlbus answers (Emerald, Dec 17): curlbus throttles our Worker's IP for every user at once (#67), so fewer calls
+ * matter more than the few seconds this adds to an ETA's age (curlbus itself holds each stop 30 s).
  */
 const edgeCache = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default
 interface EdgeCache {
@@ -79,11 +79,13 @@ async function curlbus(code: string) {
     throw new HttpError(502, `curlbus answered ${res.status}`)
   }
   const body = (await res.json()) as EdgeAnswers['curlbus']
-  const visits = answer('curlbus', body, 2)
+  const visits = answer('curlbus', body, EDGE_SEC)
   await edgeCache?.put(url, visits.clone())
   await edgeCache?.put(staleKey(url), answer('curlbus', body, STALE_SEC))
   return visits
 }
+/** How long every visitor shares one curlbus answer for a stop. */
+const EDGE_SEC = 10
 /** How long a stop's last curlbus answer stands in while curlbus throttles us. */
 const STALE_SEC = 60
 const staleKey = (url: string) => `${url}?stale`

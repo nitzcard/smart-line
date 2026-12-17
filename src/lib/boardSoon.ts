@@ -1,4 +1,4 @@
-// "Bus coming": before a planned ride, the boarding stop's live arrivals (curlbus, polled every 5 s while the page is
+// "Bus coming": before a planned ride, the boarding stop's live arrivals (curlbus, polled every 10 s while the page is
 // open) are watched for the ride's line, and the phone buzzes, beeps and notifies when that bus is NEAR_MIN away, and
 // again when it is at the stop. The bus is the line's live arrival nearest the planned boarding time; once picked it
 // is followed by its vehicle, so a later bus of the line doesn't take its place. Like "get off soon" (lib/getOff.ts)

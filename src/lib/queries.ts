@@ -6,10 +6,11 @@ import { useStore } from '../store'
 import type { InsightsById } from './itinerary'
 
 /**
- * Live ETAs and positions: curlbus holds each stop 30 s and the Worker 2 s more, so every 5 s adds at most 5 s to
- * their age; asking faster would mostly get the same answer again (and risk curlbus's rate limit).
+ * Live ETAs and positions: curlbus holds each stop 30 s and the Worker 10 s more, so asking every 10 s adds at most
+ * 10 s to their age; asking faster would mostly get the same answer again, and every phone's calls count towards
+ * curlbus's rate limit on our Worker (#67).
  */
-const LIVE_POLL_MS = 5_000
+const LIVE_POLL_MS = 10_000
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,7 +67,7 @@ export const queries = {
   /** Every line that picks up at a stop today (no times). The day's lines don't change. */
   stopDayLines: (code: number) =>
     queryOptions({ ...operation('stopDayLines', { code }), staleTime: 3600_000, retry: false }),
-  /** A stop's lines from its live arrivals alone. Refreshed every 5 s. */
+  /** A stop's lines from its live arrivals alone. Refreshed every 10 s. */
   stopLive: (code: number) =>
     queryOptions({ ...operation('stopLive', { code }), refetchInterval: LIVE_POLL_MS, retry: false }),
 
