@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-17T00:22:00Z",
+    "he": "בטלפון, חלונות מידע, משוב ומה חדש עולים מתחתית המסך, בהישג האגודל, ונסגרים במשיכה למטה",
+    "en": "On a phone, info, feedback and what's-new windows rise from the bottom of the screen, within thumb reach, and close with a pull down"
+  },
+  {
     "time": "2026-12-17T00:10:00Z",
     "he": "משיכה למטה כבר לא מרעננת את הדף בטעות ומאבדת את מה שהיה פתוח, ושדות החיפוש לא מתקנים אוטומטית שמות של מקומות",
     "en": "Pulling down no longer reloads the page by accident and loses what was open, and search fields no longer autocorrect place names"

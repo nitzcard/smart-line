@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { useI18n } from '../i18n/useI18n'
 import { ask, EngineError } from '../lib/engine'
 import { cx } from '../lib/cx'
+import { useKeyboardInset } from '../lib/keyboardInset'
 import { captureScreen } from '../lib/screenshot'
 import { useStore } from '../store'
 import buttons from '../ui/Buttons.module.css'
@@ -14,6 +15,12 @@ import { Checkbox } from '../ui/Checkbox'
 import { Button } from '../ui/Button'
 
 /** The speech-bubble map button and a small form. The server turns what's sent into a GitHub issue. */
+/** While the form is open, its sheet keeps above the on-screen keyboard on iOS (ui/InfoDialog.module.css). */
+function KeyboardInset() {
+  useKeyboardInset()
+  return null
+}
+
 export function FeedbackButton() {
   const { m, lang } = useI18n()
   const [open, setOpen] = useState(false)
@@ -74,6 +81,7 @@ export function FeedbackButton() {
       >
         <FeedbackIcon />
       </Button>
+      {open ? <KeyboardInset /> : null}
       <Modal
         title={m.feedback.title}
         isOpen={open}

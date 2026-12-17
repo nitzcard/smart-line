@@ -168,10 +168,61 @@
   text-align: end;
 }
 
-/* Phones too: a box in the middle of the screen, like on desktop (a sheet glued to the bottom edge read as part
-   of the page, not as a window over it). Only its height follows the smaller screen. */
+/* The pull handle: phones only (below). */
+.grip {
+  display: none;
+}
+
+/* Phones: a sheet that rises from the bottom edge, as native apps show menus, details and forms: in the thumb's
+   reach, with a grip to pull it down (ui/Dialog.tsx), over a dimmed page so it reads as a window, not as the
+   app's own sheet. It sits above the on-screen keyboard (--kb, lib/keyboardInset.ts) and the home indicator. */
 @media (max-width: 899.98px) {
+  .overlay {
+    place-items: end center;
+    padding: 0;
+  }
   .dialog {
-    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px);
+    width: 100%;
+    max-width: 640px;
+    margin-bottom: var(--kb, 0px);
+    max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 32px);
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .grip {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: grid;
+    place-items: center;
+    height: 14px;
+    margin-bottom: -10px;
+    touch-action: none;
+  }
+  .grip span {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--rule);
+  }
+  .head {
+    touch-action: none;
+  }
+  .overlay[data-entering] .dialog {
+    animation: sheet-up 0.26s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .overlay[data-exiting] .dialog {
+    animation: sheet-down 0.18s ease-in forwards;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
   }
 }
