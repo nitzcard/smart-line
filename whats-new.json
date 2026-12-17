@@ -1,8 +1,8 @@
 [
   {
     "time": "2026-12-17T00:10:00Z",
-    "he": "מרגיש יותר כמו אפליקציה: משיכה למטה לא מרעננת את הדף, שתי אצבעות על החלונית לא מגדילות את כל המסך, ולחיצה ארוכה לא פותחת את תפריט הדפדפן",
-    "en": "Feels more like an app: pulling down doesn't reload the page, two fingers on the panel don't zoom the whole screen, and a long press doesn't open the browser's menu"
+    "he": "משיכה למטה כבר לא מרעננת את הדף בטעות ומאבדת את מה שהיה פתוח, ושדות החיפוש לא מתקנים אוטומטית שמות של מקומות",
+    "en": "Pulling down no longer reloads the page by accident and loses what was open, and search fields no longer autocorrect place names"
   },
   {
     "time": "2026-12-17T00:10:00Z",

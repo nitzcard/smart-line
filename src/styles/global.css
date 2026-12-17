@@ -158,14 +158,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  /* Two fingers on the sheet or a panel don't zoom the whole screen (the layout and the keyboard's inset go off
-     with it); the map still pinches, on its own canvas. */
-  touch-action: pan-x pan-y;
-}
-/* A link or picture is never dragged off as a ghost image: a drag moves the sheet or the map. */
-a,
-img {
-  -webkit-user-drag: none;
 }
 input,
 textarea,
