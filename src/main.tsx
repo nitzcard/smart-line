@@ -19,6 +19,18 @@ window.addEventListener('vite:preloadError', (e) => {
   window.location.reload()
 })
 
+// A long press on a touch screen opens no browser menu ("Open in new tab", "Copy link", "Save image"), as in a
+// native app; text fields keep theirs (paste). The map's own long press (MapView) still opens its point menu. A
+// mouse's right-click keeps the browser's menu.
+let lastPointer = ''
+window.addEventListener('pointerdown', (e) => (lastPointer = e.pointerType), { capture: true, passive: true })
+window.addEventListener('contextmenu', (e) => {
+  const type = (e as PointerEvent).pointerType || lastPointer
+  if (type !== 'touch' && type !== 'pen') return
+  if ((e.target as Element | null)?.closest?.('input, textarea, [contenteditable]')) return
+  e.preventDefault()
+})
+
 warmEngine()
 registerServiceWorker()
 keepInstallPrompt()

@@ -14,8 +14,10 @@
   color: inherit;
   font: inherit;
 }
-.button:hover {
-  background: var(--wash);
+@media (hover: hover) {
+  .button:hover {
+    background: var(--wash);
+  }
 }
 .button svg {
   width: 15px;
@@ -113,8 +115,10 @@
   border-radius: 50%;
   background: none;
 }
-.close:hover {
-  background: var(--wash);
+@media (hover: hover) {
+  .close:hover {
+    background: var(--wash);
+  }
 }
 .close svg {
   width: 20px;

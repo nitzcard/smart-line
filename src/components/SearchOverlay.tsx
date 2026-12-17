@@ -243,7 +243,14 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
           <BackIcon />
         </Button>
         <SearchField className={styles.field} aria-label={label} autoFocus>
-          <Input placeholder={label} autoComplete="off" enterKeyHint="search" />
+          <Input
+            placeholder={label}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="search"
+          />
         </SearchField>
       </div>
       {end === 'line' ? null : (

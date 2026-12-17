@@ -307,7 +307,9 @@
   flex-direction: column;
   justify-content: flex-end;
   overflow-y: auto;
-  padding: calc(env(safe-area-inset-top) + 8px) 12px calc(12px + env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + 8px) max(12px, env(safe-area-inset-right))
+    calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--panel);
   animation: panel-in 0.22s cubic-bezier(0.2, 0, 0, 1);
 }

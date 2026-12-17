@@ -1,6 +1,11 @@
 [
   {
     "time": "2026-12-17T00:10:00Z",
+    "he": "מרגיש יותר כמו אפליקציה: משיכה למטה לא מרעננת את הדף, שתי אצבעות על החלונית לא מגדילות את כל המסך, ולחיצה ארוכה לא פותחת את תפריט הדפדפן",
+    "en": "Feels more like an app: pulling down doesn't reload the page, two fingers on the panel don't zoom the whole screen, and a long press doesn't open the browser's menu"
+  },
+  {
+    "time": "2026-12-17T00:10:00Z",
     "he": "זמני אמת מתעדכנים כל 10 שניות ומשותפים בין כל המשתמשים, כדי ש־curlbus לא יחסום אותנו כשהרבה אנשים משתמשים באפליקציה",
     "en": "Live times refresh every 10 seconds and are shared between all users, so curlbus doesn't block us when many people use the app"
   },

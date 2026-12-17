@@ -54,8 +54,10 @@
   background: none;
   color: var(--ink-2);
 }
-.removeLine:hover {
-  background: var(--rule);
+@media (hover: hover) {
+  .removeLine:hover {
+    background: var(--rule);
+  }
 }
 .removeLine svg {
   width: 18px;

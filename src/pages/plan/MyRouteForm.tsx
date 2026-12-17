@@ -183,7 +183,15 @@ function NextLine(props: {
           <Label id={labelId} className={styles.label}>
             {props.label}
           </Label>
-          <Input className={styles.input} placeholder={m.myRoute.placeholder} enterKeyHint="next" autoComplete="off" />
+          <Input
+            className={styles.input}
+            placeholder={m.myRoute.placeholder}
+            enterKeyHint="next"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+          />
         </SearchField>
         {status ? (
           <p className={styles.status} data-loading={isPending || undefined} role="status">
