@@ -1,5 +1,5 @@
 // What the data job (scripts/build-data.ts) reports about each scheduled source, written to public/data/status.json
-// on every hourly run and read by the app's map-info dialog. Live sources (bus positions, arrival times) are read on
+// on every daily run and read by the app's map-info dialog. Live sources (bus positions, arrival times) are read on
 // request and have no entry here.
 
 export const SOURCES = ['mot-feed'] as const

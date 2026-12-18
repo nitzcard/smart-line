@@ -40,15 +40,17 @@ coming weeks, so today and tomorrow are always in the files.
 ```
  trigger                      when                                  what happens
  ───────────────────────────  ────────────────────────────────────  ────────────────────────────────────────────
- schedule  cron '7 * * * *'   every hour at :07 (Israel time too:   npm run data, build, deploy
-                              UTC+2 / UTC+3 are whole hours)
+ schedule  cron '7 2 * * *'   every day at 02:07 UTC: 04:07 Israel  npm run data, build, deploy
+                              time in winter, 05:07 in summer
                               GitHub often starts it minutes late
  push to main                 every push                            the same
  workflow_dispatch            by hand (Actions tab)                 the same
 ```
 
-**Why hourly.** MOT doesn't say when it publishes (around 20:00 so far). Polling bounds the delay to about an
-hour, and a run that finds nothing new takes about a minute.
+**Why daily.** MOT doesn't say when it publishes (around 20:00 so far), so the early-morning run picks up the
+evening's feed before the day's rides: a new feed reaches the site at most about a day late. Hourly polling cost
+~720 runs a month of GitHub Actions minutes, almost all of them finding nothing new. The timetable covers 15 days
+and is imported again with fewer than 8 left, so a failed run just retries the next day, with a week still left.
 
 What one run of `npm run data` (`scripts/build-data.ts`) does:
 

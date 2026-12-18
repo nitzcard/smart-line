@@ -150,7 +150,7 @@ const he = {
   },
   dataStatus: {
     title: 'מצב הנתונים',
-    schedule: 'הנתונים נבדקים בכל שעה.',
+    schedule: 'הנתונים נבדקים פעם ביום.',
     lastCheck: 'בדיקה אחרונה',
     result: 'תוצאה',
     lastNew: 'עדכון אחרון',
@@ -732,7 +732,7 @@ const en: Messages = {
   },
   dataStatus: {
     title: 'Data status',
-    schedule: 'Data is checked every hour.',
+    schedule: 'Data is checked once a day.',
     lastCheck: 'Last check',
     result: 'Result',
     lastNew: 'Last new data',

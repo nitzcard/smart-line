@@ -1,6 +1,6 @@
 // Builds the static data the app reads in the browser (src/engine/) into public/data/, which the build copies to
 // the site, all of it from the Ministry of Transport's GTFS feed (Stride is only asked live, for what MOT doesn't
-// publish: bus positions). Run hourly by .github/workflows/deploy.yml, and locally with `npm run data`. A run
+// publish: bus positions). Run daily by .github/workflows/deploy.yml, and locally with `npm run data`. A run
 // imports the feed again only when MOT publishes a new one or the timetable's window runs short:
 //   stops.json                            every stop a ride calls at in the window
 //   line-stops/<n>.json, mot-lines.json   each line's stops and rides, and the lines at each stop: the timetable of
