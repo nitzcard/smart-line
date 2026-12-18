@@ -97,7 +97,7 @@ Gotchas:
 
 `https://gtfs.mot.gov.il/gtfsfiles/israel-public-transportation.zip`: the official timetable feed, public, no key, ~170 MB.
 
-We read the zip ourselves, in the daily data job when MOT publishes a new feed, for:
+We read the zip ourselves, in the hourly data job when MOT publishes a new feed, for:
 
 - **The stops:** every stop a ride calls at in the coming two weeks: code, name, city, position.
 - **The timetable:** every line, its stops, and every ride of the coming two weeks. Every screen and the planner
@@ -109,7 +109,7 @@ We read the zip ourselves, in the daily data job when MOT publishes a new feed, 
 
 ```
  GitHub Action (.github/workflows/deploy.yml)
-   daily at 04:07 (MOT publishes in the evening; seen at 20:01), plus every push
+   every hour (MOT publishes in the evening; seen at 20:01), plus every push
      │
      ▼ HEAD gtfs.mot.gov.il/…/israel-public-transportation.zip
        Last-Modified same as last time? ──yes──► skip (a second)

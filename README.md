@@ -15,7 +15,7 @@ npm run check        # typecheck, lint, tests and build, all at once
 ```
 
 There is no app server. The app answers its own API in the browser (`src/engine/`, in a Web Worker). Everything
-scheduled (stops, timetable, lines, route paths) comes from static files a daily GitHub Action builds from the
+scheduled (stops, timetable, lines, route paths) comes from static files an hourly GitHub Action builds from the
 Ministry of Transport's GTFS feed, and shows at once. Stride is asked only for what MOT doesn't publish: bus
 positions now and on past days (live buses, history, traffic), which fill in after. A small Cloudflare Worker (`worker/`) does the
 few things a browser can't: address search, live ETAs (curlbus) and feedback.
@@ -122,7 +122,7 @@ src/           React 19 + TypeScript frontend (Vite+)
 public/        icon + web manifest + _headers (copied as-is); public/data/ is generated (`npm run data`), never edit it
 scripts/build-data.ts builds public/data/ from the MOT GTFS feed: stops, timetable, lines, route shapes, stop directions
 scripts/browser.mjs   drive a Chromium (Helium) over CDP for screenshots (VIEWPORT=1400x900, ORIGIN=…)
-.github/workflows/deploy.yml   on every push to main and daily: build the data, build, deploy to Cloudflare
+.github/workflows/deploy.yml   on every push to main and hourly: build the data, build, deploy to Cloudflare
 ```
 
 Libraries: **TanStack Query** (server data: caching, polling, de-dup, abort), **TanStack Router** (URL state: back button, shareable links),

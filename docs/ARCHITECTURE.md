@@ -133,7 +133,7 @@ The answer is cached in this tab, and the Worker caches curlbus for 15 s for eve
 | Service                                  | Asked by              | For                                                        | If it's down                                                                                  |
 | ---------------------------------------- | --------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | **Stride** (Hasadna) ★★                  | the browser           | bus GPS now and on past days: live buses, history, traffic | no live buses, history or traffic; stops, lines, timetables and plans still work              |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (daily) | stops, timetable, lines, shapes, stop directions           | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (hourly) | stops, timetable, lines, shapes, stop directions           | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
 | **curlbus.app** ★★                       | the Worker            | live "next bus" times                                      | arrivals fall back to the timetable                                                           |
 | **Nominatim** ★                          | the Worker            | address search                                             | address search fails; line and stop search still work                                         |
 | **GitHub**                               | the Worker            | feedback issues                                            | feedback can't be sent                                                                        |
@@ -146,7 +146,7 @@ Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORK
 ## 8. Generated data (`public/data/`)
 
 ```
- GitHub Action (every push, and daily at 04:07)
+ GitHub Action (every push, and every hour)
    ─► npm run data ─► npm run build ─► wrangler deploy
    (public/data/ restored from the last run's cache; the MOT feed is imported again only when it changed, or
     when fewer than 8 days are left in the timetable)

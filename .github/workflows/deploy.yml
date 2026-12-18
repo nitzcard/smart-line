@@ -1,10 +1,9 @@
 # Builds the static data (scripts/build-data.ts) and deploys the app to Cloudflare Workers.
-# Every push deploys, once typecheck, lint and the unit tests pass. Once a day, at 04:07 Israel time, the data is
-# checked: a new MOT feed is imported (stops, timetable, lines, shapes), and so is the same feed when its timetable
-# has fewer than 8 days left. New data (and every push) must still plan real trips before it's deployed: e2e/engine/plan-routes.spec.ts,
+# Every push deploys, once typecheck, lint and the unit tests pass. Every hour the data is checked: a new MOT feed
+# is imported (stops, timetable, lines, shapes), and so is the same feed when its timetable has fewer than 8 days
+# left. New data (and every push) must still plan real trips before it's deployed: e2e/engine/plan-routes.spec.ts,
 # live on the files just built. Every run that gets that far deploys, so the site always shows when MOT was last
-# checked (public/data/status.json, the map's info dialog), and the data is at most ~1 day old. Daily, not hourly,
-# to save GitHub Actions minutes: MOT publishes in the evening (around 20:00), so the morning run picks it up.
+# checked (public/data/status.json, the map's info dialog), and the data is at most ~1 h old.
 # History of every fetch: `npm run data:log`.
 # Setup once: repo secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template) and CLOUDFLARE_ACCOUNT_ID.
 name: Deploy
@@ -13,7 +12,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '7 2 * * *' # every day at 02:07 UTC: 04:07 Israel time in winter, 05:07 in summer (GitHub may start it late)
+    - cron: '23 * * * *' # every hour at :23, away from the busy top of the hour (GitHub may still start it late or skip it)
   workflow_dispatch:
 
 concurrency:
@@ -34,7 +33,7 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      # The code's checks (in Claude sessions, .claude/hooks runs the same before each commit). A daily run
+      # The code's checks (in Claude sessions, .claude/hooks runs the same before each commit). An hourly run
       # deploys the code a push already checked, so only pushes run them.
       - name: Typecheck, lint, unused code, unit tests
         if: github.event_name != 'schedule'
@@ -57,7 +56,7 @@ jobs:
       # Can the data just built still plan real trips? Three trips around Tel Aviv, next weekday 08:00, Stride
       # blocked: each must find 90% of the routes it found when the spec was recorded. Runs on new data (a new MOT
       # import, about once a day) and on every push. A failure stops here: nothing is deployed, and the cache keeps
-      # the last good files, so the next day's run imports the feed again and checks it again.
+      # the last good files, so the next hourly run imports the feed again and checks it again.
       - name: Check plans on the new data
         if: steps.data.outputs.changed == 'true' || github.event_name != 'schedule'
         run: |
@@ -78,7 +77,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # A failed MOT import fails the run, after whatever did succeed is deployed, so the Actions tab
-      # (and `npm run data:log`) shows each day's fetch as passed or failed.
+      # (and `npm run data:log`) shows each hour's fetch as passed or failed.
       - name: Fail on a failed fetch
         if: steps.data.outputs.failed == 'true'
         run: |
