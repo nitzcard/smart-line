@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-19T18:00:00Z",
+    "he": "בדף קו, כפתור החלפת הכיוון גדול וברור יותר, וקל ללחוץ עליו",
+    "en": "On a line page, the reverse-direction button is bigger, clearer and easier to tap"
+  },
+  {
     "time": "2026-12-19T17:40:00Z",
     "he": "בדף קו, התחנה הפתוחה אומרת גם בעוד כמה דקות הקו מגיע. במסלולים: ״מגיע לתחנה בעוד 7 דק׳, וגם בעוד 15, 22 דק׳״ בלי לחזור על מספר הקו. ובתחנה, קו שיש בו שינוי אומר למה",
     "en": "On a line page, the open stop also says how many minutes until the bus comes. Routes: \"Reaches your stop in 7 min, and in 15, 22 min\" without repeating the line. And at a stop, a changed line says why"

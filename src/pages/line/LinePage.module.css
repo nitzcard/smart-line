@@ -164,28 +164,32 @@
   width: 14px;
   height: 14px;
 }
-/* The direction swap at the start of the subtitle line: an icon in the text, its press area reaching past it
-   (--hit) without taking room. */
+/* The direction swap at the start of the subtitle line: a round tonal button with a bold icon, so it reads
+   as a button and not a letter. It grows the subtitle line by a few pixels only; the press area reaches 44px. */
 .swap {
   position: relative;
   display: inline-flex;
-  vertical-align: -3px;
-  /* The press wash gets 3px around the icon, taken back by the margin. */
-  margin-block: -3px;
-  margin-inline: -3px 3px;
-  padding: 3px;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  width: 26px;
+  height: 26px;
+  margin-block: -1px;
+  margin-inline: 0 6px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--accent);
+  border-radius: 50%;
+  background: var(--tonal);
+  color: var(--tonal-ink);
   cursor: pointer;
 }
 .swap::before {
   content: '';
   position: absolute;
-  inset: calc(-1 * var(--hit));
+  inset: -9px;
 }
 .swap svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
 }

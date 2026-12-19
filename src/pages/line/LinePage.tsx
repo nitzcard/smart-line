@@ -311,8 +311,8 @@ export function LinePage({ search }: { search: LineSearch }) {
           // The line's vehicles now, on the last stop's line: no row of its own.
           subtitle={
             <>
-              {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). A bare
-                  icon, set in the text like a letter: it covers nothing and takes no more room than one (#57). */}
+              {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). A round
+                  tinted button big enough to see and press, that still keeps the line's height (#57). */}
               {other ? (
                 <Button className={styles.swap} onPress={reverse} aria-label={m.switchDirection(name(other.headsign))}>
                   <SwapIcon />
