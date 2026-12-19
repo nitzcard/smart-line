@@ -45,8 +45,10 @@
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
-  background: var(--tonal);
-  color: var(--tonal-ink);
+  /* The app's main-action blue, like the sheet's primary button: the pale tonal fill washed out on the white pill
+     and sank into the dark one. */
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -96,7 +98,7 @@
 }
 @media (hover: hover) {
   .install:hover {
-    background: color-mix(in srgb, var(--tonal-ink) 10%, var(--tonal));
+    background: color-mix(in srgb, var(--accent) 88%, var(--panel));
   }
   .close:hover,
   .more:hover {
