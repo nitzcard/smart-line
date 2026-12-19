@@ -170,7 +170,7 @@ export function StopTime({
   const { m, time } = useI18n()
   const mins = minsUntil(real ?? sched)
   const inMin =
-    away && mins >= 0 ? <span className={styles.away}>{mins < 1 ? m.now : `${mins} ${m.minutes}`}</span> : null
+    away && mins >= 0 ? <span className={styles.away}>{m.boardSoon.inMin(mins)}</span> : null
   if (!real)
     return (
       <>
