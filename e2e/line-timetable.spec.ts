@@ -87,6 +87,8 @@ test('the followed bus shows live, in green, on the open stop’s row, and the s
   await expect(row).toContainText('07:03')
   await expect(row).toContainText('בזמן אמת')
   await expect(row.locator('s')).toHaveText('07:01')
+  // The open row also says how far off that is (now is 07:00).
+  await expect(row).toContainText('3 דק׳')
   await expect(page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' }).getByRole('listitem')).toHaveText([
     '07:20',
     '07:40',

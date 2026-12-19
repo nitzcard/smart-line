@@ -1,6 +1,6 @@
 // Announced service changes (a detour, a cancelled stop) show where they matter: one line above a line's stops, with
 // the cancelled stop crossed out; a mark on the line's row at a stop. Pressing the line opens the full text.
-import type { ServiceAlert } from '../shared/types.ts'
+import type { ServiceAlert, StopLine } from '../shared/types.ts'
 import { expect, test } from './fixtures.ts'
 
 const at = (hhmm: string) => new Date(`2026-11-26T${hhmm}:00+02:00`).toISOString()
@@ -76,4 +76,14 @@ test('the line’s alert note stays at the top while its stops scroll', async ({
   // Still in front of the rows it covers, and still opens the full text.
   await note.click()
   await expect(page.getByRole('dialog', { name: 'שינויים בשירות' })).toBeVisible()
+})
+
+test('at a stop, a changed line’s row says why', async ({ page, api }) => {
+  const stop = { id: 1, code: 25609, name: 'אבן גבירול', city: 'תל אביב', lat: 32.08, lon: 34.78 }
+  const line = { mode: 'bus', line_ref: 987, operator_ref: 15, short_name: '68', long_name: 'יפו', headsign: 'יפו' }
+  const row = { ...line, agency: 'דן', route_type: 3, scheduled: [], live: [], next: null, sample_ride_id: null }
+  api.on('stop', () => ({ stop, lines: [row as StopLine], live_available: false }))
+  api.on('alerts', () => [DETOUR])
+  await page.goto('/stop/25609')
+  await expect(page.getByRole('link', { name: /יפו/ })).toContainText('קו 68 משנה מסלול בשל עבודות')
 })

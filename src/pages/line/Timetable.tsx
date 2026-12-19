@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/useI18n'
 import { cx } from '../../lib/cx'
-import { ms } from '../../lib/format'
+import { minsUntil, ms } from '../../lib/format'
 import { queries } from '../../lib/queries'
 import { withBuses } from '../../lib/timetable'
 import type { BusDue } from '../../lib/vehicles'
@@ -148,13 +148,15 @@ function useStopTimes(line: { line_ref: number; operator_ref: number }, stop: nu
 
 /**
  * A stop's time on the stop list: the followed bus's time there, green, once it is at this stop or before it (the
- * live dot where it is, the planned time struck out on the open row); the planned time otherwise.
+ * live dot where it is, the planned time struck out on the open row); the planned time otherwise. The open row also
+ * says how many minutes away that is, while it is still ahead.
  */
 export function StopTime({
   sched,
   real,
   here,
   strike,
+  away,
 }: {
   sched: string
   real?: string
@@ -162,11 +164,23 @@ export function StopTime({
   here?: boolean
   /** Show the planned time struck out beside a different live one. */
   strike?: boolean
+  /** Also say how many minutes away it is (the open row). */
+  away?: boolean
 }) {
   const { m, time } = useI18n()
-  if (!real) return <>{time(sched)}</>
+  const mins = minsUntil(real ?? sched)
+  const inMin =
+    away && mins >= 0 ? <span className={styles.away}>{mins < 1 ? m.now : `${mins} ${m.minutes}`}</span> : null
+  if (!real)
+    return (
+      <>
+        {inMin}
+        {time(sched)}
+      </>
+    )
   return (
     <span className={styles.real}>
+      {inMin}
       {here ? <span className={status.liveDot} aria-hidden="true" /> : null}
       {time(real)}
       <span className="sr-only">, {m.liveWord}</span>

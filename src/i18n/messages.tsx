@@ -456,10 +456,12 @@ const he = {
     unreliable: (n: number, of: number) => `ב־${n} מתוך ${of} הימים האחרונים לא הגיע רכב בזמן`,
     longTransfer: (min: number) => `המתנה ארוכה להחלפה, בערך ${min} דק׳`,
     late: (line: string, min: number) => `${line} מאחר לרוב, בערך ${min} דק׳`,
-    nextArrives: (line: string, mins: number[]) =>
-      mins[0]! <= 0
-        ? `${line} מגיע לתחנה עכשיו${mins[1] != null ? `, הבא בעוד ${mins[1]} דק׳` : ''}`
-        : `${line} מגיע לתחנה בעוד ${mins.join(', ')} דק׳`,
+    // The line is on the card already, so the line isn't named again (Emerald, Dec 19).
+    nextArrives: (mins: number[]) => {
+      const more = mins.slice(1)
+      const also = more.length ? `, וגם בעוד ${more.join(', ')} דק׳` : ''
+      return mins[0]! <= 0 ? `מגיע לתחנה עכשיו${also}` : `מגיע לתחנה בעוד ${mins[0]} דק׳${also}`
+    },
   },
   details: {
     button: (min: number | null) => (min == null ? 'פרטים על המסלול' : `איך חושבו ${min} דק׳`),
@@ -1037,10 +1039,11 @@ const en: Messages = {
     unreliable: (n, of) => `On ${n} of the last ${of} days no bus came in time`,
     longTransfer: (min) => `Long transfer wait, about ${min} min`,
     late: (line, min) => `${line} usually runs about ${min} min late`,
-    nextArrives: (line, mins) =>
-      mins[0]! <= 0
-        ? `${line} is at your stop now${mins[1] != null ? `, next in ${mins[1]} min` : ''}`
-        : `${line} reaches your stop in ${mins.join(', ')} min`,
+    nextArrives: (mins) => {
+      const more = mins.slice(1)
+      const also = more.length ? `, and in ${more.join(', ')} min` : ''
+      return mins[0]! <= 0 ? `At your stop now${also}` : `Reaches your stop in ${mins[0]} min${also}`
+    },
   },
   details: {
     button: (min) => (min == null ? 'Route details' : `How ${min} min was calculated`),

@@ -322,13 +322,13 @@ export function rankItineraries(
   return its.toSorted((a, b) => (score.get(a.id) ?? Infinity) - (score.get(b.id) ?? Infinity))
 }
 
-/** Minutes until the next two of these ETAs, a bus just past (up to a minute) as 0. */
+/** Minutes until the next three of these ETAs, a bus just past (up to a minute) as 0. */
 const nextMins = (etas: string[]) =>
   etas
     .map((e) => minsUntil(e))
     .filter((n) => n >= -1)
     .toSorted((a, b) => a - b)
-    .slice(0, 2)
+    .slice(0, 3)
     .map((n) => Math.max(0, n))
 
 type Tone = 'good' | 'warn' | 'bad' | 'live'
@@ -338,7 +338,7 @@ interface KeyFact {
 }
 
 /**
- * When the first line next reaches the boarding stop, live (the next two buses), or null without live data.
+ * When the first line next reaches the boarding stop, live (the next three buses), or null without live data.
  * Always shown on a route card, beside any problem `keyFact` names: it is the first thing a rider looks for.
  * `board`: the boarding stop's own live answer (stopLive), which comes long before the insights (#68); the
  * insights' ETAs win once they are in.
@@ -355,7 +355,7 @@ export function liveArrival(
     (board?.lines.find((l) => l.line_ref === first.route.line_ref)?.live ?? []).flatMap((e) => (e.eta ? [e.eta] : []))
   const mins = nextMins(etas)
   if (!mins.length) return null
-  return { tone: 'live', text: m.keyFact.nextArrives(lineName(m, first.route.mode, first.route.short_name), mins) }
+  return { tone: 'live', text: m.keyFact.nextArrives(mins) }
 }
 
 /**

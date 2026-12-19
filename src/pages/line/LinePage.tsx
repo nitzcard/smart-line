@@ -413,6 +413,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                         real={real}
                         here={s.seq === follow?.place.seq}
                         strike={open || s.code === homeCode}
+                        away={open}
                       />
                     ) : null}
                   </span>
