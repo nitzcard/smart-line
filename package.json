@@ -2,6 +2,7 @@
   "name": "smart-line",
   "version": "0.2.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Mobile-first Israeli transit app that compares routes using live and historical bus data",
   "type": "module",
   "scripts": {

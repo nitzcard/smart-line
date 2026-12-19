@@ -138,3 +138,7 @@ A hidden page, `/docs`, lists every Markdown file of the project and reads them 
 - A plan takes ~0.1–0.2 s (MOT timetable in our files); history still waits for Stride. Precompute per-line "segment duration by hour/weekday" nightly into SQLite to make history instant and cover more days.
 - Train legs have no SIRI history (Israel Railways isn't in SIRI). Add the Israel Railways API for live delays.
 - More signals worth adding: Waze for Cities jam feed (partner program), weather (rain ⇒ slower), holidays and school days, events (stadiums), and crowding (ride counts as a proxy).
+
+## License
+
+Copyright (C) 2026 Nitzan Bar. Source-available under the [MIT License with the Commons Clause](LICENSE): you may use, change and share it, but not sell it. No warranty.
