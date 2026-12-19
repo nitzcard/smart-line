@@ -84,11 +84,12 @@ test('the followed bus shows live, in green, on the open stop’s row, and the s
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
-  await expect(row).toContainText('07:03')
-  await expect(row).toContainText('בזמן אמת')
-  await expect(row.locator('s')).toHaveText('07:01')
-  // The open row also says how far off that is (now is 07:00).
+  // The open row says how soon (now is 07:00); its clock time leads the departures under it.
   await expect(row).toContainText('בעוד 3 דק׳')
+  await expect(row).toContainText('בזמן אמת')
+  const ride = page.locator('[data-ride]')
+  await expect(ride).toContainText('07:03')
+  await expect(ride.locator('s')).toHaveText('07:01')
   await expect(page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' }).getByRole('listitem')).toHaveText([
     '07:20',
     '07:40',
@@ -103,8 +104,9 @@ test('a late bus keeps its own ride’s time, though the next departure is neare
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
-  await expect(row).toContainText('07:16')
-  await expect(row.locator('s')).toHaveText('07:01')
+  await expect(row).toContainText('בעוד 16 דק׳')
+  await expect(page.locator('[data-ride]')).toContainText('07:16')
+  await expect(page.locator('[data-ride] s')).toHaveText('07:01')
   // the 07:20 departure isn't given this bus's time
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
   await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
@@ -154,8 +156,9 @@ test('the stop list follows the bus nearest the open stop; the strip shows the n
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /תחנה 2/ })
   await row.click()
-  await expect(row).toContainText('07:00')
-  await expect(row.locator('s')).toHaveText('06:52')
+  await expect(row).toContainText('עכשיו')
+  await expect(page.locator('[data-ride]')).toContainText('07:00')
+  await expect(page.locator('[data-ride] s')).toHaveText('06:52')
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
   const live = table.getByRole('listitem').first()
   await expect(live).toContainText('07:01')

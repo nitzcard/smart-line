@@ -15,8 +15,9 @@ import styles from './Timetable.module.css'
 
 /**
  * One line's departures from one stop, as a second line of the stop's row: "show all" first (where the thumb is), then
- * "also at" and the next few, as many as fit on that one line, live ones with the live dot. The ride the row already
- * shows (`rideTime`) is left out, so no time shows twice. The whole day (full times) opens in a dialog, gone ones
+ * "also at" and the next few, as many as fit on that one line, live ones with the live dot. The row's own ride
+ * (`rideTime`) is left out of those, so no time shows twice: on the open row it leads them instead (`rideReal`), the row
+ * saying only how many minutes away it is. The whole day (full times) opens in a dialog, gone ones
  * dimmed and the next one standing out.
  */
 export function Timetable({
@@ -25,6 +26,7 @@ export function Timetable({
   stopName,
   rideTime,
   rideVehicle,
+  rideReal,
   buses,
   lead,
 }: {
@@ -33,6 +35,10 @@ export function Timetable({
   stopName: string
   /** The departure the stop's row shows, left out of the next few. */
   rideTime?: string
+  /**
+   * Show the row's ride first, before "also at": its live time (null: planned only). Left out: the row shows its time.
+   */
+  rideReal?: string | null
   /** The bus the stop list follows: the departure it took is the row's, left out too. */
   rideVehicle?: string
   /** The line's buses on the map on their way here, with when each comes (lib/vehicles busesDue): the only live times. */
@@ -47,6 +53,20 @@ export function Timetable({
   const upcoming = nextAt ? rows.slice(rows.findIndex((r) => r.at === nextAt)) : []
   const own = rows.find((r) => r.vehicle && r.vehicle === rideVehicle)?.sched ?? rideTime
   const next = upcoming.filter((r) => !sameMinute(r.sched, own)).slice(0, NEXT_N)
+
+  // The row's own ride, first: always there, whatever the timetable does.
+  const ride =
+    rideTime && rideReal !== undefined ? (
+      <span className={cx(textStyles.num, styles.ride, rideReal && styles.real)} data-ride="">
+        {time(rideReal ?? rideTime)}
+        {rideReal ? (
+          <>
+            <span className="sr-only">, {m.liveWord}</span>
+            {time(rideReal) !== time(rideTime) ? <s className={styles.was}>{time(rideTime)}</s> : null}
+          </>
+        ) : null}
+      </span>
+    ) : null
 
   const list = (shown: Row[]) => (
     <ul className={styles.times}>
@@ -78,14 +98,23 @@ export function Timetable({
     <div className={styles.strip} role="group" aria-label={m.timetableLabel(stopName)}>
       {lead}
       {error && !data ? (
-        <p className={styles.note}>{m.timetableFailed}</p>
+        <>
+          {ride}
+          <p className={styles.note}>{m.timetableFailed}</p>
+        </>
       ) : !data ? (
-        <div role="status" className={styles.loading}>
-          <span className="sr-only">{m.loading}</span>
-          <div className={status.loadingLine} aria-hidden="true" />
-        </div>
+        <>
+          {ride}
+          <div role="status" className={styles.loading}>
+            <span className="sr-only">{m.loading}</span>
+            <div className={status.loadingLine} aria-hidden="true" />
+          </div>
+        </>
       ) : !data.times.length ? (
-        <p className={styles.note}>{m.timetableEmpty}</p>
+        <>
+          {ride}
+          <p className={styles.note}>{m.timetableEmpty}</p>
+        </>
       ) : (
         <>
           <DialogTrigger>
@@ -94,6 +123,7 @@ export function Timetable({
               <FullDay>{list(rows)}</FullDay>
             </Modal>
           </DialogTrigger>
+          {ride}
           {next.length ? (
             // One line: a time that doesn't fit wraps onto the hidden second line, so none is ever cut in half.
             // "Also at" says these are the line's other departures, not this ride's.
@@ -148,8 +178,8 @@ function useStopTimes(line: { line_ref: number; operator_ref: number }, stop: nu
 
 /**
  * A stop's time on the stop list: the followed bus's time there, green, once it is at this stop or before it (the
- * live dot where it is, the planned time struck out on the open row); the planned time otherwise. The open row also
- * says how many minutes away that is, while it is still ahead.
+ * live dot where it is, the planned time struck out); the planned time otherwise. The open row says how many minutes
+ * away that is instead, while it is still ahead: its clock time leads the departures under it (Timetable `rideReal`).
  */
 export function StopTime({
   sched,
@@ -164,27 +194,18 @@ export function StopTime({
   here?: boolean
   /** Show the planned time struck out beside a different live one. */
   strike?: boolean
-  /** Also say how many minutes away it is (the open row). */
+  /** Say how many minutes away it is instead of the clock time (the open row, its time shown under it). */
   away?: boolean
 }) {
   const { m, time } = useI18n()
-  const mins = minsUntil(real ?? sched)
-  const inMin =
-    away && mins >= 0 ? <span className={styles.away}>{m.boardSoon.inMin(mins)}</span> : null
-  if (!real)
-    return (
-      <>
-        {inMin}
-        {time(sched)}
-      </>
-    )
+  const shown = away ? m.boardSoon.inMin(minsUntil(real ?? sched)) : time(real ?? sched)
+  if (!real) return <>{shown}</>
   return (
     <span className={styles.real}>
-      {inMin}
       {here ? <span className={status.liveDot} aria-hidden="true" /> : null}
-      {time(real)}
+      {shown}
       <span className="sr-only">, {m.liveWord}</span>
-      {strike && time(real) !== time(sched) ? <s className={styles.was}>{time(sched)}</s> : null}
+      {strike && !away && time(real) !== time(sched) ? <s className={styles.was}>{time(sched)}</s> : null}
     </span>
   )
 }

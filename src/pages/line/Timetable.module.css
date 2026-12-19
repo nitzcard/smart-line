@@ -51,11 +51,12 @@
   color: var(--ink);
   font-weight: 700;
 }
-/* The scheduled time a live one replaces: small and struck, right after it. */
-/* Minutes until the open row's time, before it. */
-.away {
-  margin-inline-end: 6px;
+/* The open row's own ride, first of the departures, before "also at". */
+.ride {
+  font-weight: 700;
+  white-space: nowrap;
 }
+/* The scheduled time a live one replaces: small and struck, right after it. */
 .was {
   margin-inline-start: 4px;
   font-size: 11px;

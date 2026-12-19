@@ -16,7 +16,7 @@ import { lineKey, useHistory } from '../../lib/history'
 import { routeFromSearch, type LineSearch } from '../../lib/nav'
 import { errorText } from '../../lib/engine'
 import { queries } from '../../lib/queries'
-import { ms } from '../../lib/format'
+import { minsUntil, ms } from '../../lib/format'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { resettleSheet } from '../../lib/sheetLayout'
@@ -371,6 +371,8 @@ export function LinePage({ search }: { search: LineSearch }) {
                 : undefined
             const bell = s.code === getOffCode || s.code === boardCode
             const open = s.seq === focusSeq
+            // The open row says how soon the ride comes; its clock time moves down, first of the departures.
+            const ahead = open && sched !== undefined && minsUntil(real ?? sched) >= 0
             const cls = cx(
               s.code === homeCode && styles.here,
               busNear && styles.vehicleNear,
@@ -413,7 +415,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                         real={real}
                         here={s.seq === follow?.place.seq}
                         strike={open || s.code === homeCode}
-                        away={open}
+                        away={ahead}
                       />
                     ) : null}
                   </span>
@@ -424,6 +426,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     stop={s.code}
                     stopName={name(s.name)}
                     rideTime={sched}
+                    rideReal={ahead ? (real ?? null) : undefined}
                     rideVehicle={followed}
                     buses={due}
                     lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}
