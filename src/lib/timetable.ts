@@ -9,9 +9,9 @@ export interface LiveDeparture {
 
 /**
  * The line's buses on the map that are on their way to a stop (lib/vehicles busesDue), each given to its own
- * departure: the timetable's nearest to its ride's planned time here, each departure at most once. The map's buses
- * are the line screen's only live source, so a live time always has its bus on the map (#66). Returns scheduled ISO →
- * that bus's time here.
+ * departure: the timetable's nearest to its ride's planned time here, each departure at most once. At the open stop
+ * the stop's own ETAs are among them (lib/vehicles withStopEtas), so its times match the stop list's. Returns
+ * scheduled ISO → that bus's time here.
  */
 export function withBuses(times: string[], buses: BusDue[]): Map<string, LiveDeparture> {
   const out = new Map<string, LiveDeparture>()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Vehicle } from '../types'
 import { withBuses } from './timetable'
-import { busesDue, followBus, mergeVehicles, plannedStops, rideProgress, rideTimes } from './vehicles'
+import { busesDue, followBus, mergeVehicles, plannedStops, rideProgress, rideTimes, withStopEtas } from './vehicles'
 
 const bus = (o: Partial<Vehicle>): Vehicle => ({
   ride_id: 0,
@@ -198,5 +198,26 @@ describe('withBuses', () => {
       [{ vehicle_ref: 'A', sched: '2026-12-11T21:01:00Z', eta: '2026-12-11T21:09:00Z' }],
     )
     expect([...live]).toEqual([['2026-12-11T21:00:00Z', { eta: '2026-12-11T21:09:00Z', vehicle_ref: 'A' }]])
+  })
+})
+
+describe('withStopEtas', () => {
+  const now = Date.parse('2026-12-19T17:45:00Z')
+  const iso = (min: number) => new Date(now + min * 60_000).toISOString()
+  it("gives the stop's own ETA to the map's bus it knows, and adds the buses the map lacks", () => {
+    const due = [{ vehicle_ref: 'a', sched: iso(5), eta: iso(7) }]
+    const etas = [
+      { vehicle_ref: 'a', eta: iso(10) },
+      { vehicle_ref: 'b', eta: iso(25) },
+      { vehicle_ref: 'gone', eta: iso(-3) },
+      { vehicle_ref: 'x', eta: null },
+    ]
+    expect(withStopEtas(due, etas, now)).toEqual([
+      { vehicle_ref: 'a', sched: iso(5), eta: iso(10) },
+      { vehicle_ref: 'b', sched: iso(25), eta: iso(25) },
+    ])
+  })
+  it('leaves the map’s buses as they are when the stop has nothing', () => {
+    expect(withStopEtas(undefined, [], now)).toBeUndefined()
   })
 })

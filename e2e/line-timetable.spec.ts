@@ -241,3 +241,21 @@ test('the opened stop stays in view when the ride’s own stops replace our file
   await expect(row).toBeInViewport()
   await expect(page.getByRole('group', { name: 'לוח זמנים בתחנה עצירה 20' })).toBeInViewport()
 })
+
+test('the open stop gives the stop list’s own live minutes, though no bus is on the map yet', async ({ page, api }) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
+  // curlbus has the 07:01 ride's bus due at stop 1 at 07:05, but no fresh position for it: the map has no bus.
+  api.on('stopLive', () => ({
+    stop: { id: 101, code: 5001, name: 'תחנה 1', city: 'תל אביב', lat: 32.081, lon: 34.78 },
+    lines: [{ line_ref: 987, live: [{ eta: at('07:05'), vehicle_ref: 'v', lat: 0, lon: 0 }] } as never],
+    live_available: true,
+  }))
+  await page.goto(LINE)
+  const row = page.getByRole('button', { name: /תחנה 1/ })
+  await row.click()
+  await expect(row).toContainText('בעוד 5 דק׳')
+  await expect(row).toContainText('בזמן אמת')
+  await expect(page.locator('[data-ride]')).toContainText('07:05')
+  await expect(page.locator('[data-ride] s')).toHaveText('07:01')
+})

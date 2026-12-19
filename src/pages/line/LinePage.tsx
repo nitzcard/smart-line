@@ -26,7 +26,8 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
-import { busesDue, followBus, mergeVehicles, plannedStops, type PlannedStop } from '../../lib/vehicles'
+import { busesDue, followBus, mergeVehicles, plannedStops, withStopEtas, type PlannedStop } from '../../lib/vehicles'
+import { withBuses } from '../../lib/timetable'
 import styles from './LinePage.module.css'
 import { StopTime, Timetable } from './Timetable'
 import { Button } from '../../ui/Button'
@@ -113,9 +114,21 @@ export function LinePage({ search }: { search: LineSearch }) {
   const boardCode = useBoardSoon((s) => (s.target?.lineRef === search.ref ? s.target.code : undefined))
   // The line's buses on their way to the open stop, each with when it comes there: the stop's live arrivals drop a bus
   // standing at it (#59).
+  // The open stop's own live arrivals (curlbus): the same answer the stop list shows, shared with it (one call per
+  // stop), so the two screens give the same minutes. They win over the times worked out from the map's buses.
+  const openCode = focusSeq != null ? shown?.stops.find((s) => s.seq === focusSeq)?.code : undefined
+  const openLive = useQuery({ ...queries.stopLive(openCode ?? 0), enabled: openCode != null })
+  const stopEtas = useMemo(
+    () => openLive.data?.lines.find((l) => l.line_ref === search.ref)?.live ?? [],
+    [openLive.data, search.ref],
+  )
   const due = useMemo(
-    () => (vehicles && data?.stops.length && focusSeq != null ? busesDue(vehicles, data.stops, focusSeq) : undefined),
-    [vehicles, data, focusSeq],
+    () =>
+      withStopEtas(
+        vehicles && data?.stops.length && focusSeq != null ? busesDue(vehicles, data.stops, focusSeq) : undefined,
+        stopEtas,
+      ),
+    [vehicles, data, focusSeq, stopEtas],
   )
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
@@ -365,12 +378,21 @@ export function LinePage({ search }: { search: LineSearch }) {
             // The followed bus's own planned time here; live (its delay added) from the stop it is at on (#53, #55).
             const planned = 'departure' in s ? (s.departure as string) : undefined
             const sched = planned && follow ? new Date(ms(planned) + follow.place.shiftMs).toISOString() : planned
-            const real =
-              sched && follow && s.seq >= follow.place.seq
-                ? new Date(ms(sched) + follow.place.lateMin * 60_000).toISOString()
-                : undefined
-            const bell = s.code === getOffCode || s.code === boardCode
             const open = s.seq === focusSeq
+            // At the open stop, the stop's own ETA for the followed bus (or, following none, for this ride) wins.
+            const stopEta = !open
+              ? undefined
+              : follow
+                ? due?.find((d) => d.vehicle_ref === followed)?.eta
+                : sched
+                  ? withBuses([sched], due ?? []).get(sched)?.eta
+                  : undefined
+            const real =
+              stopEta ??
+              (sched && follow && s.seq >= follow.place.seq
+                ? new Date(ms(sched) + follow.place.lateMin * 60_000).toISOString()
+                : undefined)
+            const bell = s.code === getOffCode || s.code === boardCode
             // The open row says how soon the ride comes; its clock time moves down, first of the departures.
             const ahead = open && sched !== undefined && minsUntil(real ?? sched) >= 0
             const cls = cx(
