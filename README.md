@@ -4,6 +4,8 @@
 
 A mobile-first Israeli public-transport app that picks the best way to your destination using **what actually happens on the road**, not just the timetable.
 
+![Smart Line on a phone: routes ranked by real trips, how each time was calculated, and two routes compared](docs/screenshots/showcase.png)
+
 ```
 npm install
 npm run data         # build the static data into public/data/ (stops, route shapes): ~1 min, reruns fetch only what's new
