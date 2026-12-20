@@ -18,4 +18,8 @@
   "durable_objects": { "bindings": [{ "name": "FEEDBACK_SHOTS", "class_name": "FeedbackImages" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackImages"] }],
   "observability": { "enabled": true },
+  // Run /api in one place outside Israel (Frankfurt), not at each visitor's nearest Cloudflare location: from
+  // Tel Aviv, curlbus (live times) kept failing for the owner while the same stop answered at once from elsewhere
+  // (Dec 20). One place also means one shared edge cache, so fewer calls to curlbus and less throttling.
+  "placement": { "region": "aws:eu-central-1" },
 }

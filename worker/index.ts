@@ -65,18 +65,17 @@ async function curlbus(code: string) {
   const url = `https://curlbus.app/${code}`
   const hit = await edgeCache?.match(url)
   if (hit) return hit
+  // Throttled (#67), a 500, or no answer in time: a copy up to STALE_SEC old beats no live time at all; else say
+  // so, and the app asks again.
+  const stale = async (e: HttpError) => (await edgeCache?.match(staleKey(url))) ?? Promise.reject(e)
   const res = await fetch(url, {
     headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(15_000),
-  })
+    signal: AbortSignal.timeout(12_000),
+  }).catch(() => null)
+  if (!res) return stale(new HttpError(504, 'curlbus did not answer'))
   if (!res.ok) {
-    // Throttled (#67): a copy up to STALE_SEC old beats no live time at all; else say so, and the app asks again.
-    if (res.status === 429) {
-      const stale = await edgeCache?.match(staleKey(url))
-      if (stale) return stale
-      throw new HttpError(503, 'curlbus is busy', 'rate-limit')
-    }
-    throw new HttpError(502, `curlbus answered ${res.status}`)
+    if (res.status === 429) return stale(new HttpError(503, 'curlbus is busy', 'rate-limit'))
+    return stale(new HttpError(502, `curlbus answered ${res.status}`))
   }
   const body = (await res.json()) as EdgeAnswers['curlbus']
   const visits = answer('curlbus', body, EDGE_SEC)
