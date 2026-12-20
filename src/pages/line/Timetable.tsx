@@ -178,8 +178,9 @@ function useStopTimes(line: { line_ref: number; operator_ref: number }, stop: nu
 
 /**
  * A stop's time on the stop list: the followed bus's time there, green, once it is at this stop or before it (the
- * live dot where it is, the planned time struck out); the planned time otherwise. The open row says how many minutes
- * away that is instead, while it is still ahead: its clock time leads the departures under it (Timetable `rideReal`).
+ * live dot where it is, the planned time struck out); the planned time otherwise. A row the ride is still to reach
+ * says how many minutes away that is instead (#69); on the open row its clock time leads the departures under it
+ * (Timetable `rideReal`).
  */
 export function StopTime({
   sched,
@@ -194,7 +195,7 @@ export function StopTime({
   here?: boolean
   /** Show the planned time struck out beside a different live one. */
   strike?: boolean
-  /** Say how many minutes away it is instead of the clock time (the open row, its time shown under it). */
+  /** Say how many minutes away it is instead of the clock time. */
   away?: boolean
 }) {
   const { m, time } = useI18n()

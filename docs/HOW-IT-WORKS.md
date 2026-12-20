@@ -166,6 +166,12 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
  Lines not running now: every line with a ride at the stop today (our files).
 ```
 
+**Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
+next bus on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
+(`AWAY_MAX_MIN`) it shows the clock time, which reads better than "95 min", and so does a stop the ride has already
+passed. Lists of departures ("also at", the whole day) and a trip's leave and arrive times stay clock times: there you
+compare times or plan around them.
+
 ### 2.2 A line's path and live vehicles
 
 ```

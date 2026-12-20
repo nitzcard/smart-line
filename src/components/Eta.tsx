@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/useI18n'
 import { cx } from '../lib/cx'
-import { minsUntil } from '../lib/format'
+import { AWAY_MAX_MIN, minsUntil } from '../lib/format'
 import textStyles from '../styles/text.module.css'
 import type { StopLine } from '../types'
 import status from '../ui/Status.module.css'
@@ -17,7 +17,7 @@ export function NoEta() {
 
 /**
  * When a line next comes to a stop, at the end of its row: minutes until the next live arrival (green, with its
- * clock time), or else until the next timetable ones.
+ * clock time), or else until the next timetable ones. An hour or more away, the clock time instead (AWAY_MAX_MIN).
  */
 export function Eta({ line }: { line: Pick<StopLine, 'live' | 'scheduled'> }) {
   const { m, time } = useI18n()
@@ -29,6 +29,8 @@ export function Eta({ line }: { line: Pick<StopLine, 'live' | 'scheduled'> }) {
         <span>
           {mins === 0 ? (
             <span className={cx(textStyles.num, styles.minutes)}>{m.now}</span>
+          ) : mins >= AWAY_MAX_MIN ? (
+            <span className={cx(textStyles.num, styles.minutes)}>{time(live.eta)}</span>
           ) : (
             <>
               <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
@@ -45,11 +47,18 @@ export function Eta({ line }: { line: Pick<StopLine, 'live' | 'scheduled'> }) {
   }
   const sched = line.scheduled.filter((s) => minsUntil(s.time) >= -1).slice(0, 3)
   if (!sched[0]) return <NoEta />
+  const mins = Math.max(0, minsUntil(sched[0].time))
   return (
     <span className={styles.eta}>
       <span>
-        <span className={cx(textStyles.num, styles.minutes)}>{Math.max(0, minsUntil(sched[0].time))}</span>
-        <span className={styles.unit}>{m.minutes}</span>
+        {mins >= AWAY_MAX_MIN ? (
+          <span className={cx(textStyles.num, styles.minutes)}>{time(sched[0].time)}</span>
+        ) : (
+          <>
+            <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
+            <span className={styles.unit}>{m.minutes}</span>
+          </>
+        )}
       </span>
       <span className={styles.at}>{m.scheduledAt(sched.map((s) => time(s.time)).join(', '))}</span>
     </span>

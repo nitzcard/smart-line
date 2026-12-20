@@ -5,6 +5,11 @@ export const MIN = 60_000
 
 export const ms = (iso: string) => +new Date(iso)
 export const minsUntil = (iso: string, now = Date.now()) => Math.round((ms(iso) - now) / MIN)
+/**
+ * A bus still to come says how many minutes away it is, until it is this far: then its clock time reads better (#69).
+ * One rule for the stop lists and the line screen's stops; lists of departures and arrival times stay clock times.
+ */
+export const AWAY_MAX_MIN = 60
 export const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)}%`)
 
 const LOCALE: Record<Lang, string> = { he: 'he-IL', en: 'en-GB' }

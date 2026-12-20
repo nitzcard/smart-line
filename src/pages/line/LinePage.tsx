@@ -16,7 +16,7 @@ import { lineKey, useHistory } from '../../lib/history'
 import { routeFromSearch, type LineSearch } from '../../lib/nav'
 import { errorText } from '../../lib/engine'
 import { queries } from '../../lib/queries'
-import { minsUntil, ms } from '../../lib/format'
+import { AWAY_MAX_MIN, minsUntil, ms } from '../../lib/format'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { resettleSheet } from '../../lib/sheetLayout'
@@ -393,8 +393,12 @@ export function LinePage({ search }: { search: LineSearch }) {
                 ? new Date(ms(sched) + follow.place.lateMin * 60_000).toISOString()
                 : undefined)
             const bell = s.code === getOffCode || s.code === boardCode
-            // The open row says how soon the ride comes; its clock time moves down, first of the departures.
-            const ahead = open && sched !== undefined && minsUntil(real ?? sched) >= 0
+            // A row the ride is still to reach says how soon, not the clock (#69); an hour or more away, and at a stop
+            // its bus has passed, the clock reads better. The open row always says how soon: its clock time moves down,
+            // first of the departures.
+            const mins = sched !== undefined ? minsUntil(real ?? sched) : -1
+            const ahead = open && mins >= 0
+            const away = ahead || (mins >= 0 && mins < AWAY_MAX_MIN && (!follow || s.seq >= follow.place.seq))
             const cls = cx(
               s.code === homeCode && styles.here,
               busNear && styles.vehicleNear,
@@ -437,7 +441,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                         real={real}
                         here={s.seq === follow?.place.seq}
                         strike={open || s.code === homeCode}
-                        away={ahead}
+                        away={away}
                       />
                     ) : null}
                   </span>

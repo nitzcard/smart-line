@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-20T16:05:00Z",
+    "he": "בדף קו, כל תחנה שהאוטובוס עוד לא הגיע אליה אומרת בעוד כמה דקות הוא מגיע, במקום השעה. שעה ומעלה מראה את השעה, גם ברשימות התחנה",
+    "en": "On a line page, every stop the bus hasn't reached yet says how many minutes until it comes, not the clock time. An hour or more away shows the clock time, on stop lists too"
+  },
+  {
     "time": "2026-12-19T18:00:00Z",
     "he": "בדף קו, כפתור החלפת הכיוון גדול וברור יותר, וקל ללחוץ עליו",
     "en": "On a line page, the reverse-direction button is bigger, clearer and easier to tap"
