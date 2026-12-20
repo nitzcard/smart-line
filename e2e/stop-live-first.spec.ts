@@ -1,6 +1,6 @@
 // A stop's live arrivals show at once; the full list (which waits for Stride's timetable) replaces them later.
 import type { StopLine } from '../shared/types.ts'
-import { expect, test } from './fixtures.ts'
+import { NOW, expect, test } from './fixtures.ts'
 import { OperationError } from './mock-api.ts'
 
 const STOP = { id: 1, code: 25609, name: 'אבן גבירול/ארלוזורוב', city: 'תל אביב', lat: 32.08, lon: 34.78 }
@@ -50,4 +50,24 @@ test('when Stride is down and there are no live arrivals, the stop says so in pl
   await page.goto('/stop/25609')
   await expect(page.getByText('Stride, מאגר התחבורה הפתוח, לא ענה')).toBeVisible()
   await expect(page.getByText('Failed to fetch')).toHaveCount(0)
+})
+
+test('while live times are still asked, the timetable minutes say they are being checked', async ({ page, api }) => {
+  let releaseLive!: () => void
+  const asked = new Promise<void>((r) => (releaseLive = r))
+  const sched = (min: number) => [{ time: new Date(Date.parse(NOW) + min * 60_000).toISOString(), gtfs_ride_id: 1, seq: 1 }]
+  api.on('stop', () => ({
+    stop: STOP,
+    lines: [{ ...line('24', 'רמת אביב', null), scheduled: sched(7) }],
+    live_available: false,
+  }))
+  api.on('stopLive', async () => {
+    await asked // curlbus takes its time
+    return { stop: STOP, lines: [], live_available: false }
+  })
+  await page.goto('/stop/25609')
+  const row = page.getByRole('link', { name: /רמת אביב/ })
+  await expect(row).toContainText('בודק זמן אמת')
+  releaseLive()
+  await expect(row).not.toContainText('בודק זמן אמת')
 })

@@ -82,7 +82,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
               <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, stop.code)}>
                 <Chip route={l} />
                 <LineDestination line={l} />
-                <Eta line={l} />
+                <Eta line={l} checking={live.isPending} />
               </Link>
             </li>
           ))}

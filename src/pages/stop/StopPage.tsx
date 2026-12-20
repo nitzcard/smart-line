@@ -101,7 +101,7 @@ export function StopPage({ code }: { code: number }) {
                   <LineDestination line={l}>
                     <Changed alert={changed(l.line_ref)} />
                   </LineDestination>
-                  <Eta line={l} />
+                  <Eta line={l} checking={live.isPending} />
                 </Link>
               </li>
             ))}
