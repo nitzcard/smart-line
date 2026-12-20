@@ -67,6 +67,9 @@ export function StopPage({ code }: { code: number }) {
           subtitle={
             <>
               {stop?.city ? m.stopMeta(name(stop.city), code) : m.stopCode(code)}
+              {data?.lines.length && live.isPending ? (
+                <span className={styles.liveNote}>{m.liveChecking}</span>
+              ) : null}
               {data?.lines.length && !live.isPending && !data.live_available ? (
                 <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
               ) : null}

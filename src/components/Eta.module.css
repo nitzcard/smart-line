@@ -12,19 +12,21 @@
 }
 /* Live not answered yet: the timetable minutes pulse towards the live green (as the plan cards' live bar shimmers),
    so the time reads as "being checked", not final. No layout change; when motion is reduced, just tinted. */
+.checking > span:first-child {
+  animation: etaChecking 0.8s ease-in-out infinite alternate;
+}
 .checking .minutes {
-  animation: etaChecking 0.9s ease-in-out infinite alternate;
+  color: var(--live);
 }
 @keyframes etaChecking {
   to {
-    color: var(--live);
-    opacity: 0.55;
+    opacity: 0.3;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .checking .minutes {
+  .checking > span:first-child {
     animation: none;
-    color: color-mix(in srgb, var(--live) 50%, var(--ink));
+    opacity: 0.6;
   }
 }
 .unit {
