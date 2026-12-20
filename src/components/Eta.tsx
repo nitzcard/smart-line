@@ -50,7 +50,7 @@ export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'schedul
   if (!sched[0]) return <NoEta />
   const mins = Math.max(0, minsUntil(sched[0].time))
   return (
-    <span className={cx(styles.eta, checking && styles.checking)}>
+    <span className={cx(styles.eta, checking ? styles.checking : styles.sched)}>
       <span>
         {checking ? <span className="sr-only">{m.liveChecking}</span> : null}
         {mins >= AWAY_MAX_MIN ? (

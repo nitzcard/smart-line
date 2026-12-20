@@ -10,6 +10,12 @@
 .live .minutes {
   color: var(--live);
 }
+/* Timetable only (live not in, or unavailable): grey and lighter, so it never reads as a live time or one still
+   loading; live times are green, and loading ones pulse green (below). */
+.sched .minutes {
+  color: var(--ink-3);
+  font-weight: 500;
+}
 /* Live not answered yet: the timetable minutes pulse towards the live green (as the plan cards' live bar shimmers),
    so the time reads as "being checked", not final. No layout change; when motion is reduced, just tinted. */
 .checking > span:first-child {
