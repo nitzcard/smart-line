@@ -48,6 +48,8 @@
    `liveFillBar` on an empty bar where the live time will go. Both move clip-path or transform, never a background
    clipped to text: browsers didn't repaint that, so the fill ran once and stayed green. Reduced motion: half full. */
 .liveFill {
+  /* Its own box, so the green copy lies exactly on the grey digits (inline, it sat off them: a double font). */
+  display: inline-block;
   position: relative;
   color: var(--ink-3);
 }
