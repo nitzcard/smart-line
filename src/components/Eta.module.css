@@ -11,7 +11,7 @@
   color: var(--live);
 }
 /* Timetable only (live not in, or unavailable): grey and lighter, so it never reads as a live time or one still
-   loading; live times are green, and loading ones drain green (status.liveFill). */
+   loading; live times are green, and loading ones fill green (status.liveFill). */
 .sched .minutes {
   color: var(--ink-3);
   font-weight: 500;

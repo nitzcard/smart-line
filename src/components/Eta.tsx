@@ -18,7 +18,7 @@ export function NoEta() {
 /**
  * When a line next comes to a stop, at the end of its row: minutes until the next live arrival (green, with its
  * clock time), or else until the next timetable ones. An hour or more away, the clock time instead (AWAY_MAX_MIN).
- * `checking`: live hasn't answered yet, so the timetable minutes drain green like an hourglass
+ * `checking`: live hasn't answered yet, so the timetable minutes fill green like an hourglass, bottom to top, again and again
  * (status.liveFill, the app's one live-loading cue) until it does (or fails).
  */
 export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'scheduled'>; checking?: boolean }) {
