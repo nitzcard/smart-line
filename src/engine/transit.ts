@@ -11,6 +11,7 @@ import type {
   Route,
   RideStop,
   Shape,
+  Stop,
   StopLine,
   StopLinesResponse,
   TimetableResponse,
@@ -20,7 +21,7 @@ import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from '../../shared/geo.ts'
 import { lineMatches, lineQuery, RED_LINE_AGENCY } from '../../shared/lineQuery.ts'
-import { seqAt } from './dataFormat.ts'
+import { seqAt, type LinePattern } from './dataFormat.ts'
 import { rideFromPatterns } from './linePatterns.ts'
 import {
   isMotRide,
@@ -35,6 +36,7 @@ import {
   rideStop,
 } from './mot.ts'
 import { routeShapes } from './shapes.ts'
+import { arrivalsAt, pingsNear } from './strideEta.ts'
 import { cityCentroids, getStops, israelDate, stopByCode, withDestinationCity, type Index } from './stops.ts'
 import {
   curlbusStopOrFail,
@@ -236,6 +238,9 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
   } catch (e) {
     const last = lastLive.get(code)
     if (last && Date.now() - last.at < LIVE_GRACE_MS) return last.answer
+    // curlbus refusing us (it did from every Worker region, Dec 21): estimate from Stride's bus positions.
+    const estimate = await stopLiveStride(stop).catch(() => null)
+    if (estimate) return estimate
     throw new EngineError('unavailable', `curlbus: ${(e as Error).message}`)
   }
   const lines = new Map<number, StopLine>()
@@ -267,6 +272,33 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
   const named = await withDestinationCity([...lines.values()])
   const answer = mergeStopLines(undefined, { stop, lines: named, live_available: visits.length > 0 }, Date.now())!
   lastLive.set(code, { at: Date.now(), answer })
+  return answer
+}
+
+/**
+ * A stop's live arrivals estimated from Stride's SIRI bus positions (see strideEta.ts), for when curlbus can't
+ * answer. Null when Stride has no buses at all near the stop (its feed down): then live is unavailable, not "no bus".
+ */
+async function stopLiveStride(stop: Stop): Promise<StopLinesResponse | null> {
+  const now = Date.now()
+  const [pings, routes, idx] = await Promise.all([pingsNear(stop, now), stopDayLines(stop.code), getStops()])
+  if (!pings.length) return null
+  const refs = new Set(routes.map((r) => r.line_ref))
+  const patterns = new Map<number, LinePattern[]>()
+  await Promise.all(
+    [...new Set(pings.map((r) => r.siri_route__line_ref))].map(async (ref) => {
+      if (ref != null && refs.has(ref)) patterns.set(ref, (await linePatterns(ref)) ?? [])
+    }),
+  )
+  const arrivals = arrivalsAt(stop, pings, (ref) => patterns.get(ref), (c) => idx.byCode.get(c), now)
+  const lines = routes.flatMap((r): StopLine[] => {
+    const live = arrivals
+      .filter((a) => a.line_ref === r.line_ref)
+      .map(({ eta, vehicle_ref, lat, lon }) => ({ eta, vehicle_ref, lat, lon }))
+    return live.length ? [{ ...r, scheduled: [], live, next: null, sample_ride_id: null }] : []
+  })
+  const answer = mergeStopLines(undefined, { stop, lines, live_available: true }, now)!
+  lastLive.set(stop.code, { at: now, answer })
   return answer
 }
 
