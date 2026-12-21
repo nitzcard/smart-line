@@ -115,7 +115,6 @@ function useCloseSearchOnNavigate(pathname: string) {
   }, [pathname])
 }
 
-/** The app shell: map, search card and sheet stay mounted; the router fills the sheet. */
 /**
  * The app opens on where you are: at start, and again every time it comes back to the front (a phone keeps an
  * installed app alive in the background, so opening it is often a resume, not a start). Only on the home screen
@@ -134,6 +133,7 @@ function useLocateOnOpen() {
   }, [])
 }
 
+/** The app shell: map, search card and sheet stay mounted; the router fills the sheet. */
 export function App() {
   const pathname = useLocation({ select: (l) => l.pathname })
   const href = useLocation({ select: (l) => l.href })

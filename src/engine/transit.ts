@@ -246,7 +246,8 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
   const lines = new Map<number, StopLine>()
   for (const v of visits) {
     const lr = Number(v.route_id ?? v.line_id)
-    const eta = v.eta ? new Date(parseCurlbusTime(v.eta)).toISOString() : null
+    const at = v.eta ? parseCurlbusTime(v.eta) : NaN
+    const eta = Number.isFinite(at) ? new Date(at).toISOString() : null
     const entry = { eta, vehicle_ref: v.vehicle_ref, lat: Number(v.location?.lat), lon: Number(v.location?.lon) }
     const known = lines.get(lr)
     if (known) {
@@ -290,7 +291,13 @@ async function stopLiveStride(stop: Stop): Promise<StopLinesResponse | null> {
       if (ref != null && refs.has(ref)) patterns.set(ref, (await linePatterns(ref)) ?? [])
     }),
   )
-  const arrivals = arrivalsAt(stop, pings, (ref) => patterns.get(ref), (c) => idx.byCode.get(c), now)
+  const arrivals = arrivalsAt(
+    stop,
+    pings,
+    (ref) => patterns.get(ref),
+    (c) => idx.byCode.get(c),
+    now,
+  )
   const lines = routes.flatMap((r): StopLine[] => {
     const live = arrivals
       .filter((a) => a.line_ref === r.line_ref)

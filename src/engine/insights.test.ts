@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { Itinerary, Leg, ReplayDay } from '../../shared/types.ts'
+import type { Itinerary, Leg, ReplayDay, StopLinesResponse } from '../../shared/types.ts'
 import {
   combineTransfers,
   insights,
@@ -11,19 +11,18 @@ import {
   type Pass,
 } from './insights.ts'
 import type * as StrideModule from './stride.ts'
-import type { CurlbusVisit } from '../../shared/edge.ts'
-import { curlbusStop, stride, type VehicleRow } from './stride.ts'
+import { stride, type VehicleRow } from './stride.ts'
 import type * as TransitModule from './transit.ts'
-import { liveVehicles } from './transit.ts'
+import { liveVehicles, stopLive } from './transit.ts'
 
 vi.mock('./stride.ts', async (orig) => ({
   ...(await orig<typeof StrideModule>()),
   stride: vi.fn<typeof stride>(),
-  curlbusStop: vi.fn<typeof curlbusStop>(),
 }))
 vi.mock('./transit.ts', async (orig) => ({
   ...(await orig<typeof TransitModule>()),
   liveVehicles: vi.fn<typeof liveVehicles>(),
+  stopLive: vi.fn<typeof stopLive>(),
 }))
 
 const MIN = 60_000
@@ -53,6 +52,17 @@ function leg(line: number, board: string, alight: string, extra: Partial<Leg> = 
     ...extra,
   }
 }
+
+/** The boarding stop's live answer: [line_ref, vehicle, HH:MM] of each bus on its way. */
+const atStop = (buses: [line: number, vehicle: string, hhmm: string][]) =>
+  ({
+    lines: [...new Set(buses.map(([line]) => line))].map((line_ref) => ({
+      line_ref,
+      live: buses
+        .filter(([line]) => line === line_ref)
+        .map(([, vehicle_ref, hhmm]) => ({ vehicle_ref, eta: at(hhmm), lat: 32, lon: 34.8 })),
+    })),
+  }) as unknown as StopLinesResponse
 
 function itin(legs: Leg[], walks: number[], leave = at('08:00')): Itinerary {
   return {
@@ -326,7 +336,7 @@ describe('insights (GPS measurement and live data)', () => {
               +new Date(v.siri_ride__scheduled_start_time) <= +new Date(String(p.siri_rides__scheduled_start_time_to)),
           ) as never,
       )
-    vi.mocked(curlbusStop).mockReset().mockResolvedValue([])
+    vi.mocked(stopLive).mockReset().mockResolvedValue(atStop([]))
     vi.mocked(liveVehicles).mockReset().mockResolvedValue({ vehicles: [], avgSpeed: null })
   })
   afterEach(() => vi.useRealTimers())
@@ -385,7 +395,7 @@ describe('insights (GPS measurement and live data)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(ms('05:00'))
     const r = await insights(trip, { n: 1 })
-    expect(curlbusStop).not.toHaveBeenCalled()
+    expect(stopLive).not.toHaveBeenCalled()
     expect(r.liveEstimate).toBeNull()
     expect(r.legs[0]!.live).toBeNull()
   })
@@ -408,11 +418,13 @@ describe('insights (GPS measurement and live data)', () => {
       ['08:14', 4000],
       ['08:16', 6000],
     ])
-    vi.mocked(curlbusStop).mockResolvedValue([
-      { route_id: '99', line_name: '99', operator_id: '3', vehicle_ref: 'other', eta: '2026-11-26 08:03:00+02:00' },
-      { route_id: '10', line_name: '10', operator_id: '3', vehicle_ref: 'gone', eta: '2026-11-26 07:50:00+02:00' },
-      { route_id: '10', line_name: '10', operator_id: '3', vehicle_ref: 'mine', eta: '2026-11-26 08:09:00+02:00' },
-    ] satisfies CurlbusVisit[])
+    vi.mocked(stopLive).mockResolvedValue(
+      atStop([
+        [99, 'other', '08:03'],
+        [10, 'gone', '07:50'],
+        [10, 'mine', '08:09'],
+      ]),
+    )
     const fresh = {
       ride_id: 1,
       vehicle_ref: 'mine',
@@ -437,10 +449,12 @@ describe('insights (GPS measurement and live data)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(ms('07:50'))
     // the 07:45 bus runs late, due 07:53; the planned ride is 08:05; the stop is a 2 min walk
-    vi.mocked(curlbusStop).mockResolvedValue([
-      { route_id: '10', line_name: '10', operator_id: '3', vehicle_ref: 'late', eta: '2026-11-26 07:53:00+02:00' },
-      { route_id: '10', line_name: '10', operator_id: '3', vehicle_ref: 'mine', eta: '2026-11-26 08:06:00+02:00' },
-    ] satisfies CurlbusVisit[])
+    vi.mocked(stopLive).mockResolvedValue(
+      atStop([
+        [10, 'late', '07:53'],
+        [10, 'mine', '08:06'],
+      ]),
+    )
     const now = await insights(trip, { n: 1, now: true })
     expect(now.liveEstimate!.parts[0]).toMatchObject({ board: at('07:53'), source: 'live' })
     // planned for a chosen time: the bus for that time

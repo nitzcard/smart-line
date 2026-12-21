@@ -52,7 +52,11 @@ test('a line starred at its stop, one direction only, shows on home', async ({ p
   await expect(group.getByRole('link', { name: /רמת אביב/ })).toHaveCount(0)
 })
 
-test('home shows the nearest stops with their next lines, each opening its stop or line', async ({ page, api, now }) => {
+test('home shows the nearest stops with their next lines, each opening its stop or line', async ({
+  page,
+  api,
+  now,
+}) => {
   const at = (min: number) => new Date(+new Date(now) + min * 60_000).toISOString()
   api.on('stop', ({ code }) => ({
     stop: { id: code, code, name: `תחנה ${code}`, city: 'תל אביב יפו', lat: 32.08, lon: 34.78 },

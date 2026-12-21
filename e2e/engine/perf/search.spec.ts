@@ -61,11 +61,7 @@ test('start search: slow address search leaves the stops on time', async ({ page
   await stopwatch.shows('start search: stops (after typing)', section(page, 'תחנות'))
 })
 
-test('line search: a slow Stride leaves the lines and stops on time', async ({
-  page,
-  outside,
-  stopwatch,
-}) => {
+test('line search: a slow Stride leaves the lines and stops on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
   await outside(RECORDING_NAME, { delay: slow(...STRIDE) })
   await page.goto('/')

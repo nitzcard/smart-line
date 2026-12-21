@@ -19,7 +19,11 @@ export function prepareAlarm() {
 async function lockScreen() {
   const wl = (navigator as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } })
     .wakeLock
-  wakeLock = (await wl?.request('screen').catch(() => null)) ?? null
+  const lock = (await wl?.request('screen').catch(() => null)) ?? null
+  // Let go while the browser was still answering, or a second lock on top of one held: keep just what's needed.
+  const spare = holders.size ? wakeLock : lock
+  if (holders.size) wakeLock = lock
+  void spare?.release().catch(() => {})
 }
 
 /** The screen's wake lock is dropped whenever the page is hidden: take it again when it comes back. */

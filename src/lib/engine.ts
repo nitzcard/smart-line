@@ -25,6 +25,17 @@ let worker: Worker | null = null
 let nextId = 1
 const pending = new Map<number, (a: EngineAnswer) => void>()
 
+/** The Worker failed to load (offline, a new version replaced its file) or crashed: what waits on it fails, and the next question starts a new one. */
+function dropWorker(w: Worker) {
+  if (worker !== w) return
+  w.terminate()
+  worker = null
+  useEngineStatus.setState({ activity: [] })
+  const waiting = [...pending.values()]
+  pending.clear()
+  for (const reply of waiting) reply({ ok: false, error: { code: 'unavailable', message: 'the Engine stopped' } })
+}
+
 function startWorker() {
   const w = new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module', name: 'engine' })
   w.addEventListener('message', (e: MessageEvent<EngineReply | EngineActivity>) => {
@@ -32,11 +43,12 @@ function startWorker() {
     pending.get(e.data.id)?.(e.data)
     pending.delete(e.data.id)
   })
+  w.addEventListener('error', () => dropWorker(w))
   return w
 }
 
 function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Promise<EngineAnswer> {
-  worker ??= startWorker()
+  const w = (worker ??= startWorker())
   const id = nextId++
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(signal.reason as Error)
@@ -46,7 +58,7 @@ function askWorker(op: EngineOperation, args: unknown, signal?: AbortSignal): Pr
       reject(signal.reason as Error)
     })
     pending.set(id, resolve)
-    worker!.postMessage({ id, op, args } satisfies EngineRequest, [])
+    w.postMessage({ id, op, args } satisfies EngineRequest, [])
   })
 }
 

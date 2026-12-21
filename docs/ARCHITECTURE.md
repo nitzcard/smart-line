@@ -110,7 +110,7 @@ against it, and the app calls the endpoints only through its `askEdge`, which tu
                                         │ useQuery
                                         ▼
                                lib/queries.ts ── refresh rate; cache key = [operation, args]
-                                        │         (buses 15 s, arrivals 20–30 s)
+                                        │         (buses and arrivals 10 s)
                                         ▼
                                lib/engine.ts ── message to the engine (or fetch, for the Worker's Operations)
 
@@ -124,7 +124,7 @@ against it, and the app calls the endpoints only through its `askEdge`, which tu
 
 ![The screen asks the engine for a stop; the engine reads the timetable from our files and live times from curlbus at once, and answers with the live time where there is one](diagrams/tap-a-stop.svg)
 
-The answer is cached in this tab, and the Worker caches curlbus for 15 s for everyone.
+The answer is cached in this tab, and the Worker caches curlbus for 10 s for everyone.
 
 ## 7. Outside services
 

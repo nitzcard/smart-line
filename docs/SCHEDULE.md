@@ -72,7 +72,7 @@ What one run of `npm run data` (`scripts/build-data.ts`) does:
 | ---------------------------------------------------------- | -------------------------------------------------------- | -------------------- |
 | `stops.json`, `mot-lines.json`, a line's `line-stops` file | read once per tab (the site caches `/data/` for an hour) | `stops.ts`, `mot.ts` |
 | a line's buses (Stride GPS)                                | every 15 s while its screen is open                      | `lib/queries.ts`     |
-| a stop's arrivals (curlbus)                                | every 20–30 s while its screen is open                   | `lib/queries.ts`     |
+| a stop's arrivals (curlbus)                                | every 10 s while its screen is open                      | `lib/queries.ts`     |
 
 ## Watching it
 

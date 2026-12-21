@@ -221,7 +221,9 @@ export function withStopEtas(
   const known = new Set(mine.map((d) => d.vehicle_ref))
   return [
     ...mine,
-    ...live.filter((e) => !known.has(e.vehicle_ref)).map((e) => ({ vehicle_ref: e.vehicle_ref, sched: e.eta, eta: e.eta })),
+    ...live
+      .filter((e) => !known.has(e.vehicle_ref))
+      .map((e) => ({ vehicle_ref: e.vehicle_ref, sched: e.eta, eta: e.eta })),
   ]
 }
 
@@ -249,9 +251,7 @@ export function followBus(
   if (tapped) return tapped
   const me = opts.me
   const near = me
-    ? placed
-        .filter((p) => metres(p.bus, me) <= RIDING_M)
-        .toSorted((a, b) => metres(a.bus, me) - metres(b.bus, me))[0]
+    ? placed.filter((p) => metres(p.bus, me) <= RIDING_M).toSorted((a, b) => metres(a.bus, me) - metres(b.bus, me))[0]
     : undefined
   if (near) return near
   const seq = opts.seq

@@ -352,7 +352,7 @@ export const useStore = create<State & Actions>()((set, get) => ({
       },
       // No cached fix: the startup's rough one (or an old IP guess) would come back as if it were precise.
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 },
-    )    // Then keep the dot on the device as it moves: every new GPS fix, not only the one asked for on a tap.
+    ) // Then keep the dot on the device as it moves: every new GPS fix, not only the one asked for on a tap.
     watchMe(
       (p) => {
         const { me, rough } = fix(p)

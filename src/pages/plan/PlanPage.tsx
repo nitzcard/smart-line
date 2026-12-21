@@ -384,7 +384,7 @@ function ItinCard(props: {
   const boardLive = useQuery({
     ...queries.stopLive(first.board.code),
     refetchInterval: BOARD_LIVE_POLL_MS,
-    enabled: nearNow && !ins?.legs[0]?.live,
+    enabled: nearNow && !ins?.legs[0]?.live?.etas.length,
   })
   const live = liveArrival(m, ins, it, boardLive.data)
   // Still asking: a green placeholder where the live time goes, so the rider knows it is coming.

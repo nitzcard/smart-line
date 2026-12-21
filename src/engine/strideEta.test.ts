@@ -41,6 +41,10 @@ describe('etaAt', () => {
     expect(etaAt(ping(32.03), pattern, 2, at, NOW)).toBeNull()
     expect(etaAt({ ...ping(32.01), lon: 34.9 }, pattern, 3, at, NOW)).toBeNull()
   })
+  it('gives nothing for a bus that has just left the stop', () => {
+    expect(etaAt(ping(32.0212), pattern, 2, at, NOW)).toBeNull() // ~130 m past it
+    expect(mins(etaAt(ping(32.0201), pattern, 2, at, NOW))).toBeCloseTo(0, 0) // at it, give or take the GPS
+  })
   it('a bus waiting at its first stop leaves at its start time', () => {
     expect(mins(etaAt(ping(32.0, 0, '2026-12-21T19:05:00Z'), pattern, 1, at, NOW))).toBeCloseTo(5 + 3, 1)
   })

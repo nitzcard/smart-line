@@ -306,7 +306,19 @@ describe('keyFact', () => {
     const line = (line_ref: number, mins: number[]) =>
       ({ line_ref, live: mins.map(eta) }) as unknown as StopLinesResponse['lines'][number]
     const board = { lines: [line(9, [1]), line(1, [7, 3])] } as unknown as StopLinesResponse
-    expect(liveArrival(MESSAGES.en, undefined, itin('a', ''), board)?.text).toBe('Reaches your stop in 3 min, and in 7 min')
+    expect(liveArrival(MESSAGES.en, undefined, itin('a', ''), board)?.text).toBe(
+      'Reaches your stop in 3 min, and in 7 min',
+    )
+  })
+  it("keeps the stop's own live answer when the insights came without a live time", () => {
+    const eta = new Date(Date.now() + 5 * 60_000).toISOString()
+    const board = { lines: [{ line_ref: 1, live: [{ eta }] }] } as unknown as StopLinesResponse
+    const legs = [
+      { line: '5', mode: 'bus' as const, gps: true, history: noHistory, live: { ...live('normal'), etas: [] } },
+    ]
+    expect(liveArrival(MESSAGES.en, { ...insights('a', 0), legs }, itin('a', ''), board)?.text).toBe(
+      'Reaches your stop in 5 min',
+    )
   })
   it('drops "usually late" once the live arrival is known', () => {
     const history = { ...noHistory, delay: { p50: 600, p90: 900, onTimeRate: 0.2, earlyRate: 0 } }

@@ -8,10 +8,14 @@ import { MOT_STOPS } from './dataFormat.ts'
 import { haversine } from '../../shared/geo.ts'
 import { loadBearings, stopBearing } from './shapes.ts'
 
-const CELL = 0.01 // ~1.1km
+const CELL = 0.01 // ~1.1 km north-south
+/** A cell's narrower side (east-west), at Israel's northern end. */
+const CELL_MIN_M = 925
 
 export interface Index {
+  /** One per code, as `byCode` and `grid`. */
   stops: Stop[]
+  /** Every stop id, also the ones that share a code. */
   byId: Map<number, Stop>
   byCode: Map<number, Stop>
   grid: Map<string, Stop[]>
@@ -55,13 +59,20 @@ export const sameClockShift = (at: number, back: number) =>
 
 const cellKey = (lat: number, lon: number) => `${Math.floor(lat / CELL)}:${Math.floor(lon / CELL)}`
 
-export function buildIndex(stops: Stop[]): Index {
+/**
+ * MOT lists some stops under several ids with the same code and place (a terminal's platforms: 223 codes on
+ * Dec 21). To a rider that is one stop, so lists, search and the map have it once.
+ */
+export function buildIndex(all: Stop[]): Index {
   const byId = new Map<number, Stop>()
   const byCode = new Map<number, Stop>()
   const grid = new Map<string, Stop[]>()
-  for (const s of stops) {
+  for (const s of all) {
     byId.set(s.id, s)
     byCode.set(s.code, s)
+  }
+  const stops = [...byCode.values()]
+  for (const s of stops) {
     const k = cellKey(s.lat, s.lon)
     const cell = grid.get(k)
     if (cell) cell.push(s)
@@ -99,7 +110,7 @@ export async function stopsInBbox(s: number, w: number, n: number, e: number, ma
 
 export async function nearbyStops(lat: number, lon: number, radiusM = 600, max = 10, idx?: Index): Promise<NearStop[]> {
   const { grid } = idx ?? (await getStops())
-  const r = Math.ceil(radiusM / 1000 / 1.1 / CELL) + 1
+  const r = Math.ceil(radiusM / CELL_MIN_M)
   const la0 = Math.floor(lat / CELL)
   const lo0 = Math.floor(lon / CELL)
   const out: NearStop[] = []
@@ -117,19 +128,20 @@ export async function nearbyStops(lat: number, lon: number, radiusM = 600, max =
   return sorted.slice(0, n)
 }
 
+/** Stops by the number on the sign or by name and city: the exact ones first, then those that start with the text. */
 export async function searchStops(q: string, max = 8) {
   const { stops } = await getStops()
   const needle = q.trim()
   if (!needle) return []
   const isCode = /^\d+$/.test(needle)
-  const res: Stop[] = []
+  const [exact, starts, within]: [Stop[], Stop[], Stop[]] = [[], [], []]
   for (const s of stops) {
-    if (isCode ? String(s.code).startsWith(needle) : `${s.name} ${s.city}`.includes(needle)) {
-      res.push(s)
-      if (res.length >= max) break
-    }
+    const text = isCode ? String(s.code) : `${s.name} ${s.city}`
+    if (text === needle || (!isCode && s.name === needle)) exact.push(s)
+    else if (text.startsWith(needle)) starts.push(s)
+    else if (!isCode && text.includes(needle)) within.push(s)
   }
-  return res
+  return [...exact, ...starts, ...within].slice(0, max)
 }
 
 let centroids: { idx: Index; byCity: Map<string, { lat: number; lon: number }> } | null = null

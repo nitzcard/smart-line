@@ -224,15 +224,8 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
 
 /**
  * Live ETAs per stop code (SIRI StopMonitoring from curlbus.app, which doesn't allow browser calls, so through
- * the Worker's /api/curlbus). Never throws: [] when unavailable. Our own origin, fast and cached at the edge, so
- * it never waits in Stride's queues.
- */
-export function curlbusStop(stopCode: number | string): Promise<CurlbusVisit[]> {
-  return curlbusStopOrFail(stopCode).catch(() => [])
-}
-
-/**
- * curlbusStop that throws when curlbus can't answer, for callers that must tell "none" from "unknown". curlbus
+ * the Worker's /api/curlbus). Our own origin, fast and cached at the edge, so it never waits in Stride's queues.
+ * Throws when curlbus can't answer: callers must tell "none" from "unknown". curlbus
  * sometimes takes over 15 s for a stop: then the stop's last answer, up to LAST_GOOD_MS old, stands in, so a live
  * time doesn't drop to the timetable for one slow refresh (#58).
  */

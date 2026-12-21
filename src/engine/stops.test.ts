@@ -17,6 +17,44 @@ describe('nearbyStops', () => {
   })
 })
 
+describe('stops MOT lists under several ids', () => {
+  const twice = [stop(1, 32.28, 34.864), { ...stop(2, 32.28, 34.864), code: 1 }, stop(3, 32.281, 34.864)]
+
+  it('are one stop to a rider, found by any of their ids', async () => {
+    const idx = buildIndex(twice)
+    expect((await nearbyStops(32.28, 34.864, 500, 5, idx)).map((s) => s.code)).toEqual([1, 3])
+    expect([idx.byId.get(1)?.code, idx.byId.get(2)?.code]).toEqual([1, 1])
+  })
+})
+
+describe('nearbyStops', () => {
+  it('reaches every stop in the radius, whichever way it lies, and none beyond', async () => {
+    const [lat, lon] = [33.2, 35.5]
+    const around = [
+      [0.0085, 0],
+      [-0.0085, 0],
+      [0, 0.0102],
+      [0, -0.0102],
+      [0.0095, 0],
+      [0, 0.0112],
+    ] as const // the first four ~950 m off, the last two ~1050 m
+    const idx = buildIndex(around.map(([a, o], i) => stop(i + 1, lat + a, lon + o)))
+    expect((await nearbyStops(lat, lon, 1000, 10, idx)).map((s) => s.id).toSorted()).toEqual([1, 2, 3, 4])
+  })
+})
+
+describe('searchStops', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('puts the exact number first, not just numbers that start with it', async () => {
+    const stops = [2500, 2501, 2502, 250].map((c) => stop(c, 32, 34.8))
+    vi.stubGlobal('fetch', async () => Response.json(stops))
+    vi.resetModules()
+    const { searchStops } = await import('./stops.ts')
+    expect((await searchStops('250', 2)).map((s) => s.code)).toEqual([250, 2500])
+  })
+})
+
 describe('getStops', () => {
   afterEach(() => vi.unstubAllGlobals())
 

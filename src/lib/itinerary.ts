@@ -341,7 +341,7 @@ interface KeyFact {
  * When the first line next reaches the boarding stop, live (the next three buses), or null without live data.
  * Always shown on a route card, beside any problem `keyFact` names: it is the first thing a rider looks for.
  * `board`: the boarding stop's own live answer (stopLive), which comes long before the insights (#68); the
- * insights' ETAs win once they are in.
+ * insights' ETAs win once they are in, unless they have none.
  */
 export function liveArrival(
   m: Messages,
@@ -350,10 +350,9 @@ export function liveArrival(
   board?: StopLinesResponse,
 ): KeyFact | null {
   const first = it.legs[0]!
-  const etas =
-    ins?.legs[0]?.live?.etas.map((e) => e.eta) ??
-    (board?.lines.find((l) => l.line_ref === first.route.line_ref)?.live ?? []).flatMap((e) => (e.eta ? [e.eta] : []))
-  const mins = nextMins(etas)
+  const known = nextMins(ins?.legs[0]?.live?.etas.map((e) => e.eta) ?? [])
+  const atStop = board?.lines.find((l) => l.line_ref === first.route.line_ref)?.live ?? []
+  const mins = known.length ? known : nextMins(atStop.flatMap((e) => (e.eta ? [e.eta] : [])))
   if (!mins.length) return null
   return { tone: 'live', text: m.keyFact.nextArrives(mins) }
 }

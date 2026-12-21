@@ -66,8 +66,12 @@ async function curlbus(code: string) {
   const hit = await edgeCache?.match(url)
   if (hit) return hit
   // Throttled (#67), a 500, or no answer in time: a copy up to STALE_SEC old beats no live time at all; else say
-  // so, and the app asks again.
-  const stale = async (e: HttpError) => (await edgeCache?.match(staleKey(url))) ?? Promise.reject(e)
+  // so, and the app asks again. Sent uncached: its own max-age would keep it in the browser past the next poll.
+  const stale = async (e: HttpError) => {
+    const copy = await edgeCache?.match(staleKey(url))
+    if (!copy) throw e
+    return answer('curlbus', (await copy.json()) as EdgeAnswers['curlbus'])
+  }
   const res = await fetch(url, {
     headers: { 'User-Agent': UA, Accept: 'application/json' },
     signal: AbortSignal.timeout(12_000),
@@ -77,7 +81,8 @@ async function curlbus(code: string) {
     if (res.status === 429) return stale(new HttpError(503, 'curlbus is busy', 'rate-limit'))
     return stale(new HttpError(502, `curlbus answered ${res.status}`))
   }
-  const body = (await res.json()) as EdgeAnswers['curlbus']
+  const body = (await res.json().catch(() => null)) as EdgeAnswers['curlbus'] | null
+  if (!body) return stale(new HttpError(502, 'curlbus sent no readable answer'))
   const visits = answer('curlbus', body, EDGE_SEC)
   await edgeCache?.put(url, visits.clone())
   await edgeCache?.put(staleKey(url), answer('curlbus', body, STALE_SEC))
@@ -126,7 +131,9 @@ async function route(req: Request, env: Env): Promise<Response> {
   const at = `${req.method} ${u.pathname}`
   if (at === 'GET /api/geocode') {
     const q = u.searchParams.get('q')?.trim() ?? ''
-    return answer('geocode', q ? await geocode(q, u.searchParams.get('lang') ?? undefined) : [], 3600)
+    const places = q ? await geocode(q, u.searchParams.get('lang') ?? undefined) : []
+    // Nothing found can also mean the search failed: not kept, so asking again really asks.
+    return answer('geocode', places, places.length ? 3600 : 0)
   }
   if (at === 'GET /api/reverse') {
     const name = await reverseGeocode(num(u, 'lat'), num(u, 'lon'), u.searchParams.get('lang') ?? undefined).catch(

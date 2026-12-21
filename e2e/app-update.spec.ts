@@ -60,7 +60,10 @@ test('a new version downloads in the background, then waits for "Install update"
   const box = (await prompt(page).boundingBox())!
   const fab = (await page.getByRole('button', { name: 'המיקום שלי' }).boundingBox())!
   const apart =
-    box.x + box.width <= fab.x || fab.x + fab.width <= box.x || box.y + box.height <= fab.y || fab.y + fab.height <= box.y
+    box.x + box.width <= fab.x ||
+    fab.x + fab.width <= box.x ||
+    box.y + box.height <= fab.y ||
+    fab.y + fab.height <= box.y
   expect(apart, 'the update prompt covers a map button').toBe(true)
   // Not touched, and the person even leaves the app: still the old version until they press.
   await leaveApp(page)

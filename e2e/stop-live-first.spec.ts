@@ -55,7 +55,9 @@ test('when Stride is down and there are no live arrivals, the stop says so in pl
 test('while live times are still asked, the timetable minutes say they are being checked', async ({ page, api }) => {
   let releaseLive!: () => void
   const asked = new Promise<void>((r) => (releaseLive = r))
-  const sched = (min: number) => [{ time: new Date(Date.parse(NOW) + min * 60_000).toISOString(), gtfs_ride_id: 1, seq: 1 }]
+  const sched = (min: number) => [
+    { time: new Date(Date.parse(NOW) + min * 60_000).toISOString(), gtfs_ride_id: 1, seq: 1 },
+  ]
   api.on('stop', () => ({
     stop: STOP,
     lines: [{ ...line('24', 'רמת אביב', null), scheduled: sched(7) }],

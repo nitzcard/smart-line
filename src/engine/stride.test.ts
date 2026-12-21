@@ -89,9 +89,9 @@ describe('stride lanes', () => {
 
   it("never queues live arrivals behind Stride's requests", async () => {
     const { asked } = heldFetch()
-    const { stride, curlbusStop } = await import('./stride.ts')
+    const { stride, curlbusStopOrFail } = await import('./stride.ts')
     for (let i = 0; i < 30; i++) void stride('/gtfs_ride_stops/list', { i })
-    void curlbusStop(25609)
+    void curlbusStopOrFail(25609)
     await tick()
     expect(asked.at(-1)).toBe('/api/curlbus/25609')
   })
@@ -143,7 +143,7 @@ describe('when curlbus fails', () => {
     vi.setSystemTime(Date.now() + 10_000)
     expect(await curlbusStopOrFail(38438)).toHaveLength(1)
     vi.setSystemTime(Date.now() + 3 * 60_000)
-    await expect(curlbusStopOrFail(38438)).rejects.toThrow("HTTP 502")
+    await expect(curlbusStopOrFail(38438)).rejects.toThrow('HTTP 502')
     vi.useRealTimers()
   })
 })

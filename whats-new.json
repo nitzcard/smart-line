@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-21T23:15:00Z",
+    "he": "תחנה שמופיעה כמה פעמים בנתוני משרד התחבורה מוצגת פעם אחת; כרטיסי מסלול מראים זמני אמת גם כשהמקור הראשי לא עונה; אוטובוס שכבר עבר את התחנה לא מוצג כמגיע עכשיו",
+    "en": "A stop the ministry lists several times shows once; route cards keep live times when the main source doesn't answer; a bus that has just left the stop no longer shows as arriving now"
+  },
+  {
     "time": "2026-12-20T16:10:00Z",
     "he": "בתחנה, כל עוד זמני האמת נטענים, הדקות מהבהבות בירוק עדין, כך שברור שעוד בודקים",
     "en": "At a stop, while live times are still loading, the minutes pulse a soft green so you can tell they're being checked"

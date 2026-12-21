@@ -28,5 +28,5 @@
 <text class="dg-s" x="202" y="289" text-anchor="middle">else the timetable</text>
 <text class="dg-s" x="98.0" y="323" text-anchor="middle">the stop</text>
 <path class="dg-line" d="M148 330L52 330" marker-end="url(#dg-tap-a-stop-arrow)"/>
-<text class="dg-s" x="200" y="378" text-anchor="middle">again every 20–30 s while the screen is open</text>
+<text class="dg-s" x="200" y="378" text-anchor="middle">again every 10 s while the screen is open</text>
 </svg>

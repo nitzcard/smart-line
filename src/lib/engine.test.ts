@@ -76,3 +76,31 @@ describe('ask, for Operations the Edge answers', () => {
     await expect(ask('alerts', {}, stop.signal)).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
+
+describe('ask, when the Engine stops', () => {
+  it('fails what was waiting, and the next question starts a new one', async () => {
+    const started: FakeWorker[] = []
+    class FakeWorker extends EventTarget {
+      terminate = vi.fn<() => void>()
+      constructor() {
+        super()
+        started.push(this)
+      }
+      postMessage({ id }: { id: number }) {
+        // The first one never answers: its file could not be loaded.
+        if (started.length > 1)
+          queueMicrotask(() =>
+            this.dispatchEvent(new MessageEvent('message', { data: { id, ok: true, result: ['a stop'] } })),
+          )
+      }
+    }
+    vi.stubGlobal('Worker', FakeWorker)
+    const near = { lat: 32, lon: 34.8, radius: 500 }
+    const waiting = failure(ask('nearStops', near))
+    started[0]!.dispatchEvent(new Event('error'))
+    expect((await waiting).code).toBe('unavailable')
+    expect(started[0]!.terminate).toHaveBeenCalled()
+    expect(await ask('nearStops', near)).toEqual(['a stop'])
+    expect(started).toHaveLength(2)
+  })
+})

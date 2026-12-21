@@ -83,6 +83,8 @@ let applying = false
 /** Switches to the waiting version: it takes over, and the page reloads once on it. */
 export function applyUpdate() {
   if (!waiting) return location.reload()
+  // Another tab already switched to it (or a newer one replaced it): only this page is behind.
+  if (waiting.state !== 'installed') return location.reload()
   if (applying) return // asked again (two taps) before the new version took over
   applying = true
   try {

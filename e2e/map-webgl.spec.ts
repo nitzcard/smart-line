@@ -16,7 +16,9 @@ test('a map whose WebGL context never comes back is rebuilt', async ({ page }) =
   await expect(page.locator('canvas.maplibregl-canvas[data-old]')).toHaveCount(0)
   await expect(canvas).toHaveCount(1)
   expect(
-    await canvas.evaluate((c: HTMLCanvasElement) => !(c.getContext('webgl2') ?? c.getContext('webgl'))!.isContextLost()),
+    await canvas.evaluate(
+      (c: HTMLCanvasElement) => !(c.getContext('webgl2') ?? c.getContext('webgl'))!.isContextLost(),
+    ),
   ).toBe(true)
 })
 

@@ -7,8 +7,8 @@ import { haversine, quantile } from '../../shared/geo.ts'
 import { DEFAULT_WEIGHTS, scoreOf, USUAL_HEADWAY_MIN, type ScoreFacts } from '../../shared/ranking.ts'
 import { dayKind, weekdayKind } from './holidays.ts'
 import { israelDate, sameClockShift } from './stops.ts'
-import { curlbusStop, iso, parseCurlbusTime, stride, type VehicleRow } from './stride.ts'
-import { liveVehicles, progress, progressKmh, rideStopsFrom } from './transit.ts'
+import { iso, stride, type VehicleRow } from './stride.ts'
+import { liveVehicles, progress, progressKmh, rideStopsFrom, stopLive } from './transit.ts'
 
 const MIN = 60_000
 const DAY = 24 * 3600 * 1000
@@ -221,30 +221,20 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
 
 async function legLive(leg: Leg, hist: History): Promise<LegLive> {
   const now = Date.now()
-  const [visits, live] = await Promise.all([
-    curlbusStop(leg.board.code),
+  const [atStop, live] = await Promise.all([
+    // The stop screen's own live answer, with its fallbacks when curlbus fails: a card and the stop agree.
+    stopLive(leg.board.code).catch(() => null),
     liveVehicles(leg.route.line_ref, leg.route.operator_ref).catch(() => ({ vehicles: [], avgSpeed: null })),
   ])
-  const mine = visits
-    .flatMap((v) =>
-      Number(v.route_id ?? v.line_id) === leg.route.line_ref && v.eta
-        ? [
-            {
-              eta: parseCurlbusTime(v.eta),
-              vehicle_ref: v.vehicle_ref,
-              lat: Number(v.location?.lat),
-              lon: Number(v.location?.lon),
-            },
-          ]
-        : [],
-    )
-    .filter((v) => v.eta >= now - MIN)
-    .toSorted((a, b) => a.eta - b.eta)
+  const etas = (atStop?.lines ?? [])
+    .filter((l) => l.line_ref === leg.route.line_ref)
+    .flatMap((l) => l.live.flatMap((v) => (v.eta && t(v.eta) >= now - MIN ? [{ ...v, eta: v.eta }] : [])))
+    .toSorted((a, b) => t(a.eta) - t(b.eta))
   const fresh = live.vehicles.filter((v) => now - t(v.recorded_at) < 4 * MIN)
   const liveSpeed = fresh.length ? live.avgSpeed : null
   const ratio = liveSpeed != null && hist.lineSpeed ? liveSpeed / hist.lineSpeed : null
   return {
-    etas: mine.map((m) => ({ ...m, eta: new Date(m.eta).toISOString() })),
+    etas,
     activeVehicles: fresh.length,
     liveSpeed,
     usualSpeed: hist.lineSpeed,

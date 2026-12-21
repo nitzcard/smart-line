@@ -70,7 +70,9 @@ test('the line’s alert note stays at the top while its stops scroll', async ({
   const last = page.getByRole('button', { name: /תחנה 40/ })
   await last.scrollIntoViewIfNeeded()
   // Scrolled, it sits at the list's top edge, over the rows.
-  const gap = await note.evaluate((el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top)
+  const gap = await note.evaluate(
+    (el) => el.getBoundingClientRect().top - el.parentElement!.getBoundingClientRect().top,
+  )
   expect(gap).toBeCloseTo(0, 0)
   expect(await note.evaluate((el) => el.parentElement!.scrollTop)).toBeGreaterThan(100)
   // Still in front of the rows it covers, and still opens the full text.

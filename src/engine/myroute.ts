@@ -328,8 +328,7 @@ export async function lineOptions(q: {
   const kept = new Set(sorted.slice(0, MAX_OPTIONS).map((o) => `${o.mode}:${normLine(o.name)}`))
   const options = sorted
     .filter(
-      (o, i) =>
-        i < MAX_OPTIONS || kept.has(`${o.mode}:${normLine(o.name)}`) || o.mode === 'lrt' || o.mode === 'train',
+      (o, i) => i < MAX_OPTIONS || kept.has(`${o.mode}:${normLine(o.name)}`) || o.mode === 'lrt' || o.mode === 'train',
     )
     .map(({ at: _at, ...o }) => o)
   return { options }

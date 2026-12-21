@@ -16,6 +16,8 @@ const MAX_PING_AGE_MS = 4 * MIN
  * run, another branch of the line), so no estimate. About 400 m off a 1 km segment.
  */
 const MAX_OFF_ROUTE_M = 300
+/** GPS strays about this much: the segment after the stop must fit better by more for the bus to count as past it. */
+const PASSED_M = 50
 /** Arrivals later than this aren't shown as live: too much can change on the way. */
 const MAX_AHEAD_MS = 60 * MIN
 /** The area asked around the stop, in degrees: about 5 km each way, a bus 10–20 minutes off. */
@@ -31,7 +33,7 @@ function offsets(p: LinePattern) {
 /**
  * When the bus whose last ping is `row` reaches the stop at `target` (an index in `p.c`), or null when it has
  * passed it, is off its route, or is too far off. The bus is placed on the segment between two of the line's stops
- * that it is nearest to (only those before the target), part way along it by distance; its ride time from there
+ * that it is nearest to (before the target; nearest to the one after it, it has passed), part way along it by distance; its ride time from there
  * comes from the timetable. A bus waiting at its first stop before its start time leaves at that time.
  */
 export function etaAt(
@@ -43,24 +45,27 @@ export function etaAt(
 ): number | null {
   const off = offsets(p)
   if (off.length !== p.c.length || target <= 0) return null
-  const d = p.c.slice(0, target + 1).map((code) => {
+  const d = p.c.slice(0, target + 2).map((code) => {
     const s = stopAt(code)
     return s ? haversine(row.lat, row.lon, s.lat, s.lon) : Infinity
   })
   let best = -1
   let bestExcess = Infinity
-  for (let k = 0; k < target; k++) {
+  // How much longer going by the bus is than segment k itself: 0 on the segment, more the further off.
+  const excessAt = (k: number) => {
     const a = stopAt(p.c[k]!)
     const b = stopAt(p.c[k + 1]!)
-    if (!a || !b) continue
-    // How much longer going by the bus is than the segment itself: 0 on the segment, more the further off.
-    const excess = d[k]! + d[k + 1]! - haversine(a.lat, a.lon, b.lat, b.lon)
+    return a && b ? d[k]! + d[k + 1]! - haversine(a.lat, a.lon, b.lat, b.lon) : Infinity
+  }
+  for (let k = 0; k < target; k++) {
+    const excess = excessAt(k)
     if (excess < bestExcess) {
       bestExcess = excess
       best = k
     }
   }
   if (best < 0 || bestExcess > MAX_OFF_ROUTE_M) return null
+  if (target + 1 < p.c.length && excessAt(target) < bestExcess - PASSED_M) return null
   const f = d[best]! / (d[best]! + d[best + 1]! || 1)
   const at = off[best]! + f * (off[best + 1]! - off[best]!)
   const left = off[target]! - at

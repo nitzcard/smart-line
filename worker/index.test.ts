@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { edgeUrl } from '../shared/edge.ts'
 import { handleEdge } from './index.ts'
 
@@ -40,5 +40,41 @@ describe('the Edge answers every URL the app builds (shared/edge.ts)', () => {
     const res = await ask(edgeUrl.feedback(), { method: 'POST', body: '{"message":"hi"}' })
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({ error: expect.any(String), code: 'feedback-off' })
+  })
+})
+
+describe('what the browser may keep', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+  const get = (handle: typeof handleEdge, url: string) => handle(new Request(`https://example.test${url}`), {})
+
+  it('an address search that found nothing (or failed) is not kept', async () => {
+    vi.stubGlobal('fetch', async () => Response.json([]))
+    expect((await get(handleEdge, edgeUrl.geocode('nowhere', 'he'))).headers.get('Cache-Control')).toBe('no-store')
+    vi.stubGlobal('fetch', async () => Response.json([{ display_name: 'a', lat: '32', lon: '34' }]))
+    expect((await get(handleEdge, edgeUrl.geocode('here', 'he'))).headers.get('Cache-Control')).toContain('3600')
+  })
+
+  it("a stop's older copy stands in when curlbus fails or sends garbage, and is not kept", async () => {
+    const kept = new Map<string, Response>()
+    const cache = {
+      match: async (key: string) => kept.get(key)?.clone(),
+      put: async (key: string, res: Response) => void kept.set(key, res),
+    }
+    vi.stubGlobal('caches', { default: cache })
+    vi.resetModules()
+    const { handleEdge: handle } = await import('./index.ts')
+    vi.stubGlobal('fetch', async () => Response.json({ visits: {} }))
+    await get(handle, edgeUrl.curlbus(1))
+    kept.delete('https://curlbus.app/1') // the 10 s copy has run out
+    for (const down of [new Response('', { status: 403 }), new Response('<html>')]) {
+      vi.stubGlobal('fetch', async () => down)
+      const res = await get(handle, edgeUrl.curlbus(1))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ visits: {} })
+      expect(res.headers.get('Cache-Control')).toBe('no-store')
+    }
   })
 })

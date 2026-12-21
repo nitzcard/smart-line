@@ -9,7 +9,16 @@ import { useStore } from '../store'
 import { DialogTrigger, Modal } from '../ui/Dialog'
 import styles from './MapControls.module.css'
 import { FeedbackButton } from './Feedback'
-import { AutoThemeIcon, CheckIcon, DarkIcon, InfoIcon, IsraelFlagIcon, LightIcon, LocateIcon, UsFlagIcon } from '../ui/Icons'
+import {
+  AutoThemeIcon,
+  CheckIcon,
+  DarkIcon,
+  InfoIcon,
+  IsraelFlagIcon,
+  LightIcon,
+  LocateIcon,
+  UsFlagIcon,
+} from '../ui/Icons'
 import { nextTheme } from '../lib/theme'
 import { BUILT_AT, fetchDataStatus } from '../lib/dataStatus'
 import { fmtDateTime } from '../lib/format'
@@ -124,7 +133,7 @@ function InfoDialog() {
     <DialogTrigger isOpen={opened} onOpenChange={setOpened}>
       <Button
         haptic
-          className={cx(styles.fab, styles.credits)}
+        className={cx(styles.fab, styles.credits)}
         aria-label={m.info.title}
         title={m.info.title}
         aria-haspopup="dialog"
