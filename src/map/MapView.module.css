@@ -4,6 +4,28 @@
   z-index: 0;
   background: var(--paper);
 }
+/* Instead of a map the browser can't draw: a short note with a retry, above where the sheet starts. */
+.unavailable {
+  position: absolute;
+  inset-inline: 24px;
+  top: 30%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.retry {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tonal);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
 /* MapLibre's popups, moved out of the map: over the round map buttons (z-index 15), under the search and the sheet. */
 .popups {
   position: fixed;

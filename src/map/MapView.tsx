@@ -2,7 +2,7 @@ import type { FeatureCollection } from 'geojson'
 import maplibregl, { type GeoJSONSource, type Map as MlMap, type MapLayerMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
+import { Component, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { lineName } from '../lib/labels'
 import { lineColorValue } from '../lib/lineColor'
@@ -420,7 +420,61 @@ const SELECTED_ON_TOP = ['stops-sel-bg', 'stops-sel']
 const pinToSvg =
   '<svg viewBox="0 0 24 24"><path d="M12 22s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>'
 
+/** Where the last map was looking, so a map rebuilt after losing its drawing surface opens on the same view. */
+let camera: { center: [number, number]; zoom: number } | null = null
+
+/** How long a lost WebGL context gets to come back on its own (it usually does within a moment) before a rebuild. */
+const RESTORE_WAIT = 2000
+
+/**
+ * The map, rebuilt from scratch when it can't draw: phones drop the map's WebGL context (memory pressure, the app
+ * in the background) and some never give it back, which left a blank map until the page was reloaded. A browser
+ * that can't draw WebGL at all gets a note instead of the map, and the rest of the app keeps working.
+ */
 export function MapView() {
+  const [build, setBuild] = useState(0)
+  const rebuild = () => setBuild((n) => n + 1)
+  return (
+    <MapBoundary key={build} onRetry={rebuild}>
+      <MapCanvas onDead={rebuild} />
+    </MapBoundary>
+  )
+}
+
+class MapBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error: unknown) {
+    console.error('map failed', error)
+  }
+  render() {
+    return this.state.failed ? <MapUnavailable onRetry={this.props.onRetry} /> : this.props.children
+  }
+}
+
+function MapUnavailable({ onRetry }: { onRetry: () => void }) {
+  const { m } = useI18n()
+  // Coming back to the app is a fair moment to try again: the phone may have freed what the map needs.
+  useEffect(() => {
+    const onVisible = () => !document.hidden && onRetry()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [onRetry])
+  return (
+    <div className={styles.map} aria-label={m.map}>
+      <div className={styles.unavailable} role="status">
+        {m.mapUnavailable}
+        <Button className={styles.retry} onPress={onRetry}>
+          {m.tryAgain}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function MapCanvas({ onDead }: { onDead: () => void }) {
   const { m, lang, time } = useI18n()
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
@@ -447,6 +501,8 @@ export function MapView() {
   })
 
   // ---- event handlers read the latest store/messages without re-registering map listeners
+  const rebuildMap = useEffectEvent(() => onDead())
+
   const onStyleLoad = useEffectEvent((map: MlMap) => {
     applyLabelLanguage(map, lang)
     paintBasemap(map, isDark())
@@ -567,9 +623,10 @@ export function MapView() {
     const map = new maplibregl.Map({
       container: container.current!,
       style: BASEMAP_URL,
-      // Where the device last was, else central Tel Aviv: this visit's fix moves it on when it comes.
-      center: start ? [start.lon, start.lat] : [34.7818, 32.0853],
-      zoom: start ? 15.5 : 14,
+      // A rebuilt map keeps the view. Else where the device last was, else central Tel Aviv: this visit's fix moves
+      // it on when it comes.
+      center: camera?.center ?? (start ? [start.lon, start.lat] : [34.7818, 32.0853]),
+      zoom: camera?.zoom ?? (start ? 15.5 : 14),
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
@@ -595,7 +652,7 @@ export function MapView() {
       retry = setTimeout(
         () => {
           retry = undefined
-          if (healthy()) return
+          if (lost || healthy()) return
           attempt++
           if (attempt === 2) useStore.getState().showToast((mm) => mm.mapRetrying)
           map.setStyle(BASEMAP_URL, { diff: false })
@@ -604,6 +661,24 @@ export function MapView() {
       )
     }
     map.on('error', scheduleRetry)
+
+    // A lost WebGL context: MapLibre redraws when the browser gives it back. Some phones never do, so once the page
+    // is on screen and the context is still gone after a moment, the map is rebuilt.
+    let lost = false
+    let lostTimer: ReturnType<typeof setTimeout> | undefined
+    const rebuildIfStillLost = () => {
+      clearTimeout(lostTimer)
+      if (lost && !document.hidden) lostTimer = setTimeout(rebuildMap, RESTORE_WAIT)
+    }
+    map.on('webglcontextlost', () => {
+      lost = true
+      rebuildIfStillLost()
+    })
+    map.on('webglcontextrestored', () => {
+      lost = false
+      clearTimeout(lostTimer)
+    })
+    document.addEventListener('visibilitychange', rebuildIfStillLost)
     map.on('idle', () => {
       if (healthy()) attempt = 0
     })
@@ -665,8 +740,11 @@ export function MapView() {
     return () => {
       cancel()
       clearTimeout(retry)
+      clearTimeout(lostTimer)
+      document.removeEventListener('visibilitychange', rebuildIfStillLost)
       window.removeEventListener('online', onOnline)
       offTheme()
+      camera = { center: map.getCenter().toArray(), zoom: map.getZoom() }
       mapApi.detach()
       map.remove()
       mapRef.current = null

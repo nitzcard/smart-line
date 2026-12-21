@@ -472,9 +472,10 @@ The app always opens on where you are: the map starts on the last precise fix (`
 
 ## 3. Known limits
 
-| Limit                                                          | Way out                                                         |
-| -------------------------------------------------------------- | --------------------------------------------------------------- |
-| 1 transfer, rides in the next ~75 min of today only            | OpenTripPlanner on the MOT GTFS, keep this insight layer on top |
-| history sampled on demand (4–5 days)                           | nightly per-segment travel-time stats: months, instant          |
-| live estimate and score weights are untuned heuristics         | tune against real outcomes                                      |
-| curlbus: community service, no guarantees (fine for ~20 users) | direct MOT SIRI access before going wider                       |
+| Limit                                                          | Way out                                                                                                                                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 transfer, rides in the next ~75 min of today only            | OpenTripPlanner on the MOT GTFS, keep this insight layer on top                                                                                                                   |
+| history sampled on demand (4–5 days)                           | nightly per-segment travel-time stats: months, instant                                                                                                                            |
+| live estimate and score weights are untuned heuristics         | tune against real outcomes                                                                                                                                                        |
+| curlbus: community service, no guarantees (fine for ~20 users) | direct MOT SIRI access before going wider                                                                                                                                         |
+| the map needs WebGL; phones may drop it and never give it back | a context still lost 2 s after the page shows rebuilds the map on the same view; no WebGL at all shows a note with "Try again", the rest of the app works (`src/map/MapView.tsx`) |
