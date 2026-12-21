@@ -14,7 +14,7 @@ import { AlertIcon, FeedbackIcon } from '../ui/Icons'
 import { Checkbox } from '../ui/Checkbox'
 import { Button } from '../ui/Button'
 
-/** While the form is open, its sheet keeps above the on-screen keyboard on iOS (ui/InfoDialog.module.css). */
+/** While the form is on screen, its closing slide included, it keeps above the iOS keyboard (ui/InfoDialog.module.css). */
 function KeyboardInset() {
   useKeyboardInset()
   return null
@@ -81,7 +81,6 @@ export function FeedbackButton() {
       >
         <FeedbackIcon />
       </Button>
-      {open ? <KeyboardInset /> : null}
       <Modal
         title={m.feedback.title}
         isOpen={open}
@@ -94,6 +93,7 @@ export function FeedbackButton() {
           if (message.trim() && !send.isPending) send.mutate()
         }}
       >
+        <KeyboardInset />
         <p>{m.feedback.intro}</p>
         <label className={styles.field}>
           <span>{m.feedback.message}</span>

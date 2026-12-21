@@ -49,18 +49,19 @@
   text-align: start;
 }
 /* Opening: the page dims and the box rises a little into place; closing is the same backwards, quicker. Only
-   opacity and transform, so it never lays the page out again. */
+   opacity and transform, so it never lays the page out again. Each closing animation holds its end (`forwards`): the
+   dialog leaves the page only when the last one is over, and one that let go sooner flashed the dimming back. */
 .overlay[data-entering] {
   animation: dialog-dim 0.18s ease-out;
 }
 .overlay[data-exiting] {
-  animation: dialog-dim 0.12s ease-in reverse;
+  animation: dialog-dim 0.12s ease-in reverse forwards;
 }
 .overlay[data-entering] .dialog {
   animation: dialog-rise 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 .overlay[data-exiting] .dialog {
-  animation: dialog-rise 0.12s ease-in reverse;
+  animation: dialog-rise 0.12s ease-in reverse forwards;
 }
 @keyframes dialog-dim {
   from {
@@ -211,6 +212,9 @@
   }
   .overlay[data-entering] .dialog {
     animation: sheet-up 0.26s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .overlay[data-exiting] {
+    animation-duration: 0.18s; /* with the sheet's slide */
   }
   .overlay[data-exiting] .dialog {
     animation: sheet-down 0.18s ease-in forwards;

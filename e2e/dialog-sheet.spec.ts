@@ -40,3 +40,30 @@ test('on desktop a dialog stays a box in the middle', async ({ page }) => {
   expect(box.y).toBeGreaterThan(20)
   expect(box.y + box.height).toBeLessThan(780)
 })
+
+test('the dimmed page only brightens while a dialog closes', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await page.waitForTimeout(400) // the rise ends
+  // How strong the dimming is at every frame of the closing. A dimming that ended before the sheet's slide jumped
+  // back to full for its last frames: the whole app flashed dark.
+  await dialog.evaluate((el) => {
+    let overlay: HTMLElement = el as HTMLElement
+    while (overlay.parentElement && getComputedStyle(overlay).position !== 'fixed') overlay = overlay.parentElement
+    const seen: number[] = []
+    ;(window as unknown as { dim: number[] }).dim = seen
+    const sample = () => {
+      if (!overlay.isConnected) return
+      seen.push(Number(getComputedStyle(overlay).opacity))
+      requestAnimationFrame(sample)
+    }
+    sample()
+  })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  const dim = await page.evaluate(() => (window as unknown as { dim: number[] }).dim)
+  expect(Math.min(...dim)).toBeLessThan(1)
+  expect(dim).toEqual(dim.toSorted((a, b) => b - a))
+})
