@@ -57,7 +57,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
   ) : merged?.live_available ? (
     <span className={styles.stopLive}>
       <span className={status.liveDot} />
-      {m.live}
+      {merged.estimated ? m.liveEstimated : m.live}
     </span>
   ) : (
     <span className={styles.stopLive}>{live.isError ? m.liveFailed : m.noLive}</span>

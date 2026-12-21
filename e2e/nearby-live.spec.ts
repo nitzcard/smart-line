@@ -70,3 +70,12 @@ test('a nearby stop curlbus fails for says live is unavailable, and shows the ti
   await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('זמן אמת לא זמין כרגע')
   await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
 })
+
+test('live times we estimate ourselves say so, on home and on the stop screen', async ({ page, api }) => {
+  api.on('stopLive', () => ({ stop: STOP, lines: [line(3)], live_available: true, estimated: true }))
+  await page.goto('/')
+  const stop = nearby(page).getByRole('link', { name: new RegExp(STOP.name) })
+  await expect(stop).toContainText('זמן אמת משוער')
+  await page.goto(`/stop/${STOP.code}`)
+  await expect(page.locator('#sheet')).toContainText('זמנים משוערים, לפי מיקום האוטובוס')
+})

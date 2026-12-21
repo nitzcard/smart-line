@@ -28,5 +28,10 @@ export function mergeStopLines(
     l.sample_ride_id ??= l.scheduled[0]?.gtfs_ride_id ?? null
   }
   lines.sort((a, b) => (a.next ?? '9').localeCompare(b.next ?? '9'))
-  return { stop, lines, live_available: live?.live_available ?? false }
+  return {
+    stop,
+    lines,
+    live_available: live?.live_available ?? false,
+    ...(live?.estimated ? { estimated: true } : {}),
+  }
 }

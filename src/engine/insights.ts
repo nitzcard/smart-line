@@ -235,6 +235,7 @@ async function legLive(leg: Leg, hist: History): Promise<LegLive> {
   const ratio = liveSpeed != null && hist.lineSpeed ? liveSpeed / hist.lineSpeed : null
   return {
     etas,
+    ...(atStop?.estimated ? { estimated: true } : {}),
     activeVehicles: fresh.length,
     liveSpeed,
     usualSpeed: hist.lineSpeed,

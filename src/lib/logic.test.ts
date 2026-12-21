@@ -320,6 +320,13 @@ describe('keyFact', () => {
       'Reaches your stop in 5 min',
     )
   })
+  it('says so when the live time is our estimate (curlbus refused us)', () => {
+    const eta = new Date(Date.now() + 5 * 60_000).toISOString()
+    const board = { estimated: true, lines: [{ line_ref: 1, live: [{ eta }] }] } as unknown as StopLinesResponse
+    expect(liveArrival(MESSAGES.en, undefined, itin('a', ''), board)?.text).toBe(
+      'Reaches your stop in 5 min · estimated',
+    )
+  })
   it('drops "usually late" once the live arrival is known', () => {
     const history = { ...noHistory, delay: { p50: 600, p90: 900, onTimeRate: 0.2, earlyRate: 0 } }
     const late = [{ line: '5', mode: 'bus' as const, gps: true, history, live: null }]

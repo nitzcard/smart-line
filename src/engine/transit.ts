@@ -304,7 +304,7 @@ async function stopLiveStride(stop: Stop): Promise<StopLinesResponse | null> {
       .map(({ eta, vehicle_ref, lat, lon }) => ({ eta, vehicle_ref, lat, lon }))
     return live.length ? [{ ...r, scheduled: [], live, next: null, sample_ride_id: null }] : []
   })
-  const answer = mergeStopLines(undefined, { stop, lines, live_available: true }, now)!
+  const answer = mergeStopLines(undefined, { stop, lines, live_available: true, estimated: true }, now)!
   lastLive.set(stop.code, { at: now, answer })
   return answer
 }

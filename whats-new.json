@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-21T23:30:00Z",
+    "he": "כשהזמנים הם הערכה שלנו לפי מיקום האוטובוס, כתוב לידם \"משוער\"",
+    "en": "When times are our own estimate from bus locations, they say \"estimated\""
+  },
+  {
     "time": "2026-12-21T23:25:00Z",
     "he": "במסלול שנבחר, שעת הירידה מתאימה עכשיו לשעת ההגעה בכרטיס; בדף קו, נסיעה בעוד שעה ומעלה מראה שעה ולא מאות דקות; השמות בעברית על המפה כבר לא תלויים באתר אחר; רשימת הקווים במסלול משלי קומפקטית יותר",
     "en": "On a chosen route, the get-off time now matches the card's arrival; on a line page, a ride an hour or more away shows the clock, not hundreds of minutes; Hebrew map labels no longer depend on another site; the line list in My own route is more compact"

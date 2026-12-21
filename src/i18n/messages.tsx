@@ -243,6 +243,10 @@ const he = {
   noLive: 'אין רכב בדרך',
   liveFailed: 'זמן אמת לא זמין כרגע',
   liveChecking: 'בודק זמן אמת…',
+  // curlbus refused us: the times are ours, from where the buses are.
+  estimated: 'משוער',
+  liveEstimated: 'זמן אמת משוער',
+  liveEstimatedWhy: 'זמנים משוערים, לפי מיקום האוטובוס',
   liveAt: (time: string) => `${time} בזמן אמת`,
   scheduledAt: (times: string) => `לפי הלו״ז ${times}`,
 
@@ -826,6 +830,9 @@ const en: Messages = {
   noLive: 'no bus on its way',
   liveFailed: 'live times unavailable now',
   liveChecking: 'checking live…',
+  estimated: 'estimated',
+  liveEstimated: 'live, estimated',
+  liveEstimatedWhy: 'estimated from bus locations',
   liveAt: (time) => `${time} live`,
   scheduledAt: (times) => `Scheduled ${times}`,
 

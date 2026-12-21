@@ -71,6 +71,9 @@ export function StopPage({ code }: { code: number }) {
               {data?.lines.length && !live.isPending && !data.live_available ? (
                 <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
               ) : null}
+              {data?.lines.length && data.estimated ? (
+                <span className={styles.liveNote}>{m.liveEstimatedWhy}</span>
+              ) : null}
             </>
           }
         />
