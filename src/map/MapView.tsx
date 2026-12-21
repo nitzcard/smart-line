@@ -442,14 +442,14 @@ export function MapView() {
 }
 
 class MapBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
-  state = { failed: false }
+  override state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
-  componentDidCatch(error: unknown) {
+  override componentDidCatch(error: unknown) {
     console.error('map failed', error)
   }
-  render() {
+  override render() {
     return this.state.failed ? <MapUnavailable onRetry={this.props.onRetry} /> : this.props.children
   }
 }
