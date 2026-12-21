@@ -88,8 +88,11 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
                     </span>
                     <span className={rows.meta}>{meta.join(' · ')}</span>
                   </span>
-                  {/* Until the stop answers: the time the plan boards it. */}
-                  <Eta line={line ?? { live: [], scheduled: [{ time: r.board.time, gtfs_ride_id: 0, seq: 0 }] }} />
+                  {/* Until the stop answers: the time the plan boards it. Filling green while its live is asked. */}
+                  <Eta
+                    line={line ?? { live: [], scheduled: [{ time: r.board.time, gtfs_ride_id: 0, seq: 0 }] }}
+                    checking={live[codes.indexOf(r.board.code)]?.isPending}
+                  />
                 </Link>
               </li>
             )
