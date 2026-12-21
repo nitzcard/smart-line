@@ -78,22 +78,14 @@
   margin-inline-end: 4.5px; /* the real rows' 22px node column */
 }
 
-/* The operator's name, then "· 3 buses now, avg 18 km/h" on the same subtitle line: if both don't fit, the
-   vehicles move down whole rather than break mid-phrase. */
+/* The last stop's name, then "3 buses now, avg 18 km/h" on the same subtitle line: if both don't fit, the vehicles
+   move down whole rather than break mid-phrase. The "·" between them stays on the first line, so the second never starts
+   with it; with buses, their green dot sets them apart instead. */
 .vehicles {
   display: inline-block;
 }
-.vehicles::before {
-  content: '·';
-  margin-inline: 6px;
+.sep {
   color: var(--ink-3);
-}
-/* "● 3 buses now": the green dot already sets it apart, so no "·" before it, and the text keeps that room. */
-.vehicles:has(> span)::before {
-  content: none;
-}
-.vehicles:has(> span) {
-  margin-inline-start: 8px;
 }
 
 /* The stop you came from */

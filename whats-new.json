@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-21T23:25:00Z",
+    "he": "במסלול שנבחר, שעת הירידה מתאימה עכשיו לשעת ההגעה בכרטיס; בדף קו, נסיעה בעוד שעה ומעלה מראה שעה ולא מאות דקות; השמות בעברית על המפה כבר לא תלויים באתר אחר; רשימת הקווים במסלול משלי קומפקטית יותר",
+    "en": "On a chosen route, the get-off time now matches the card's arrival; on a line page, a ride an hour or more away shows the clock, not hundreds of minutes; Hebrew map labels no longer depend on another site; the line list in My own route is more compact"
+  },
+  {
     "time": "2026-12-21T23:15:00Z",
     "he": "תחנה שמופיעה כמה פעמים בנתוני משרד התחבורה מוצגת פעם אחת; כרטיסי מסלול מראים זמני אמת גם כשהמקור הראשי לא עונה; אוטובוס שכבר עבר את התחנה לא מוצג כמגיע עכשיו",
     "en": "A stop the ministry lists several times shows once; route cards keep live times when the main source doesn't answer; a bus that has just left the stop no longer shows as arriving now"

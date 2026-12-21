@@ -165,16 +165,23 @@
   flex: none;
   color: var(--ink-3);
 }
+/* The destination, whole; under it, when and where it leaves, with "reaches your destination" at that line's end. */
 .optionText {
   flex: 1;
   min-width: 0;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
 }
 .optionHead {
+  flex: 1 0 100%;
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 .optionMeta {
+  flex: 1 1 0;
+  min-width: 0;
   color: var(--ink-2);
   font-size: 12.5px;
   overflow: hidden;

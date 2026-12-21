@@ -332,6 +332,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                 </Button>
               ) : null}
               {dest.detail}
+              {n ? null : <span className={styles.sep}> ·</span>}{' '}
               <span className={styles.vehicles}>
                 {!vehicles ? (
                   m.locatingVehicles
@@ -394,11 +395,10 @@ export function LinePage({ search }: { search: LineSearch }) {
                 : undefined)
             const bell = s.code === getOffCode || s.code === boardCode
             // A row the ride is still to reach says how soon, not the clock (#69); an hour or more away, and at a stop
-            // its bus has passed, the clock reads better. The open row always says how soon: its clock time moves down,
-            // first of the departures.
+            // its bus has passed, the clock reads better. When the open row says how soon, its clock time moves down, first
+            // of the departures.
             const mins = sched !== undefined ? minsUntil(real ?? sched) : -1
-            const ahead = open && mins >= 0
-            const away = ahead || (mins >= 0 && mins < AWAY_MAX_MIN && (!follow || s.seq >= follow.place.seq))
+            const away = mins >= 0 && mins < AWAY_MAX_MIN && (open || !follow || s.seq >= follow.place.seq)
             const cls = cx(
               s.code === homeCode && styles.here,
               busNear && styles.vehicleNear,
@@ -452,7 +452,7 @@ export function LinePage({ search }: { search: LineSearch }) {
                     stop={s.code}
                     stopName={name(s.name)}
                     rideTime={sched}
-                    rideReal={ahead ? (real ?? null) : undefined}
+                    rideReal={open && away ? (real ?? null) : undefined}
                     rideVehicle={followed}
                     buses={due}
                     lead={i > 0 ? <GetOffButton stop={s} before={shown.stops[i - 1]} /> : null}

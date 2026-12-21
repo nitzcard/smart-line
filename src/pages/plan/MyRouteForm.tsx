@@ -214,9 +214,9 @@ function NextLine(props: {
                 <Chip route={{ mode: o.mode, short_name: o.name, operator_ref: o.operator_ref }} />
                 <span className={styles.optionText}>
                   <span className={styles.optionHead}>{m.toward(name(o.headsign))}</span>
-                  <small className={styles.optionMeta}>{m.myRoute.departs(time(o.depart), o.stop)}</small>
+                  <small className={styles.optionMeta}>{m.myRoute.departs(time(o.depart), name(o.stop))}</small>
+                  {o.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}
                 </span>
-                {o.reaches ? <small className={styles.reaches}>{m.myRoute.reaches}</small> : null}
                 <ArrowIcon size={14} />
               </ListBoxItem>
             )}

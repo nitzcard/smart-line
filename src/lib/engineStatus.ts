@@ -3,8 +3,19 @@
 import { create } from 'zustand'
 import type { Fetching, Operation } from '../../shared/engine'
 
-/** Refreshed behind the screen's back (map colours, a sent form): never worth a "still loading" notice. */
-const QUIET: ReadonlySet<Operation> = new Set(['trafficPath', 'feedback', 'reverse', 'vehicles', 'stopDayLines'])
+/**
+ * Never worth a "still loading" notice: refreshed behind the screen's back (map colours, a sent form), or with a cue
+ * of its own where it shows (live times fill green, "locating vehicles" on the map).
+ */
+const QUIET: ReadonlySet<Operation> = new Set([
+  'trafficPath',
+  'feedback',
+  'reverse',
+  'vehicles',
+  'vehiclesLive',
+  'stopLive',
+  'stopDayLines',
+])
 
 interface Waiting {
   op: Operation

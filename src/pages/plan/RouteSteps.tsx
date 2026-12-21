@@ -6,7 +6,7 @@ import { GetOffButton } from '../../components/GetOffButton'
 import { useI18n } from '../../i18n/useI18n'
 import { useName } from '../../lib/names'
 import { MIN, ms } from '../../lib/format'
-import { tripBreakdown } from '../../lib/itinerary'
+import { measuredTrip, tripBreakdown } from '../../lib/itinerary'
 import { lineColor } from '../../lib/lineColor'
 import { queries } from '../../lib/queries'
 import { mapApi } from '../../map/mapApi'
@@ -41,17 +41,24 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
   // Each ride's estimated wait before it, from the same breakdown as the card's minutes (live, usual or timetable).
   const waits: number[] = it.legs.map(() => 0)
   const parts = tripBreakdown(it, ins).parts
+  // And when each ride starts and ends by those minutes, so the steps add up to the card's arrival.
+  const rideAt: { start: number; end: number }[] = []
+  let clock = ms(it.leave)
   for (const [i, p] of parts.entries()) {
     const next = parts[i + 1]
     if (p.kind === 'wait' && next?.kind === 'ride') waits[next.leg!] = p.min
+    if (p.kind === 'ride') rideAt[p.leg!] = { start: clock, end: clock + p.min * MIN }
+    clock += p.min * MIN
   }
+  const usual = measuredTrip(it, ins).source === 'usual'
   const live = ins?.liveEstimate?.parts.length === it.legs.length ? ins.liveEstimate.parts : null
   const walkMin = (i: number) => Math.max(1, Math.round((it.walks[i] ?? 0) / 60))
   return (
     <ol className={styles.steps} aria-label={m.steps.label}>
       {it.legs.map((leg, i) => {
-        const board = live ? ms(live[i]!.board) : ms(leg.board.time)
-        const alight = live ? board + live[i]!.rideMin * MIN : ms(leg.alight.time)
+        // Going by past days, the first ride is still boarded by its timetable (be there on time); the rest follows.
+        const board = live ? ms(live[i]!.board) : usual && i ? rideAt[i]!.start : ms(leg.board.time)
+        const alight = live ? board + live[i]!.rideMin * MIN : usual ? rideAt[i]!.end : ms(leg.alight.time)
         const r = rides[i]
         const i0 = r?.stops.findIndex((s) => s.seq === leg.board.seq) ?? -1
         const i1 = r?.stops.findIndex((s) => s.seq === leg.alight.seq) ?? -1

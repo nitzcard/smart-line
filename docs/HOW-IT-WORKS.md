@@ -142,13 +142,13 @@ Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/l
 
 ### Map, paths and search
 
-| Provider                                  | Called by  | Used for                                                                    | Notes                                                                               |
-| ----------------------------------------- | ---------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty, recoloured for light and dark (`src/map/basemap.ts`) | free, no key, OSM data, labels in Hebrew (`name:he`)                                |
-| **MapLibre GL JS**                        | browser    | the map renderer                                                            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, from unpkg) draws Hebrew labels correctly |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows                                                    | public, no key. See above                                                           |
-| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only                                                 | low volume, per its usage policy                                                    |
-| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto                                                    | system font if it fails                                                             |
+| Provider                                  | Called by  | Used for                                                                    | Notes                                                                                 |
+| ----------------------------------------- | ---------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty, recoloured for light and dark (`src/map/basemap.ts`) | free, no key, OSM data, labels in Hebrew (`name:he`)                                  |
+| **MapLibre GL JS**                        | browser    | the map renderer                                                            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, in our build) draws Hebrew labels correctly |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows                                                    | public, no key. See above                                                             |
+| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only                                                 | low volume, per its usage policy                                                      |
+| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto                                                    | system font if it fails                                                               |
 
 ---
 
@@ -246,7 +246,8 @@ start before now, is dropped. A walk the router can't answer within 3 s keeps it
 stays open. Each line: the walk to its stop, the estimated wait there (from the same live / usual / timetable
 breakdown as the card's minutes), the line and its direction, the station to board at and the one to get off at with
 their times (live when there is a live estimate), and the stops in between, folded behind their count. A station's
-name shows it on the map. Pressing the card again folds the steps away.
+name shows it on the map. Pressing the card again folds the steps away. With no live estimate, the times after boarding follow the usual ride
+times of past days, so the steps add up to the card's arrival.
 
 **No route.** When nothing is found for now or later today (late at night, Shabbat), the foot of the screen offers
 "Search tomorrow at 08:00": one press sets the departure time to 08:00 Israel time tomorrow and plans again.

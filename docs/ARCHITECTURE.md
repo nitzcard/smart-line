@@ -138,7 +138,6 @@ The answer is cached in this tab, and the Worker caches curlbus for 10 s for eve
 | **Nominatim** ★                          | the Worker            | address search                                             | address search fails; line and stop search still work                                         |
 | **GitHub**                               | the Worker            | feedback issues                                            | feedback can't be sent                                                                        |
 | **OpenFreeMap**                          | the browser           | map tiles and styles                                       | blank map; lists still work                                                                   |
-| **unpkg**                                | the browser           | the map's right-to-left label plugin                       | Hebrew map labels render reversed                                                             |
 | **Google Fonts**                         | the browser           | fonts                                                      | system font                                                                                   |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).

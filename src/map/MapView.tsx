@@ -12,6 +12,7 @@ import { STOP_CAP } from '../../shared/engine'
 import { ask } from '../lib/engine'
 import { EMPTY, lastMe, useStore, type Point } from '../store'
 import { isDark, onThemeChange } from '../lib/theme'
+import rtlTextPlugin from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url'
 import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
@@ -21,10 +22,9 @@ import { BASEMAP_URL, paintBasemap } from './basemap'
 import { Button } from '../ui/Button'
 import { addBackLayer, MAP_POPUP_RANK } from '../lib/back'
 
-// Hebrew needs bidi shaping for map labels. Registered once per page load.
-maplibregl
-  .setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js', true)
-  .catch(() => {})
+// Hebrew needs bidi shaping for map labels; without it they don't show at all. Our own copy of the file, so it is there
+// offline too. Registered once per page load.
+maplibregl.setRTLTextPlugin(new URL(rtlTextPlugin, location.href).href, true).catch(() => {})
 
 type GeoName = 'stops' | 'route' | 'routeStops' | 'jams'
 

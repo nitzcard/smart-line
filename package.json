@@ -32,6 +32,7 @@
     "holidays": "node scripts/holidays.ts"
   },
   "dependencies": {
+    "@mapbox/mapbox-gl-rtl-text": "0.3.0",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
     "fflate": "^0.8.3",
