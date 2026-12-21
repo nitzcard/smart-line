@@ -18,8 +18,7 @@
   "durable_objects": { "bindings": [{ "name": "FEEDBACK_SHOTS", "class_name": "FeedbackImages" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackImages"] }],
   "observability": { "enabled": true },
-  // Run /api in one place outside Israel, not at each visitor's nearest Cloudflare location: from Tel Aviv,
-  // curlbus (live times) kept failing for the owner (Dec 20). One place also means one shared edge cache, so fewer
-  // calls to curlbus. Frankfurt was then refused by curlbus too (429/403, Dec 21): now Ireland.
-  "placement": { "region": "aws:eu-west-1" },
+  // Run /api in one place, in Israel (AWS Tel Aviv), close to the riders and to curlbus, and one shared edge cache,
+  // so fewer calls to curlbus. Frankfurt and Ireland were both refused by curlbus (429/403, Dec 21).
+  "placement": { "region": "aws:il-central-1" },
 }

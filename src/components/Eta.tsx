@@ -55,10 +55,20 @@ export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'schedul
       <span>
         {checking ? <span className="sr-only">{m.liveChecking}</span> : null}
         {mins >= AWAY_MAX_MIN ? (
-          <span className={cx(textStyles.num, styles.minutes, checking && status.liveFill)}>{time(sched[0].time)}</span>
+          <span
+            className={cx(textStyles.num, styles.minutes, checking && status.liveFill)}
+            data-fill={checking ? time(sched[0].time) : undefined}
+          >
+            {time(sched[0].time)}
+          </span>
         ) : (
           <>
-            <span className={cx(textStyles.num, styles.minutes, checking && status.liveFill)}>{mins}</span>
+            <span
+              className={cx(textStyles.num, styles.minutes, checking && status.liveFill)}
+              data-fill={checking ? mins : undefined}
+            >
+              {mins}
+            </span>
             <span className={styles.unit}>{m.minutes}</span>
           </>
         )}

@@ -43,51 +43,70 @@
 }
 
 /* Live time still being asked (curlbus), the one cue for it everywhere: green that fills slowly like an hourglass,
-   bottom to top (a bar: start to end), holds full a moment and starts again, over and over. `liveFill` on text (the timetable minutes, green over grey), `liveFillBar` on an
-   empty bar where the live time will go. When motion is reduced, half full and still. */
+   bottom to top (a bar: start to end), holds full a moment, empties and fills again until the answer comes.
+   `liveFill` on text (grey, with a green copy of it from `data-fill` over it, uncovered from the bottom up);
+   `liveFillBar` on an empty bar where the live time will go. Both move clip-path or transform, never a background
+   clipped to text: browsers didn't repaint that, so the fill ran once and stayed green. Reduced motion: half full. */
 .liveFill {
-  color: transparent;
-  background:
-    linear-gradient(var(--live), var(--live)) bottom / 100% 0% no-repeat,
-    linear-gradient(var(--ink-3), var(--ink-3));
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: liveFillUp 2.8s ease-in-out infinite;
+  position: relative;
+  color: var(--ink-3);
+}
+.liveFill::after {
+  content: attr(data-fill);
+  position: absolute;
+  inset: 0;
+  color: var(--live);
+  clip-path: inset(100% 0 0 0);
+  animation: liveFillUp 2.4s ease-in-out infinite;
 }
 .liveFillBar {
   display: block;
+  position: relative;
+  overflow: hidden;
   height: 10px;
   border-radius: 5px;
-  background:
-    linear-gradient(var(--live), var(--live)) left / 0% 100% no-repeat,
-    color-mix(in srgb, var(--live) 20%, transparent);
-  animation: liveFillBarUp 2.8s ease-in-out infinite;
+  background: color-mix(in srgb, var(--live) 20%, transparent);
 }
-.liveFillBar:dir(rtl) {
-  background-position: right;
+.liveFillBar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--live);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: liveFillBarUp 2.4s ease-in-out infinite;
+}
+.liveFillBar:dir(rtl)::after {
+  transform-origin: right;
 }
 @keyframes liveFillUp {
-  85%,
+  80%,
+  90% {
+    clip-path: inset(0 0 0 0);
+  }
   to {
-    background-size: 100% 100%, auto;
+    clip-path: inset(100% 0 0 0);
   }
 }
 @keyframes liveFillBarUp {
-  85%,
+  80%,
+  90% {
+    transform: scaleX(1);
+  }
   to {
-    background-size: 100% 100%, auto;
+    transform: scaleX(0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .liveFill,
-  .liveFillBar {
+  .liveFill::after,
+  .liveFillBar::after {
     animation: none;
   }
-  .liveFill {
-    background-size: 100% 50%, auto;
+  .liveFill::after {
+    clip-path: inset(50% 0 0 0);
   }
-  .liveFillBar {
-    background-size: 50% 100%, auto;
+  .liveFillBar::after {
+    transform: scaleX(0.5);
   }
 }
 
