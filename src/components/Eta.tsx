@@ -18,7 +18,8 @@ export function NoEta() {
 /**
  * When a line next comes to a stop, at the end of its row: minutes until the next live arrival (green, with its
  * clock time), or else until the next timetable ones. An hour or more away, the clock time instead (AWAY_MAX_MIN).
- * `checking`: live hasn't answered yet, so the timetable time pulses towards green until it does (or fails).
+ * `checking`: live hasn't answered yet, so the timetable minutes drain green like an hourglass
+ * (status.liveFill, the app's one live-loading cue) until it does (or fails).
  */
 export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'scheduled'>; checking?: boolean }) {
   const { m, time } = useI18n()
@@ -50,14 +51,14 @@ export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'schedul
   if (!sched[0]) return <NoEta />
   const mins = Math.max(0, minsUntil(sched[0].time))
   return (
-    <span className={cx(styles.eta, checking ? styles.checking : styles.sched)}>
+    <span className={cx(styles.eta, !checking && styles.sched)}>
       <span>
         {checking ? <span className="sr-only">{m.liveChecking}</span> : null}
         {mins >= AWAY_MAX_MIN ? (
-          <span className={cx(textStyles.num, styles.minutes)}>{time(sched[0].time)}</span>
+          <span className={cx(textStyles.num, styles.minutes, checking && status.liveFill)}>{time(sched[0].time)}</span>
         ) : (
           <>
-            <span className={cx(textStyles.num, styles.minutes)}>{mins}</span>
+            <span className={cx(textStyles.num, styles.minutes, checking && status.liveFill)}>{mins}</span>
             <span className={styles.unit}>{m.minutes}</span>
           </>
         )}
