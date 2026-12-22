@@ -6,6 +6,8 @@
 }
 .minutes {
   font-size: 24px;
+  /* From flickering green to grey or live: eases, doesn't snap. */
+  transition: color 0.4s;
 }
 /* A word, not a number: smaller, so it leaves the destination its room. */
 .now {

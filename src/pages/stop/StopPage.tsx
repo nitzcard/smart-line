@@ -14,7 +14,7 @@ import { alertText, alertsForLine, alertsForStop } from '../../lib/alerts'
 import { lineSearch } from '../../lib/nav'
 import { resettleSheet } from '../../lib/sheetLayout'
 import { errorText } from '../../lib/engine'
-import { queries } from '../../lib/queries'
+import { liveAsking, queries } from '../../lib/queries'
 import { joinVariants, mergeStopLines, oncePerLine, sameSign } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
 import type { Route, ServiceAlert } from '../../types'
@@ -32,8 +32,9 @@ export function StopPage({ code }: { code: number }) {
   // (curlbus, about a second). Each shows as soon as it comes, merged with the other once it's there too.
   const schedule = useQuery(queries.stop(code))
   const live = useQuery(queries.stopLive(code))
+  const asking = liveAsking(live)
   const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
-  const settled = !schedule.isPending && !live.isPending
+  const settled = !schedule.isPending && !asking
   // An empty list proves nothing until both have answered (keep the loading lines till then), and nothing when the
   // timetable failed (say why, not "no rides soon").
   const data = merged && (merged.lines.length || (settled && !schedule.error)) ? merged : undefined
@@ -83,9 +84,9 @@ export function StopPage({ code }: { code: number }) {
             <>
               {stop?.city ? m.stopMeta(name(stop.city), code) : m.stopCode(code)}
               {idle ? <span className={styles.liveNote}>{m.noRidesSoon}</span> : null}
-              {data?.lines.length && live.isPending ? <span className={styles.liveNote}>{m.liveChecking}</span> : null}
-              {data?.lines.length && !live.isPending && !data.live_available ? (
-                <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
+              {data?.lines.length && asking ? <span className={styles.liveNote}>{m.liveChecking}</span> : null}
+              {data?.lines.length && !asking && !data.live_available ? (
+                <span className={styles.liveNote}>{live.isError || !live.data ? m.liveFailed : m.noLive}</span>
               ) : null}
               {data?.lines.length && data.estimated ? (
                 <span className={styles.liveNote}>{m.liveEstimatedWhy}</span>
@@ -116,7 +117,7 @@ export function StopPage({ code }: { code: number }) {
                   <LineDestination line={l}>
                     <Changed alert={changed(l.line_ref)} />
                   </LineDestination>
-                  <Eta line={l} checking={live.isPending} />
+                  <Eta line={l} checking={asking} />
                 </Link>
               </li>
             ))}

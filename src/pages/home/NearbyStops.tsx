@@ -7,7 +7,7 @@ import { Link } from '../../components/Link'
 import { useI18n } from '../../i18n/useI18n'
 import { lineSearch } from '../../lib/nav'
 import { useName } from '../../lib/names'
-import { queries } from '../../lib/queries'
+import { liveAsking, queries } from '../../lib/queries'
 import { joinVariants, mergeStopLines } from '../../../shared/stopLines'
 import { useStore } from '../../store'
 import type { NearStop } from '../../types'
@@ -46,15 +46,16 @@ function NearbyStop({ stop }: { stop: NearStop }) {
   const { m } = useI18n()
   const name = useName()
   const [schedule, live] = useQueries({ queries: [queries.stop(stop.code), queries.stopLive(stop.code)] })
+  const asking = liveAsking(live)
   const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
   const lines = joinVariants(merged?.lines ?? [])
     .filter((l) => l.next)
     .slice(0, LINES)
   // Neither the timetable nor live has a ride: the stop's own line says so, and takes no row under it.
-  const noRides = schedule.isSuccess && !live.isPending && !lines.length
+  const noRides = schedule.isSuccess && !asking && !lines.length
   // Whether the times are live, on the stop's own line: checking (curlbus can take a few seconds), live, no bus on
   // its way, or curlbus failing for this stop. Without live, the rows show the timetable.
-  const liveState = live.isPending ? (
+  const liveState = asking ? (
     <span className={styles.stopLive}>{m.liveChecking}</span>
   ) : noRides ? (
     <span className={styles.stopLive}>{m.noRidesSoon}</span>
@@ -64,7 +65,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
       {merged.estimated ? m.liveEstimated : m.live}
     </span>
   ) : (
-    <span className={styles.stopLive}>{live.isError ? m.liveFailed : m.noLive}</span>
+    <span className={styles.stopLive}>{live.isError || !live.data ? m.liveFailed : m.noLive}</span>
   )
   return (
     <section className={styles.group} aria-label={name(stop.name)} data-nearby="">
@@ -86,7 +87,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
               <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, stop.code)}>
                 <Chip route={l} />
                 <LineDestination line={l} />
-                <Eta line={l} checking={live.isPending} />
+                <Eta line={l} checking={asking} />
               </Link>
             </li>
           ))}

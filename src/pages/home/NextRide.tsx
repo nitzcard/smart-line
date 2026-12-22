@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { useName } from '../../lib/names'
 import type { Destination } from '../../lib/history'
 import { lineSearch } from '../../lib/nav'
-import { queries } from '../../lib/queries'
+import { liveAsking, queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import type { LatLon } from '../../types'
 import { Button } from '../../ui/Button'
@@ -48,6 +48,10 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
   const codes = [...new Set(rides.map((r) => r.board.code))]
   const schedule = useQueries({ queries: codes.map((code) => queries.stop(code)) })
   const live = useQueries({ queries: codes.map((code) => queries.stopLive(code)) })
+  const asking = (code: number) => {
+    const l = live[codes.indexOf(code)]
+    return l != null && liveAsking(l)
+  }
   const lineAt = (code: number, lineRef: number) => {
     const i = codes.indexOf(code)
     const s = schedule[i]
@@ -87,10 +91,10 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
                     </span>
                     <span className={rows.meta}>{meta.join(' · ')}</span>
                   </span>
-                  {/* Until the stop answers: the time the plan boards it. Filling green while its live is asked. */}
+                  {/* Until the stop answers: the time the plan boards it. Flickering green while its live is asked. */}
                   <Eta
                     line={line ?? { live: [], scheduled: [{ time: r.board.time, gtfs_ride_id: 0, seq: 0 }] }}
-                    checking={live[codes.indexOf(r.board.code)]?.isPending}
+                    checking={asking(r.board.code)}
                   />
                 </Link>
               </li>

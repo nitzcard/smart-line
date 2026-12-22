@@ -31,7 +31,7 @@ import {
 } from '../../lib/itinerary'
 import { itinLabel, lineName } from '../../lib/labels'
 import { parseVia, tripOf, useLocatedPlan, type PlanSearch } from '../../lib/nav'
-import { queries, useInsights, useMyRoute } from '../../lib/queries'
+import { liveAsking, pollLive, queries, useInsights, useMyRoute } from '../../lib/queries'
 import { useStore } from '../../store'
 import { setSheetHeight, sheetHeights } from '../../lib/sheetLayout'
 import type { Insights, Itinerary, Mode, Plan } from '../../types'
@@ -381,14 +381,15 @@ function ItinCard(props: {
   // The boarding stop's live ETAs straight from curlbus (stopLive), so "comes in N min" shows within a second or two
   // instead of waiting for the route's history (#68). Only when leaving now.
   const nearNow = useStore((s) => s.when.mode === 'now')
+  const askLive = nearNow && !ins?.legs[0]?.live?.etas.length
   const boardLive = useQuery({
     ...queries.stopLive(first.board.code),
-    refetchInterval: BOARD_LIVE_POLL_MS,
-    enabled: nearNow && !ins?.legs[0]?.live?.etas.length,
+    refetchInterval: pollLive(BOARD_LIVE_POLL_MS),
+    enabled: askLive,
   })
   const live = liveArrival(m, ins, it, boardLive.data)
   // Still asking: a green placeholder where the live time goes, so the rider knows it is coming.
-  const liveLoading = !live && boardLive.isLoading
+  const liveLoading = !live && askLive && liveAsking(boardLive)
   // An announced change on one of its rides (detour, cancelled stop) comes before every other fact.
   const { data: allAlerts } = useQuery(queries.alerts())
   const itAlerts = allAlerts ? alertsForItinerary(allAlerts, it) : []

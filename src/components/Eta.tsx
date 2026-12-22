@@ -22,7 +22,8 @@ export function NoEta() {
  * timetable's. A next vehicle an hour or more away shows its clock time instead (AWAY_MAX_MIN). A train running late says by how much in place of the next ones
  * (only trains' source names the ride: LiveEta.sched).
  * `checking`: live hasn't answered yet, so the timetable minutes flicker green
- * (status.liveFlicker, the app's one live-loading cue) until it does (or fails).
+ * (status.liveFlicker, the app's one live-loading cue) until it does, or is given up on
+ * (lib/queries liveAsking).
  */
 export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'scheduled'>; checking?: boolean }) {
   const { m, time } = useI18n()

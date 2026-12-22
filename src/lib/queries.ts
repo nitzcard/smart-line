@@ -11,6 +11,22 @@ import type { InsightsById } from './itinerary'
  * curlbus's rate limit on our Worker (#67).
  */
 const LIVE_POLL_MS = 10_000
+/** How many failed tries in a row, with no live answer yet, before a stop's live times count as unavailable. */
+const LIVE_TRIES = 2
+/** The wait before trying again until then: short, as the rider is watching the times flicker. */
+const LIVE_RETRY_MS = 3_000
+
+/**
+ * Whether a stop's live times (`stopLive`) are still being looked for: the times flicker. One failed try doesn't end
+ * it, so they don't turn grey at once; after LIVE_TRIES it stays false while the polls go on quietly, so they don't
+ * flicker and grey in turns at each one. The query's own `isPending` does both.
+ */
+export const liveAsking = (q: { data: unknown; errorUpdateCount: number }) =>
+  q.data === undefined && q.errorUpdateCount < LIVE_TRIES
+
+/** Asks for live times every `ms`, sooner after a failed try while they're still being looked for. */
+export const pollLive = (ms: number) => (q: { state: { data: unknown; errorUpdateCount: number } }) =>
+  q.state.errorUpdateCount && liveAsking(q.state) ? LIVE_RETRY_MS : ms
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -69,7 +85,7 @@ export const queries = {
     queryOptions({ ...operation('stopDayLines', { code }), staleTime: 3600_000, retry: false }),
   /** A stop's lines from its live arrivals alone. Refreshed every 10 s. */
   stopLive: (code: number) =>
-    queryOptions({ ...operation('stopLive', { code }), refetchInterval: LIVE_POLL_MS, retry: false }),
+    queryOptions({ ...operation('stopLive', { code }), refetchInterval: pollLive(LIVE_POLL_MS), retry: false }),
 
   /** A line's stops and path. A ride's stops don't change: asked again only while the list isn't published. */
   line: (args: Args<'line'>) =>
