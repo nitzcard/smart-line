@@ -106,6 +106,8 @@ interface Operations {
   vehicles: { args: LineId; result: Vehicle[] }
   /** A line's vehicles from MOT's live arrivals at a few of its stops (curlbus, about a minute old, no speed). */
   vehiclesLive: { args: { lineRef: number; stop?: number }; result: Vehicle[] }
+  /** When a bus really left its first stop, from its GPS (Stride). `start`: its planned departure. Null: can't tell. */
+  rideDeparted: { args: LineId & { vehicle: string; start: string }; result: string | null }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */
   timetable: { args: LineId & { stop: number }; result: TimetableResponse }
   /**

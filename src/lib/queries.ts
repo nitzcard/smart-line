@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import type { Args, Operation, SearchPart, Trip } from '../../shared/engine'
-import type { Basis, Itinerary, LngLat, Mode, RideStop } from '../types'
+import type { Basis, Itinerary, LngLat, Mode, RideStop, Route, Vehicle } from '../types'
 import { ask } from './engine'
 import { useStore } from '../store'
 import type { InsightsById } from './itinerary'
@@ -117,6 +117,21 @@ export const queries = {
   /** A line's buses on their way to `stop` (your stop); without one, a few stops along the line. */
   vehiclesLive: (lineRef: number, stop?: number) =>
     queryOptions({ ...operation('vehiclesLive', { lineRef, stop }), refetchInterval: LIVE_POLL_MS, retry: false }),
+
+  /** When a tapped bus really left. Once known it stays; until then asked again every minute. */
+  rideDeparted: (r: Pick<Route, 'line_ref' | 'operator_ref'>, v: Pick<Vehicle, 'vehicle_ref' | 'scheduled_start'>) =>
+    queryOptions({
+      ...operation('rideDeparted', {
+        lineRef: r.line_ref,
+        operatorRef: r.operator_ref,
+        vehicle: v.vehicle_ref,
+        start: v.scheduled_start,
+      }),
+      enabled: !!v.scheduled_start,
+      staleTime: Infinity,
+      retry: false,
+      refetchInterval: (q) => (q.state.data ? false : 60_000),
+    }),
 
   /** Live traffic along the drawn rides' paths, cut into pieces. `key` names the paths. Refreshed every minute. */
   pathTraffic: (key: string, paths: LngLat[][]) =>

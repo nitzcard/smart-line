@@ -112,6 +112,7 @@ const he = {
       lineStops: 'את תחנות הקו',
       vehicles: 'את מיקומי הרכבים',
       vehiclesLive: 'את מיקומי הרכבים בזמן אמת',
+      rideDeparted: 'את שעת היציאה',
       timetable: 'את לוח הזמנים',
       ride: 'את מסלול הנסיעה',
       train: 'רציפים ואיחורים',
@@ -282,10 +283,11 @@ const he = {
   timetableDone: 'אין עוד יציאות היום',
   timetableNoOther: 'אין יציאות נוספות היום',
   hoursMinutes: (min: number) => `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`,
-  updatedAgo: (s: number) => (s < 90 ? `עודכן לפני ${s} שניות` : `עודכן לפני ${Math.round(s / 60)} דק׳`),
-  // A tapped bus's label, one fact a line.
-  rideOnRoad: (min: number) => `בדרך ${min < 60 ? `${min} דק׳` : `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`}`,
-  rideStart: (start: string) => `יציאה ${start}`,
+  // A tapped bus's label. Its age counts on: seconds, then m:ss.
+  updatedAgo: (s: number) =>
+    s < 60 ? `עודכן לפני ${s} שנ׳` : `עודכן לפני ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} דק׳`,
+  rideLeft: (at: string) => `יצא ${at}`,
+  ridePlanned: (at: string) => `תוכנן ${at}`,
   rideLate: (late: number) => (late > 1 ? `מאחר ${late} דק׳` : late < -1 ? `מקדים ${-late} דק׳` : 'בזמן'),
 
   planning: 'מחפש מסלולים',
@@ -714,6 +716,7 @@ const en: Messages = {
       lineStops: "the line's stops",
       vehicles: 'vehicle positions',
       vehiclesLive: 'live vehicle positions',
+      rideDeparted: 'the departure time',
       timetable: 'the timetable',
       ride: 'the ride’s path',
       train: 'platforms and delays',
@@ -881,10 +884,11 @@ const en: Messages = {
   timetableDone: 'No more departures today',
   timetableNoOther: 'No other departures today',
   hoursMinutes: (min) => `${Math.floor(min / 60)} h ${min % 60} min`,
-  updatedAgo: (s) => (s < 90 ? `Updated ${s} s ago` : `Updated ${Math.round(s / 60)} min ago`),
-  rideOnRoad: (min) => `On the road ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}`,
-  rideStart: (start) => `Departure ${start}`,
-  rideLate: (late) => (late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'On time'),
+  updatedAgo: (s) =>
+    s < 60 ? `Updated ${s} s ago` : `Updated ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min ago`,
+  rideLeft: (at) => `Left ${at}`,
+  ridePlanned: (at) => `Scheduled ${at}`,
+  rideLate: (late) => (late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'on time'),
 
   planning: 'Finding routes',
   planningTransfers: 'Still looking for routes with a transfer…',

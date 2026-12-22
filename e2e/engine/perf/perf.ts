@@ -12,6 +12,7 @@ type Source =
   | 'stride-stop-times' // a stop's departures (gtfs_ride_stops by stop)
   | 'stride-ride-stops' // one ride's stops (gtfs_ride_stops by ride)
   | 'stride-gps' // bus GPS positions (siri_vehicle_locations)
+  | 'stride-departure' // one ride's GPS, for when it left (siri_vehicle_locations of one start time)
   | 'stride-routes' // lines (gtfs_routes)
   | 'stride-rides' // rides (gtfs_rides)
   | 'curlbus' // live arrivals (our Edge)
@@ -25,7 +26,12 @@ function sourceOf(url: string): Source | null {
     if (u.pathname.startsWith('/gtfs_ride_stops')) {
       return u.searchParams.has('gtfs_ride_ids') ? 'stride-ride-stops' : 'stride-stop-times'
     }
-    if (u.pathname.startsWith('/siri_vehicle_locations')) return 'stride-gps'
+    if (u.pathname.startsWith('/siri_vehicle_locations')) {
+      const start = u.searchParams.get('siri_rides__scheduled_start_time_from')
+      return start && start === u.searchParams.get('siri_rides__scheduled_start_time_to')
+        ? 'stride-departure'
+        : 'stride-gps'
+    }
     if (u.pathname.startsWith('/gtfs_routes')) return 'stride-routes'
     if (u.pathname.startsWith('/gtfs_rides')) return 'stride-rides'
     return null
@@ -42,6 +48,7 @@ export const STRIDE: Source[] = [
   'stride-stop-times',
   'stride-ride-stops',
   'stride-gps',
+  'stride-departure',
   'stride-routes',
   'stride-rides',
 ]

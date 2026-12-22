@@ -27,7 +27,7 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
-import { busesDue, followBus, mergeVehicles, plannedStops, withStopEtas, type PlannedStop } from '../../lib/vehicles'
+import { busesDue, followBus, mergeVehicles, withStopEtas } from '../../lib/vehicles'
 import { withBuses } from '../../lib/timetable'
 import styles from './LinePage.module.css'
 import { StopTime, Timetable } from './Timetable'
@@ -140,11 +140,9 @@ export function LinePage({ search }: { search: LineSearch }) {
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
-  // The ride's stop times (Stride's), as minutes from its start: a tapped bus is compared with them where it is.
-  const plan = useMemo(() => (data?.stops.length ? plannedStops(data.stops) : undefined), [data])
   // The vehicles go to the map on every refresh. Until the path is drawn, the camera goes to them, once.
-  const drawVehicles = useEffectEvent((list: Vehicle[], times: PlannedStop[] | undefined, following?: string) => {
-    useStore.getState().setOverlay({ vehicles: [{ route: line, vehicles: list, plan: times, followed: following }] })
+  const drawVehicles = useEffectEvent((list: Vehicle[], following?: string) => {
+    useStore.getState().setOverlay({ vehicles: [{ route: line, vehicles: list, followed: following }] })
     if (drawn.current || fitted.current || !list.length) return
     fitted.current = true
     mapApi.fit(
@@ -153,9 +151,9 @@ export function LinePage({ search }: { search: LineSearch }) {
     )
   })
   useEffect(() => {
-    if (vehicles) drawVehicles(vehicles, plan, followed)
+    if (vehicles) drawVehicles(vehicles, followed)
     useStore.getState().setOverlay({ vehiclesLoading: !vehicles })
-  }, [vehicles, plan, followed])
+  }, [vehicles, followed])
 
   // The path and stops go to the map as soon as they come (then the camera fits them, with the vehicles known by
   // then); the ride's own replace the line's from our files once, without moving the camera again.

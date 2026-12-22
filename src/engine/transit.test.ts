@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  departedAt,
   fitShape,
   liveSampleStops,
   lineShortName,
@@ -431,5 +432,24 @@ describe("a line's timetable at a stop (lineTimetable, #73)", () => {
     expect((await lineTimetable(953, 11)).times).toEqual(['2026-12-01T16:00:00.000Z'])
     vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('departedAt', () => {
+  const at = (min: number, sec = 0) => new Date(Date.UTC(2026, 11, 22, 19, min, sec)).toISOString()
+  const ping = (min: number, d: number | null, sec = 0) => ({
+    recorded_at_time: at(min, sec),
+    distance_from_journey_start: d,
+  })
+
+  it('goes back from the first ping on the road by the time to drive that far', () => {
+    expect(departedAt([ping(36, 1000), ping(20, 0), ping(38, 1800)])).toBe(at(32))
+  })
+  it('is never before the last ping at the stop', () => {
+    expect(departedAt([ping(30, 0), ping(35, 0, 30), ping(36, 750), ping(37, 1200)])).toBe(at(35, 30))
+  })
+  it("can't tell while the bus stands at its first stop, or when first seen far along", () => {
+    expect(departedAt([ping(30, 0), ping(31, 60), ping(32, null)])).toBeNull()
+    expect(departedAt([ping(30, 4000), ping(31, 4300)])).toBeNull()
   })
 })

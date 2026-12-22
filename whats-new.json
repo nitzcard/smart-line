@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T20:13:00Z",
+    "he": "הקשה על אוטובוס במפה פותחת תווית אחת בלבד, קצרה יותר: מספר הקו, מתי יצא באמת מול הזמן המתוכנן, ולפני כמה זמן עודכן המיקום, בספירה חיה",
+    "en": "Tapping a bus on the map opens just one label, and a shorter one: the line number, when it really left against the schedule, and how long ago its position was updated, counting live"
+  },
+  {
     "time": "2026-12-22T20:06:00Z",
     "he": "אחרי הדקות של האוטובוסים הבאים כתוב עכשיו \"דק׳\"",
     "en": "The next buses' minutes now say \"min\""

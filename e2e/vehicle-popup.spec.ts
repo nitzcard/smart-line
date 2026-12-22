@@ -1,6 +1,6 @@
-// Tapping a bus on a line's map says how long it has been on the road since its planned start, and, at a stop of the
-// line, how it stands against the timetable there.
-import { expect, test } from './fixtures.ts'
+// Tapping a bus on a line's map opens one label: its line, when it really left against the timetable, and how old its
+// position is, counting on.
+import { expect, NOW, test } from './fixtures.ts'
 
 // NOW is 07:00 in Israel (05:00Z).
 const at = (hhmm: string) => new Date(`2026-11-26T${hhmm}:00+02:00`).toISOString()
@@ -18,32 +18,53 @@ const stops = [0, 10, 20].map((min, i) => ({
 }))
 const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
 
-test('a tapped bus shows its time on the road, departure and lateness, a line each', async ({ page, api }) => {
+const bus = (o = {}) => ({
+  ride_id: 0,
+  vehicle_ref: '7700',
+  lat: 32.0901,
+  lon: 34.78,
+  bearing: null,
+  velocity: null,
+  recorded_at: at('06:59'),
+  scheduled_start: at('06:35'),
+  ...o,
+})
+
+test('a tapped bus shows when it left against the timetable, and its age counts on', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
-  // Left at 06:35 (planned), seen at 06:59 by the second stop, due there at 06:45: 14 minutes late.
-  api.on('vehiclesLive', () => [
-    {
-      ride_id: 0,
-      vehicle_ref: '7700',
-      lat: 32.0901,
-      lon: 34.78,
-      bearing: null,
-      velocity: null,
-      recorded_at: at('06:59'),
-      scheduled_start: at('06:35'),
-    },
-  ])
+  api.on('vehiclesLive', () => [bus()])
+  // Stride is slow to say when it left: the rest of the label doesn't wait.
+  let answer = () => {}
+  const held = new Promise<void>((r) => (answer = r))
+  api.on('rideDeparted', async () => {
+    await held
+    return at('06:38')
+  })
   await page.goto(LINE)
   await page.locator('.maplibregl-marker').filter({ hasText: '68' }).click()
+  const lines = page.locator('.maplibregl-popup').locator('b, small, div > span')
+  await expect(lines).toHaveText(['68', 'יצא …', 'תוכנן 06:35', 'עודכן לפני 1:00 דק׳'])
+  answer()
+  await expect(lines).toHaveText(['68', 'יצא 06:38 · מאחר 3 דק׳', 'תוכנן 06:35', /^עודכן לפני/])
+  await page.clock.setFixedTime(new Date(+new Date(NOW) + 5000))
+  await expect(lines.last()).toHaveText('עודכן לפני 1:05 דק׳')
+})
+
+test('one label at a time: the same bus again, another bus, and Escape closes it', async ({ page, api }) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('vehiclesLive', () => [bus(), bus({ vehicle_ref: '7701', lat: 32.0801, scheduled_start: at('06:50') })])
+  await page.goto(LINE)
+  const markers = page.locator('.maplibregl-marker').filter({ hasText: '68' })
   const popup = page.locator('.maplibregl-popup')
-  // One fact a line, top to bottom.
-  await expect(popup.locator('b, span, small')).toHaveText([
-    'אוטובוס 68',
-    'בדרך 24 דק׳',
-    'יציאה 06:35',
-    'מאחר 14 דק׳',
-    /^עודכן לפני/,
-  ])
-  const tops = await popup.locator('b, span, small').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
-  expect(new Set(tops).size).toBe(5)
+  await markers.first().click()
+  // Stride can't say when it left: only the planned time.
+  await expect(popup).toContainText('תוכנן 06:35')
+  await expect(popup).not.toContainText('יצא')
+  await markers.first().click()
+  await expect(popup).toHaveCount(1)
+  await markers.last().dispatchEvent('click')
+  await expect(popup).toHaveCount(1)
+  await expect(popup).toContainText('תוכנן 06:50')
+  await page.keyboard.press('Escape')
+  await expect(popup).toHaveCount(0)
 })

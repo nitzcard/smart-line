@@ -4,9 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { useNavigate } from '@tanstack/react-router'
 import { Component, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { lineName } from '../lib/labels'
 import { lineColorValue } from '../lib/lineColor'
-import { rideTimes } from '../lib/vehicles'
 import { useI18n } from '../i18n/useI18n'
 import { STOP_CAP } from '../../shared/engine'
 import { ask } from '../lib/engine'
@@ -17,6 +15,7 @@ import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
 import { nearestTap } from './nearestTap'
+import { BusLabel } from './BusLabel'
 import styles from './MapView.module.css'
 import { BASEMAP_URL, paintBasemap } from './basemap'
 import { Button } from '../ui/Button'
@@ -50,12 +49,13 @@ function debounce<A extends unknown[]>(fn: (...a: A) => void, wait: number) {
 /** The layer popups are moved to: the map's own layer is under the round map buttons, a popup goes over them. */
 let popupLayer: HTMLDivElement | null = null
 
-/** Popup whose content is rendered by React, so it can use the same copy as the rest of the UI. */
-function reactPopup(map: MlMap, at: maplibregl.LngLatLike, content: ReactNode, offset = 6) {
-  const el = document.createElement('div')
-  const root = createRoot(el)
-  root.render(content)
+/** The open popup: one at a time. A marker's tap never reaches the map, so MapLibre alone would leave the last one. */
+let openPop: maplibregl.Popup | null = null
+
+function openPopup(map: MlMap, at: maplibregl.LngLatLike, el: HTMLElement, offset: number) {
+  openPop?.remove()
   const pop = new maplibregl.Popup({ closeButton: false, offset }).setLngLat(at).setDOMContent(el).addTo(map)
+  openPop = pop
   // The layer covers the screen from the same corner as the map, so MapLibre's placement still lines up.
   const box = pop.getElement()
   if (popupLayer && box) popupLayer.append(box)
@@ -63,8 +63,18 @@ function reactPopup(map: MlMap, at: maplibregl.LngLatLike, content: ReactNode, o
   const offBack = addBackLayer(MAP_POPUP_RANK, () => pop.remove())
   pop.on('close', () => {
     offBack()
-    setTimeout(() => root.unmount())
+    if (openPop === pop) openPop = null
   })
+  return pop
+}
+
+/** Popup whose content is rendered by React, so it can use the same copy as the rest of the UI. */
+function reactPopup(map: MlMap, at: maplibregl.LngLatLike, content: ReactNode, offset = 6) {
+  const el = document.createElement('div')
+  const root = createRoot(el)
+  root.render(content)
+  const pop = openPopup(map, at, el, offset)
+  pop.on('close', () => setTimeout(() => root.unmount()))
   return pop
 }
 
@@ -475,7 +485,7 @@ function MapUnavailable({ onRetry }: { onRetry: () => void }) {
 }
 
 function MapCanvas({ onDead }: { onDead: () => void }) {
-  const { m, lang, time } = useI18n()
+  const { m, lang } = useI18n()
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const geo = useRef<Record<GeoName, FeatureCollection>>({
@@ -759,6 +769,8 @@ function MapCanvas({ onDead }: { onDead: () => void }) {
     else map.once('idle', () => applyLabelLanguage(map, lang))
   }, [lang])
 
+  const [tappedBus, setTappedBus] = useState<{ ref: string; map: MlMap } | null>(null)
+
   // ---- overlays pushed by views
   useEffect(() => setGeo('route', overlay.route), [overlay.route])
   useEffect(() => setGeo('routeStops', overlay.routeStops), [overlay.routeStops])
@@ -770,7 +782,7 @@ function MapCanvas({ onDead }: { onDead: () => void }) {
 
   useEffect(() => {
     const map = mapRef.current!
-    const markers = overlay.vehicles.flatMap(({ route, vehicles, plan, followed }) =>
+    const markers = overlay.vehicles.flatMap(({ route, vehicles, followed }) =>
       vehicles.map((v) => {
         const el = document.createElement('div')
         el.className = v.vehicle_ref === followed ? `${styles.vehicle} ${styles.followed}` : styles.vehicle!
@@ -789,30 +801,18 @@ function MapCanvas({ onDead }: { onDead: () => void }) {
           ev.stopPropagation()
           const tap = useStore.getState().vehicleTap
           useStore.setState({ vehicleTap: { ref: v.vehicle_ref, n: (tap?.n ?? 0) + 1 } })
-          const age = Math.max(0, Math.round((Date.now() - +new Date(v.recorded_at)) / 1000))
-          const ride = rideTimes(v, plan)
-          reactPopup(
-            map,
-            [v.lon, v.lat],
-            <div className={styles.vehicleInfo}>
-              <b>{lineName(m, route.mode, route.short_name)}</b>
-              {ride && ride.elapsedMin >= 0 ? <span>{m.rideOnRoad(ride.elapsedMin)}</span> : null}
-              {ride ? <span>{m.rideStart(time(ride.start))}</span> : null}
-              {ride?.here ? (
-                <span className={ride.here.lateMin > 1 ? styles.vehicleLate : undefined}>
-                  {m.rideLate(ride.here.lateMin)}
-                </span>
-              ) : null}
-              <small>{m.updatedAgo(age)}</small>
-            </div>,
-            16,
-          )
+          setTappedBus({ ref: v.vehicle_ref, map })
         })
         return marker
       }),
     )
     return () => markers.forEach((mk) => mk.remove())
-  }, [overlay.vehicles, m, time])
+  }, [overlay.vehicles])
+
+  // The tapped bus's label, on the bus's newest position; gone when the bus is.
+  const labelled = overlay.vehicles
+    .flatMap(({ route, vehicles }) => vehicles.map((vehicle) => ({ route, vehicle })))
+    .find((b) => b.vehicle.vehicle_ref === tappedBus?.ref)
 
   // ---- start / destination pins and my location
   useEffect(() => {
@@ -862,6 +862,15 @@ function MapCanvas({ onDead }: { onDead: () => void }) {
           popupLayer = el
         }}
       />
+      {labelled && tappedBus ? (
+        <BusLabel
+          key={labelled.vehicle.vehicle_ref}
+          map={tappedBus.map}
+          {...labelled}
+          open={openPopup}
+          onClose={() => setTappedBus(null)}
+        />
+      ) : null}
     </>
   )
 }

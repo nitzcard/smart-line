@@ -551,6 +551,59 @@ export async function lineVehiclesLive(lineRef: number, stop?: number): Promise<
   return vehiclesFromVisits(lineRef, visits.flat())
 }
 
+/** This far along the route a bus has left its first stop; less is GPS noise or shuffling at the terminal. */
+const LEFT_M = 100
+/** A first ping further along than this says too little about when the bus left. */
+const LEFT_MAX_M = 1500
+/** How fast a bus gets away from its first stop (15 km/h), to go back from its first ping on the road. */
+const LEAVE_M_PER_MIN = 250
+
+/**
+ * When a ride's bus really left its first stop, from its pings (about one a minute, so good to a minute or so): the
+ * first ping on the road, less the time to drive that far, but not before the last ping at the stop. Null while it
+ * hasn't left, or when its first ping is already far along.
+ */
+export function departedAt(
+  rows: Pick<VehicleRow, 'recorded_at_time' | 'distance_from_journey_start'>[],
+): string | null {
+  const pts = rows
+    .flatMap((r) =>
+      r.distance_from_journey_start == null
+        ? []
+        : [{ at: Date.parse(r.recorded_at_time), d: r.distance_from_journey_start }],
+    )
+    .toSorted((a, b) => a.at - b.at)
+  const k = pts.findIndex((p) => p.d > LEFT_M)
+  if (k < 0 || pts[k]!.d > LEFT_MAX_M) return null
+  const left = pts[k]!.at - (pts[k]!.d / LEAVE_M_PER_MIN) * MIN
+  return new Date(Math.max(left, pts[k - 1]?.at ?? -Infinity)).toISOString()
+}
+
+/** When the bus `vehicle`, planned to start at `start`, really left (Stride's GPS). */
+export async function rideDeparted(q: {
+  lineRef: number
+  operatorRef: number
+  vehicle: string
+  start: string
+}): Promise<string | null> {
+  const start = Date.parse(q.start)
+  if (!Number.isFinite(start)) return null
+  const rows = await stride<VehicleRow>(
+    '/siri_vehicle_locations/list',
+    {
+      siri_routes__line_ref: q.lineRef,
+      siri_routes__operator_ref: q.operatorRef,
+      siri_rides__scheduled_start_time_from: iso(start),
+      siri_rides__scheduled_start_time_to: iso(start),
+      recorded_at_time_from: iso(start - 15 * MIN),
+      recorded_at_time_to: iso(start + 60 * MIN),
+      limit: 1000,
+    },
+    30,
+  )
+  return departedAt(rows.filter((r) => r.siri_ride__vehicle_ref === q.vehicle))
+}
+
 /** A line's live vehicles, as the line view and the plan map show them. */
 export const lineVehicles = async (lineRef: number, operatorRef: number) =>
   (await liveVehicles(lineRef, operatorRef, LINE_VIEW_WINDOW_MIN)).vehicles

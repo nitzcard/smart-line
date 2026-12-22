@@ -3,7 +3,6 @@ import { create } from 'zustand'
 import type { Messages } from './i18n/messages'
 import { mapApi } from './map/mapApi'
 import type { Basis, LatLon, Route, Stop, Vehicle } from './types'
-import type { PlannedStop } from './lib/vehicles'
 import { readWeights, WEIGHTS_KEY, type Weights } from '../shared/ranking'
 
 // UI state only. Server data lives in TanStack Query (lib/queries.ts); the current screen lives in the URL (router.tsx).
@@ -17,10 +16,8 @@ export type Snap = 'min' | 'half' | 'full'
 export type Theme = 'system' | 'light' | 'dark'
 
 interface VehicleGroup {
-  route: Pick<Route, 'mode' | 'short_name'> & { operator_ref?: number }
+  route: Route
   vehicles: Vehicle[]
-  /** The line's timetable, as minutes from its first stop: the bus's popup compares it with where the bus is. */
-  plan?: PlannedStop[]
   /** The bus the line screen's stop list follows: marked on the map. */
   followed?: string
 }

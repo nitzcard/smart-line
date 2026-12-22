@@ -13,6 +13,7 @@ const QUIET: ReadonlySet<Operation> = new Set([
   'reverse',
   'vehicles',
   'vehiclesLive',
+  'rideDeparted',
   'stopLive',
   'stopDayLines',
 ])
