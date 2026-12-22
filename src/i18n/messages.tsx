@@ -283,8 +283,15 @@ const he = {
   timetableDone: 'אין עוד יציאות היום',
   timetableNoOther: 'אין יציאות נוספות היום',
   hoursMinutes: (min: number) => `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`,
-  // A tapped bus's label: a small table, each name with its value. Its age counts on: seconds, then m:ss.
-  busLabel: { left: 'יצא', planned: 'תוכנן', updated: 'עודכן', id: 'מזהה' },
+  // A tapped bus's label: its age counts on: seconds, then m:ss.
+  busLabel: {
+    left: 'יצא',
+    planned: 'תוכנן',
+    updated: 'עודכן',
+    id: 'מזהה',
+    copied: 'הועתק',
+    copy: (id: string) => `העתקת מזהה האוטובוס ${id}`,
+  },
   ago: (s: number) => (s < 60 ? `לפני ${s} שנ׳` : `לפני ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} דק׳`),
   rideLate: (late: number) => (late > 1 ? `מאחר ${late} דק׳` : late < -1 ? `מקדים ${-late} דק׳` : 'בזמן'),
 
@@ -882,7 +889,14 @@ const en: Messages = {
   timetableDone: 'No more departures today',
   timetableNoOther: 'No other departures today',
   hoursMinutes: (min) => `${Math.floor(min / 60)} h ${min % 60} min`,
-  busLabel: { left: 'Left', planned: 'Scheduled', updated: 'Updated', id: 'Bus ID' },
+  busLabel: {
+    left: 'Left',
+    planned: 'Scheduled',
+    updated: 'Updated',
+    id: 'Bus ID',
+    copied: 'Copied',
+    copy: (id) => `Copy the bus ID ${id}`,
+  },
   ago: (s) => (s < 60 ? `${s} s ago` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min ago`),
   rideLate: (late) => (late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'On time'),
 

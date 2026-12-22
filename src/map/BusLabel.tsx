@@ -8,6 +8,8 @@ import { lineName } from '../lib/labels'
 import { queries } from '../lib/queries'
 import { minutesLate } from '../lib/vehicles'
 import type { Route, Vehicle } from '../types'
+import { Button } from '../ui/Button'
+import { CopyIcon, TickIcon } from '../ui/Icons'
 import styles from './MapView.module.css'
 
 /** How long ago the bus was there, counting on while the label is open. */
@@ -21,10 +23,36 @@ function Age({ at }: { at: string }) {
   return m.ago(Math.max(0, Math.floor((now - +new Date(at)) / 1000)))
 }
 
+/** The bus's id (MOT's vehicle number), for reporting a problem with it: a press copies it. */
+function BusId({ id }: { id: string }) {
+  const { m } = useI18n()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const h = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(h)
+  }, [copied])
+  return (
+    <Button
+      className={styles.vehicleId}
+      aria-label={m.busLabel.copy(id)}
+      onPress={() =>
+        void navigator.clipboard.writeText(id).then(
+          () => setCopied(true),
+          () => {},
+        )
+      }
+    >
+      <span>{copied ? m.busLabel.copied : `${m.busLabel.id} ${id}`}</span>
+      {copied ? <TickIcon /> : <CopyIcon />}
+    </Button>
+  )
+}
+
 /**
- * The tapped bus's label: its line and whether it left on time, centred, over a small
- * table: when it really left, when it should have, the age of its position, and the bus's id, for reporting a problem. It follows
- * the bus: each refresh moves it and starts the age again. `open` puts a popup on the map (one at a time).
+ * The tapped bus's label: its line and id in the title, when it really left beside when it should have, whether that
+ * was on time, and the age of its position. It follows the bus: each refresh moves it and starts the age again.
+ * `open` puts a popup on the map (one at a time).
  */
 export function BusLabel({
   map,
@@ -62,33 +90,33 @@ export function BusLabel({
   }, [vehicle.lon, vehicle.lat])
   return createPortal(
     <div className={styles.vehicleInfo}>
-      <b>{route.mode === 'train' ? lineName(m, route.mode, route.short_name) : route.short_name}</b>
-      {/* Its line is kept while the answer is on its way, so the label doesn't jump. */}
-      {late != null || isLoading ? (
-        <span className={late != null && late > 1 ? styles.vehicleLate : undefined}>
-          {late == null ? '…' : m.rideLate(late)}
-        </span>
-      ) : null}
-      <dl>
-        {left || isLoading ? (
-          <>
-            <dt>{m.busLabel.left}</dt>
-            <dd>{left ? time(left) : '…'}</dd>
-          </>
-        ) : null}
-        {start ? (
-          <>
+      <header>
+        <b>{route.mode === 'train' ? lineName(m, route.mode, route.short_name) : route.short_name}</b>
+        <BusId id={vehicle.vehicle_ref} />
+      </header>
+      {start ? (
+        <dl>
+          {left || isLoading ? (
+            <div>
+              <dt>{m.busLabel.left}</dt>
+              <dd>{left ? time(left) : '…'}</dd>
+            </div>
+          ) : null}
+          <div>
             <dt>{m.busLabel.planned}</dt>
             <dd>{time(start)}</dd>
-          </>
-        ) : null}
-        <dt>{m.busLabel.updated}</dt>
-        <dd>
-          <Age at={vehicle.recorded_at} />
-        </dd>
-        <dt>{m.busLabel.id}</dt>
-        <dd className={styles.vehicleId}>{vehicle.vehicle_ref}</dd>
-      </dl>
+          </div>
+        </dl>
+      ) : null}
+      {/* Its line is kept while the answer is on its way, so the label doesn't jump. */}
+      {late != null || isLoading ? (
+        <span className={late == null ? undefined : late > 1 ? styles.vehicleLate : styles.vehicleOnTime}>
+          {late == null ? '\u00a0' : m.rideLate(late)}
+        </span>
+      ) : null}
+      <small>
+        {m.busLabel.updated} <Age at={vehicle.recorded_at} />
+      </small>
     </div>,
     el,
   )

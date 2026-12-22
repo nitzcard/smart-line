@@ -11,6 +11,7 @@ import {
   CableCar,
   Footprints,
   Clock,
+  Copy,
   History,
   Info,
   Search,
@@ -51,6 +52,7 @@ export const InfoIcon = () => <Info aria-hidden />
 export const AlertIcon = () => <CircleAlert aria-hidden />
 export const FeedbackIcon = () => <MessageSquare aria-hidden />
 /** The tick inside a ticked checkbox (ui/Checkbox). */
+export const CopyIcon = () => <Copy aria-hidden />
 export const TickIcon = () => <Check aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
 /** Pay for the ride: scan the bus's QR code. */

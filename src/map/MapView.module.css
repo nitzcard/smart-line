@@ -39,35 +39,73 @@
   line-height: 20px;
 }
 
-/* A tapped bus: its line and lateness centred, over a table whose values all start at the same place. */
+/* A tapped bus, all centred: its line and id in one title line, then the two times side by side, equal halves. */
 .vehicleInfo {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums; /* the counting age doesn't jitter */
 }
-.vehicleInfo > b {
-  display: block;
-  font-size: 16px;
+.vehicleInfo header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  align-self: stretch;
+  height: 28px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.vehicleInfo b {
+  font-size: 18px;
+}
+.vehicleInfo > small {
+  color: var(--ink-2);
+  font-size: 12px;
 }
 .vehicleInfo dl {
   display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 14px;
-  margin: 4px 0 0;
-  text-align: start;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  column-gap: 24px;
+  margin: 8px 0 2px;
+  text-align: center;
 }
 .vehicleInfo dt {
   color: var(--ink-2);
+  line-height: 16px;
 }
 .vehicleInfo dd {
   margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
 }
 .vehicleId {
-  user-select: text; /* to copy into a report */
-  -webkit-user-select: text;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px; /* a thumb's height; the title line stays short */
+  margin: -8px 0;
+  margin-inline-end: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+}
+.vehicleId svg {
+  width: 14px;
+  height: 14px;
 }
 .vehicleLate {
   color: var(--late);
+  font-weight: 600;
+}
+.vehicleOnTime {
+  color: var(--ok);
   font-weight: 600;
 }
 

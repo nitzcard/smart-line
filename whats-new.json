@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T20:45:00Z",
+    "he": "התווית של אוטובוס במפה עוצבה מחדש: מזהה האוטובוס בכותרת והקשה מעתיקה אותו, שעת היציאה והשעה המתוכננת גדולות זו לצד זו, ו\"בזמן\" בירוק",
+    "en": "The label of a bus on the map is redesigned: the bus's ID is in the title and a tap copies it, the real and scheduled departure stand large side by side, and \"On time\" is green"
+  },
+  {
     "time": "2026-12-22T20:38:00Z",
     "he": "בדף הקו הדקות עד האוטובוס כתובות בקיצור: \"9 דק׳\" במקום \"בעוד 9 דק׳\"",
     "en": "On a line's page, the minutes until the bus are shorter: \"9 min\" instead of \"in 9 min\""

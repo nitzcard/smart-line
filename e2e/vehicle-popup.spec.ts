@@ -44,16 +44,34 @@ test('a tapped bus shows when it left against the timetable, and its age counts 
   await page.locator('.maplibregl-marker').filter({ hasText: '68' }).click()
   const popup = page.locator('.maplibregl-popup')
   const values = popup.locator('dd')
-  await expect(popup.locator('dt')).toHaveText(['יצא', 'תוכנן', 'עודכן', 'מזהה'])
-  await expect(values).toHaveText(['…', '06:35', 'לפני 1:00 דק׳', '7700'])
+  await expect(popup.locator('dt')).toHaveText(['יצא', 'תוכנן'])
+  await expect(values).toHaveText(['…', '06:35'])
+  await expect(popup).toContainText('עודכן לפני 1:00 דק׳')
   answer()
-  await expect(values).toHaveText(['06:38', '06:35', /^לפני/, '7700'])
+  await expect(values).toHaveText(['06:38', '06:35'])
   await expect(popup).toContainText('מאחר 3 דק׳')
-  // Every value starts at the same place (the right, in Hebrew).
-  const rights = await values.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)))
-  expect(new Set(rights).size).toBe(1)
+  // The two times stand side by side, equal halves around the middle of the label.
+  const [a, b] = await popup
+    .locator('dl > div')
+    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
+  expect(a.y).toBe(b.y)
+  expect(a.width).toBeCloseTo(b.width, 0)
   await page.clock.setFixedTime(new Date(+new Date(NOW) + 5000))
-  await expect(values.nth(2)).toHaveText('לפני 1:05 דק׳')
+  await expect(popup).toContainText('עודכן לפני 1:05 דק׳')
+})
+
+test("the bus's id is in the label's title, and a press copies it", async ({ page, api, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('vehiclesLive', () => [bus()])
+  await page.goto(LINE)
+  await page.locator('.maplibregl-marker').filter({ hasText: '68' }).click()
+  const title = page.locator('.maplibregl-popup header')
+  await expect(title).toContainText('68')
+  await title.getByRole('button').click()
+  await expect(title.getByRole('button')).toHaveText('הועתק')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('7700')
+  await expect(title.getByRole('button')).toHaveText('מזהה 7700')
 })
 
 test('one label at a time: the same bus again, another bus, and Escape closes it', async ({ page, api }) => {
