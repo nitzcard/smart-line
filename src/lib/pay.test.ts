@@ -12,6 +12,14 @@ describe('payTarget', () => {
     expect(payTarget(app('moovit'), 'ios')).toEqual({ url: 'moovit://nearby?partner_id=smart-line', direct: true })
   })
 
+  it("opens Cello's public transport screen on Android, its store page on an iPhone", () => {
+    expect(payTarget(app('cello'), 'android')).toEqual({
+      url: 'intent://www.cellopark.co.il/rav-pass/#Intent;scheme=https;package=air.com.cellogroup.Cellopark;end',
+      direct: true,
+    })
+    expect(payTarget(app('cello'), 'ios')).toEqual({ url: 'https://apps.apple.com/il/app/id499993633', direct: false })
+  })
+
   it("uses the maker's web link on a phone", () => {
     const direct = { url: 'https://ravpass.onelink.me/AnSj/QR', direct: true }
     expect(payTarget(app('ravpass'), 'android')).toEqual(direct)
