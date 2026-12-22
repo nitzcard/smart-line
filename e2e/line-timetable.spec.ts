@@ -27,7 +27,7 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
   await page.goto(LINE)
   await expect(page.getByRole('group', { name: /לוח זמנים/ })).toHaveCount(0)
 
-  await page.getByRole('button', { name: /תחנה 2/ }).click()
+  await page.getByRole('button', { name: /^תחנה 2/ }).click()
   const call = api.calls('timetable')[0]!
   expect(call).toEqual({ lineRef: 987, operatorRef: 15, stop: 5002 })
 
@@ -47,7 +47,7 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
   await expect(day).toHaveCount(0)
 
   // tapping it again closes it
-  await page.getByRole('button', { name: /תחנה 2/ }).click()
+  await page.getByRole('button', { name: /^תחנה 2/ }).click()
   await expect(table).toHaveCount(0)
 })
 
@@ -55,7 +55,7 @@ test('the departure the row already shows isn’t repeated under it', async ({ p
   api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
   await page.goto(LINE)
-  await page.getByRole('button', { name: /תחנה 1/ }).click()
+  await page.getByRole('button', { name: /^תחנה 1/ }).click()
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
   // the row says 1 min (this ride); under it, only the ones after
   await expect(table.getByRole('listitem')).toHaveText(['20', '40 דק׳'])
@@ -81,7 +81,7 @@ test('the followed bus shows live, in green, on the open stop’s row, and the s
   // The 07:01 ride's bus is at stop 1 at 07:03: 2 min late.
   api.on('vehiclesLive', () => [busAt('v', 1, '07:03', '07:01')])
   await page.goto(LINE)
-  const row = page.getByRole('button', { name: /תחנה 1/ })
+  const row = page.getByRole('button', { name: /^תחנה 1/ })
   await row.click()
   // The open row says how soon (now is 07:00); clock times are only in the whole day.
   await expect(row).toContainText('3 דק׳')
@@ -97,7 +97,7 @@ test('a late bus keeps its own ride’s time, though the next departure is neare
   // The 07:01 ride's bus is at stop 1 at 07:16: 15 min late, nearer the 07:20 departure than its own.
   api.on('vehiclesLive', () => [busAt('late', 1, '07:16', '07:01')])
   await page.goto(LINE)
-  const row = page.getByRole('button', { name: /תחנה 1/ })
+  const row = page.getByRole('button', { name: /^תחנה 1/ })
   await row.click()
   await expect(row).toContainText('16 דק׳')
   // the 07:20 departure isn't given this bus's time
@@ -124,7 +124,7 @@ test('the stop the ride’s bus is at, and the ones after it, show live times wi
     },
   ])
   await page.goto(LINE)
-  const row = (n: number) => page.getByRole('button', { name: new RegExp(`תחנה ${n}`) })
+  const row = (n: number) => page.getByRole('button', { name: new RegExp(`^תחנה ${n}`) })
   // stops still ahead say how soon (#69)
   await expect(row(2)).toContainText('7 דק׳')
   await expect(row(2)).toContainText('בזמן אמת')
@@ -148,7 +148,7 @@ test('the stop list follows the bus nearest the open stop; the strip shows the n
     busAt('next', 1, '07:00', '06:58'),
   ])
   await page.goto(LINE)
-  const row = page.getByRole('button', { name: /תחנה 2/ })
+  const row = page.getByRole('button', { name: /^תחנה 2/ })
   await row.click()
   await expect(row).toContainText('עכשיו')
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
@@ -164,7 +164,7 @@ test('tapping a bus on the map makes the stop list follow it, ringed on the map 
   api.on('line', () => ({ stops, shape: null }))
   api.on('vehiclesLive', () => [busAt('a', 3, '07:00', '06:57'), busAt('b', 1, '07:04', '07:01')])
   await page.goto(LINE)
-  const row = (n: number) => page.getByRole('button', { name: new RegExp(`תחנה ${n}`) })
+  const row = (n: number) => page.getByRole('button', { name: new RegExp(`^תחנה ${n}`) })
   // With no stop of yours, the shown ride's own bus (b, 3 min late at stop 1)
   await expect(row(2)).toContainText('5 דק׳')
   const followed = page.locator('[class*="followed"]')
@@ -184,7 +184,7 @@ test('with nothing in the next two hours, how long until the next one; clock tim
   api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({ times: ['07:01', '10:20', '11:20'].map(at) }))
   await page.goto(LINE)
-  await page.getByRole('button', { name: /תחנה 1/ }).click()
+  await page.getByRole('button', { name: /^תחנה 1/ }).click()
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
   await expect(table.getByRole('listitem')).toHaveText(['3 שע׳ 20 דק׳'])
   await table.getByRole('button', { name: 'הצג הכל' }).click()
@@ -194,7 +194,7 @@ test('with nothing in the next two hours, how long until the next one; clock tim
 test('an empty or failed timetable says so', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)
-  await page.getByRole('button', { name: /תחנה 1/ }).click()
+  await page.getByRole('button', { name: /^תחנה 1/ }).click()
   await expect(page.getByText('אין יציאות של הקו מהתחנה הזו היום')).toBeVisible()
 })
 
@@ -257,7 +257,7 @@ test('the open stop gives the stop list’s own live minutes, though no bus is o
     live_available: true,
   }))
   await page.goto(LINE)
-  const row = page.getByRole('button', { name: /תחנה 1/ })
+  const row = page.getByRole('button', { name: /^תחנה 1/ })
   await row.click()
   await expect(row).toContainText('5 דק׳')
   await expect(row).toContainText('בזמן אמת')
