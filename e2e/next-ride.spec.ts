@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
 import { expect, NOW, test } from './fixtures.ts'
+import { OperationError } from './mock-api.ts'
 import { DESTINATION, SOURCE } from './places.ts'
 
 const HOME = { lat: SOURCE.lat, lon: SOURCE.lon, label: 'הבית', count: 9, last: 0 }
@@ -81,4 +82,23 @@ test('at work, it offers the way home', async ({ page, api }) => {
   await remember(page)
   await page.goto('/')
   await expect(card(page).getByRole('heading')).toHaveText('אל הבית')
+})
+
+test("the next ride's title line says live times are being checked, then that they're unavailable", async ({
+  page,
+  api,
+}) => {
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  let fail!: () => void
+  const asked = new Promise<void>((r) => (fail = r))
+  api.on('stopLive', async () => {
+    await asked
+    throw new OperationError('unavailable')
+  })
+  await remember(page)
+  await page.goto('/')
+  await expect(card(page)).toContainText('בודק זמן אמת…')
+  fail()
+  await expect(card(page)).toContainText('זמן אמת לא זמין כרגע')
+  await expect(card(page)).not.toContainText('בודק זמן אמת…')
 })
