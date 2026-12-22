@@ -5,7 +5,7 @@ import { PHONE } from './phone.ts'
 // Paying happens in another app: the Pay button goes to the one picked before.
 test.use(PHONE)
 
-const RAV_PASS = 'https://ravpass.onelink.me/AnSj/QR'
+const PANGO = 'https://play.google.com/store/apps/details?id=com.unicell.pangoandroid'
 
 /** Keeps the addresses opened in a new window instead of opening them. */
 async function catchOpened(page: Page) {
@@ -23,20 +23,19 @@ async function catchOpened(page: Page) {
 test('the first tap on Pay asks which app; from then on it opens that app at once', async ({ page }) => {
   const opened = await catchOpened(page)
   await page.goto('/')
-  const bar = page.locator('#trip-bar')
-  await bar.getByRole('link', { name: 'תשלום על הנסיעה' }).click()
+  await page.getByRole('link', { name: 'תשלום על הנסיעה' }).click()
   await expect(page).toHaveURL(/\/pay$/)
   expect(await opened()).toEqual([])
 
-  const ravPass = page.getByRole('button', { name: /^רב-פס/ })
-  await ravPass.click()
-  await expect(ravPass).toHaveAttribute('aria-current', 'true')
-  expect(await opened()).toEqual([RAV_PASS])
+  const pango = page.getByRole('button', { name: /^פנגו/ })
+  await pango.click()
+  await expect(pango).toHaveAttribute('aria-current', 'true')
+  expect(await opened()).toEqual([PANGO])
 
   // Remembered on the next visit. The list stays open under the app, to pick another one.
   await page.goto('/')
-  await bar.getByRole('link', { name: 'תשלום ב-רב-פס' }).click()
-  expect(await opened()).toEqual([RAV_PASS])
+  await page.getByRole('link', { name: 'תשלום ב-פנגו' }).click()
+  expect(await opened()).toEqual([PANGO])
   await expect(page).toHaveURL(/\/pay$/)
   await page.getByRole('link', { name: 'חזרה' }).click()
   await expect(page).toHaveURL(/\/$/)

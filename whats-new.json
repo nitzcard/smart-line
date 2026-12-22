@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T23:30:00Z",
+    "he": "כפתור התשלום עבר לכפתורים שעל המפה, ליד המיקום, ורב-פס נפתחת ישר ולא דרך חנות האפליקציות",
+    "en": "The Pay button moved to the buttons on the map, next to location, and Rav-Pass opens straight away, not through the app store"
+  },
+  {
     "time": "2026-12-22T20:45:00Z",
     "he": "התווית של אוטובוס במפה עוצבה מחדש: מזהה האוטובוס בכותרת והקשה מעתיקה אותו, שעת היציאה והשעה המתוכננת גדולות זו לצד זו, ו\"בזמן\" בירוק",
     "en": "The label of a bus on the map is redesigned: the bus's ID is in the title and a tap copies it, the real and scheduled departure stand large side by side, and \"On time\" is green"

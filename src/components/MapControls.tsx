@@ -28,11 +28,14 @@ import { checkAndUpdate } from '../lib/pwa'
 import buttons from '../ui/Buttons.module.css'
 import { Button } from '../ui/Button'
 import { Link } from './Link'
+import { PayButton } from './PayButton'
+import { useIsDesktop } from '../lib/sheetLayout'
 import { UpdatePrompt } from './UpdatePrompt'
 
-/** Round map buttons: language switch (the current language's flag, like the theme button shows the current theme), theme, my location, map credits and feedback. Above them, the map's pills and a new version's prompt. */
+/** Round map buttons: language switch (the current language's flag, like the theme button shows the current theme), theme, my location, paying (phones), map credits and feedback. Above them, the map's pills and a new version's prompt. */
 export function MapControls() {
   const { m, lang, setLang } = useI18n()
+  const desktop = useIsDesktop()
   const locate = useStore((s) => s.locate)
   const locating = useStore((s) => s.locating)
   const navigate = useNavigate()
@@ -76,6 +79,7 @@ export function MapControls() {
         >
           <LocateIcon />
         </Button>
+        {desktop ? null : <PayButton className={styles.fab!} />}
         <Button
           haptic
           className={cx(styles.fab, styles.theme)}

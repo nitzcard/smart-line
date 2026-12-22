@@ -505,8 +505,8 @@ While it watches, the notice under the top edge shows the stop and the distance,
 ### 2.15 Paying
 
 Smart Line never handles the payment: only the apps the Ministry of Transport approved may scan the QR code on the bus
-(Moovit, Rav-Pass, Pango, egg and Cello, [bus.gov.il](https://bus.gov.il/mobile-payment)). The **Pay** button in the
-bottom bar opens `/pay`, where a tap picks an app and opens it; after that the button opens the picked app at once, over
+(Moovit, Rav-Pass, Pango, egg and Cello, [bus.gov.il](https://bus.gov.il/mobile-payment)). The **Pay** button (a QR code,
+beside the location button on the map) opens `/pay`, where a tap picks an app and opens it; after that the button opens the picked app at once, over
 that same screen, so another can be picked on the way back. The choice stays in this browser (`src/lib/pay.ts`).
 
 How far the link goes depends on the payment app. We found no public ministry API or link that opens a payment app's
@@ -514,8 +514,9 @@ scan screen, and only Cello lists an address that looks like one (Dec 2026):
 
 - **Moovit** documents `moovit://` links, so it opens directly, on its nearby screen. On Android the store page opens
   instead when it isn't installed.
-- **Rav-Pass** has a web link of its maker's (`ravpass.onelink.me`) that opens the app, or its store page when it isn't
-  installed.
+- **Rav-Pass** opens by `hopon://`, the address its maker's own web link (`ravpass.onelink.me/AnSj/QR`) sends the phone
+  to. We use that address, not the web link: a page that opens and then jumps ends in the store. On Android a missing app
+  means its store page.
 - **Cello** lists `/rav-pass/` among the addresses its app opens (`www.cellopark.co.il/apple-app-site-association`), so on
   Android it should open on public transport. On iPhone, through its store page.
 - **The rest** document no link, so their store page opens, where "Open" starts the app.
