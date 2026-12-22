@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate'
+import { strToU8, unzipSync, zipSync } from 'fflate'
 import { describe, expect, it } from 'vite-plus/test'
 import type { MotImport } from './dataFormat.ts'
 import { addWeekendFeed, WEEKEND_FEEDS } from './weekendFeeds.ts'
@@ -53,9 +53,9 @@ describe('addWeekendFeed', () => {
     const all = mot()
     await addWeekendFeed(all, feed, WEEKEND_FEEDS[0]!, { from: '2026-12-21', days: 15 })
     expect(all.lines!.routes).toEqual({
-      1146021: [77, 'סבבוס לבן', 'כרמלית-תל אביב יפו<->וינטר-רמת גן', 3],
+      1146021: [1_000_001, 'סבבוס לבן', 'כרמלית-תל אביב יפו<->וינטר-רמת גן', 3],
     })
-    expect(all.lines!.agencies).toEqual({ 77: 'סבבוס' })
+    expect(all.lines!.agencies).toEqual({ 1000001: 'סבבוס' })
     expect(all.lines!.stops).toEqual({ 101: [5, 1146021], 103: [1146021] })
     expect(all.stops!.map((s) => s.name)).toEqual(['כרמלית', 'וינטר'])
     expect(all.routes).toEqual({ 1146021: ['sababus-a'] })
@@ -63,6 +63,37 @@ describe('addWeekendFeed', () => {
     // Saturday 2 Jan (day 12).
     const w = [17.5 * 3600, (1 << 6) | (1 << 12), 0]
     expect(all.lineStops).toEqual({ 1146021: [{ c: [101, 103], q: [1, 3], t: [[0, 600]], w }] })
+  })
+
+  it("fills in what Na'im leaves out: a stop's number and its city", async () => {
+    const all = mot()
+    const bare = zipSync({
+      ...unzipSync(feed),
+      'stops.txt': csv(
+        'stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon',
+        '1,101,ישן,,32.08,34.78',
+        `2,70118,"זרחין, הנופר (70118)",,32.085,34.80`,
+        `3,,"בית ""חולים"", אסותא",,32.09,34.82`,
+      ),
+    })
+    await addWeekendFeed(all, bare, WEEKEND_FEEDS[1]!, { from: '2026-12-21', days: 15 })
+    expect(all.stops!.slice(1).map((s) => [s.code, s.name, s.city])).toEqual([
+      [70118, 'זרחין, הנופר', 'תל אביב יפו'],
+      [3, 'בית "חולים", אסותא', 'תל אביב יפו'],
+    ])
+    expect(Object.keys(all.lines!.routes)).toEqual(['2146021'])
+  })
+
+  it('leaves out a line whose times were never filled in', async () => {
+    const all = mot()
+    const flat = zipSync({
+      ...unzipSync(feed),
+      'stop_times.txt': csv('trip_id,stop_sequence,stop_id,arrival_time', 't1,1,1,17:30:00', 't1,2,3,17:30:00'),
+    })
+    const { added, broken } = await addWeekendFeed(all, flat, WEEKEND_FEEDS[0]!, { from: '2026-12-21', days: 15 })
+    expect([added, broken]).toEqual([0, ['סבבוס לבן (56146021)']])
+    expect(all.lines!.stops).toEqual({ 101: [5] })
+    expect(all.stops).toHaveLength(1)
   })
 
   it('leaves the import as it was when the feed has no rides in the window', async () => {

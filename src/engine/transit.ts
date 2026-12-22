@@ -603,6 +603,8 @@ async function returnRoute(lineRef: number): Promise<number | undefined> {
     if (o !== op || sh !== short || Number(id) === lineRef) continue
     const m = routeDir(l)
     if (dir && m?.[1] === dir) continue
+    // A weekend line is two routes, one each way, whose ends can be stops of different towns.
+    if (isWeekendLine(lineRef)) return Number(id)
     const [f, t] = routeCities(l)
     const score = (f === to && t === from ? 2 : 0) + (!m?.[2] || m[2] === '#' || m[2] === '0' ? 1 : 0)
     if (score >= 2 && (!best || score > best.score)) best = { ref: Number(id), score }
