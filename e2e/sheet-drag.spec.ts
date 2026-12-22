@@ -1,25 +1,8 @@
-import type { CDPSession, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { drag } from './touch.ts'
 
 // The bottom sheet drags from anywhere on it, not only the grip, and the map buttons stay glued to its edge.
-
-async function touch(cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) {
-  await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
-}
-
-/** Drag a finger from (x, y0) to (x, y1) in small steps; `mid` runs halfway through, finger still down. */
-async function drag(page: Page, x: number, y0: number, y1: number, mid?: () => Promise<void>) {
-  const cdp = await page.context().newCDPSession(page)
-  await touch(cdp, 'touchStart', x, y0)
-  const steps = 20
-  for (let i = 1; i <= steps; i++) {
-    await touch(cdp, 'touchMove', x, y0 + ((y1 - y0) * i) / steps)
-    if (i === steps / 2 && mid) await mid()
-  }
-  await page.waitForTimeout(150) // slow release: settle on the nearest height, not a flick
-  await touch(cdp, 'touchMove', x, y1)
-  await touch(cdp, 'touchEnd', x, y1)
-}
 
 const sheetTop = (page: Page) => page.locator('#sheet').evaluate((el) => el.getBoundingClientRect().top)
 
@@ -66,4 +49,15 @@ test('the sheet drags from its title, and the map buttons follow without lag @cr
   const box2 = (await title.boundingBox())!
   await drag(page, x, box2.y + box2.height / 2, box2.y + box2.height / 2 - 200)
   await expect.poll(() => sheetTop(page)).toBeLessThan(low - 40)
+})
+
+test('the sheet drags from the empty space in its list', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'שינוי גובה החלונית' }).click()
+  await settled(page)
+  const start = await sheetTop(page)
+  const box = (await page.locator('[data-sheet-body]').boundingBox())!
+  const y = box.y + box.height - 10
+  await drag(page, box.x + 5, y, y - 250)
+  await expect.poll(() => sheetTop(page)).toBeLessThan(start - 40)
 })

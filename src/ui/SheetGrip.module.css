@@ -1,0 +1,22 @@
+/* The pull handle on top of a bottom sheet (SheetGrip.tsx): phones only. */
+.grip {
+  display: none;
+}
+@media (max-width: 899.98px) {
+  .grip {
+    flex: none;
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: grid;
+    place-items: center;
+    height: 14px;
+    touch-action: none;
+  }
+  .grip span {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--rule);
+  }
+}

@@ -120,7 +120,7 @@ src/           React 19 + TypeScript frontend (Vite+)
   map/           MapLibre wrapper (layers, markers, long-press) and camera helpers
   pages/         one folder per route (home, stop, line, plan, plan/compare) with the parts only it uses
   components/    app parts shared by pages: trip search + overlay, sheet, chips, timeline, map buttons
-  ui/            generic base components: buttons, icons (lucide), dialog, segmented, time field
+  ui/            generic base components: buttons, icons (lucide), dialog, sheet handle (pull down from anywhere), segmented, time field
   lib/           queries.ts (TanStack Query: every request, cache key and refresh rate), nav.ts (URL params,
                  planning on every trip change), API client, formatting, itinerary logic (+ tests)
 public/        icon + web manifest + _headers (copied as-is); public/data/ is generated (`npm run data`), never edit it
