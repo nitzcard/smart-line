@@ -1,5 +1,5 @@
 // Builds the static data the app reads in the browser (src/engine/) into public/data/, which the build copies to
-// the site, all of it from the Ministry of Transport's GTFS feed (Stride is only asked live, for what MOT doesn't
+// the site, all of it from the Ministry of Transport's GTFS feed and the Shabbat buses' own (Stride is only asked live, for what MOT doesn't
 // publish: bus positions). Run hourly by .github/workflows/deploy.yml, and locally with `npm run data`. A run
 // imports the feed again only when MOT publishes a new one or the timetable's window runs short:
 //   stops.json                            every stop a ride calls at in the window
@@ -10,6 +10,7 @@
 //   names-en.json                         English names of the stops, cities and operators
 // Each fetch's outcome goes to the run's annotations and summary on GitHub (`npm run data:log` lists them); a
 // failed fetch fails the run after whatever did succeed is deployed.
+import { createHash } from 'node:crypto'
 import { appendFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
@@ -23,6 +24,7 @@ import {
   type ShapeRoutes,
 } from '../src/engine/dataFormat.ts'
 import { FEED_URL, importMot } from '../src/engine/gtfsImport.ts'
+import { addWeekendFeed, WEEKEND_FEEDS, type WeekendFeed } from '../src/engine/weekendFeeds.ts'
 import { israelDate } from '../src/engine/stops.ts'
 import { NAMES_EN_FILE } from '../shared/names.ts'
 import { UA } from '../shared/ua.ts'
@@ -35,7 +37,7 @@ const TIMETABLE_DAYS = 15
 /** Imported again, even with no new feed, once fewer days than this are left in the window. */
 const TIMETABLE_MIN_AHEAD = 8
 /** Raised when the import reads the feed differently: the feed already imported is then imported again. */
-const IMPORT_VERSION = 3
+const IMPORT_VERSION = 4
 
 const exists = (file: string) =>
   readFile(file).then(
@@ -49,12 +51,44 @@ const readJson = <T>(file: string) =>
     .then((t) => JSON.parse(t) as T)
     .catch(() => null)
 
+/**
+ * The Shabbat buses' feeds. They are small, so each is downloaded on every run and compared with the last good
+ * copy, kept in weekend/<id>.zip; that copy also stands in when the download fails.
+ */
+async function weekendZips() {
+  const dir = path.join(OUT, 'weekend')
+  await mkdir(dir, { recursive: true })
+  const out: { feed: WeekendFeed; zip: Uint8Array; tag: string }[] = []
+  for (const feed of WEEKEND_FEEDS) {
+    const file = path.join(dir, `${feed.id}.zip`)
+    const old = await readFile(file).catch(() => null)
+    let zip: Uint8Array | null = old
+    try {
+      const res = await fetch(feed.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60_000) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const got = new Uint8Array(await res.arrayBuffer())
+      if (got[0] !== 0x50 || got[1] !== 0x4b) throw new Error('not a zip')
+      zip = got
+      if (!old?.equals(got)) {
+        await writeFile(file, got)
+        fresh.add('weekend')
+      }
+    } catch (e) {
+      report('warn', `${feed.id}: ${(e as Error).message}${old ? ', kept the last copy' : ''}`, 'weekend')
+    }
+    if (zip) out.push({ feed, zip, tag: `${feed.id} ${createHash('sha256').update(zip).digest('hex').slice(0, 8)}` })
+  }
+  return out
+}
+
 async function mot() {
   const rep = (level: Level, text: string) => report(level, text, 'mot-feed')
   const dir = path.join(OUT, 'shapes')
   const head = await fetch(FEED_URL, { method: 'HEAD', headers: { 'User-Agent': UA } })
   if (!head.ok) throw new Error(`MOT GTFS HEAD ${head.status}`)
-  const feed = `${head.headers.get('last-modified') ?? new Date().toISOString().slice(0, 10)} (import ${IMPORT_VERSION})`
+  const weekend = await weekendZips()
+  const parts = [`import ${IMPORT_VERSION}`, ...weekend.map((w) => w.tag)].join(', ')
+  const feed = `${head.headers.get('last-modified') ?? new Date().toISOString().slice(0, 10)} (${parts})`
   const current = (await readJson<ShapeRoutes>(SHAPES_INDEX))?.feed ?? null
   // A feed already imported is imported again for files an older version of this script didn't write, and when
   // its timetable window runs short.
@@ -76,6 +110,13 @@ async function mot() {
   const from = israelDate(new Date(Date.now() - DAY_MS))
   const mot = await importMot(res.body, { from, days: TIMETABLE_DAYS })
   if (!mot.lines || !mot.stops?.length) throw new Error('MOT GTFS has no calendar, routes or stops')
+  for (const { feed, zip } of weekend)
+    try {
+      const n = await addWeekendFeed(mot, zip, feed, { from, days: TIMETABLE_DAYS })
+      report('ok', `${feed.id}: ${n} lines`, 'weekend')
+    } catch (e) {
+      report('warn', `${feed.id}: ${(e as Error).message}`, 'weekend')
+    }
   const ids = Object.keys(mot.shapes)
   if (!ids.length) throw new Error('MOT GTFS has no shapes')
   const lineDir = path.join(OUT, path.dirname(lineStopsFile(0)))

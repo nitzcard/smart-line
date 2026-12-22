@@ -2,6 +2,7 @@
 // "line or stop" search in the Engine, and the "my own route" line picker in the UI), so a line found in one is
 // found the same way in the other.
 import type { Mode } from './types.ts'
+import { SABABUS } from './weekendLines.ts'
 
 /** Operator of Tel Aviv's Red Line, whose GTFS short names are bare "1", "2", "3" (signed R1, R2, R3). */
 export const RED_LINE_AGENCY = 'תבל'
@@ -26,6 +27,12 @@ const LIGHT_RAIL_WORDS = [
   'the red line',
 ]
 
+/** Shabbat buses are looked for by their operator's name: "סבבוס", or one line of it, "סבבוס לבן". */
+const WEEKEND_WORDS: [word: string, agency: string][] = [
+  [SABABUS, SABABUS],
+  ['sababus', SABABUS],
+]
+
 /** The Stride route filter a search text asks for, or null when it doesn't name a line. */
 export function lineQuery(q: string): Record<string, string | number> | null {
   const query = q.trim().replace(/\s+/g, ' ')
@@ -35,6 +42,8 @@ export function lineQuery(q: string): Record<string, string | number> | null {
   if (red) return { route_short_name: red[1]!, route_type: 0, agency_name: RED_LINE_AGENCY }
   const word = query.toLowerCase().replace(/[׳']/g, "'")
   if (word.length >= 3 && LIGHT_RAIL_WORDS.some((w) => w === word || w.startsWith(word))) return { route_type: 0 }
+  const weekend = WEEKEND_WORDS.find(([w]) => word.length >= 3 && (w.startsWith(word) || word.startsWith(`${w} `)))
+  if (weekend) return { agency_name: weekend[1] }
   return null
 }
 

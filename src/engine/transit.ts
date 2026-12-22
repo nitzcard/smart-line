@@ -20,6 +20,7 @@ import type {
 import { EngineError } from '../../shared/engine.ts'
 import { mergeStopLines } from '../../shared/stopLines.ts'
 import { haversine } from '../../shared/geo.ts'
+import { isWeekendLine } from '../../shared/weekendLines.ts'
 import { lineMatches, lineQuery, RED_LINE_AGENCY } from '../../shared/lineQuery.ts'
 import { seqAt, type LinePattern } from './dataFormat.ts'
 import { rideFromPatterns } from './linePatterns.ts'
@@ -356,6 +357,7 @@ async function rideAtStop(lineRef: number, stopCode: number): Promise<number | n
  * mean speed. Stride publishes SIRI with a delay of several minutes, so a short window can come back empty.
  */
 export async function liveVehicles(lineRef: number, operatorRef: number, windowMin = 6) {
+  if (isWeekendLine(lineRef)) return { vehicles: [], avgSpeed: null }
   // Whole minutes, so every route on the line (and the map's buses) asks the same query in the same minute.
   const now = Math.floor(Date.now() / MIN) * MIN
   const rows = await stride<VehicleRow>(

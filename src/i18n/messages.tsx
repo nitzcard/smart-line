@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ErrorCode, Operation, Source, Topic } from '../../shared/engine'
 import type { Mode } from '../types'
+import { lineNameEn } from '../../shared/weekendLines'
 
 // All UI copy, per language. Functions take already-formatted values (times, percentages)
 // so word order can differ between languages. Some return JSX to keep emphasis inside the sentence.
@@ -157,7 +158,7 @@ const he = {
     never: 'עדיין לא',
     unavailable: 'אי אפשר לטעון את מצב הנתונים כרגע',
     live: 'מיקומי אוטובוסים וזמני הגעה נקראים בזמן אמת, לא לפי לוח זמנים.',
-    sources: { 'mot-feed': 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)' },
+    sources: { 'mot-feed': 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)', weekend: 'קווי שבת' },
     results: { new: 'נתונים חדשים', unchanged: 'ללא שינוי', warn: 'הערה', failed: 'נכשל' },
   },
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
@@ -219,6 +220,8 @@ const he = {
   goHere: 'יעד לכאן',
   chooseBoth: 'בחרו נקודת יציאה ויעד',
 
+  /** A line's short name as shown. */
+  lineShort: (short: string) => short,
   modes: {
     bus: 'אוטובוס',
     brt: 'מטרונית',
@@ -261,6 +264,7 @@ const he = {
   vehiclesActive: (n: number, kmh: number | null, _mode: Mode) =>
     `${n === 1 ? 'רכב אחד' : `${n} רכבים`} עכשיו${kmh == null ? '' : `, ממוצע ${kmh} קמ״ש`}`,
   noVehicles: 'אין כרגע רכבים בקו',
+  noTracking: 'אין מיקום חי',
   noStopList: 'רשימת התחנות של הקו עוד לא פורסמה להיום. הרכבים על המפה מתעדכנים בזמן אמת.',
   liveWord: 'בזמן אמת',
   timetableFailed: 'טעינת לוח הזמנים נכשלה',
@@ -753,7 +757,7 @@ const en: Messages = {
     never: 'Not yet',
     unavailable: 'Couldn’t load the data status just now',
     live: 'Bus positions and arrival times are read in real time, not on a schedule.',
-    sources: { 'mot-feed': 'Timetable, stops and route paths (Ministry of Transport)' },
+    sources: { 'mot-feed': 'Timetable, stops and route paths (Ministry of Transport)', weekend: 'Shabbat lines' },
     results: { new: 'New data', unchanged: 'No change', warn: 'Note', failed: 'Failed' },
   },
   zoomForStops: 'Zoom in to see stops',
@@ -814,6 +818,7 @@ const en: Messages = {
   goHere: 'Go here',
   chooseBoth: 'Choose a start point and a destination',
 
+  lineShort: lineNameEn,
   modes: {
     bus: 'Bus',
     brt: 'Metronit',
@@ -856,6 +861,7 @@ const en: Messages = {
     return `${n === 1 ? `1 ${one}` : `${n} ${many}`} now${kmh == null ? '' : `, avg ${kmh} km/h`}`
   },
   noVehicles: 'none running now',
+  noTracking: 'no live location',
   noStopList: 'Today’s stop list for this line isn’t published yet. Buses on the map are live.',
   liveWord: 'live',
   timetableFailed: 'Loading the timetable failed',

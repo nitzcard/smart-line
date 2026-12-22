@@ -2,7 +2,7 @@
 // on every hourly run and read by the app's map-info dialog. Live sources (bus positions, arrival times) are read on
 // request and have no entry here.
 
-export const SOURCES = ['mot-feed'] as const
+export const SOURCES = ['mot-feed', 'weekend'] as const
 export type DataSource = (typeof SOURCES)[number]
 
 /**

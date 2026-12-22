@@ -116,7 +116,7 @@ function csvReader(file: string, row: (cols: string[], col: (name: string, optio
 }
 
 /** The service days the timetable files cover: `days` days from `from` (YYYY-MM-DD). */
-interface TimetableWindow {
+export interface TimetableWindow {
   from: string
   days: number
 }
@@ -137,7 +137,12 @@ function windowDays(w: TimetableWindow) {
  * unread) into what the data files hold (dataFormat.ts: motFiles). Points are packed into one Int32Array while
  * reading, so the whole country's shapes fit in memory for working out the stop directions.
  */
-export async function importMot(zip: AsyncIterable<Uint8Array>, window?: TimetableWindow): Promise<MotImport> {
+export async function importMot(
+  zip: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
+  window?: TimetableWindow,
+  /** Stops to leave out of every ride, by stop_id. */
+  skip: ReadonlySet<number> = new Set(),
+): Promise<MotImport> {
   const days = window ? windowDays(window) : []
   /** service_id → the window's days it runs on (bitmask). Read before trips.txt (MOT's zip lists calendar first). */
   const service = new Map<string, number>()
@@ -184,6 +189,14 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
       })
       if (mask) service.set(c[col('service_id')]!, mask)
     }),
+    // Single days a service also runs on (1) or skips (2). MOT's feed has none; the weekend buses' do.
+    'calendar_dates.txt': csvReader('calendar_dates.txt', (c, col) => {
+      const bit = days.findIndex((d) => d.ymd === c[col('date')])
+      if (bit < 0) return
+      const id = c[col('service_id')]!
+      const mask = service.get(id) ?? 0
+      service.set(id, c[col('exception_type')] === '1' ? mask | (1 << bit) : mask & ~(1 << bit))
+    }),
     'agency.txt': csvReader('agency.txt', (c, col) => {
       agencies[c[col('agency_id')]!] = c[col('agency_name')]!
     }),
@@ -226,6 +239,7 @@ export async function importMot(zip: AsyncIterable<Uint8Array>, window?: Timetab
       const trip = c[col('trip_id')]!
       const stop = Number(c[col('stop_id')])
       const seq = Number(c[col('stop_sequence')])
+      if (skip.has(stop)) return
       bearings.stopTime(trip, stop, seq)
       patterns.stopTime(trip, stop, seq, c[col('arrival_time')]!)
     }),
