@@ -1,6 +1,8 @@
 .map {
   position: fixed;
   inset: 0;
+  /* Keeps its size under the on-screen keyboard (lib/sheetLayout.ts): a new size redraws the whole map. */
+  bottom: min(0px, var(--hidden-bottom, 0px));
   z-index: 0;
   background: var(--paper);
 }

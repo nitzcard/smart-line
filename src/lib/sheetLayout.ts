@@ -39,13 +39,37 @@ function peekHeight(bar: HTMLElement | null) {
 /** Settle the sheet at its current snap's height again, after what it is measured from changed size. */
 export const resettleSheet = () => setSheetHeight(sheetHeights()[useStore.getState().snap])
 
+let full = { width: window.innerWidth, height: window.innerHeight }
+/**
+ * How much shorter the page is while the on-screen keyboard is up for a field over the app (the search list, the
+ * feedback form). Android shrinks the page for it; the map and the sheet behind that field stay as they were, since
+ * redrawing the map and sliding the sheet at that moment made the whole app stutter. A field in the sheet itself does
+ * need the sheet to fit above the keyboard.
+ */
+function keyboardOverApp() {
+  const { innerWidth: width, innerHeight: height } = window
+  const el = document.activeElement
+  const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+  const shrunk = width === full.width && height < full.height
+  // Once up, it counts until the page is resized again: the field can be gone before the keyboard is.
+  const up = shrunk && (height === keyboardHeight || (typing && !document.getElementById('sheet')?.contains(el)))
+  keyboardHeight = up ? height : undefined
+  if (!up) full = { width, height }
+  return full.height - height
+}
+/** The page's height with that keyboard up. */
+let keyboardHeight: number | undefined
+
 /**
  * How much of the bottom of the page the browser's own bar covers: Edge on Android draws its bottom address bar over
  * the page instead of shrinking it, so a sheet anchored to the bottom had its last row (the trip bar) hidden under it.
  * The visual viewport ends where the bar starts, or (Edge) the small viewport does. 0 while a field has focus (that gap is the keyboard, handled by
- * keyboardInset.ts) or the page is pinch-zoomed.
+ * keyboardInset.ts) or the page is pinch-zoomed. Below 0 while the keyboard shortens the page: what is anchored to its
+ * bottom then stays where it was.
  */
 function hiddenBottom() {
+  const keyboard = desktopMq.matches ? 0 : keyboardOverApp()
+  if (keyboard) return -keyboard
   const vv = window.visualViewport
   // The installed app has no browser bar. There the visual viewport can still end above the page's bottom (the
   // system's navigation bar), and lifting the sheet by that opened a strip of the window's light background under it.
