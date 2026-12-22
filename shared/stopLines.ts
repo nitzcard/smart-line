@@ -85,7 +85,7 @@ interface Arrival {
 }
 
 /** A live bus is taken for a timetable ride due up to this much after it: buses run late, seldom early. */
-const EARLY_MS = 3 * MIN
+const EARLY_MS = 2 * MIN
 
 /**
  * A line's coming arrivals at a stop, soonest first: the live ones, and the timetable's rides after the first of

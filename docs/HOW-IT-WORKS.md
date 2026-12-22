@@ -198,7 +198,7 @@ that comes first and counts the times of them all, and so does the line's timeta
 Tel Aviv-Yafo"), without the city when the stop already names it and without MOT's "/alighting" mark (`destinationLine`,
 `shared/headsign.ts`; the line screen's title is the same). At its end, big, the minutes until the next vehicle, and under
 them "Next: 33, 46", the two after it within the hour (with none, the next one's clock time). Green is live, grey is the timetable, each number on its own. A live bus takes the
-place of the timetable ride it stands for (the last one due before it, or up to 3 minutes after it), so it never shows
+place of the timetable ride it stands for (the last one due before it, or up to 2 minutes after it), so it never shows
 twice (`nextArrivals`, `shared/stopLines.ts`).
 
 **Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
