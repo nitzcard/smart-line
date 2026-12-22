@@ -240,9 +240,8 @@ const he = {
   legArrow: '\u200F ← \u200F',
 
   linesFailed: 'טעינת הקווים נכשלה',
-  noRidesSoon: 'אין נסיעות בשעתיים הקרובות',
+  noRidesSoon: 'אין נסיעות בקרוב',
   inactiveLines: 'קווים לא פעילים',
-  noRidesSoonHint: 'נסו תחנה אחרת או שעה אחרת',
   noLive: 'אין רכב בדרך',
   liveFailed: 'זמן אמת לא זמין כרגע',
   liveChecking: 'בודק זמן אמת…',
@@ -829,9 +828,8 @@ const en: Messages = {
   legArrow: ' → ',
 
   linesFailed: 'Loading the lines failed',
-  noRidesSoon: 'No rides in the next two hours',
+  noRidesSoon: 'no rides soon',
   inactiveLines: 'Inactive lines',
-  noRidesSoonHint: 'Try another stop or another time',
   noLive: 'no bus on its way',
   liveFailed: 'live times unavailable now',
   liveChecking: 'checking live…',

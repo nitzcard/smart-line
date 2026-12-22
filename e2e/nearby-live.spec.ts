@@ -71,6 +71,14 @@ test('a nearby stop curlbus fails for says live is unavailable, and shows the ti
   await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
 })
 
+test('a nearby stop with no rides is one line: its name and "no rides soon"', async ({ page, api }) => {
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  api.on('stopLive', () => ({ stop: STOP, lines: [], live_available: false }))
+  await page.goto('/')
+  await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('אין נסיעות בקרוב')
+  expect((await nearby(page).boundingBox())!.height).toBeLessThan(48)
+})
+
 test('live times we estimate ourselves say so, on home and on the stop screen', async ({ page, api }) => {
   api.on('stopLive', () => ({ stop: STOP, lines: [line(3)], live_available: true, estimated: true }))
   await page.goto('/')
