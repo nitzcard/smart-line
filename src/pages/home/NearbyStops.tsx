@@ -9,7 +9,7 @@ import { cx } from '../../lib/cx'
 import { lineSearch } from '../../lib/nav'
 import { useName } from '../../lib/names'
 import { queries } from '../../lib/queries'
-import { mergeStopLines } from '../../../shared/stopLines'
+import { joinVariants, mergeStopLines } from '../../../shared/stopLines'
 import { useStore } from '../../store'
 import type { NearStop } from '../../types'
 import rows from '../../ui/Rows.module.css'
@@ -48,7 +48,9 @@ function NearbyStop({ stop }: { stop: NearStop }) {
   const name = useName()
   const [schedule, live] = useQueries({ queries: [queries.stop(stop.code), queries.stopLive(stop.code)] })
   const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
-  const lines = (merged?.lines ?? []).filter((l) => l.next).slice(0, LINES)
+  const lines = joinVariants(merged?.lines ?? [])
+    .filter((l) => l.next)
+    .slice(0, LINES)
   // Neither the timetable nor live has a ride: the stop's own line says so, and takes no row under it.
   const noRides = schedule.isSuccess && !live.isPending && !lines.length
   // Whether the times are live, on the stop's own line: checking (curlbus can take a few seconds), live, no bus on

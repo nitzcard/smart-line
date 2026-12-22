@@ -177,6 +177,11 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
  Lines not running now: every line with a ride at the stop today (our files).
 ```
 
+**One row per line (#73, #74):** MOT gives each route variant of a line its own `line_ref` (Kiryat Ono's line 1 has one
+that skips a few stops at night). Variants with the same operator, number and last stop are one row: it opens the variant
+that comes first and counts the times of them all, and so does the line's timetable at a stop (`joinVariants`,
+`sameSign` in `shared/stopLines.ts`). Live arrivals are still matched by `line_ref`, before the rows are joined.
+
 **Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
 next bus on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
 (`AWAY_MAX_MIN`) it shows the clock time, which reads better than "95 min", and so does a stop the ride has already

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { StopLine } from '../../shared/types.ts'
-import { mergeStopLines } from '../../shared/stopLines.ts'
+import { joinVariants, mergeStopLines, oncePerLine } from '../../shared/stopLines.ts'
 
 const STOP = { id: 1, code: 25609, name: 'x', city: 'y', lat: 32, lon: 34 }
 const NOW = Date.parse('2026-12-01T10:00:00Z')
@@ -53,5 +53,36 @@ describe('mergeStopLines', () => {
     ])
     expect(got.lines.find((l) => l.line_ref === 2)!.live).toHaveLength(2)
     expect(got.lines.some((l) => l.line_ref === 8)).toBe(false) // live without an arrival time, on no known line
+  })
+})
+
+describe('joinVariants: a line whose route variants have their own line_refs is one row (#73)', () => {
+  const variant = (ref: number, scheduled: number[], live: number[], to = 'מסוף קרית אונו-קרית אונו'): StopLine => ({
+    ...line(ref, scheduled, live),
+    short_name: '1',
+    headsign: to,
+    to_city: 'קרית אונו',
+  })
+  const rowsOf = (...lines: StopLine[]) =>
+    joinVariants(mergeStopLines({ stop: STOP, lines, live_available: false }, undefined, NOW)!.lines)
+
+  it('stands on the variant that comes first, with the times of both', () => {
+    const [row, ...rest] = rowsOf(variant(951, [20, 40], [21]), variant(952, [5, 30], [6]))
+    expect(rest).toEqual([])
+    expect(row!.line_ref).toBe(952)
+    expect(row!.scheduled.map((s) => s.time)).toEqual([5, 20, 30, 40].map(at))
+    expect(row!.live.map((v) => v.eta)).toEqual([6, 21].map(at))
+  })
+
+  it("doesn't let a later live bus hide a sooner one with timetable times only", () => {
+    const [row] = rowsOf(variant(951, [20], [21]), variant(952, [5], []))
+    expect(row!.live).toEqual([])
+    expect(row!.scheduled[0]!.time).toBe(at(5))
+  })
+
+  it('keeps lines of the same number to another last stop apart', () => {
+    const other = variant(953, [9], [], 'מסוף אור יהודה-אור יהודה')
+    expect(rowsOf(variant(951, [5], []), other)).toHaveLength(2)
+    expect(oncePerLine([variant(951, [], []), variant(952, [], []), other]).map((l) => l.line_ref)).toEqual([951, 953])
   })
 })
