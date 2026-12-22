@@ -8,10 +8,12 @@ import { parseLineSearch, routeFromSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
 import { useStore, type Point } from '../store'
-import { BackIcon, ClockIcon, CloseIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
+import { BackIcon, ClockIcon, CloseIcon, LineIcon, LocateIcon, PayIcon, SearchIcon, SwapIcon } from '../ui/Icons'
 import buttons from '../ui/Buttons.module.css'
 import { cx } from '../lib/cx'
+import { openPayApp, usePay } from '../lib/pay'
 import { Chip } from './Chip'
+import { Link } from './Link'
 import styles from './SearchCard.module.css'
 import { Button } from '../ui/Button'
 
@@ -248,7 +250,29 @@ function TripPanel() {
   )
 }
 
-/** Phones: line search first (where the thumb starts, #50), then the trip field, at the foot of the bottom sheet. */
+/**
+ * Pay for the ride: opens the payment app picked before, over the screen that lists them (so coming back, another can
+ * be picked). With none picked yet, only that screen. Phones only: a computer can't scan the bus's code.
+ */
+function PayButton() {
+  const { m } = useI18n()
+  const app = usePay((s) => s.app)
+  return (
+    <Link
+      to="/pay"
+      className={styles.barLine}
+      aria-label={app ? m.payWith(m.payApp[app.id]) : m.payTitle}
+      onClick={() => {
+        if (app) openPayApp(app)
+      }}
+    >
+      <PayIcon />
+      <span>{m.pay}</span>
+    </Link>
+  )
+}
+
+/** Phones: line search first (where the thumb starts, #50), then paying and the trip field, at the foot of the bottom sheet. */
 export function TripBar() {
   const { m, day: fmtDay } = useI18n()
   const to = useStore((s) => s.to)
@@ -264,6 +288,7 @@ export function TripBar() {
   return (
     <div className={styles.bar} id="trip-bar">
       <LineSearchButton bar />
+      <PayButton />
       <Button
         className={styles.barField}
         aria-haspopup="dialog"
