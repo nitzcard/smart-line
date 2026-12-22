@@ -39,6 +39,17 @@
   line-height: 20px;
 }
 
+/* A tapped bus: one short fact a line, top to bottom. */
+.vehicleInfo {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.vehicleLate {
+  color: var(--late);
+  font-weight: 600;
+}
+
 /* Markers. No `position` on the roots: MapLibre positions markers absolutely and an override misplaces them.
    They stack by kind, not by when they were added (the buses are put back on every refresh, so they would end up
    over everything): my location, then the buses, then the trip's start and destination. MapLibre's popups sit
