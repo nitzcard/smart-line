@@ -164,13 +164,13 @@ Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/l
 
 ### Map, paths and search
 
-| Provider                                  | Called by  | Used for                                                                    | Notes                                                                                 |
-| ----------------------------------------- | ---------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty, recoloured for light and dark (`src/map/basemap.ts`) | free, no key, OSM data, labels in Hebrew (`name:he`)                                  |
-| **MapLibre GL JS**                        | browser    | the map renderer                                                            | RTL plugin (`@mapbox/mapbox-gl-rtl-text`, in our build) draws Hebrew labels correctly |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows                                                    | public, no key. See above                                                             |
-| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only                                                 | low volume, per its usage policy                                                      |
-| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto                                                    | system font if it fails                                                               |
+| Provider                                  | Called by  | Used for                                                                    | Notes                                                                                       |
+| ----------------------------------------- | ---------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty, recoloured for light and dark (`src/map/basemap.ts`) | free, no key, OSM data, labels in Hebrew (`name:he`)                                        |
+| **MapLibre GL JS**                        | browser    | the map renderer                                                            | version 6 draws Hebrew labels itself, with no RTL plugin; its worker is a file of our build |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`)      | data build | timetable, paths, arrows                                                    | public, no key. See above                                                                   |
+| **Nominatim** (OpenStreetMap)             | Worker     | address search, Israel only                                                 | low volume, per its usage policy                                                            |
+| **Google Fonts**                          | browser    | Noto Sans Hebrew, Roboto                                                    | system font if it fails                                                                     |
 
 ---
 

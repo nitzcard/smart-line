@@ -35,6 +35,6 @@ test('without WebGL the app still works, with a note where the map would be', as
   await expect(page.getByText('לאן? כתובת או מקום')).toBeVisible()
   // MapLibre's own refusal is the expected error here (the console reports it a moment later).
   await expect.poll(() => consoleErrors.some((e) => e.startsWith('map failed'))).toBe(true)
-  const rest = consoleErrors.filter((e) => !/Failed to initialize WebGL/.test(e))
+  const rest = consoleErrors.filter((e) => !/WebGL2 is required/.test(e))
   consoleErrors.splice(0, consoleErrors.length, ...rest)
 })

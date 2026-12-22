@@ -1,6 +1,8 @@
 import type { FeatureCollection } from 'geojson'
-import maplibregl, { type GeoJSONSource, type Map as MlMap, type MapLayerMouseEvent } from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
+import type { GeoJSONSource, Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useNavigate } from '@tanstack/react-router'
 import { Component, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,7 +12,6 @@ import { STOP_CAP } from '../../shared/engine'
 import { ask } from '../lib/engine'
 import { EMPTY, lastMe, useStore, type Point } from '../store'
 import { isDark, onThemeChange } from '../lib/theme'
-import rtlTextPlugin from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url'
 import type { Lang, Stop } from '../types'
 import { DIRECTIONS, directionOf } from '../lib/bearing'
 import { STOPS_MIN_ZOOM, mapApi } from './mapApi'
@@ -21,9 +22,8 @@ import { BASEMAP_URL, paintBasemap } from './basemap'
 import { Button } from '../ui/Button'
 import { addBackLayer, MAP_POPUP_RANK } from '../lib/back'
 
-// Hebrew needs bidi shaping for map labels; without it they don't show at all. Our own copy of the file, so it is there
-// offline too. Registered once per page load.
-maplibregl.setRTLTextPlugin(new URL(rtlTextPlugin, location.href).href, true).catch(() => {})
+// MapLibre's worker is a file of its own, which a bundled app has to point it to.
+maplibregl.setWorkerUrl(workerUrl)
 
 type GeoName = 'stops' | 'route' | 'routeStops' | 'jams'
 

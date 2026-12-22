@@ -107,10 +107,12 @@ function roadColor(p: Palette, id: string, casing: boolean): string | Expression
   return p.roads[kind === 'link' ? 'secondary_tertiary' : kind][i]
 }
 
+type Paint = [prop: Parameters<MlMap['setPaintProperty']>[1], value: Parameters<MlMap['setPaintProperty']>[2]]
+
 /** Recolours the loaded Liberty style for the theme. Layers it doesn't know keep the style's own paint. */
 export function paintBasemap(map: MlMap, dark: boolean) {
   const p = dark ? DARK : LIGHT
-  const set = (id: string, prop: string, value: unknown) => map.setPaintProperty(id, prop, value)
+  const set = (id: string, ...paint: Paint) => map.setPaintProperty(id, ...paint)
   for (const l of map.getStyle().layers) {
     const id = l.id
     if (id === 'building-3d') map.setLayoutProperty(id, 'visibility', 'none') // the map never tilts

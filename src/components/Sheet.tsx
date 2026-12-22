@@ -133,7 +133,7 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
       el.removeEventListener('touchcancel', onEnd)
     }
     // Handlers read the snap from the store, so they never go stale.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies
   }, [])
 
   useLayoutEffect(() => {
@@ -156,6 +156,8 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
       window.removeEventListener('resize', apply)
       window.visualViewport?.removeEventListener('resize', apply)
     }
+    // `bottom` isn't read: it puts #trip-bar on the screen, which is then observed.
+    // eslint-disable-next-line react/exhaustive-effect-dependencies
   }, [snap, bottom])
 
   const cycle = () => setSnap(snap === 'full' ? 'min' : snap === 'min' ? 'half' : 'full')
