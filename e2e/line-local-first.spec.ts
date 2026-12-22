@@ -34,8 +34,7 @@ test("a line shows its stops from our files before Stride has the ride's @critic
   expect(api.calls('lineLocal')[0]).toEqual({ lineRef: 987, operatorRef: 15, stop: 5002 })
 
   releaseRide()
-  // The open stop says how soon; its clock time leads its departures.
+  // The open stop says how soon.
   await expect(stops.nth(1)).toContainText('בעוד 2 דק׳')
-  await expect(page.locator('[data-ride]')).toContainText('07:02')
   await expect(stops).toHaveCount(3)
 })

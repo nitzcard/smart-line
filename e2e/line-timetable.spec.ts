@@ -33,10 +33,9 @@ test('tapping a stop shows the line’s timetable there', async ({ page, api }) 
 
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
   await expect(table).toBeVisible()
-  // 06:50 is already gone, so 07:10 is the highlighted "next" one, and only the next four show
-  await expect(table.locator('[data-next]')).toContainText('07:10')
-  await expect(table.getByRole('listitem')).toHaveCount(4)
-  await expect(table.getByRole('listitem').first()).toContainText('07:10')
+  // 06:50 is already gone, so 07:10 is the highlighted "next" one, and only the ones in the next two hours show, in minutes
+  await expect(table.locator('[data-next]')).toHaveText('10')
+  await expect(table.getByRole('listitem')).toHaveText(['10', '30', '65'])
 
   // "show all": the whole day in a dialog, gone ones included and after-midnight departures last
   await table.getByRole('button', { name: 'הצג הכל' }).click()
@@ -58,8 +57,8 @@ test('the departure the row already shows isn’t repeated under it', async ({ p
   await page.goto(LINE)
   await page.getByRole('button', { name: /תחנה 1/ }).click()
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
-  // the row says 07:01 (this ride); under it, only the ones after
-  await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
+  // the row says 1 min (this ride); under it, only the ones after
+  await expect(table.getByRole('listitem')).toHaveText(['20', '40'])
 })
 
 const busAt = (vehicle_ref: string, stop: number, recorded: string, start: string) => ({
@@ -84,16 +83,12 @@ test('the followed bus shows live, in green, on the open stop’s row, and the s
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
-  // The open row says how soon (now is 07:00); its clock time leads the departures under it.
+  // The open row says how soon (now is 07:00); clock times are only in the whole day.
   await expect(row).toContainText('בעוד 3 דק׳')
   await expect(row).toContainText('בזמן אמת')
-  const ride = page.locator('[data-ride]')
-  await expect(ride).toContainText('07:03')
-  await expect(ride.locator('s')).toHaveText('07:01')
-  await expect(page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' }).getByRole('listitem')).toHaveText([
-    '07:20',
-    '07:40',
-  ])
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
+  await expect(table).not.toContainText(':0')
+  await expect(table.getByRole('listitem')).toHaveText(['20', '40'])
 })
 
 test('a late bus keeps its own ride’s time, though the next departure is nearer (#48)', async ({ page, api }) => {
@@ -105,11 +100,9 @@ test('a late bus keeps its own ride’s time, though the next departure is neare
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
   await expect(row).toContainText('בעוד 16 דק׳')
-  await expect(page.locator('[data-ride]')).toContainText('07:16')
-  await expect(page.locator('[data-ride] s')).toHaveText('07:01')
   // the 07:20 departure isn't given this bus's time
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
-  await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
+  await expect(table.getByRole('listitem')).toHaveText(['20', '40'])
 })
 
 test('the stop the ride’s bus is at, and the ones after it, show live times with its delay (#53, #55)', async ({
@@ -158,13 +151,10 @@ test('the stop list follows the bus nearest the open stop; the strip shows the n
   const row = page.getByRole('button', { name: /תחנה 2/ })
   await row.click()
   await expect(row).toContainText('עכשיו')
-  await expect(page.locator('[data-ride]')).toContainText('07:00')
-  await expect(page.locator('[data-ride] s')).toHaveText('06:52')
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 2' })
   const live = table.getByRole('listitem').first()
-  await expect(live).toContainText('07:01')
+  await expect(live).toContainText('1')
   await expect(live).toContainText('בזמן אמת')
-  await expect(live.locator('s')).toHaveText('07:02')
 })
 
 test('tapping a bus on the map makes the stop list follow it, ringed on the map (#66)', async ({ page, api }) => {
@@ -187,6 +177,20 @@ test('tapping a bus on the map makes the stop list follow it, ringed on the map 
   await expect(row(1)).not.toContainText('בזמן אמת')
 })
 
+test('with nothing in the next two hours, how long until the next one; clock times only in "show all"', async ({
+  page,
+  api,
+}) => {
+  api.on('line', () => ({ stops, shape: null }))
+  api.on('timetable', () => ({ times: ['07:01', '10:20', '11:20'].map(at) }))
+  await page.goto(LINE)
+  await page.getByRole('button', { name: /תחנה 1/ }).click()
+  const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
+  await expect(table.getByRole('listitem')).toHaveText(['3 שע׳ 20 דק׳'])
+  await table.getByRole('button', { name: 'הצג הכל' }).click()
+  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText(['07:01', '10:20', '11:20'])
+})
+
 test('an empty or failed timetable says so', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   await page.goto(LINE)
@@ -207,7 +211,7 @@ test('a line opened from a stop opens that stop’s timetable, in view', async (
   const row = page.getByRole('button', { name: /עצירה 20/ })
   await expect(row).toHaveAttribute('aria-expanded', 'true')
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה עצירה 20' })
-  await expect(table.getByRole('listitem')).toHaveText(['07:20', '07:40'])
+  await expect(table.getByRole('listitem')).toHaveText(['20', '40'])
   await expect(row).toBeInViewport()
   expect(api.calls('timetable')).toEqual([{ lineRef: 987, operatorRef: 15, stop: 6019 }])
 
@@ -257,6 +261,4 @@ test('the open stop gives the stop list’s own live minutes, though no bus is o
   await row.click()
   await expect(row).toContainText('בעוד 5 דק׳')
   await expect(row).toContainText('בזמן אמת')
-  await expect(page.locator('[data-ride]')).toContainText('07:05')
-  await expect(page.locator('[data-ride] s')).toHaveText('07:01')
 })

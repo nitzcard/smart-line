@@ -10,6 +10,8 @@ export const minsUntil = (iso: string, now = Date.now()) => Math.round((ms(iso) 
  * One rule for the stop lists and the line screen's stops; lists of departures and arrival times stay clock times.
  */
 export const AWAY_MAX_MIN = 60
+/** The line screen's open stop, and the next ones under it, count minutes this far: clock times are for the whole day's list. */
+export const OPEN_AWAY_MAX_MIN = 120
 export const pct = (x: number | null | undefined) => (x == null ? '—' : `${Math.round(x * 100)}%`)
 
 const LOCALE: Record<Lang, string> = { he: 'he-IL', en: 'en-GB' }

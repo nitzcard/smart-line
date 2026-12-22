@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T16:06:00Z",
+    "he": "בדף הקו, בתחנה הפתוחה, האוטובוסים הבאים מופיעים בדקות; שעות מופיעות רק ב\"הצג הכל\"",
+    "en": "On a line's page, the open stop shows its next buses in minutes; clock times are only under \"Show all\""
+  },
+  {
     "time": "2026-12-22T16:10:00Z",
     "he": "במסך הבית, גם ליד הנסיעה הבאה כתוב כשזמני האמת נטענים וכשהם לא זמינים",
     "en": "On home, the next ride also says when live times are loading, and when they're unavailable"

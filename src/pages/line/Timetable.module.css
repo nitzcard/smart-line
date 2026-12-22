@@ -31,7 +31,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  column-gap: 14px;
+  column-gap: 4px;
   height: 20px;
   line-height: 20px;
   overflow: hidden;
@@ -40,7 +40,11 @@
 .inline > li {
   white-space: nowrap;
 }
-/* "Also at", before the times: they're the line's other departures, not the row's ride. */
+.inline > li:not(:last-child)::after {
+  content: ',';
+  color: var(--ink-3);
+}
+/* "Next:", before the minutes: they're the line's other departures, not the row's ride. */
 .label {
   flex: none;
   margin-inline-end: -6px; /* closer to its times than "Show all" is */
@@ -50,11 +54,6 @@
 .first {
   color: var(--ink);
   font-weight: 700;
-}
-/* The open row's own ride, first of the departures, before "also at". */
-.ride {
-  font-weight: 700;
-  white-space: nowrap;
 }
 /* The scheduled time a live one replaces: small and struck, right after it. */
 .was {
