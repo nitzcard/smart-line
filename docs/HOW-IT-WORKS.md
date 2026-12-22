@@ -466,7 +466,23 @@ While it watches, the notice under the top edge shows the stop and the distance,
 
 **Bus coming.** A second bell, on each ride's boarding station in a route's steps, watches that stop's live arrivals (curlbus, every 10 s) for the ride's line. `src/lib/boardSoon.ts` follows the line's live bus nearest the planned boarding time (by vehicle, so a later bus can't take its place) and buzzes, beeps and notifies twice: when it is **3 minutes** away (`NEAR_MIN`) and when it is at the stop (under 30 s, or gone from the stop's arrivals once near). Its notice shows the line, the stop and the minutes; it stops by itself 15 minutes after the bus came. Same rules as above: the app must stay open, the screen is kept on (`src/lib/alarm.ts`, shared by both bells).
 
-### 2.15 Your location
+### 2.15 Paying
+
+Smart Line never handles the payment: only the apps the Ministry of Transport approved may scan the QR code on the bus
+(Moovit, Rav-Pass, Pango, egg and Cello, [bus.gov.il](https://bus.gov.il/mobile-payment)). The **Pay** button in the
+bottom bar opens `/pay`, where a tap picks an app and opens it; after that the button opens the picked app at once, over
+that same screen, so another can be picked on the way back. The choice stays in this browser (`src/lib/pay.ts`).
+
+How far the link goes depends on the payment app. We found no public ministry API or link that opens a payment app's
+scan screen, and none of the apps documents one (Dec 2026):
+
+- **Moovit** documents `moovit://` links, so it opens directly, on its nearby screen. On Android the store page opens
+  instead when it isn't installed.
+- **The rest** document no link, so their store page opens, where "Open" starts the app.
+
+An app that gives us a link to its scan screen gets it as its `link` in `PAY_APPS`.
+
+### 2.16 Your location
 
 `locate` in `src/store.ts`. At startup a quick rough fix shows the dot first, then a precise one (GPS, never a cached fix) takes over. A fix less sure than 2 km (`ROUGH_FIX_M`, from the browser's `coords.accuracy`) came from Wi-Fi or the IP address, which on a desktop without GPS is often another city: the app still uses it, but zooms out less, says it may be wrong (long-press or right-click the map to choose a point), and doesn't remember it as where the map opens next time.
 
