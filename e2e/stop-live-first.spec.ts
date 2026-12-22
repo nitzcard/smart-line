@@ -73,3 +73,15 @@ test('while live times are still asked, the timetable minutes say they are being
   releaseLive()
   await expect(row).not.toContainText('בודק זמן אמת')
 })
+
+test('the vehicles after the next one are always in minutes, an hour or more away too', async ({ page, api }) => {
+  const scheduled = [20, 74, 95].map((min) => ({
+    time: new Date(Date.parse(NOW) + min * 60_000).toISOString(),
+    gtfs_ride_id: min,
+    seq: 1,
+  }))
+  api.on('stop', () => ({ stop: STOP, lines: [{ ...line('24', 'רמת אביב', null), scheduled }], live_available: false }))
+  api.on('stopLive', () => ({ stop: STOP, lines: [], live_available: false }))
+  await page.goto('/stop/25609')
+  await expect(page.getByRole('link', { name: /רמת אביב/ })).toContainText('הבא: 74, 95')
+})

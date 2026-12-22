@@ -18,8 +18,8 @@ export function NoEta() {
 
 /**
  * When a line next comes to a stop, at the end of its row: big, the minutes until its next vehicle, and small under
- * them the minutes until the two after it within the hour (else the next one's clock time). Each is green when live and grey when it's the timetable's. An hour or
- * more away, the clock time instead (AWAY_MAX_MIN). A train running late says by how much in place of the next ones
+ * them the minutes until the two after it, always in minutes. Each is green when live and grey when it's the
+ * timetable's. A next vehicle an hour or more away shows its clock time instead (AWAY_MAX_MIN). A train running late says by how much in place of the next ones
  * (only trains' source names the ride: LiveEta.sched).
  * `checking`: live hasn't answered yet, so the timetable minutes flicker green
  * (status.liveFlicker, the app's one live-loading cue) until it does (or fails).
@@ -28,16 +28,12 @@ export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'schedul
   const { m, time } = useI18n()
   const [first, ...rest] = nextArrivals(line)
   if (!first) return <NoEta />
-  const away = (iso: string) => {
-    const mins = Math.max(0, minsUntil(iso))
-    return mins >= AWAY_MAX_MIN ? time(iso) : mins
-  }
-  const shown = away(first.time) || m.now
+  const away = (iso: string) => Math.max(0, minsUntil(iso))
+  const mins = away(first.time)
+  const shown = mins >= AWAY_MAX_MIN ? time(first.time) : mins || m.now
   const asking = checking && !first.live
   const late = first.live && first.sched ? Math.round((ms(first.time) - ms(first.sched)) / MIN) : 0
-  // Minutes and clock times don't mix in one short list: a clock time shows only when nothing comes within the hour.
-  const soon = rest.filter((a) => minsUntil(a.time) < AWAY_MAX_MIN)
-  const next = soon.length ? soon.slice(0, 2) : rest.slice(0, 1)
+  const next = rest.slice(0, 2)
   return (
     <span className={cx(styles.eta, first.live ? styles.live : !checking && styles.sched)}>
       <span>
@@ -46,9 +42,7 @@ export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'schedul
         >
           {shown}
         </span>
-        {typeof shown === 'number' ? (
-          <span className={styles.unit}>{m.minutes}</span>
-        ) : null}
+        {typeof shown === 'number' ? <span className={styles.unit}>{m.minutes}</span> : null}
         {/* The colour says it to the eye; this says it to a screen reader. */}
         <span className="sr-only"> {first.live ? m.live : m.scheduled}</span>
         {asking ? <span className="sr-only"> {m.liveChecking}</span> : null}

@@ -197,13 +197,13 @@ that comes first and counts the times of them all, and so does the line's timeta
 **What a row says:** where the line goes, once and on one line: its last stop and that stop's city ("To Carmelit Terminal,
 Tel Aviv-Yafo"), without the city when the stop already names it and without MOT's "/alighting" mark (`destinationLine`,
 `shared/headsign.ts`; the line screen's title is the same). At its end, big, the minutes until the next vehicle, and under
-them "Next: 33, 46", the two after it within the hour (with none, the next one's clock time). Green is live, grey is the timetable, each number on its own. A live bus takes the
+them "Next: 33, 46", the two after it, always in minutes. Green is live, grey is the timetable, each number on its own. A live bus takes the
 place of the timetable ride it stands for (the last one due before it, or up to 2 minutes after it), so it never shows
 twice (`nextArrivals`, `shared/stopLines.ts`).
 
 **Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
 next buses on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
-(`AWAY_MAX_MIN`) it shows the clock time, which reads better than "95 min", and so does a stop the ride has already
+(`AWAY_MAX_MIN`) it shows the clock time (except in a row's small "Next:", always minutes), which reads better than "95 min", and so does a stop the ride has already
 passed. Lists of departures ("also at", the whole day) and a trip's leave and arrive times stay clock times: there you
 compare times or plan around them.
 

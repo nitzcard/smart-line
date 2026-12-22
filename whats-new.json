@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T15:22:00Z",
+    "he": "הזמנים אחרי \"הבא:\" בשורות הקווים תמיד בדקות, גם כשהאוטובוס רחוק יותר משעה",
+    "en": "The times after \"Next:\" on line rows are always in minutes, even when the bus is over an hour away"
+  },
+  {
     "time": "2026-12-22T14:05:00Z",
     "he": "בזמן שזמני האמת נטענים, הדקות מהבהבות בירוק, וכשהן מגיעות ההבהוב נפסק",
     "en": "While live times load, the minutes flicker green, and stand still once they're in"
