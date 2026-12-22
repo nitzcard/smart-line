@@ -84,7 +84,7 @@ test('the followed bus shows live, in green, on the open stop’s row, and the s
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
   // The open row says how soon (now is 07:00); clock times are only in the whole day.
-  await expect(row).toContainText('בעוד 3 דק׳')
+  await expect(row).toContainText('3 דק׳')
   await expect(row).toContainText('בזמן אמת')
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
   await expect(table).not.toContainText(':0')
@@ -99,7 +99,7 @@ test('a late bus keeps its own ride’s time, though the next departure is neare
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
-  await expect(row).toContainText('בעוד 16 דק׳')
+  await expect(row).toContainText('16 דק׳')
   // the 07:20 departure isn't given this bus's time
   const table = page.getByRole('group', { name: 'לוח זמנים בתחנה תחנה 1' })
   await expect(table.getByRole('listitem')).toHaveText(['20', '40 דק׳'])
@@ -126,9 +126,9 @@ test('the stop the ride’s bus is at, and the ones after it, show live times wi
   await page.goto(LINE)
   const row = (n: number) => page.getByRole('button', { name: new RegExp(`תחנה ${n}`) })
   // stops still ahead say how soon (#69)
-  await expect(row(2)).toContainText('בעוד 7 דק׳')
+  await expect(row(2)).toContainText('7 דק׳')
   await expect(row(2)).toContainText('בזמן אמת')
-  await expect(row(3)).toContainText('בעוד 8 דק׳')
+  await expect(row(3)).toContainText('8 דק׳')
   await expect(row(3)).toContainText('בזמן אמת')
   // the stop it has passed keeps its planned clock time
   await expect(row(1)).toContainText('07:01')
@@ -166,7 +166,7 @@ test('tapping a bus on the map makes the stop list follow it, ringed on the map 
   await page.goto(LINE)
   const row = (n: number) => page.getByRole('button', { name: new RegExp(`תחנה ${n}`) })
   // With no stop of yours, the shown ride's own bus (b, 3 min late at stop 1)
-  await expect(row(2)).toContainText('בעוד 5 דק׳')
+  await expect(row(2)).toContainText('5 דק׳')
   const followed = page.locator('[class*="followed"]')
   await expect(followed).toHaveCount(1)
   // bus a: the 06:57 ride, at stop 3 at 07:00, 1 min late; the stops before it show its planned times
@@ -259,6 +259,6 @@ test('the open stop gives the stop list’s own live minutes, though no bus is o
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /תחנה 1/ })
   await row.click()
-  await expect(row).toContainText('בעוד 5 דק׳')
+  await expect(row).toContainText('5 דק׳')
   await expect(row).toContainText('בזמן אמת')
 })

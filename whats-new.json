@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T20:38:00Z",
+    "he": "בדף הקו הדקות עד האוטובוס כתובות בקיצור: \"9 דק׳\" במקום \"בעוד 9 דק׳\"",
+    "en": "On a line's page, the minutes until the bus are shorter: \"9 min\" instead of \"in 9 min\""
+  },
+  {
     "time": "2026-12-22T20:45:00Z",
     "he": "בזמן טעינת זמני האמת, הדקות בכל השורות מהבהבות יחד, ובמסך הבית גם מפסיקות יחד",
     "en": "While live times load, the minutes on every row flicker together, and on home they stop together too"

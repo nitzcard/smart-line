@@ -201,7 +201,7 @@ them "Next: 33, 46", the two after it, always in minutes. Green is live, grey is
 place of the timetable ride it stands for (the last one due before it, or up to 2 minutes after it), so it never shows
 twice (`nextArrivals`, `shared/stopLines.ts`).
 
-**Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
+**Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("8 min"): each line's
 next buses on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
 (`AWAY_MAX_MIN`) it shows the clock time (except in a row's small "Next:", always minutes), which reads better than "95 min", and so does a stop the ride has already
 passed. The line screen's open stop counts minutes up to two hours (`OPEN_AWAY_MAX_MIN`), and so does "Next: 26, 56 min"

@@ -30,11 +30,11 @@ test("a line shows its stops from our files before Stride has the ride's @critic
   const stops = page.locator('#sheet [data-seq] > [aria-expanded]')
   await expect(stops).toHaveCount(3)
   await expect(stops.nth(1)).toContainText('תחנה 2')
-  await expect(stops.nth(1)).not.toContainText('בעוד')
+  await expect(stops.nth(1)).not.toContainText('דק׳')
   expect(api.calls('lineLocal')[0]).toEqual({ lineRef: 987, operatorRef: 15, stop: 5002 })
 
   releaseRide()
   // The open stop says how soon.
-  await expect(stops.nth(1)).toContainText('בעוד 2 דק׳')
+  await expect(stops.nth(1)).toContainText('2 דק׳')
   await expect(stops).toHaveCount(3)
 })
