@@ -104,7 +104,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
           <SkeletonRows />
         </div>
       ) : (
-        <p className={status.empty}>{m.noRideSoon}</p>
+        <p className={status.note}>{m.noRideSoon}</p>
       )}
     </section>
   )

@@ -23,6 +23,22 @@ const running = (short: string, headsign: string, inMin: number): StopLine => ({
   sample_ride_id: 1,
 })
 
+test('a stop with no rides soon says so beside its name, with its lines right under it', async ({ page, api }) => {
+  api.on('stop', () => ({ stop: STOP, lines: [], live_available: false }))
+  api.on('stopLive', () => ({ stop: STOP, lines: [], live_available: false }))
+  api.on('stopDayLines', () => [route('189', 'אוניברסיטה')])
+  await page.goto('/stop/25609')
+
+  const note = page.getByText('אין נסיעות בקרוב')
+  await expect(note).toBeVisible()
+  const title = page.getByRole('heading', { name: 'קווים לא פעילים' })
+  await expect(title).toBeVisible()
+  const gap = (await title.boundingBox())!.y - (await note.boundingBox())!.y
+  expect(gap).toBeLessThan(60)
+  // The sheet is as high as that, not half the screen.
+  await expect.poll(async () => (await page.locator('#sheet').boundingBox())!.height).toBeLessThan(300)
+})
+
 test('lines not running now are listed under the running ones, and open', async ({ page, api }) => {
   api.on('stop', () => ({ stop: STOP, lines: [running('24', 'רמת אביב', 5)], live_available: false }))
   api.on('stopDayLines', () => [route('24', 'רמת אביב'), route('189', 'אוניברסיטה')])
