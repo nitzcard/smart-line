@@ -327,8 +327,8 @@ export function LinePage({ search }: { search: LineSearch }) {
               <Chip route={line} />
             </>
           }
-          title={dest.title}
-          // The line's vehicles now, on the last stop's line: no row of its own.
+          title={dest}
+          // Only what's happening now: the title already says where the line goes, once.
           subtitle={
             <>
               {/* At the start of this line, not beside the title: the title keeps the row's whole width (#56). A round
@@ -338,8 +338,6 @@ export function LinePage({ search }: { search: LineSearch }) {
                   <SwapIcon />
                 </Button>
               ) : null}
-              {dest.detail}
-              {n && late == null ? null : <span className={styles.sep}> ·</span>}{' '}
               <span className={styles.vehicles}>
                 {late != null ? (
                   <span className={late ? styles.late : styles.onTime}>

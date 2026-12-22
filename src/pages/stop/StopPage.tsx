@@ -111,7 +111,7 @@ export function StopPage({ code }: { code: number }) {
             {running.map((l) => (
               <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
                 <FavoriteButton line={lineSearch(l)} />
-                <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, code)}>
+                <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, code)}>
                   <Chip route={l} />
                   <LineDestination line={l}>
                     <Changed alert={changed(l.line_ref)} />

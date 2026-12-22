@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { StopLine } from '../../shared/types.ts'
-import { joinVariants, mergeStopLines, oncePerLine } from '../../shared/stopLines.ts'
+import { joinVariants, mergeStopLines, nextArrivals, oncePerLine } from '../../shared/stopLines.ts'
 
 const STOP = { id: 1, code: 25609, name: 'x', city: 'y', lat: 32, lon: 34 }
 const NOW = Date.parse('2026-12-01T10:00:00Z')
@@ -84,5 +84,40 @@ describe('joinVariants: a line whose route variants have their own line_refs is 
     const other = variant(953, [9], [], 'מסוף אור יהודה-אור יהודה')
     expect(rowsOf(variant(951, [5], []), other)).toHaveLength(2)
     expect(oncePerLine([variant(951, [], []), variant(952, [], []), other]).map((l) => l.line_ref)).toEqual([951, 953])
+  })
+})
+
+describe("nextArrivals: a line's next vehicles, live and timetable, each once", () => {
+  const next = (scheduled: number[], live: number[]) =>
+    nextArrivals(line(1, scheduled, live), NOW).map(
+      (a) => `${(Date.parse(a.time) - NOW) / 60_000}${a.live ? ' live' : ''}`,
+    )
+
+  it('shows the timetable when nothing is live', () => {
+    expect(next([5, 15, 25], [])).toEqual(['5', '15', '25'])
+  })
+
+  it('a late bus stands for its own ride, not the one after it', () => {
+    expect(next([5, 15, 25], [12])).toEqual(['12 live', '15', '25'])
+  })
+
+  it('a bus a little early stands for its ride', () => {
+    expect(next([8, 20], [6])).toEqual(['6 live', '20'])
+  })
+
+  it('several live buses each stand for a ride, and the timetable goes on after them', () => {
+    expect(next([5, 15, 25], [7, 16])).toEqual(['7 live', '16 live', '25'])
+  })
+
+  it('leaves out what has gone', () => {
+    expect(next([-5, 4], [-3])).toEqual(['4'])
+  })
+
+  it('a train takes the ride it names, however late', () => {
+    const train = {
+      ...line(1, [7, 20, 40], []),
+      live: [{ eta: at(31), sched: at(7), vehicle_ref: 't', lat: 0, lon: 0 }],
+    }
+    expect(nextArrivals(train, NOW).map((a) => a.time)).toEqual([at(31), at(40)])
   })
 })

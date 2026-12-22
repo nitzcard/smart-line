@@ -103,7 +103,7 @@ Gotchas:
 - **Called by the Worker** (`/api/rail?from&to&date`, `worker/rail.ts`): no CORS header, and it needs the site's key, the Worker secret `RAIL_API_KEY`. It cuts the ~400 KB answer down to what we use and keeps it 30 s at the edge.
 - **At a station** (`stationLive`, `src/engine/transit.ts`): the rides due in the next 2 hours (or up to an hour ago: a late train is still coming) are covered with as few questions as possible, each to a later stop many of them share (2 for Savidor, 5 for Lod). `stopLive` answers from them, so the station screen, home, the route cards' live estimate and the "bus coming" bell all count the delay.
 - **Which train is which** (`findTrain`, `src/engine/rail.ts`): MOT's timetable has no train numbers, so a train is ours only when it calls at exactly the same stations and leaves within 5 minutes after MOT's time (MOT gives the arrival, Israel Railways the departure: 2 minutes at Savidor). Checked on Dec 22 at 6 stations. No exact match shows no platform: a wrong one is worse than none.
-- **Shown:** the platform before the last stop's name on a station's rows, beside each station on the line screen, and at the boarding station in a route's steps; "4 min late" in red. A train that hasn't set off has no delay yet, so its time stays the grey timetable one.
+- **Shown:** the platform under the destination on a station's rows, beside each station on the line screen, and at the boarding station in a route's steps; "4 min late" in red. A train that hasn't set off has no delay yet, so its time stays the grey timetable one.
 - **Stations** are matched by a fixed list (MOT stop code → their id) in `src/engine/rail.ts`; a new station needs a line there.
 
 ### Shabbat buses: the GTFS feeds of Na'im and Sababus
@@ -194,8 +194,15 @@ that skips a few stops at night). Variants with the same operator, number and la
 that comes first and counts the times of them all, and so does the line's timetable at a stop (`joinVariants`,
 `sameSign` in `shared/stopLines.ts`). Live arrivals are still matched by `line_ref`, before the rows are joined.
 
+**What a row says:** where the line goes, once and on one line: its last stop and that stop's city ("To Carmelit Terminal,
+Tel Aviv-Yafo"), without the city when the stop already names it and without MOT's "/alighting" mark (`destinationLine`,
+`shared/headsign.ts`; the line screen's title is the same). At its end, big, the minutes until the next vehicle, and under
+them "Next: 33, 46", the two after it within the hour (with none, the next one's clock time). Green is live, grey is the timetable, each number on its own. A live bus takes the
+place of the timetable ride it stands for (the last one due before it, or up to 3 minutes after it), so it never shows
+twice (`nextArrivals`, `shared/stopLines.ts`).
+
 **Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
-next bus on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
+next buses on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
 (`AWAY_MAX_MIN`) it shows the clock time, which reads better than "95 min", and so does a stop the ride has already
 passed. Lists of departures ("also at", the whole day) and a trip's leave and arrive times stay clock times: there you
 compare times or plan around them.

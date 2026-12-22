@@ -95,9 +95,6 @@
 .vehicles {
   display: inline-block;
 }
-.sep {
-  color: var(--ink-3);
-}
 
 /* The stop you came from */
 .here {

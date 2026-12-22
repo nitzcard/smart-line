@@ -17,19 +17,24 @@ const line = (line_ref: number, headsign: string, to_city?: string) => ({
   sample_ride_id: null,
 })
 
-test("a stop's rows show the destination's city, its last stop under it", async ({ page, api }) => {
+test("a stop's rows say the destination once, on one line: the last stop, and its city unless the stop names it", async ({
+  page,
+  api,
+}) => {
   api.on('stop', () => ({
     stop,
-    lines: [line(235, 'מסוף אור יהודה/הורדה-אור יהודה', 'אור יהודה'), line(1, 'תל אביב מרכז')],
+    lines: [
+      line(235, 'מסוף אור יהודה/הורדה-אור יהודה', 'אור יהודה'),
+      line(104, 'מסוף כרמלית/הורדה-תל אביב יפו', 'תל אביב יפו'),
+      line(1, 'תל אביב מרכז'),
+    ],
     live_available: false,
   }))
   await page.goto('/stop/31596')
-  const row = page.getByRole('link', { name: /235/ })
-  await expect(row).toContainText('אל אור יהודה')
-  await expect(row).toContainText('מסוף אור יהודה/הורדה')
-  await expect(row).not.toContainText('מטרופולין')
-  // No known city: the whole destination, and the operator under it.
-  await expect(page.getByRole('link', { name: /תל אביב מרכז/ })).toContainText('מטרופולין')
+  const title = (n: RegExp) => page.getByRole('link', { name: n }).locator('[class*=main]')
+  await expect(title(/235/)).toHaveText('אל מסוף אור יהודה')
+  await expect(title(/104/)).toHaveText('אל מסוף כרמלית, תל אביב יפו')
+  await expect(title(/תל אביב מרכז/)).toHaveText('אל תל אביב מרכז')
 })
 
 test('the line screen opened from that row heads the same way', async ({ page, api }) => {
@@ -40,8 +45,7 @@ test('the line screen opened from that row heads the same way', async ({ page, a
   }))
   await page.goto('/stop/31596')
   await page.getByRole('link', { name: /235/ }).click()
-  const head = page.getByRole('heading', { name: 'אל אור יהודה' })
+  const head = page.getByRole('heading', { name: 'אל מסוף אור יהודה', exact: true })
   await expect(head).toBeVisible()
-  await expect(page.getByText('מסוף אור יהודה/הורדה')).toBeVisible()
   await expect(page.getByText('מטרופולין')).toHaveCount(0)
 })

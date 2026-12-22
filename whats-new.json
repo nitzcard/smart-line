@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T13:05:00Z",
+    "he": "שורות הקווים פחות צפופות: היעד בשורה אחת בלי חזרות, הדקות גדולות, ומתחתן עוד כמה דקות מגיעים שני הבאים",
+    "en": "Simpler line rows: the destination on one line, said once, big minutes, and under them the minutes until the next two"
+  },
+  {
     "time": "2026-12-22T01:22:00Z",
     "he": "רכבות: מספר הרציף וכמה דקות הרכבת מאחרת, בתחנה, בדף הקו ובשלבי המסלול",
     "en": "Trains: the platform and how many minutes late, at the station, on the line and in a route's steps"

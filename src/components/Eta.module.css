@@ -1,13 +1,18 @@
-/* Minutes until the next vehicle, with the clock time under it. */
+/* Minutes until the next vehicle, with the ones after it under them. */
 .eta {
   text-align: end;
   line-height: 1;
   white-space: nowrap;
 }
 .minutes {
-  font-size: 20px;
+  font-size: 24px;
 }
-.live .minutes {
+/* A word, not a number: smaller, so it leaves the destination its room. */
+.now {
+  font-size: 18px;
+}
+.live .minutes,
+.live .unit {
   color: var(--live);
 }
 /* Timetable only (live not in, or unavailable): grey and lighter, so it never reads as a live time or one still
@@ -19,13 +24,16 @@
 .unit {
   font-size: 12px;
   color: var(--ink-2);
-  margin-inline-start: 2px;
+  margin-inline-start: 3px;
 }
-.at {
+.next {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
+}
+.nextLive {
+  color: var(--live);
 }
 .late {
   color: var(--late);

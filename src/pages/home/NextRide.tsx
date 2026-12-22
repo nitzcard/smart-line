@@ -11,7 +11,6 @@ import { mergeStopLines } from '../../../shared/stopLines'
 import type { LatLon } from '../../types'
 import { Button } from '../../ui/Button'
 import buttons from '../../ui/Buttons.module.css'
-import { cx } from '../../lib/cx'
 import rows from '../../ui/Rows.module.css'
 import status from '../../ui/Status.module.css'
 import { SkeletonRows } from '../../ui/SkeletonRows'
@@ -76,7 +75,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
             return (
               <li key={`${r.route.line_ref}:${r.board.code}`}>
                 <Link
-                  className={cx(rows.row, rows.split)}
+                  className={rows.row}
                   data-press-whole
                   to="/line"
                   search={lineSearch(line ?? r.route, r.board.code)}

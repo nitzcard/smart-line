@@ -75,3 +75,41 @@ export function joinVariants(lines: StopLine[]): StopLine[] {
     }
   })
 }
+
+/** One coming arrival of a line at a stop. */
+interface Arrival {
+  time: string
+  live: boolean
+  /** A live one's timetable time, when its source says it (trains). */
+  sched?: string
+}
+
+/** A live bus is taken for a timetable ride due up to this much after it: buses run late, seldom early. */
+const EARLY_MS = 3 * MIN
+
+/**
+ * A line's coming arrivals at a stop, soonest first: the live ones, and the timetable's rides after the first of
+ * them that no live one stands for. Each live arrival stands for the ride it names (trains), else for the last ride
+ * due before it (or up to EARLY_MS after it), so one bus never shows as two.
+ */
+export function nextArrivals(line: Pick<StopLine, 'live' | 'scheduled'>, now = Date.now()): Arrival[] {
+  const coming = (iso: string) => +new Date(iso) >= now - 1.5 * MIN
+  const live = line.live
+    .flatMap((v) => (v.eta && coming(v.eta) ? [{ time: v.eta, live: true, sched: v.sched }] : []))
+    .toSorted((a, b) => a.time.localeCompare(b.time))
+  const rides = line.scheduled
+    .map((s) => s.time)
+    .filter(coming)
+    .toSorted()
+  for (const v of live) {
+    const i = v.sched
+      ? rides.findIndex((t) => +new Date(t) === +new Date(v.sched!))
+      : rides.findLastIndex((t) => +new Date(t) <= +new Date(v.time) + EARLY_MS)
+    if (i >= 0) rides.splice(i, 1)
+  }
+  const first = live[0]
+  return [
+    ...live,
+    ...rides.filter((t) => !first || +new Date(t) > +new Date(first.time)).map((time) => ({ time, live: false })),
+  ].toSorted((a, b) => +new Date(a.time) - +new Date(b.time))
+}

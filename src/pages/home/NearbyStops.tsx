@@ -5,7 +5,6 @@ import { FavoriteButton } from '../../components/FavoriteButton'
 import { LineDestination } from '../../components/LineDestination'
 import { Link } from '../../components/Link'
 import { useI18n } from '../../i18n/useI18n'
-import { cx } from '../../lib/cx'
 import { lineSearch } from '../../lib/nav'
 import { useName } from '../../lib/names'
 import { queries } from '../../lib/queries'
@@ -84,7 +83,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
           {lines.map((l) => (
             <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
               <FavoriteButton line={lineSearch(l)} />
-              <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, stop.code)}>
+              <Link className={rows.row} data-press-whole to="/line" search={lineSearch(l, stop.code)}>
                 <Chip route={l} />
                 <LineDestination line={l} />
                 <Eta line={l} checking={live.isPending} />

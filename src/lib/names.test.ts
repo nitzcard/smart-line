@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { destinationLine } from '../../shared/headsign'
 import { englishName, tidyEnglish } from '../../shared/names'
 
 const en = {
@@ -34,5 +35,17 @@ describe('englishName', () => {
 describe('hebrew keys', () => {
   it("reads ת''א as ת\"א and ignores stray spaces", () => {
     expect(englishName("מסוף אוניברסיטת ת''א/הורדה -תל אביב  יפו", en)).toBe('TA University/Disembark, Tel Aviv-Yafo')
+  })
+})
+
+describe('destinationLine', () => {
+  it('says the last stop, then its city, without the "alighting only" mark', () => {
+    expect(destinationLine('מסוף כרמלית/הורדה', 'תל אביב יפו')).toBe('מסוף כרמלית, תל אביב יפו')
+    expect(destinationLine('TA University/Disembark', 'Tel Aviv-Yafo')).toBe('TA University, Tel Aviv-Yafo')
+  })
+
+  it('leaves the city out when the stop names it, or when it is unknown', () => {
+    expect(destinationLine('מסוף אור יהודה/הורדה', 'אור יהודה')).toBe('מסוף אור יהודה')
+    expect(destinationLine('נהריה', '')).toBe('נהריה')
   })
 })

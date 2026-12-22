@@ -259,8 +259,8 @@ const he = {
   estimated: 'משוער',
   liveEstimated: 'זמן אמת משוער',
   liveEstimatedWhy: 'זמנים משוערים, לפי מיקום האוטובוס',
-  liveAt: (time: string) => `${time} בזמן אמת`,
-  scheduledAt: (times: string) => `לפי הלו״ז ${times}`,
+  // Before the minutes until a line's vehicles after the next one: "הבא: 33, 46".
+  nextArrivals: 'הבא:',
   // Trains, from Israel Railways.
   train: {
     platform: (n: number) => `רציף ${n}`,
@@ -862,8 +862,7 @@ const en: Messages = {
   estimated: 'estimated',
   liveEstimated: 'live, estimated',
   liveEstimatedWhy: 'estimated from bus locations',
-  liveAt: (time) => `${time} live`,
-  scheduledAt: (times) => `Scheduled ${times}`,
+  nextArrivals: 'Next:',
   train: {
     platform: (n) => `Platform ${n}`,
     late: (min) => `${min} min late`,

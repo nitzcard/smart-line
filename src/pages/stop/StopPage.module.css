@@ -31,8 +31,7 @@
   opacity: 0.75;
 }
 
-/* A line with an announced change: a short red mark on a third line under the last stop, so the stop's name keeps
-   its whole width. Inline text (not a flex box); the icon is centred on the letters. */
+/* A line with an announced change: a short red mark on a line of its own under the destination. Inline text (not a flex box); the icon is centred on the letters. */
 .changed {
   color: var(--late);
   font-weight: 600;
