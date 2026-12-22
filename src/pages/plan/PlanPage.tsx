@@ -458,7 +458,7 @@ function ItinCard(props: {
             {liveLoading ? (
               <p className={styles.fact} data-tone="live">
                 <span className="sr-only">{m.liveChecking}</span>
-                <span className={cx(status.liveFillBar, styles.liveLoading)} aria-hidden="true" />
+                <span className={cx(status.liveFlickerBar, styles.liveLoading)} aria-hidden="true" />
               </p>
             ) : null}
             {[live, fact].map((f) =>

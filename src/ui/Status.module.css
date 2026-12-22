@@ -42,73 +42,44 @@
   }
 }
 
-/* Live time still being asked (curlbus), the one cue for it everywhere: green that fills slowly like an hourglass,
-   bottom to top (a bar: start to end), holds full a moment, empties and fills again until the answer comes.
-   `liveFill` on text (grey, with a green copy of it from `data-fill` over it, uncovered from the bottom up);
-   `liveFillBar` on an empty bar where the live time will go. Both move clip-path or transform, never a background
-   clipped to text: browsers didn't repaint that, so the fill ran once and stayed green. Reduced motion: half full. */
-.liveFill {
-  /* Its own box, so the green copy lies exactly on the grey digits (inline, it sat off them: a double font). */
-  display: inline-block;
-  position: relative;
-  color: var(--ink-3);
-}
-.liveFill::after {
-  content: attr(data-fill);
-  position: absolute;
-  inset: 0;
+/* Live time still being asked, the one cue for it everywhere: green that flickers, two quick dips and a rest, like a
+   station board catching its signal, until the answer comes and it stands still. `liveFlicker` on the time itself;
+   `liveFlickerBar` on an empty bar where the live time will go. Two dips in 1.5 s, under the 3 flashes a second that
+   can trigger seizures. Reduced motion: faded, still. */
+.liveFlicker {
   color: var(--live);
-  clip-path: inset(100% 0 0 0);
-  animation: liveFillUp 2.4s ease-in-out infinite;
 }
-.liveFillBar {
+.liveFlickerBar {
   display: block;
-  position: relative;
-  overflow: hidden;
   height: 10px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--live) 20%, transparent);
-}
-.liveFillBar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
   background: var(--live);
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: liveFillBarUp 2.4s ease-in-out infinite;
 }
-.liveFillBar:dir(rtl)::after {
-  transform-origin: right;
+.liveFlicker,
+.liveFlickerBar {
+  animation: liveFlicker 1.5s ease-in-out infinite;
 }
-@keyframes liveFillUp {
-  80%,
-  90% {
-    clip-path: inset(0 0 0 0);
-  }
+@keyframes liveFlicker {
+  0%,
+  60%,
   to {
-    clip-path: inset(100% 0 0 0);
+    opacity: 1;
   }
-}
-@keyframes liveFillBarUp {
-  80%,
-  90% {
-    transform: scaleX(1);
+  15% {
+    opacity: 0.15;
   }
-  to {
-    transform: scaleX(0);
+  28% {
+    opacity: 0.8;
+  }
+  42% {
+    opacity: 0.15;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .liveFill::after,
-  .liveFillBar::after {
+  .liveFlicker,
+  .liveFlickerBar {
     animation: none;
-  }
-  .liveFill::after {
-    clip-path: inset(50% 0 0 0);
-  }
-  .liveFillBar::after {
-    transform: scaleX(0.5);
+    opacity: 0.5;
   }
 }
 

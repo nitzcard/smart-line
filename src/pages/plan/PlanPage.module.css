@@ -250,7 +250,7 @@
 .fact[data-tone='bad']::before {
   background: var(--late);
 }
-/* Where the live time will show, while curlbus is asked (#68): the app's live-loading bar (status.liveFillBar). */
+/* Where the live time will show, while curlbus is asked (#68): the app's live-loading bar (status.liveFlickerBar). */
 .liveLoading {
   width: 12em;
   max-width: 60vw;
