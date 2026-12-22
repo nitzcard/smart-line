@@ -11,7 +11,7 @@ export interface PayApp {
   /** App Store id. */
   ios: string
   /** The app's own documented link (`scheme://path`), which opens it directly. Without one, its store page does. */
-  link?: { scheme: string; path: string }
+  link?: { scheme: string; path: string; androidOnly?: boolean }
   /** The maker's own web link that opens the app when it is installed, and its store page when it isn't. */
   web?: string
 }
@@ -29,7 +29,14 @@ export const PAY_APPS: readonly PayApp[] = [
   { id: 'ravpass', android: 'co.hopon.client', ios: '807807458', web: 'https://ravpass.onelink.me/AnSj/QR' },
   { id: 'pango', android: 'com.unicell.pangoandroid', ios: '434818173' },
   { id: 'egg', android: 'com.egged.egg', ios: '6751158990' },
-  { id: 'cello', android: 'air.com.cellogroup.Cellopark', ios: '499993633' },
+  {
+    id: 'cello',
+    android: 'air.com.cellogroup.Cellopark',
+    ios: '499993633',
+    // Its public transport screen, from the site's own list of links the app opens. Android only: there a missing app
+    // means its store page, but an iPhone would show the site's "not found" page.
+    link: { scheme: 'https', path: 'www.cellopark.co.il/rav-pass/', androidOnly: true },
+  },
 ]
 
 type Phone = 'android' | 'ios' | null
@@ -51,7 +58,8 @@ export function payTarget(app: PayApp, phone: Phone): { url: string; direct: boo
       direct: true,
     }
   if (app.web && phone) return { url: app.web, direct: true }
-  if (app.link && phone === 'ios') return { url: `${app.link.scheme}://${app.link.path}`, direct: true }
+  if (app.link && !app.link.androidOnly && phone === 'ios')
+    return { url: `${app.link.scheme}://${app.link.path}`, direct: true }
   return {
     url:
       phone === 'ios'
