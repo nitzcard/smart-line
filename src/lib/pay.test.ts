@@ -20,12 +20,16 @@ describe('payTarget', () => {
     expect(payTarget(app('cello'), 'ios')).toEqual({ url: 'https://apps.apple.com/il/app/id499993633', direct: false })
   })
 
-  it("opens Rav-Pass by its own scheme, not through its maker's web page", () => {
+  it('opens Rav-Pass and egg on their bus QR scanner', () => {
     expect(payTarget(app('ravpass'), 'android')).toEqual({
-      url: 'intent://#Intent;scheme=hopon;package=co.hopon.client;end',
+      url: 'intent://app.ravpass.co.il/app_actions/pay/bus#Intent;scheme=https;package=co.hopon.client;end',
       direct: true,
     })
-    expect(payTarget(app('ravpass'), 'ios')).toEqual({ url: 'hopon://', direct: true })
+    expect(payTarget(app('egg'), 'android')).toEqual({
+      url: 'intent://egg.hopon.co/app_actions/pay/bus#Intent;scheme=https;package=com.egged.egg;end',
+      direct: true,
+    })
+    expect(payTarget(app('egg'), 'ios')).toEqual({ url: 'https://egg.hopon.co/app_actions/pay/bus', direct: true })
   })
 
   it("goes to the phone's own store for the rest", () => {

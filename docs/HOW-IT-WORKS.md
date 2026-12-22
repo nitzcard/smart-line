@@ -509,19 +509,18 @@ Smart Line never handles the payment: only the apps the Ministry of Transport ap
 beside the location button on the map) opens `/pay`, where a tap picks an app and opens it; after that the button opens the picked app at once, over
 that same screen, so another can be picked on the way back. The choice stays in this browser (`src/lib/pay.ts`).
 
-How far the link goes depends on the payment app. We found no public ministry API or link that opens a payment app's
-scan screen, and only Cello lists an address that looks like one (Dec 2026):
+How far the link goes depends on the payment app (Dec 2026). On Android every link names its app, so a missing app means
+its store page, never a web page:
 
-- **Moovit** documents `moovit://` links, so it opens directly, on its nearby screen. On Android the store page opens
-  instead when it isn't installed.
-- **Rav-Pass** opens by `hopon://`, the address its maker's own web link (`ravpass.onelink.me/AnSj/QR`) sends the phone
-  to. We use that address, not the web link: a page that opens and then jumps ends in the store. On Android a missing app
-  means its store page.
+- **Rav-Pass and egg** open on their bus QR scanner: `/app_actions/pay/bus` on `app.ravpass.co.il` and `egg.hopon.co`
+  (egg is built on Rav-Pass's system). Each site lists its app as the one that opens its links (`assetlinks.json`); the
+  path is the one the open-source Kav app uses. On iPhone, Rav-Pass opens by `hopon://`, on its first screen.
+- **Moovit** documents `moovit://` links, none to its payment screen: it opens on its nearby screen.
 - **Cello** lists `/rav-pass/` among the addresses its app opens (`www.cellopark.co.il/apple-app-site-association`), so on
   Android it should open on public transport. On iPhone, through its store page.
-- **The rest** document no link, so their store page opens, where "Open" starts the app.
+- **Pango** has no link we know of, so its store page opens, where "Open" starts the app.
 
-An app that gives us a link to its scan screen gets it as its `link` in `PAY_APPS`.
+A new link goes in `PAY_APPS` as `androidLink` or `iosLink`.
 
 ### 2.16 Your location
 
