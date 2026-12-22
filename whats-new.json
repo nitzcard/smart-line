@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T16:10:00Z",
+    "he": "במסך הבית, גם ליד הנסיעה הבאה כתוב כשזמני האמת נטענים וכשהם לא זמינים",
+    "en": "On home, the next ride also says when live times are loading, and when they're unavailable"
+  },
+  {
     "time": "2026-12-22T15:40:00Z",
     "he": "כשזמני האמת לא מגיעים, הדקות לא נעשות אפורות אחרי ניסיון אחד: מנסים שוב, ורק אז עוברים ברוגע ללוח הזמנים, בלי להבהב שוב ושוב",
     "en": "When live times don't come, the minutes no longer go grey after one try: the app tries again, then settles calmly on the timetable without flickering on and off"

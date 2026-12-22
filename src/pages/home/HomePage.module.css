@@ -34,6 +34,7 @@
 }
 .stopLive {
   color: var(--ink-3);
+  font-size: 13px;
   white-space: nowrap;
 }
 

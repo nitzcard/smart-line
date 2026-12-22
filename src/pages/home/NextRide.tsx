@@ -59,6 +59,12 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
     const merged = mergeStopLines(s?.data, l?.data, s?.dataUpdatedAt || l?.dataUpdatedAt || 0)
     return merged?.lines.find((x) => x.line_ref === lineRef)
   }
+  // On the title's own line, at its empty end, as on the nearby stops' lines.
+  const liveNote = codes.some(asking)
+    ? m.liveChecking
+    : live.length && live.every((l) => l.isError || !l.data)
+      ? m.liveFailed
+      : null
 
   return (
     <section aria-labelledby="next-ride">
@@ -69,6 +75,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
         <h3 id="next-ride" className={styles.sectionTitle}>
           <span className={rows.title}>{m.toward(name(dest.label))}</span>
         </h3>
+        {liveNote ? <span className={styles.stopLive}>{liveNote}</span> : null}
       </div>
       {rides.length ? (
         <ul className={rows.list}>
