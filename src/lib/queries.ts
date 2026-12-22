@@ -1,4 +1,5 @@
-import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { QueryClient, notifyManager, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import type { Args, Operation, SearchPart, Trip } from '../../shared/engine'
 import type { Basis, Itinerary, LngLat, Mode, RideStop, Route, Vehicle } from '../types'
 import { ask } from './engine'
@@ -23,6 +24,35 @@ const LIVE_RETRY_MS = 3_000
  */
 export const liveAsking = (q: { data: unknown; errorUpdateCount: number }) =>
   q.data === undefined && q.errorUpdateCount < LIVE_TRIES
+
+/** How long a stop's times flicker on after its own live answer, waiting for the other stops' to stop with them. */
+const TOGETHER_MS = 5_000
+
+const onQueries = (changed: () => void) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(changed))
+const someStopAsking = () =>
+  queryClient
+    .getQueryCache()
+    .findAll({ queryKey: ['stopLive'], type: 'active' })
+    .some((q) => liveAsking(q.state))
+
+/**
+ * `asking` (liveAsking), held on until every stop on screen has its live answer, so all the times stop flickering at
+ * the same moment, not stop by stop. Holds the flicker only: an answer's minutes show at once. One slow stop holds
+ * the others for TOGETHER_MS at most.
+ */
+export function useAskingTogether(asking: boolean) {
+  const others = useSyncExternalStore(onQueries, someStopAsking)
+  const [held, setHeld] = useState(asking)
+  if (asking && !held) setHeld(true)
+  if (!asking && held && !others) setHeld(false)
+  const waiting = held && !asking
+  useEffect(() => {
+    if (!waiting) return
+    const t = setTimeout(() => setHeld(false), TOGETHER_MS)
+    return () => clearTimeout(t)
+  }, [waiting])
+  return asking || (held && others)
+}
 
 /** Asks for live times every `ms`, sooner after a failed try while they're still being looked for. */
 export const pollLive = (ms: number) => (q: { state: { data: unknown; errorUpdateCount: number } }) =>

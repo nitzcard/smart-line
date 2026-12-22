@@ -43,7 +43,7 @@
 }
 
 /* Live time still being asked, the one cue for it everywhere: green that flickers slowly and evenly, fading out and
-   back with no rest between (a rest reads as "done"), until the answer comes and it stands still. `liveFlicker` on the time itself;
+   back with no rest between (a rest reads as "done"), until the answer comes and it stands still. All of them on screen fade in step (flickerInStep.ts). `liveFlicker` on the time itself;
    `liveFlickerBar` on an empty bar where the live time will go. Reduced motion: faded, still. */
 .liveFlicker {
   color: var(--live);

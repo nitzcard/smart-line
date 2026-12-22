@@ -7,7 +7,7 @@ import { Link } from '../../components/Link'
 import { useI18n } from '../../i18n/useI18n'
 import { lineSearch } from '../../lib/nav'
 import { useName } from '../../lib/names'
-import { liveAsking, queries } from '../../lib/queries'
+import { liveAsking, queries, useAskingTogether } from '../../lib/queries'
 import { joinVariants, mergeStopLines } from '../../../shared/stopLines'
 import { useStore } from '../../store'
 import type { NearStop } from '../../types'
@@ -46,7 +46,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
   const { m } = useI18n()
   const name = useName()
   const [schedule, live] = useQueries({ queries: [queries.stop(stop.code), queries.stopLive(stop.code)] })
-  const asking = liveAsking(live)
+  const asking = useAskingTogether(liveAsking(live))
   const merged = mergeStopLines(schedule.data, live.data, schedule.dataUpdatedAt || live.dataUpdatedAt)
   const lines = joinVariants(merged?.lines ?? [])
     .filter((l) => l.next)

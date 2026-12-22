@@ -1,5 +1,10 @@
 [
   {
+    "time": "2026-12-22T20:45:00Z",
+    "he": "בזמן טעינת זמני האמת, הדקות בכל השורות מהבהבות יחד, ובמסך הבית גם מפסיקות יחד",
+    "en": "While live times load, the minutes on every row flicker together, and on home they stop together too"
+  },
+  {
     "time": "2026-12-22T20:23:00Z",
     "he": "התווית של אוטובוס במפה מסודרת יותר: הכותרת במרכז, השעות מיושרות זו מתחת לזו, ומזהה האוטובוס חזר, כדי שאפשר יהיה לדווח על בעיה",
     "en": "The label of a bus on the map is tidier: the title in the centre, the times lined up, and the bus's ID is back, so you can report a problem with it"

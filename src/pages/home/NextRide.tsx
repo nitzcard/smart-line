@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { useName } from '../../lib/names'
 import type { Destination } from '../../lib/history'
 import { lineSearch } from '../../lib/nav'
-import { liveAsking, queries } from '../../lib/queries'
+import { liveAsking, queries, useAskingTogether } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import type { LatLon } from '../../types'
 import { Button } from '../../ui/Button'
@@ -48,10 +48,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
   const codes = [...new Set(rides.map((r) => r.board.code))]
   const schedule = useQueries({ queries: codes.map((code) => queries.stop(code)) })
   const live = useQueries({ queries: codes.map((code) => queries.stopLive(code)) })
-  const asking = (code: number) => {
-    const l = live[codes.indexOf(code)]
-    return l != null && liveAsking(l)
-  }
+  const asking = useAskingTogether(live.some(liveAsking))
   const lineAt = (code: number, lineRef: number) => {
     const i = codes.indexOf(code)
     const s = schedule[i]
@@ -60,7 +57,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
     return merged?.lines.find((x) => x.line_ref === lineRef)
   }
   // On the title's own line, at its empty end, as on the nearby stops' lines.
-  const liveNote = codes.some(asking)
+  const liveNote = asking
     ? m.liveChecking
     : live.length && live.every((l) => l.isError || !l.data)
       ? m.liveFailed
@@ -101,7 +98,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
                   {/* Until the stop answers: the time the plan boards it. Flickering green while its live is asked. */}
                   <Eta
                     line={line ?? { live: [], scheduled: [{ time: r.board.time, gtfs_ride_id: 0, seq: 0 }] }}
-                    checking={asking(r.board.code)}
+                    checking={asking}
                   />
                 </Link>
               </li>

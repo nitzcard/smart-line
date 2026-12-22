@@ -8,6 +8,7 @@ import { keepInstallPrompt } from './lib/install'
 import { registerServiceWorker } from './lib/pwa'
 import { queryClient } from './lib/queries'
 import { router } from './router'
+import { flickerInStep } from './ui/flickerInStep'
 import './styles/global.css'
 
 // After a deploy, an open page may ask for old hashed chunks the server no longer has (it answers index.html).
@@ -22,6 +23,7 @@ window.addEventListener('vite:preloadError', (e) => {
 warmEngine()
 registerServiceWorker()
 keepInstallPrompt()
+flickerInStep()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

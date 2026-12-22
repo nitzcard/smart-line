@@ -87,3 +87,62 @@ test('live times we estimate ourselves say so, on home and on the stop screen', 
   await page.goto(`/stop/${STOP.code}`)
   await expect(page.locator('#sheet')).toContainText('זמנים משוערים, לפי מיקום האוטובוס')
 })
+
+test('the times of all stops flicker in step and stop together, each showing its live minutes at once', async ({
+  page,
+  api,
+}) => {
+  const far = { ...STOP, id: 20700, code: 20700, name: 'כיכר רבין' }
+  const answer: Record<number, () => void> = {}
+  const asked = Object.fromEntries([STOP, far].map((s) => [s.code, new Promise<void>((r) => (answer[s.code] = r))]))
+  api.on('nearStops', () => [
+    { ...STOP, dist: 40 },
+    { ...far, dist: 90 },
+  ])
+  api.on('stop', async ({ code }) => {
+    if (code === far.code) await new Promise((r) => setTimeout(r, 700)) // its rows come up later, mid-fade
+    return { stop: code === far.code ? far : STOP, lines: [line(null)], live_available: false }
+  })
+  api.on('stopLive', async ({ code }) => {
+    await asked[code]
+    return { stop: code === far.code ? far : STOP, lines: [line(3)], live_available: true }
+  })
+  await page.goto('/')
+  const flickers = page.locator('#sheet [class*=liveFlicker]')
+  await expect(flickers).toHaveCount(2)
+  const phases = () =>
+    flickers.evaluateAll((els) => els.map((el) => el.getAnimations().map((a) => Number(a.startTime) % 1800)))
+  await expect.poll(phases).toEqual([[0], [0]])
+
+  answer[STOP.code]!()
+  await expect(flickers.first()).toHaveText('3') // live minutes at once, flickering on with the other stop's
+  await expect(flickers).toHaveCount(2)
+  await page.evaluate(() => {
+    const counts: number[] = ((window as unknown as { counts: number[] }).counts = [])
+    const count = () => {
+      const n = document.querySelectorAll('#sheet [class*=liveFlicker]').length
+      if (n !== counts.at(-1)) counts.push(n)
+      requestAnimationFrame(count)
+    }
+    count()
+  })
+  answer[far.code]!()
+  await expect(flickers).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { counts: number[] }).counts)).toEqual([2, 0])
+})
+
+test("one slow stop doesn't keep the others flickering for long", async ({ page, api }) => {
+  const far = { ...STOP, id: 20700, code: 20700, name: 'כיכר רבין' }
+  api.on('nearStops', () => [
+    { ...STOP, dist: 40 },
+    { ...far, dist: 90 },
+  ])
+  api.on('stopLive', async ({ code }) => {
+    if (code === far.code) await new Promise(() => {})
+    return { stop: STOP, lines: [line(3)], live_available: true }
+  })
+  await page.goto('/')
+  const flickers = page.locator('#sheet [class*=liveFlicker]')
+  await expect(flickers).toHaveCount(2)
+  await expect(flickers).toHaveCount(1)
+})
