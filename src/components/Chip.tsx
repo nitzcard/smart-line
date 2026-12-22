@@ -16,7 +16,7 @@ export function Chip({
 }) {
   const { m } = useI18n()
   const mode = route.mode ?? 'bus'
-  let content: ReactNode = route.short_name
+  let content: ReactNode = m.lineShort(route.short_name)
   if (mode === 'train')
     content = (
       <>

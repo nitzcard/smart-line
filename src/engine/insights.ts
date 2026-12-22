@@ -5,6 +5,7 @@
 import type { Basis, Insights, Itinerary, Leg, LegHistory, LegLive, ReplayDay, ReplayLeg } from '../../shared/types.ts'
 import { haversine, quantile } from '../../shared/geo.ts'
 import { DEFAULT_WEIGHTS, scoreOf, USUAL_HEADWAY_MIN, type ScoreFacts } from '../../shared/ranking.ts'
+import { isWeekendLine } from '../../shared/weekendLines.ts'
 import { dayKind, weekdayKind } from './holidays.ts'
 import { israelDate, sameClockShift } from './stops.ts'
 import { iso, stride, type VehicleRow } from './stride.ts'
@@ -96,7 +97,8 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
   const start = leg.ride_start ? t(leg.ride_start) : dep - (leg.board_offset_sec ?? 0) * 1000
   // Widened to whole half hours, so routes on the same line leaving a few minutes apart share one query per day
   // (and its cache) instead of each asking for an almost identical window.
-  const windows = shifts.map((shift) => ({
+  const days = isWeekendLine(leg.route.line_ref) ? [] : shifts
+  const windows = days.map((shift) => ({
     shift,
     from: Math.floor((start - shift - 45 * MIN) / GRID) * GRID,
     to: Math.ceil((start - shift + (laterLeg ? 100 : 45) * MIN) / GRID) * GRID, // later legs: leave room for a late first leg

@@ -146,7 +146,7 @@ function InfoDialog() {
           {status.data ? (
             SOURCES.map((source) => {
               const s = status.data!.sources[source]
-              return (
+              return s ? (
                 <div key={source} className={styles.source}>
                   <h5>
                     {m.dataStatus.sources[source]}
@@ -161,7 +161,7 @@ function InfoDialog() {
                     <dd>{s.updated ? fmtDateTime(s.updated, lang) : m.dataStatus.never}</dd>
                   </dl>
                 </div>
-              )
+              ) : null
             })
           ) : (
             <p className={styles.note}>{status.isError || status.isFetched ? m.dataStatus.unavailable : '…'}</p>
