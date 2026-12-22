@@ -12,11 +12,17 @@ describe('payTarget', () => {
     expect(payTarget(app('moovit'), 'ios')).toEqual({ url: 'moovit://nearby?partner_id=smart-line', direct: true })
   })
 
+  it("uses the maker's web link on a phone", () => {
+    const direct = { url: 'https://ravpass.onelink.me/AnSj/QR', direct: true }
+    expect(payTarget(app('ravpass'), 'android')).toEqual(direct)
+    expect(payTarget(app('ravpass'), 'ios')).toEqual(direct)
+  })
+
   it("goes to the phone's own store for the rest", () => {
-    expect(payTarget(app('ravpass'), 'android').url).toBe(
-      'https://play.google.com/store/apps/details?id=co.hopon.client',
+    expect(payTarget(app('pango'), 'android').url).toBe(
+      'https://play.google.com/store/apps/details?id=com.unicell.pangoandroid',
     )
-    expect(payTarget(app('ravpass'), 'ios').url).toBe('https://apps.apple.com/il/app/id807807458')
+    expect(payTarget(app('pango'), 'ios').url).toBe('https://apps.apple.com/il/app/id434818173')
   })
 
   it('never uses an app link on a computer', () => {

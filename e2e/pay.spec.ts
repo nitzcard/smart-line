@@ -5,7 +5,7 @@ import { PHONE } from './phone.ts'
 // Paying happens in another app: the Pay button goes to the one picked before.
 test.use(PHONE)
 
-const RAV_PASS = 'https://play.google.com/store/apps/details?id=co.hopon.client'
+const RAV_PASS = 'https://ravpass.onelink.me/AnSj/QR'
 
 /** Keeps the addresses opened in a new window instead of opening them. */
 async function catchOpened(page: Page) {

@@ -12,6 +12,8 @@ export interface PayApp {
   ios: string
   /** The app's own documented link (`scheme://path`), which opens it directly. Without one, its store page does. */
   link?: { scheme: string; path: string }
+  /** The maker's own web link that opens the app when it is installed, and its store page when it isn't. */
+  web?: string
 }
 
 /** The ministry's approved apps (bus.gov.il/mobile-payment, Dec 2026). */
@@ -23,7 +25,8 @@ export const PAY_APPS: readonly PayApp[] = [
     // moovit.com/developers/deeplinking: no link to its payment screen, "nearby" is the nearest.
     link: { scheme: 'moovit', path: 'nearby?partner_id=smart-line' },
   },
-  { id: 'ravpass', android: 'co.hopon.client', ios: '807807458' },
+  // HopOn's own link (AppsFlyer OneLink).
+  { id: 'ravpass', android: 'co.hopon.client', ios: '807807458', web: 'https://ravpass.onelink.me/AnSj/QR' },
   { id: 'pango', android: 'com.unicell.pangoandroid', ios: '434818173' },
   { id: 'egg', android: 'com.egged.egg', ios: '6751158990' },
   { id: 'cello', android: 'air.com.cellogroup.Cellopark', ios: '499993633' },
@@ -47,6 +50,7 @@ export function payTarget(app: PayApp, phone: Phone): { url: string; direct: boo
       url: `intent://${app.link.path}#Intent;scheme=${app.link.scheme};package=${app.android};end`,
       direct: true,
     }
+  if (app.web && phone) return { url: app.web, direct: true }
   if (app.link && phone === 'ios') return { url: `${app.link.scheme}://${app.link.path}`, direct: true }
   return {
     url:
@@ -60,7 +64,7 @@ export function payTarget(app: PayApp, phone: Phone): { url: string; direct: boo
 /** Call from the tap itself: browsers don't open another app without one. */
 export function openPayApp(app: PayApp) {
   const { url, direct } = payTarget(app, phoneOf())
-  if (direct) window.location.href = url
+  if (direct && !url.startsWith('https:')) window.location.href = url
   else window.open(url, '_blank', 'noopener')
 }
 

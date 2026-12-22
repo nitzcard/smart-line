@@ -505,6 +505,8 @@ scan screen, and none of the apps documents one (Dec 2026):
 
 - **Moovit** documents `moovit://` links, so it opens directly, on its nearby screen. On Android the store page opens
   instead when it isn't installed.
+- **Rav-Pass** has a web link of its maker's (`ravpass.onelink.me`) that opens the app, or its store page when it isn't
+  installed.
 - **The rest** document no link, so their store page opens, where "Open" starts the app.
 
 An app that gives us a link to its scan screen gets it as its `link` in `PAY_APPS`.
