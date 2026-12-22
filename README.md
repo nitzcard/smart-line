@@ -55,7 +55,7 @@ Hebrew is right-to-left, so the whole layout mirrors: the side panel sits on the
 ## Data sources (all free, no keys)
 
 - **Ministry of Transport GTFS zip** (`gtfs.mot.gov.il`): the source of everything scheduled: the stops, the timetable of the next two weeks, the lines, route shapes (`shapes.txt`) and which way traffic faces at each stop. Its firewall rejects requests from web pages, so the browser never calls it: the GitHub Action downloads it when MOT publishes a new one (evenings) and turns it into small files under `/data/`.
-- **Sababus GTFS** (`hopon-gtfs.s3.eu-central-1.amazonaws.com`): the free Shabbat buses of Ramat Gan, which MOT's feed doesn't have. The data job adds them to the same files as MOT's lines. Timetable only: nobody publishes where they are.
+- **Na'im GTFS** (`opendatasource.tel-aviv.gov.il`) and **Sababus GTFS** (`hopon-gtfs.s3.eu-central-1.amazonaws.com`): the free Shabbat buses of Tel Aviv and its neighbours, and of Ramat Gan, which MOT's feed doesn't have. The data job adds them to the same files as MOT's lines. Timetable only: nobody publishes where they are.
 - **Open Bus Stride API** (Hasadna), `open-bus-stride-api.hasadna.org.il`: only SIRI bus positions, now (~7 min behind) and on past days. The government's SIRI endpoints don't work directly; Stride archives them.
   - Max 15,000 rows per request.
   - ⚡ Filter vehicle locations by `siri_rides__scheduled_start_time_*`, **not** `recorded_at_time_*`: 0.3s vs 40s+.

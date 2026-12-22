@@ -8,6 +8,7 @@ export const WEEKEND_LINES_FROM = 1_000_000
 export const isWeekendLine = (lineRef: number) => lineRef >= WEEKEND_LINES_FROM
 
 export const SABABUS = 'סבבוס'
+export const NAIM = 'נעים בסופ"ש'
 
 /** Sababus names its lines by colour. */
 const COLOURS_EN: Record<string, string> = { לבן: 'White', כחול: 'Blue', אדום: 'Red', ירוק: 'Green' }

@@ -37,7 +37,7 @@ const TIMETABLE_DAYS = 15
 /** Imported again, even with no new feed, once fewer days than this are left in the window. */
 const TIMETABLE_MIN_AHEAD = 8
 /** Raised when the import reads the feed differently: the feed already imported is then imported again. */
-const IMPORT_VERSION = 4
+const IMPORT_VERSION = 5
 
 const exists = (file: string) =>
   readFile(file).then(
@@ -112,8 +112,9 @@ async function mot() {
   if (!mot.lines || !mot.stops?.length) throw new Error('MOT GTFS has no calendar, routes or stops')
   for (const { feed, zip } of weekend)
     try {
-      const n = await addWeekendFeed(mot, zip, feed, { from, days: TIMETABLE_DAYS })
-      report('ok', `${feed.id}: ${n} lines`, 'weekend')
+      const { added, broken } = await addWeekendFeed(mot, zip, feed, { from, days: TIMETABLE_DAYS })
+      const left = broken.length ? `, left out for impossible times: ${broken.join(', ')}` : ''
+      report('ok', `${feed.id}: ${added} lines${left}`, 'weekend')
     } catch (e) {
       report('warn', `${feed.id}: ${(e as Error).message}`, 'weekend')
     }
