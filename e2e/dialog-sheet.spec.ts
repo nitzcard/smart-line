@@ -1,5 +1,7 @@
-// Phones: a dialog is a sheet from the bottom edge, and pulling it down by its title closes it (ui/Dialog.tsx).
+// Phones: a dialog is a sheet from the bottom edge, and pulling it down from anywhere closes it (ui/SheetGrip.tsx).
+import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
+import { drag } from './touch.ts'
 
 const SHOTS = process.env.DIALOG_SHOTS
 
@@ -66,4 +68,62 @@ test('the dimmed page only brightens while a dialog closes', async ({ page }) =>
   const dim = await page.evaluate(() => (window as unknown as { dim: number[] }).dim)
   expect(Math.min(...dim)).toBeLessThan(1)
   expect(dim).toEqual(dim.toSorted((a, b) => b - a))
+})
+
+test('a finger pulls a dialog down from its text and buttons, not only the handle', async ({ page }) => {
+  await page.goto('/')
+  const open = () => page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ }).click()
+  const dialog = page.getByRole('dialog')
+  const centre = async (l: Locator) => {
+    const b = (await l.boundingBox())!
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  await open()
+  await page.waitForTimeout(400) // the rise ends
+  const top = (await dialog.boundingBox())!.y
+
+  // From the checkbox: the sheet follows, springs back, and the box is not ticked.
+  const box = await centre(dialog.getByText(/screenshot|צילום מסך/).first())
+  await drag(page, box.x, box.y, box.y + 60, async () => {
+    expect((await dialog.boundingBox())!.y).toBeGreaterThan(top + 10)
+  })
+  await expect.poll(async () => Math.round((await dialog.boundingBox())!.y)).toBe(Math.round(top))
+  await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+
+  // From the text.
+  const text = await centre(dialog.locator('p').first())
+  await drag(page, text.x, text.y, text.y + 350)
+  await expect(dialog).toBeHidden()
+})
+
+test('a scrolled dialog scrolls back up before a swipe down closes it', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 360 }) // too short for the form
+  await page.goto('/')
+  await page.getByRole('button', { name: /^(Send feedback|שליחת משוב)$/ }).click()
+  const dialog = page.getByRole('dialog')
+  await page.waitForTimeout(400) // the rise ends
+  const sheet = dialog.locator('xpath=..')
+  await sheet.evaluate((el) => (el.scrollTop = 150))
+  await drag(page, 6, 120, 220)
+  await expect(dialog).toBeVisible()
+  await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBeLessThan(100)
+  await sheet.evaluate((el) => (el.scrollTop = 0))
+  await drag(page, 6, 120, 330)
+  await expect(dialog).toBeHidden()
+})
+
+test('the search sheet closes with a pull down on its empty space', async ({ page }) => {
+  await page.goto('/')
+  await page
+    .getByRole('button', { name: /חיפוש קו|קו \/ תחנה/ })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog')
+  // react-aria keeps the sheet unseen until it knows whether the keyboard opens.
+  await expect(dialog.locator('xpath=..')).toHaveCSS('opacity', '1')
+  await page.waitForTimeout(300) // the rise ends
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/search-phone.png` })
+  const b = (await dialog.boundingBox())!
+  await drag(page, b.x + 12, b.y + 24, b.y + b.height)
+  await expect(dialog).toBeHidden()
 })

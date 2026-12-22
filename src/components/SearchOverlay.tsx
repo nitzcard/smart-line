@@ -1,6 +1,6 @@
 import { useQueries } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Autocomplete,
   Button,
@@ -20,6 +20,7 @@ import { AriaLocale } from '../ui/AriaLocale'
 import buttons from '../ui/Buttons.module.css'
 import styles from './SearchOverlay.module.css'
 import status from '../ui/Status.module.css'
+import { SheetGrip } from '../ui/SheetGrip'
 import { lineKey, useFrequentDestinations, useFrequentLines } from '../lib/history'
 import { lineSearch, parseLineSearch, routeFromSearch, type LineSearch } from '../lib/nav'
 import { queries } from '../lib/queries'
@@ -49,12 +50,20 @@ export function SearchOverlay({ end }: { end: SearchFor }) {
   const { m } = useI18n()
   useKeyboardInset()
   const closeSearch = useStore((s) => s.closeSearch)
+  const card = useRef<HTMLDivElement>(null)
+  // Pulled down (phones): the card slides out from where the finger left it, then the search closes.
+  const slideOut = () => {
+    if (!card.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return closeSearch()
+    const slide = card.current.animate({ transform: 'translateY(100%)' }, { duration: 180, fill: 'forwards' })
+    slide.onfinish = closeSearch
+  }
   const label = end === 'from' ? m.searchFrom : end === 'to' ? m.searchTo : m.searchLinePlaceholder
   return (
     <AriaLocale>
       <ModalOverlay className={styles.backdrop} isOpen onOpenChange={(open) => !open && closeSearch()} isDismissable>
-        <Modal className={styles.card}>
+        <Modal className={styles.card} ref={card}>
           <Dialog className={styles.dialog} aria-label={label} data-swipe-panel="">
+            <SheetGrip close={slideOut} />
             <SearchPanel end={end} label={label} />
           </Dialog>
         </Modal>

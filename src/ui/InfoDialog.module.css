@@ -169,13 +169,8 @@
   text-align: end;
 }
 
-/* The pull handle: phones only (below). */
-.grip {
-  display: none;
-}
-
 /* Phones: a sheet that rises from the bottom edge, as native apps show menus, details and forms: in the thumb's
-   reach, with a grip to pull it down (ui/Dialog.tsx), over a dimmed page so it reads as a window, not as the
+   reach, pulled down to close (ui/SheetGrip.tsx), over a dimmed page so it reads as a window, not as the
    app's own sheet. It sits above the on-screen keyboard (--kb, lib/keyboardInset.ts) and the home indicator. */
 @media (max-width: 899.98px) {
   .overlay {
@@ -191,24 +186,9 @@
     padding-bottom: env(safe-area-inset-bottom);
     transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
   }
+  /* The handle (SheetGrip.tsx) shares its height with the padding above the title. */
   .grip {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    display: grid;
-    place-items: center;
-    height: 14px;
     margin-bottom: -10px;
-    touch-action: none;
-  }
-  .grip span {
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--rule);
-  }
-  .head {
-    touch-action: none;
   }
   .overlay[data-entering] .dialog {
     animation: sheet-up 0.26s cubic-bezier(0.2, 0, 0, 1);
