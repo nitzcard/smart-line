@@ -18,7 +18,7 @@ const stops = [0, 10, 20].map((min, i) => ({
 }))
 const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
 
-test('a tapped bus shows its time on the road and the timetable where it is', async ({ page, api }) => {
+test('a tapped bus shows its time on the road, departure and lateness, a line each', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   // Left at 06:35 (planned), seen at 06:59 by the second stop, due there at 06:45: 14 minutes late.
   api.on('vehiclesLive', () => [
@@ -36,6 +36,14 @@ test('a tapped bus shows its time on the road and the timetable where it is', as
   await page.goto(LINE)
   await page.locator('.maplibregl-marker').filter({ hasText: '68' }).click()
   const popup = page.locator('.maplibregl-popup')
-  await expect(popup).toContainText('בדרך 24 דק׳ · יציאה 06:35')
-  await expect(popup).toContainText('לפי הלו״ז כאן ב־06:45 · מאחר 14 דק׳')
+  // One fact a line, top to bottom.
+  await expect(popup.locator('b, span, small')).toHaveText([
+    'אוטובוס 68',
+    'בדרך 24 דק׳',
+    'יציאה 06:35',
+    'מאחר 14 דק׳',
+    /^עודכן לפני/,
+  ])
+  const tops = await popup.locator('b, span, small').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(5)
 })

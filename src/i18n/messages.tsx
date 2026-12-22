@@ -282,15 +282,11 @@ const he = {
   timetableDone: 'אין עוד יציאות היום',
   timetableNoOther: 'אין יציאות נוספות היום',
   timetableAlso: 'גם ב:',
-  kmh: (n: number) => `${n} קמ״ש`,
-  vehicleId: (id: string) => `מזהה ${id}`,
   updatedAgo: (s: number) => (s < 90 ? `עודכן לפני ${s} שניות` : `עודכן לפני ${Math.round(s / 60)} דק׳`),
-  rideSince: (min: number, start: string) =>
-    min < 0
-      ? `יוצא ב־${start}`
-      : `בדרך ${min < 60 ? `${min} דק׳` : `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`} · יציאה ${start}`,
-  rideHere: (planned: string, late: number) =>
-    `לפי הלו״ז כאן ב־${planned} · ${late > 1 ? `מאחר ${late} דק׳` : late < -1 ? `מקדים ${-late} דק׳` : 'בזמן'}`,
+  // A tapped bus's label, one fact a line.
+  rideOnRoad: (min: number) => `בדרך ${min < 60 ? `${min} דק׳` : `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`}`,
+  rideStart: (start: string) => `יציאה ${start}`,
+  rideLate: (late: number) => (late > 1 ? `מאחר ${late} דק׳` : late < -1 ? `מקדים ${-late} דק׳` : 'בזמן'),
 
   planning: 'מחפש מסלולים',
   planningTransfers: 'מחפש גם מסלולים עם החלפה…',
@@ -885,15 +881,10 @@ const en: Messages = {
   timetableDone: 'No more departures today',
   timetableNoOther: 'No other departures today',
   timetableAlso: 'Also at:',
-  kmh: (n) => `${n} km/h`,
-  vehicleId: (id) => `ID ${id}`,
   updatedAgo: (s) => (s < 90 ? `Updated ${s} s ago` : `Updated ${Math.round(s / 60)} min ago`),
-  rideSince: (min, start) =>
-    min < 0
-      ? `Leaves at ${start}`
-      : `On the road ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`} · left ${start}`,
-  rideHere: (planned, late) =>
-    `Due here ${planned} · ${late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'on time'}`,
+  rideOnRoad: (min) => `On the road ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}`,
+  rideStart: (start) => `Departure ${start}`,
+  rideLate: (late) => (late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'On time'),
 
   planning: 'Finding routes',
   planningTransfers: 'Still looking for routes with a transfer…',

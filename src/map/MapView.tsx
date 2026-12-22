@@ -794,31 +794,17 @@ function MapCanvas({ onDead }: { onDead: () => void }) {
           reactPopup(
             map,
             [v.lon, v.lat],
-            <>
+            <div className={styles.vehicleInfo}>
               <b>{lineName(m, route.mode, route.short_name)}</b>
-              <br />
-              {ride ? (
-                <>
-                  {m.rideSince(ride.elapsedMin, time(ride.start))}
-                  <br />
-                </>
-              ) : null}
+              {ride && ride.elapsedMin >= 0 ? <span>{m.rideOnRoad(ride.elapsedMin)}</span> : null}
+              {ride ? <span>{m.rideStart(time(ride.start))}</span> : null}
               {ride?.here ? (
-                <>
-                  {m.rideHere(time(ride.here.planned), ride.here.lateMin)}
-                  <br />
-                </>
+                <span className={ride.here.lateMin > 1 ? styles.vehicleLate : undefined}>
+                  {m.rideLate(ride.here.lateMin)}
+                </span>
               ) : null}
-              {v.velocity == null ? null : (
-                <>
-                  {m.kmh(v.velocity)}
-                  <br />
-                </>
-              )}
-              <small>
-                {m.vehicleId(v.vehicle_ref)} · {m.updatedAgo(age)}
-              </small>
-            </>,
+              <small>{m.updatedAgo(age)}</small>
+            </div>,
             16,
           )
         })
