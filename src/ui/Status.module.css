@@ -42,10 +42,9 @@
   }
 }
 
-/* Live time still being asked, the one cue for it everywhere: green that flickers, two quick dips and a rest, like a
-   station board catching its signal, until the answer comes and it stands still. `liveFlicker` on the time itself;
-   `liveFlickerBar` on an empty bar where the live time will go. Two dips in 1.5 s, under the 3 flashes a second that
-   can trigger seizures. Reduced motion: faded, still. */
+/* Live time still being asked, the one cue for it everywhere: green that flickers slowly and evenly, fading out and
+   back with no rest between (a rest reads as "done"), until the answer comes and it stands still. `liveFlicker` on the time itself;
+   `liveFlickerBar` on an empty bar where the live time will go. Reduced motion: faded, still. */
 .liveFlicker {
   color: var(--live);
 }
@@ -57,22 +56,11 @@
 }
 .liveFlicker,
 .liveFlickerBar {
-  animation: liveFlicker 1.5s ease-in-out infinite;
+  animation: liveFlicker 1.8s ease-in-out infinite;
 }
 @keyframes liveFlicker {
-  0%,
-  60%,
-  to {
-    opacity: 1;
-  }
-  15% {
-    opacity: 0.15;
-  }
-  28% {
-    opacity: 0.8;
-  }
-  42% {
-    opacity: 0.15;
+  50% {
+    opacity: 0.2;
   }
 }
 @media (prefers-reduced-motion: reduce) {
