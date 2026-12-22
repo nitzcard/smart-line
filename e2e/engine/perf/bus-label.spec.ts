@@ -8,8 +8,8 @@ const RECORDING_NAME = 'perf-bus-label'
 const LINE = '/line?ref=9808&op=5&mode=bus&name=9808&to=x'
 
 const label = (page: Page) => page.locator('.maplibregl-popup')
-const planned = (page: Page) => label(page).getByText(/תוכנן \d/)
-const left = (page: Page) => label(page).getByText(/יצא \d/)
+const planned = (page: Page) => label(page).locator('dt:text-is("תוכנן") + dd')
+const left = (page: Page) => label(page).locator('dt:text-is("יצא") + dd', { hasText: /\d/ })
 
 /** The line's screen with its buses, and a tap on one that is well on its way (the first drawn may still stand). */
 async function tapBus(page: Page, sw: Stopwatch) {

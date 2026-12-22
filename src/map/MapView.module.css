@@ -39,12 +39,32 @@
   line-height: 20px;
 }
 
-/* A tapped bus: one short fact a line, top to bottom. */
+/* A tapped bus: its line and lateness centred, over a table whose values all start at the same place. */
 .vehicleInfo {
-  display: flex;
-  flex-direction: column;
+  text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums; /* the counting age doesn't jitter */
+}
+.vehicleInfo > b {
+  display: block;
+  font-size: 16px;
+}
+.vehicleInfo dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 14px;
+  margin: 4px 0 0;
+  text-align: start;
+}
+.vehicleInfo dt {
+  color: var(--ink-2);
+}
+.vehicleInfo dd {
+  margin: 0;
+}
+.vehicleId {
+  user-select: text; /* to copy into a report */
+  -webkit-user-select: text;
 }
 .vehicleLate {
   color: var(--late);

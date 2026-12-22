@@ -283,11 +283,9 @@ const he = {
   timetableDone: 'אין עוד יציאות היום',
   timetableNoOther: 'אין יציאות נוספות היום',
   hoursMinutes: (min: number) => `${Math.floor(min / 60)} שע׳ ${min % 60} דק׳`,
-  // A tapped bus's label. Its age counts on: seconds, then m:ss.
-  updatedAgo: (s: number) =>
-    s < 60 ? `עודכן לפני ${s} שנ׳` : `עודכן לפני ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} דק׳`,
-  rideLeft: (at: string) => `יצא ${at}`,
-  ridePlanned: (at: string) => `תוכנן ${at}`,
+  // A tapped bus's label: a small table, each name with its value. Its age counts on: seconds, then m:ss.
+  busLabel: { left: 'יצא', planned: 'תוכנן', updated: 'עודכן', id: 'מזהה' },
+  ago: (s: number) => (s < 60 ? `לפני ${s} שנ׳` : `לפני ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} דק׳`),
   rideLate: (late: number) => (late > 1 ? `מאחר ${late} דק׳` : late < -1 ? `מקדים ${-late} דק׳` : 'בזמן'),
 
   planning: 'מחפש מסלולים',
@@ -884,11 +882,9 @@ const en: Messages = {
   timetableDone: 'No more departures today',
   timetableNoOther: 'No other departures today',
   hoursMinutes: (min) => `${Math.floor(min / 60)} h ${min % 60} min`,
-  updatedAgo: (s) =>
-    s < 60 ? `Updated ${s} s ago` : `Updated ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min ago`,
-  rideLeft: (at) => `Left ${at}`,
-  ridePlanned: (at) => `Scheduled ${at}`,
-  rideLate: (late) => (late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'on time'),
+  busLabel: { left: 'Left', planned: 'Scheduled', updated: 'Updated', id: 'Bus ID' },
+  ago: (s) => (s < 60 ? `${s} s ago` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min ago`),
+  rideLate: (late) => (late > 1 ? `${late} min late` : late < -1 ? `${-late} min early` : 'On time'),
 
   planning: 'Finding routes',
   planningTransfers: 'Still looking for routes with a transfer…',
