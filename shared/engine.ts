@@ -24,6 +24,7 @@ import type {
   ServiceAlert,
   Stop,
   StopLinesResponse,
+  TrainStop,
   TimetableResponse,
   Vehicle,
 } from './types.ts'
@@ -112,6 +113,11 @@ interface Operations {
    * from the line's stops in our files instead of Stride.
    */
   ride: { args: { id: number; at?: { line: number; stop: number; seq: number; time: string } }; result: RideResponse }
+  /**
+   * A train's platforms and delay at its stops, from Israel Railways. `codes`: every stop of the ride in order,
+   * `start`: when it leaves the first (timetable). Empty when Israel Railways doesn't list that exact train.
+   */
+  train: { args: { codes: number[]; start: string }; result: TrainStop[] }
   /** Trip options; with `via` (the user's own route, line tokens in riding order), the best trip on those lines. */
   plan: { args: Trip & { via?: string[] }; result: Plan }
   /** The trip options with no transfer: quick, shown while `plan` still looks for routes with a transfer. */
@@ -187,7 +193,7 @@ export type EngineReply = EngineAnswer & { id: number }
 // ---- What the Engine is fetching, so the screens can say why an answer is slow.
 
 /** Where the Engine gets its answers from. */
-export type Source = 'stride' | 'curlbus' | 'files' | 'places'
+export type Source = 'stride' | 'curlbus' | 'rail' | 'files' | 'places'
 /** What it's fetching there. */
 export type Topic = 'timetable' | 'gps' | 'traffic' | 'stops' | 'rides' | 'live' | 'shapes' | 'places' | 'other'
 

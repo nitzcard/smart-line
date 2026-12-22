@@ -65,14 +65,14 @@ Freshness: positions run **~7 min behind** (measured 2026-11-26: newest row 6.8â
 
 Gotchas:
 
-| Problem                                                    | What we do                                                                           |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| max 15,000 rows per request                                | page through                                                                         |
-| filter by `recorded_at_time`: 40 s+                        | filter by **`siri_rides__scheduled_start_time`**: ~0.3 s                             |
-| bogus timestamps (year 2038)                               | ignore them                                                                          |
-| rides stop reporting, or `distance_from_journey_start = 0` | **missing data, not a missing bus**                                                  |
-| Stride's stop ids differ from MOT's and change daily       | we don't use them: stops are MOT's, joined by stop **code** (the number on the sign) |
-| light rail / trains                                        | TA Red Line (operator 22) has GPS; Jerusalem LRT (21) none; trains not in SIRI       |
+| Problem                                                    | What we do                                                                                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| max 15,000 rows per request                                | page through                                                                                                                              |
+| filter by `recorded_at_time`: 40 s+                        | filter by **`siri_rides__scheduled_start_time`**: ~0.3 s                                                                                  |
+| bogus timestamps (year 2038)                               | ignore them                                                                                                                               |
+| rides stop reporting, or `distance_from_journey_start = 0` | **missing data, not a missing bus**                                                                                                       |
+| Stride's stop ids differ from MOT's and change daily       | we don't use them: stops are MOT's, joined by stop **code** (the number on the sign)                                                      |
+| light rail / trains                                        | TA Red Line (operator 22) has GPS; Jerusalem LRT (21) none; trains have positions (`vehicle_ref` is the train's number), no arrival times |
 
 ### curlbus.app: live "next bus" times per stop
 
@@ -94,6 +94,17 @@ Gotchas:
 - **ETAs that can't be right are dropped:** MOT sometimes keeps a bus's ETA at a stop it already passed ("now", while the bus drives on away from it), or gives one far too soon for where the bus is (#63). Each visit carries its bus's position and curlbus the stop's: a bus farther from the stop, in a straight line, than 1.5 km plus 1.2 km a minute until its ETA (from when MOT made the prediction) can't make it, and its visit is left out of the stop's answer (`reachable`, `src/engine/stride.ts`).
 - **Bus positions on the map (line screen, plan map):** each stop's arrivals carry the position of every bus heading there, so the Operation `vehiclesLive` asks curlbus (`https://curlbus.app/<stop code>`) for one stop only, the closest station: the line screen's stop (the one it was opened from, else the one nearest you), each plan leg's boarding stop (Emerald, Dec 16: one call, and the buses that matter are the ones on their way to you). Buses already past that stop are not shown. With no stop known, a third, two thirds and the end of each stop sequence (at most 6 stops; measured on line 56, Dec 16: those found 3 of the 5 buses all 50 stops did, and polling all 50 got curlbus to refuse a second burst), keeps the line's buses and refreshes every 10 s: the same age as an ETA. Merged on screen with Stride's (`src/lib/vehicles.ts`): when curlbus has any bus, its positions win (heading from the move since Stride's point), and buses only Stride has are dropped (minutes old, may have ended their ride); with none, Stride's on light rail and trains, and none on a bus line. A bus whose newest curlbus position is over 5 minutes old is left out: MOT keeps predicting arrivals for a bus that stopped reporting, such as one parked at night with its ride left open (#65). Stride's buses are not drawn before curlbus's first answer (else each refresh showed a bus where it was minutes ago, then jumped it ahead), and when no sample stop answers the poll fails, so the map keeps the last live positions; Stride's are used only once curlbus fails outright. curlbus gives no speed, so the line's "avg km/h" stays Stride's.
 - **Line screen's open stop uses the stop's own ETAs (Dec 19):** the line screen used to work out a stop's live time only from a bus on its map (where the bus is, plus how late it runs). A bus with no fresh position (often one waiting at its first stop) wasn't on the map, so the stop list said "10 min" in green while the line screen showed only the timetable and "none running now", and when both had the bus the minutes could differ by two or three. Now the open stop also asks `stopLive` for itself (the stop list's own query, so one shared curlbus call) and its ETAs win: the followed bus's, a bus the map lacks added to the departures (`withStopEtas`, `src/lib/vehicles.ts`). Other stops' times still come from the map's buses.
+
+### Israel Railways: train platforms and delays
+
+`https://rail-api.rail.co.il/rjpa/api/v1/timetable/searchTrain`, the search behind rail.co.il. Free but unofficial: it can change without notice, and then stations say live times are unavailable and show the timetable.
+
+- **What it gives:** every trip of a day between two stations: each train's platform at every station, and while it runs, how many minutes late it is (`etaDiffTimes` per station, else `trainPosition.calcDiffMinutes`). There is no "all trains at this station" question.
+- **Called by the Worker** (`/api/rail?from&to&date`, `worker/rail.ts`): no CORS header, and it needs the site's key, the Worker secret `RAIL_API_KEY`. It cuts the ~400 KB answer down to what we use and keeps it 30 s at the edge.
+- **At a station** (`stationLive`, `src/engine/transit.ts`): the rides due in the next 2 hours (or up to an hour ago: a late train is still coming) are covered with as few questions as possible, each to a later stop many of them share (2 for Savidor, 5 for Lod). `stopLive` answers from them, so the station screen, home, the route cards' live estimate and the "bus coming" bell all count the delay.
+- **Which train is which** (`findTrain`, `src/engine/rail.ts`): MOT's timetable has no train numbers, so a train is ours only when it calls at exactly the same stations and leaves within 5 minutes after MOT's time (MOT gives the arrival, Israel Railways the departure: 2 minutes at Savidor). Checked on Dec 22 at 6 stations. No exact match shows no platform: a wrong one is worse than none.
+- **Shown:** the platform before the last stop's name on a station's rows, beside each station on the line screen, and at the boarding station in a route's steps; "4 min late" in red. A train that hasn't set off has no delay yet, so its time stays the grey timetable one.
+- **Stations** are matched by a fixed list (MOT stop code â†’ their id) in `src/engine/rail.ts`; a new station needs a line there.
 
 ### Ministry of Transport GTFS zip: the timetable, route shapes and stop directions
 

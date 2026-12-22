@@ -10,13 +10,15 @@ import { measuredTrip, tripBreakdown } from '../../lib/itinerary'
 import { lineColor } from '../../lib/lineColor'
 import { queries } from '../../lib/queries'
 import { mapApi } from '../../map/mapApi'
-import type { Insights, Itinerary, RideResponse, RideStop } from '../../types'
+import type { Insights, Itinerary, RideResponse, RideStop, TrainStop } from '../../types'
 import { Button } from '../../ui/Button'
 import { ClockIcon, WalkIcon } from '../../ui/Icons'
 import textStyles from '../../styles/text.module.css'
 import styles from './RouteSteps.module.css'
 
 const rideData = (rs: UseQueryResult<RideResponse>[]) => rs.map((r) => r.data)
+
+const trainData = (rs: UseQueryResult<TrainStop[]>[]) => rs.map((r) => r.data)
 
 /**
  * The chosen route, step by step (#37): walk to the stop, the estimated wait there (#36), the line and its
@@ -37,6 +39,11 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
       }),
     ),
     combine: rideData,
+  })
+  // A train's platform and delay at the boarding station (Israel Railways).
+  const trains = useQueries({
+    queries: it.legs.map((l, i) => queries.train(l.route.mode, rides[i]?.stops)),
+    combine: trainData,
   })
   // Each ride's estimated wait before it, from the same breakdown as the card's minutes (live, usual or timetable).
   const waits: number[] = it.legs.map(() => 0)
@@ -60,6 +67,7 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
         const board = live ? ms(live[i]!.board) : usual && i ? rideAt[i]!.start : ms(leg.board.time)
         const alight = live ? board + live[i]!.rideMin * MIN : usual ? rideAt[i]!.end : ms(leg.alight.time)
         const r = rides[i]
+        const train = trains[i]?.find((s) => s.code === leg.board.code)
         const i0 = r?.stops.findIndex((s) => s.seq === leg.board.seq) ?? -1
         const i1 = r?.stops.findIndex((s) => s.seq === leg.alight.seq) ?? -1
         const between: RideStop[] | null = r && i0 >= 0 && i1 > i0 ? r.stops.slice(i0 + 1, i1) : null
@@ -97,6 +105,10 @@ export function RouteSteps({ it, ins }: { it: Itinerary; ins: Insights | null | 
                 />
                 <b className={textStyles.num}>{time(new Date(board).toISOString())}</b>
                 <Station s={leg.board} label={m.steps.board} />
+                {train?.platform != null ? (
+                  <span className={styles.platform}>{m.train.platform(train.platform)}</span>
+                ) : null}
+                {train?.late ? <span className={styles.late}>{m.train.late(train.late)}</span> : null}
               </p>
               {between?.length ? <Between stops={between} /> : null}
               <p className={styles.stop}>

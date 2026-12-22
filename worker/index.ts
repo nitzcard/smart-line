@@ -5,6 +5,7 @@
 //   GET  /api/walk?from=lat,lon&to=lat,lon  { meters, path } along real streets (OSRM foot)
 //   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
 //   GET  /api/alerts                announced service changes that name lines or stops (worker/alerts.ts)
+//   GET  /api/rail?from&to&date     a day's direct trains between two stations, with platforms and delays (worker/rail.ts)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
 //   GET  /api/feedback-image/<key>  a feedback screenshot, kept by the FeedbackImages Durable Object
 // Each answer is typed against shared/edge.ts, which the app calls these endpoints with.
@@ -16,12 +17,13 @@ import { fetchAlerts } from './alerts.ts'
 import { type FeedbackEnv, sendFeedback } from './feedback.ts'
 import { FeedbackImages, type ObjectNamespace, objectBucket } from './feedbackImages.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
+import { RAIL_SEC, type RailEnv, fetchRail } from './rail.ts'
 import { MAX_WALK_M, streetWalk } from './walk.ts'
 import { haversine } from '../shared/geo.ts'
 import type { LngLat } from '../shared/types.ts'
 
 /** FEEDBACK_SHOTS is the screenshot store (wrangler.jsonc); a test or dev setup may hand FEEDBACK_IMAGES directly. */
-export type Env = FeedbackEnv & { FEEDBACK_SHOTS?: ObjectNamespace }
+export type Env = FeedbackEnv & RailEnv & { FEEDBACK_SHOTS?: ObjectNamespace }
 
 const withImages = (env: Env): FeedbackEnv =>
   env.FEEDBACK_SHOTS && !env.FEEDBACK_IMAGES ? { ...env, FEEDBACK_IMAGES: objectBucket(env.FEEDBACK_SHOTS) } : env
@@ -104,6 +106,18 @@ async function alerts() {
   return list
 }
 
+/** A day's trains between two stations: every visitor shares one call to Israel Railways for RAIL_SEC. */
+async function rail(u: URL, env: Env) {
+  const [from, to] = [num(u, 'from'), num(u, 'to')]
+  const date = u.searchParams.get('date') ?? ''
+  const key = `https://smart-line.internal/api/rail/${from}/${to}/${date}`
+  const hit = await edgeCache?.match(key)
+  if (hit) return hit
+  const trains = answer('rail', await fetchRail(from, to, date, env), RAIL_SEC)
+  await edgeCache?.put(key, trains.clone())
+  return trains
+}
+
 /** "lat,lon" → [lon, lat]. */
 const point = (u: URL, name: string): LngLat => {
   const [lat, lon] = (u.searchParams.get(name) ?? '').split(',').map(Number)
@@ -147,6 +161,7 @@ async function route(req: Request, env: Env): Promise<Response> {
     return answer('walk', await streetWalk(from, to), 3600)
   }
   if (at === 'GET /api/alerts') return alerts()
+  if (at === 'GET /api/rail') return rail(u, env)
   if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
   if (at === 'POST /api/feedback')
     return answer('feedback', await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), withImages(env), u.origin))

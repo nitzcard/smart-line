@@ -180,10 +180,11 @@ The token is a fine-grained GitHub token with **Issues: read and write** on that
 
 ## 10. Configuration and deploy
 
-| Setting         | Where                                          | Meaning                            |
-| --------------- | ---------------------------------------------- | ---------------------------------- |
-| `GITHUB_TOKEN`  | Worker secret (dev: shell, or `gh auth token`) | lets the feedback form open issues |
-| `FEEDBACK_REPO` | `wrangler.jsonc` vars (dev: the origin remote) | `owner/name` that gets the issues  |
+| Setting         | Where                                          | Meaning                                                                                                |
+| --------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GITHUB_TOKEN`  | Worker secret (dev: shell, or `gh auth token`) | lets the feedback form open issues                                                                     |
+| `RAIL_API_KEY`  | Worker secret (dev: shell)                     | train platforms and delays (Israel Railways, `worker/rail.ts`); without it stations show the timetable |
+| `FEEDBACK_REPO` | `wrangler.jsonc` vars (dev: the origin remote) | `owner/name` that gets the issues                                                                      |
 
 ```
  git push main ─► GitHub Action (.github/workflows/deploy.yml) ─► Cloudflare Workers (free)

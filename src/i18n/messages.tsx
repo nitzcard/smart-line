@@ -113,6 +113,7 @@ const he = {
       vehiclesLive: 'את מיקומי הרכבים בזמן אמת',
       timetable: 'את לוח הזמנים',
       ride: 'את מסלול הנסיעה',
+      train: 'רציפים ואיחורים',
       plan: 'מסלולים',
       planDirect: 'מסלולים ישירים',
       nextLines: 'קווים להמשך הדרך',
@@ -126,6 +127,7 @@ const he = {
     sources: {
       stride: 'Stride, מאגר התחבורה הציבורית הפתוח',
       curlbus: 'curlbus, זמני הגעה בזמן אמת',
+      rail: 'רכבת ישראל, רציפים ואיחורים',
       files: 'קובצי הנתונים של האפליקציה',
       places: 'חיפוש כתובות (OpenStreetMap)',
     } satisfies Record<Source, string>,
@@ -249,6 +251,12 @@ const he = {
   liveEstimatedWhy: 'זמנים משוערים, לפי מיקום האוטובוס',
   liveAt: (time: string) => `${time} בזמן אמת`,
   scheduledAt: (times: string) => `לפי הלו״ז ${times}`,
+  // Trains, from Israel Railways.
+  train: {
+    platform: (n: number) => `רציף ${n}`,
+    late: (min: number) => `מאחר ${min} דק׳`,
+    onTime: 'בזמן',
+  },
 
   locatingVehicles: 'מאתר את הרכבים של הקו…',
   vehiclesActive: (n: number, kmh: number | null, _mode: Mode) =>
@@ -701,6 +709,7 @@ const en: Messages = {
       vehiclesLive: 'live vehicle positions',
       timetable: 'the timetable',
       ride: 'the ride’s path',
+      train: 'platforms and delays',
       plan: 'routes',
       planDirect: 'direct routes',
       nextLines: 'lines to continue with',
@@ -714,6 +723,7 @@ const en: Messages = {
     sources: {
       stride: 'Stride, the open public-transport database',
       curlbus: 'curlbus, live arrival times',
+      rail: 'Israel Railways, platforms and delays',
       files: 'the app’s data files',
       places: 'address search (OpenStreetMap)',
     },
@@ -835,6 +845,11 @@ const en: Messages = {
   liveEstimatedWhy: 'estimated from bus locations',
   liveAt: (time) => `${time} live`,
   scheduledAt: (times) => `Scheduled ${times}`,
+  train: {
+    platform: (n) => `Platform ${n}`,
+    late: (min) => `${min} min late`,
+    onTime: 'on time',
+  },
 
   locatingVehicles: 'finding this line’s buses…',
   vehiclesActive: (n, kmh, mode) => {

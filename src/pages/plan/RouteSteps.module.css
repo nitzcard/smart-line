@@ -74,6 +74,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A train's platform and delay, beside the station: they stay whole, the name gives way. */
+.platform,
+.late {
+  flex: none;
+}
+.platform {
+  font-weight: 700;
+}
+.late {
+  color: var(--late);
+}
 .between {
   display: inline-flex;
   align-items: center;

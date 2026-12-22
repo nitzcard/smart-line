@@ -206,12 +206,12 @@ export function busesDue(vehicles: Vehicle[], stops: RideStop[], seq: number): B
 /**
  * The open stop's buses with the stop's own live ETAs (curlbus, the stop list's numbers): a bus the stop knows keeps
  * its ride but comes when the stop says, and one the map lacks (no fresh position yet, e.g. waiting at its first
- * stop) is added, its ETA standing for its planned time. So the line screen and the stop list never disagree (Emerald,
+ * stop) is added, its ETA standing for its planned time unless the stop knows it (trains). So the line screen and the stop list never disagree (Emerald,
  * Dec 19). `etas`: this line's arrivals at the stop; ones more than a minute gone are left out.
  */
 export function withStopEtas(
   due: BusDue[] | undefined,
-  etas: { eta: string | null; vehicle_ref: string }[],
+  etas: { eta: string | null; vehicle_ref: string; sched?: string }[],
   now = Date.now(),
 ): BusDue[] | undefined {
   const live = etas.flatMap((e) => (e.eta && +new Date(e.eta) >= now - 60_000 ? [{ ...e, eta: e.eta }] : []))
@@ -223,7 +223,7 @@ export function withStopEtas(
     ...mine,
     ...live
       .filter((e) => !known.has(e.vehicle_ref))
-      .map((e) => ({ vehicle_ref: e.vehicle_ref, sched: e.eta, eta: e.eta })),
+      .map((e) => ({ vehicle_ref: e.vehicle_ref, sched: e.sched ?? e.eta, eta: e.eta })),
   ]
 }
 

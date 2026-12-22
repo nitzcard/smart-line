@@ -27,3 +27,6 @@
   font-size: 11px;
   color: var(--ink-3);
 }
+.late {
+  color: var(--late);
+}

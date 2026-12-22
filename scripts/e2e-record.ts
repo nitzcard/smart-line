@@ -4,7 +4,7 @@
 //   - the national stops file keeps only the stops in Gush Dan, where the specs' trips are, and each
 //     line-stops file and mot-lines.json only the lines that call there; of the timetable's rides, only those
 //     near the moments the specs ask about (the recording, which a replay runs at, and the next morning), and a
-//     line with none left goes; stop-bearings.json keeps the stops in the area
+//     line with none left goes; the train stations all stay; stop-bearings.json keeps the stops in the area
 //   - the traffic layer's GPS tiles are dropped: big, and no spec reads them (replayed, the map shows no colours)
 //   - the other bus GPS rows keep only the fields the engine reads (VEHICLE_FIELDS)
 // and fails when a trimmed HAR is still over the size limit. Record at a busy hour: the stop spec needs lines
@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
+import type { MotLines } from '../src/engine/dataFormat.ts'
 import { nextWeekdayAt8, tomorrowAt8 } from '../e2e/engine/when.ts'
 
 const DIR = path.resolve(import.meta.dirname, '..', 'e2e', 'fixtures', 'engine')
@@ -77,6 +78,13 @@ function trim(entries: Entry[], recorded: number): Entry[] {
   const windowStart = motLines
     ? Date.parse(`${(JSON.parse(motLines.response.content.text!) as { from: string }).from}T00:00:00+02:00`)
     : NaN
+  // Every train station stays, in the area or not: a train is known by all its stops (src/engine/rail.ts).
+  const stations = new Set<number>()
+  if (motLines) {
+    const lines = JSON.parse(motLines.response.content.text!) as MotLines
+    for (const [code, refs] of Object.entries(lines.stops))
+      if (refs.some((r) => lines.routes[String(r)]?.[3] === 2)) stations.add(Number(code))
+  }
   /** A pattern's rides (w: [start, days, profile]…) near the recording, on the days they run then. */
   const moments = [recorded, Date.parse(tomorrowAt8(recorded)), Date.parse(nextWeekdayAt8(recorded))]
   const keepRides = (w: number[]) => {
@@ -100,7 +108,12 @@ function trim(entries: Entry[], recorded: number): Entry[] {
   return kept.map((e) => {
     const { text } = e.response.content
     if (STOPS_FILE.test(e.request.url) && text?.startsWith('['))
-      return withText(e, (JSON.parse(text) as { lat: number; lon: number }[]).filter(inArea))
+      return withText(
+        e,
+        (JSON.parse(text) as { lat: number; lon: number; code: number }[]).filter(
+          (s) => inArea(s) || stations.has(s.code),
+        ),
+      )
     if (LINE_STOPS_FILE.test(e.request.url) && text?.startsWith('{')) {
       const lines = Object.entries(JSON.parse(text) as Record<string, { c: number[]; w?: number[] }[]>)
       return withText(

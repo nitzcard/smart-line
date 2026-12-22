@@ -22,6 +22,16 @@ export interface CurlbusVisit {
   static_info?: { route?: { destination?: { name?: { HE?: string } } } }
 }
 
+/** A direct train between two stations, from Israel Railways (worker/rail.ts). Stations by Israel Railways' ids. */
+export interface RailTrain {
+  /** The train's number. */
+  n: number
+  /** When it leaves the station asked, on Israel's clock: "HH:MM". */
+  dep: string
+  /** Every station of its whole ride, in order: platform, and minutes late (null while it isn't running). */
+  stops: { id: number; platform: number | null; late: number | null }[]
+}
+
 /** What each endpoint answers when it succeeds. */
 export interface EdgeAnswers {
   geocode: Place[]
@@ -30,6 +40,7 @@ export interface EdgeAnswers {
   /** `stop_info.location`: where the stop is (numbers here, unlike the visits'). */
   curlbus: { visits?: Record<string, CurlbusVisit[]>; stop_info?: { location?: { lat: number; lon: number } } }
   alerts: ServiceAlert[]
+  rail: RailTrain[]
   feedback: { ok: true }
 }
 export type Endpoint = keyof EdgeAnswers
@@ -44,6 +55,8 @@ export const edgeUrl = {
   walk: (from: LatLon, to: LatLon) => `/api/walk?${new URLSearchParams({ from: ll(from), to: ll(to) })}`,
   curlbus: (stopCode: number | string) => `/api/curlbus/${encodeURIComponent(stopCode)}`,
   alerts: () => '/api/alerts',
+  rail: (from: number, to: number, date: string) =>
+    `/api/rail?${new URLSearchParams({ from: String(from), to: String(to), date })}`,
   feedback: () => '/api/feedback',
 } satisfies Record<Endpoint, (...args: never[]) => string>
 

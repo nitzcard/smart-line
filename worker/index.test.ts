@@ -29,6 +29,7 @@ describe('the Edge answers every URL the app builds (shared/edge.ts)', () => {
       edgeUrl.reverse({ lat: Number.NaN, lon: 1 }, 'he'),
       edgeUrl.walk(at, { lat: 33, lon: 35 }),
       edgeUrl.curlbus('not-a-code'),
+      edgeUrl.rail(3700, 2300, 'not-a-date'),
     ]
     const unrouted = []
     for (const url of urls) if ((await ask(url)).status === 404) unrouted.push(url)

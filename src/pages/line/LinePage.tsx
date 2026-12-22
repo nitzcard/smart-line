@@ -130,6 +130,12 @@ export function LinePage({ search }: { search: LineSearch }) {
       ),
     [vehicles, data, focusSeq, stopEtas],
   )
+  // A train: its platform at each stop, and how late it runs (Israel Railways).
+  const train = useQuery(queries.train(line.mode, data?.stops)).data
+  const platforms = new Map(train?.map((t) => [t.code, t.platform]))
+  const lateAt = new Map(train?.map((t) => [t.code, t.late]))
+  const nextStop = data?.stops.find((s) => minsUntil(s.departure) + (lateAt.get(s.code) ?? 0) >= 0)
+  const late = nextStop ? lateAt.get(nextStop.code) : undefined
   const paths = useMemo(() => (shape && shape.length > 1 ? [shape] : null), [shape])
   useRouteTraffic(`line:${search.op}:${search.ref}:${search.ride ?? search.route ?? ''}`, paths)
 
@@ -332,9 +338,13 @@ export function LinePage({ search }: { search: LineSearch }) {
                 </Button>
               ) : null}
               {dest.detail}
-              {n ? null : <span className={styles.sep}> ·</span>}{' '}
+              {n && late == null ? null : <span className={styles.sep}> ·</span>}{' '}
               <span className={styles.vehicles}>
-                {!vehicles ? (
+                {late != null ? (
+                  <span className={late ? styles.late : styles.onTime}>
+                    {late ? m.train.late(late) : m.train.onTime}
+                  </span>
+                ) : !vehicles ? (
                   m.locatingVehicles
                 ) : n ? (
                   <>
@@ -388,8 +398,14 @@ export function LinePage({ search }: { search: LineSearch }) {
                 : sched
                   ? withBuses([sched], due ?? []).get(sched)?.eta
                   : undefined
+            const trainLate = lateAt.get(s.code)
+            // The delay is the shown ride's: not another train's, tapped on the map.
+            const sameRide = !follow || Math.abs(follow.place.shiftMs) < 60_000
             const real =
               stopEta ??
+              (sched && sameRide && trainLate != null && minsUntil(sched) + trainLate >= 0
+                ? new Date(ms(sched) + trainLate * 60_000).toISOString()
+                : undefined) ??
               (sched && follow && s.seq >= follow.place.seq
                 ? new Date(ms(sched) + follow.place.lateMin * 60_000).toISOString()
                 : undefined)
@@ -434,6 +450,9 @@ export function LinePage({ search }: { search: LineSearch }) {
                         <BellRingIcon />
                         <span className="sr-only">{m.getOff.watching}</span>
                       </span>
+                    ) : null}
+                    {platforms.get(s.code) != null ? (
+                      <span className={styles.platform}>{m.train.platform(platforms.get(s.code)!)}</span>
                     ) : null}
                     {sched ? (
                       <StopTime

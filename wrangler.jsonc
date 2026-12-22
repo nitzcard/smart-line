@@ -14,6 +14,7 @@
     "FEEDBACK_REPO": "nitzcard/smart-line",
   },
   // GITHUB_TOKEN (feedback) is a secret: `npx wrangler secret put GITHUB_TOKEN`.
+  // RAIL_API_KEY (train platforms and delays, worker/rail.ts) is a secret too: `npx wrangler secret put RAIL_API_KEY`.
   // Feedback screenshots: a SQLite Durable Object (worker/feedbackImages.ts). `wrangler deploy` creates it; no dashboard step.
   "durable_objects": { "bindings": [{ "name": "FEEDBACK_SHOTS", "class_name": "FeedbackImages" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackImages"] }],

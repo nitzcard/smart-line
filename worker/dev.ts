@@ -17,6 +17,7 @@ let env: Env | undefined
 const devEnv = (): Env =>
   (env ??= {
     GITHUB_TOKEN: process.env.GITHUB_TOKEN ?? quiet('gh', ['auth', 'token']),
+    RAIL_API_KEY: process.env.RAIL_API_KEY,
     FEEDBACK_REPO:
       process.env.FEEDBACK_REPO ??
       quiet('git', ['remote', 'get-url', 'origin'])?.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1],

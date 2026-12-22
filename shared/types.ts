@@ -48,6 +48,8 @@ export interface NearStop extends Stop {
 interface LiveEta extends LatLon {
   eta: string | null
   vehicle_ref: string
+  /** Its timetable time here, when the source says which ride it is (trains): the difference is its delay. */
+  sched?: string
 }
 
 export interface StopLine extends Route {
@@ -55,6 +57,8 @@ export interface StopLine extends Route {
   live: LiveEta[]
   next: string | null
   sample_ride_id: number | null
+  /** Trains: the platform of the line's next one (Israel Railways). */
+  platform?: number
 }
 
 export interface StopLinesResponse {
@@ -86,6 +90,14 @@ export interface RideStop extends LatLon {
   departure: string
   /** Metres along the route (GTFS shape_dist_traveled). */
   dist: number | null
+}
+
+/** A train's stop as Israel Railways has it now; null: it doesn't say (yet). */
+export interface TrainStop {
+  code: number
+  platform: number | null
+  /** Minutes late there (0: on time); null while the train isn't running. */
+  late: number | null
 }
 
 export interface Shape {

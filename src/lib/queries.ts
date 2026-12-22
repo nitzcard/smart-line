@@ -1,6 +1,6 @@
 import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import type { Args, Operation, SearchPart, Trip } from '../../shared/engine'
-import type { Basis, Itinerary, LngLat } from '../types'
+import type { Basis, Itinerary, LngLat, Mode, RideStop } from '../types'
 import { ask } from './engine'
 import { useStore } from '../store'
 import type { InsightsById } from './itinerary'
@@ -115,6 +115,18 @@ export const queries = {
   /** A ride's stops and road-snapped path. Timetables don't change during the day. */
   ride: (id: number, at?: Args<'ride'>['at']) =>
     queryOptions({ ...operation('ride', at ? { id, at } : { id }), staleTime: Infinity }),
+
+  /**
+   * A train's platforms and delay (Israel Railways), from its stops' codes and first departure. Off for other modes and
+   * until the ride's stops are known. A failure shows none.
+   */
+  train: (mode: Mode, stops: Pick<RideStop, 'code' | 'departure'>[] | undefined) =>
+    queryOptions({
+      ...operation('train', { codes: stops?.map((s) => s.code) ?? [], start: stops?.[0]?.departure ?? '' }),
+      enabled: mode === 'train' && !!stops?.length,
+      refetchInterval: 30_000,
+      retry: false,
+    }),
 
   /** Trip options. Tied to the moment it was asked, so never refetched on its own. */
   plan: (trip: Trip) => queryOptions({ ...operation('plan', trip), staleTime: Infinity, retry: false }),

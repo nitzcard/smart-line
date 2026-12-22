@@ -66,6 +66,17 @@
   font-size: 12px;
   color: var(--ink-3);
 }
+/* A train's platform, before its time: what a rider looks for on the way in. */
+.platform {
+  margin-inline-end: 8px;
+  color: var(--ink-2);
+}
+.late {
+  color: var(--late);
+}
+.onTime {
+  color: var(--live);
+}
 /* Loading: placeholder stops, the real rows' height (6px padding around a 14px line). */
 .timeline > .skelStop {
   display: flex;

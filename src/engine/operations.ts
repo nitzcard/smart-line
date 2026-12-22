@@ -18,6 +18,7 @@ import { askEdge } from '../../shared/edge.ts'
 import { insights } from './insights.ts'
 import { nextLines, plan } from './planner.ts'
 import { nearbyStops, searchStops, stopsInBbox } from './stops.ts'
+import { trainStops } from './rail.ts'
 import { pathTraffic } from './traffic.ts'
 import {
   lineDetails,
@@ -88,6 +89,7 @@ const answers: Answers = {
     const [stops, shape] = await Promise.all([rideStops(id), rideShape(id)])
     return { stops, shape }
   },
+  train: ({ codes, start }) => trainStops(codes, start),
   plan: (args) => plan(args),
   planDirect: (args) => plan({ ...args, direct: true }),
   nextLines: (args) => nextLines(args),

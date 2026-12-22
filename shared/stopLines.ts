@@ -19,8 +19,10 @@ export function mergeStopLines(
   const lines: StopLine[] = (schedule?.lines ?? []).map((l) => ({ ...l, live: [...l.live] }))
   for (const l of live?.lines ?? []) {
     const known = lines.find((s) => s.line_ref === l.line_ref)
-    if (known) known.live.push(...l.live)
-    else if (l.live.some((v) => v.eta)) lines.push({ ...l, live: [...l.live] })
+    if (known) {
+      known.live.push(...l.live)
+      if (l.platform != null) known.platform = l.platform
+    } else if (l.live.some((v) => v.eta)) lines.push({ ...l, live: [...l.live] })
   }
   for (const l of lines) {
     l.live.sort((a, b) => (a.eta ?? '').localeCompare(b.eta ?? ''))

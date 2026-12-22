@@ -15,6 +15,7 @@ type Source =
   | 'stride-routes' // lines (gtfs_routes)
   | 'stride-rides' // rides (gtfs_rides)
   | 'curlbus' // live arrivals (our Edge)
+  | 'rail' // trains' platforms and delays, Israel Railways (our Edge)
   | 'places' // address search (our Edge)
   | 'files' // our /data/ files
 
@@ -30,6 +31,7 @@ function sourceOf(url: string): Source | null {
     return null
   }
   if (u.pathname.startsWith('/api/curlbus/')) return 'curlbus'
+  if (u.pathname.startsWith('/api/rail')) return 'rail'
   if (u.pathname.startsWith('/api/geocode')) return 'places'
   if (u.pathname.startsWith('/data/')) return 'files'
   return null

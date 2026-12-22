@@ -35,6 +35,7 @@ import {
   motRideStops,
   rideStop,
 } from './mot.ts'
+import { isStation, stationTrains } from './rail.ts'
 import { routeShapes } from './shapes.ts'
 import { arrivalsAt, pingsNear } from './strideEta.ts'
 import { cityCentroids, getStops, israelDate, stopByCode, withDestinationCity, type Index } from './stops.ts'
@@ -232,6 +233,7 @@ const LIVE_GRACE_MS = 60_000
  */
 export async function stopLive(code: number): Promise<StopLinesResponse> {
   const stop = await stopOrThrow(code)
+  if (isStation(code)) return stationLive(stop)
   let visits: CurlbusVisit[]
   try {
     visits = await curlbusStopOrFail(stop.code)
@@ -307,6 +309,42 @@ async function stopLiveStride(stop: Stop): Promise<StopLinesResponse | null> {
   const answer = mergeStopLines(undefined, { stop, lines, live_available: true, estimated: true }, now)!
   lastLive.set(stop.code, { at: now, answer })
   return answer
+}
+
+/** A train this late still shows at its station: how far back its timetable time may be. */
+const MAX_TRAIN_LATE_MS = 60 * MIN
+
+/**
+ * A train station's lines from Israel Railways (rail.ts): each line's next train's platform, and live times for its
+ * trains already on their way (their timetable time here plus their delay). A train that hasn't set off has no live
+ * time, so it stays on the timetable; one behind it on the same line isn't shown as live ahead of it.
+ */
+async function stationLive(stop: Stop): Promise<StopLinesResponse> {
+  const now = Date.now()
+  const calls = (await motCallsAt([stop.id], now - MAX_TRAIN_LATE_MS, now + 120 * MIN, { routeType: '2' })).filter(
+    (r) => r.pickup_type !== 1,
+  )
+  const trains = await stationTrains(stop.code, calls)
+  const lines = new Map<number, StopLine>()
+  const waiting = new Set<number>()
+  for (const r of calls.toSorted((a, b) => a.departure_time.localeCompare(b.departure_time))) {
+    const at = trains.get(r.gtfs_ride_id)
+    const sched = r.departure_time
+    const eta = new Date(+new Date(sched) + (at?.late ?? 0) * MIN).toISOString()
+    if (+new Date(eta) < now - MIN) continue // left
+    const ref = r.gtfs_route__line_ref
+    let line = lines.get(ref)
+    if (!line) {
+      line = { ...routeInfo(r), scheduled: [], live: [], next: null, sample_ride_id: null }
+      if (at?.platform != null) line.platform = at.platform
+      lines.set(ref, line)
+    }
+    if (at?.late == null) waiting.add(ref)
+    // Where it is comes from Stride (its vehicle_ref is the train's number); Israel Railways says only how late.
+    else if (!waiting.has(ref)) line.live.push({ eta, sched, vehicle_ref: String(at.n), lat: 0, lon: 0 })
+  }
+  const named = await withDestinationCity([...lines.values()])
+  return { stop, lines: named, live_available: true }
 }
 
 /** Start of the Israel service day containing `at` (epoch ms). */

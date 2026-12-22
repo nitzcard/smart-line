@@ -138,6 +138,8 @@ export class MockApi {
     this.on('lineDirections', () => [])
     this.on('vehicles', () => [])
     this.on('vehiclesLive', () => [])
+    // Trains: no platforms or delays, unless a spec gives some.
+    this.on('train', () => [])
     this.on('trafficPath', ({ paths }) => ({ generated: this.now(), paths: paths.map(() => []) }))
   }
 
