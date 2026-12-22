@@ -88,7 +88,7 @@ Gotchas:
 - **Called by the Worker, not the browser:** curlbus doesn't allow browser calls (no CORS header). The engine asks `/api/curlbus/<code>`; the Worker (`worker/index.ts`) fetches curlbus and keeps each answer 10 s in Cloudflare's edge cache, so visitors watching the same stop share one call (curlbus throttles the Worker for all users at once, #67).
 - **Freshness (age of a shown ETA):** buses report to MOT about once a minute (Hasadna's retriever gets a GPS fix per bus ~every minute) → curlbus keeps each stop 30 s (`cache_ttl=30` in its `siri.py`) → our edge 10 s → the screen asks again every 10 s (stop screen, home's next ride, map buses) or 15 s (route cards' live estimate, while the trip leaves within the hour). So 0–50 s on top of MOT's own minute; faster polling would mostly repeat curlbus's same answer. Calling MOT SIRI directly would save only curlbus's 30 s.
 - **When curlbus refuses us: estimates from Stride.** Since Dec 21 curlbus answers our Worker 429/403 from every region (Frankfurt, Ireland, Tel Aviv). Then `stopLive` estimates the stop's arrivals itself (`src/engine/strideEta.ts`): one Stride `siri_vehicle_locations` query for buses pinged in the last 4 minutes within about 5 km of the stop (a closed time range and a box: ~3 s; without `recorded_at_time_to` it takes a minute or fails). Each bus on a line that calls at the stop is placed on the nearest segment of that line's stop sequence (our MOT files), and the timetable's ride time from there to the stop is added to its ping time. Buses past the stop (nearer the segment after it), off the route or over an hour away are left out. Stride's positions are about a minute old. They show as live (green), like curlbus's, with a small "estimated" on the line that says live: the stop's subtitle, home's nearby stops, the route card's live arrival.
-- **When curlbus fails for a stop:** some stops get a 500 from curlbus.app itself (seen 2026-12-14: about 1 valid stop in 5, busy ones like Hashalom station and Azrieli among them; others answer with a timestamp hours old). A failed poll doesn't wipe live times: `stopLive` serves the stop's last answer for up to a minute, then fails. The stop screen's subtitle and each of home's nearby stops then say "live times unavailable now" (curlbus failing) or "no bus on its way" (curlbus answered with no bus), and the rows show the timetable. The Worker runs its `/api` in one place, Israel (`placement` in `wrangler.jsonc`; curlbus refuses every region alike), and on a curlbus 429, 500 or timeout it serves the stop's copy up to 60 s old. Home says "checking live…" until curlbus has first answered; on the stop screen, home's nearby stops and home's next ride, each row's timetable minutes fill slowly with green from the bottom up like an hourglass, again and again, until then (`Eta` `checking`). That filling green (`liveFill`/`liveFillBar` in `ui/Status.module.css`) is the app's one cue for a live time still being asked, on every screen.
+- **When curlbus fails for a stop:** some stops get a 500 from curlbus.app itself (seen 2026-12-14: about 1 valid stop in 5, busy ones like Hashalom station and Azrieli among them; others answer with a timestamp hours old). A failed poll doesn't wipe live times: `stopLive` serves the stop's last answer for up to a minute, then fails. The stop screen's subtitle and each of home's nearby stops then say "live times unavailable now" (curlbus failing) or "no bus on its way" (curlbus answered with no bus), and the rows show the timetable. A stop with no ride at all in the next two hours takes no row for it: "no rides soon" stands on the stop's own line (home) or in the subtitle (stop screen, with today's other lines right under it, and the sheet only as high as they need). The Worker runs its `/api` in one place, Israel (`placement` in `wrangler.jsonc`; curlbus refuses every region alike), and on a curlbus 429, 500 or timeout it serves the stop's copy up to 60 s old. Home says "checking live…" until curlbus has first answered; on the stop screen, home's nearby stops and home's next ride, each row's timetable minutes fill slowly with green from the bottom up like an hourglass, again and again, until then (`Eta` `checking`). That filling green (`liveFill`/`liveFillBar` in `ui/Status.module.css`) is the app's one cue for a live time still being asked, on every screen.
 - **When curlbus throttles us (#67):** asked for many stops at once (a plan's routes, each its boarding stop), curlbus answers 429 to our Worker for most of them. The Worker then serves the stop's last answer up to 60 s old (a second edge-cache copy), else answers 503 `rate-limit`; the engine asks curlbus for at most 2 stops at a time and asks a throttled stop once more after 1.5 s (`curlbusLimited`, `src/engine/stride.ts`). Before this, a route whose stop was throttled lost its live bus, fell back to its planned ride and sank to the bottom of the list (116 on Dec 16).
 - **Route cards (#68):** each card asks its boarding stop's live answer (`stopLive`, polled every 15 s while leaving now) on its own, so "comes in N min" shows within a second or two, long before the route's history from Stride; a green bar filling like an hourglass (`liveFillBar`, the same cue as the stop rows) holds its place until then. The insights' live ETAs, from the same `stopLive` answer (Stride estimates included), replace it once they are in.
 - **ETAs that can't be right are dropped:** MOT sometimes keeps a bus's ETA at a stop it already passed ("now", while the bus drives on away from it), or gives one far too soon for where the bus is (#63). Each visit carries its bus's position and curlbus the stop's: a bus farther from the stop, in a straight line, than 1.5 km plus 1.2 km a minute until its ETA (from when MOT made the prediction) can't make it, and its visit is left out of the stop's answer (`reachable`, `src/engine/stride.ts`).
@@ -105,6 +105,17 @@ Gotchas:
 - **Which train is which** (`findTrain`, `src/engine/rail.ts`): MOT's timetable has no train numbers, so a train is ours only when it calls at exactly the same stations and leaves within 5 minutes after MOT's time (MOT gives the arrival, Israel Railways the departure: 2 minutes at Savidor). Checked on Dec 22 at 6 stations. No exact match shows no platform: a wrong one is worse than none.
 - **Shown:** the platform before the last stop's name on a station's rows, beside each station on the line screen, and at the boarding station in a route's steps; "4 min late" in red. A train that hasn't set off has no delay yet, so its time stays the grey timetable one.
 - **Stations** are matched by a fixed list (MOT stop code → their id) in `src/engine/rail.ts`; a new station needs a line there.
+
+### Shabbat buses: the GTFS feeds of Na'im and Sababus
+
+The free municipal buses that run from Friday to Saturday night aren't in MOT's feed. The data job downloads their operators' own GTFS on every run (`WEEKEND_FEEDS` in `src/engine/weekendFeeds.ts`; under 1 MB together) and adds their lines, rides, stops and paths to MOT's files, so every screen and the planner treat them as any other line.
+
+- **When it changes or fails:** the last good zip stays in `/data/weekend/<id>.zip`. A different zip triggers a new import; a failed download uses the kept copy and shows as a note in the info dialog, and never holds MOT's data back.
+- **Line ids** start at 1,000,000 (`shared/weekendLines.ts`), made from the feed's own id so a starred line stays starred.
+- **Stops** both feeds have are MOT's. A stop more than 60 km from the middle of the feed is a typo (Sababus has one, 111 km off) and is left out of its rides. Na'im gives no cities (we take the nearest stop's) and a few stops with no number (we use its own id).
+- **Broken times:** a line with over 40% of its stops at the same minute as the one before is left out until its feed is fixed, and the data log names it (Dec 22: one direction each of Na'im's 706 and 707; 706 crossed the city in 6 minutes).
+- **No live data:** the buses report to nobody, so we don't ask Stride about them, and the line screen says "no live location" instead of "none running now".
+- **Search:** "נעים" or "סבבוס" ("naim", "sababus") lists an operator's lines; Na'im's are also found by number (705).
 
 ### Ministry of Transport GTFS zip: the timetable, route shapes and stop directions
 
@@ -177,6 +188,11 @@ Notation: _board_ = where you get on, _alight_ = where you get off, _leg_ = one 
  The timetable's lines show at once; curlbus's ETAs join them when they come.
  Lines not running now: every line with a ride at the stop today (our files).
 ```
+
+**One row per line (#73, #74):** MOT gives each route variant of a line its own `line_ref` (Kiryat Ono's line 1 has one
+that skips a few stops at night). Variants with the same operator, number and last stop are one row: it opens the variant
+that comes first and counts the times of them all, and so does the line's timetable at a stop (`joinVariants`,
+`sameSign` in `shared/stopLines.ts`). Live arrivals are still matched by `line_ref`, before the rows are joined.
 
 **Minutes or clock time (#69):** a bus you are waiting for says how many minutes away it is ("in 8 min"): each line's
 next bus on a stop list, and every stop on the line screen that its ride is still to reach. From an hour away
@@ -477,7 +493,23 @@ While it watches, the notice under the top edge shows the stop and the distance,
 
 **Bus coming.** A second bell, on each ride's boarding station in a route's steps, watches that stop's live arrivals (curlbus, every 10 s) for the ride's line. `src/lib/boardSoon.ts` follows the line's live bus nearest the planned boarding time (by vehicle, so a later bus can't take its place) and buzzes, beeps and notifies twice: when it is **3 minutes** away (`NEAR_MIN`) and when it is at the stop (under 30 s, or gone from the stop's arrivals once near). Its notice shows the line, the stop and the minutes; it stops by itself 15 minutes after the bus came. Same rules as above: the app must stay open, the screen is kept on (`src/lib/alarm.ts`, shared by both bells).
 
-### 2.15 Your location
+### 2.15 Paying
+
+Smart Line never handles the payment: only the apps the Ministry of Transport approved may scan the QR code on the bus
+(Moovit, Rav-Pass, Pango, egg and Cello, [bus.gov.il](https://bus.gov.il/mobile-payment)). The **Pay** button in the
+bottom bar opens `/pay`, where a tap picks an app and opens it; after that the button opens the picked app at once, over
+that same screen, so another can be picked on the way back. The choice stays in this browser (`src/lib/pay.ts`).
+
+How far the link goes depends on the payment app. We found no public ministry API or link that opens a payment app's
+scan screen, and none of the apps documents one (Dec 2026):
+
+- **Moovit** documents `moovit://` links, so it opens directly, on its nearby screen. On Android the store page opens
+  instead when it isn't installed.
+- **The rest** document no link, so their store page opens, where "Open" starts the app.
+
+An app that gives us a link to its scan screen gets it as its `link` in `PAY_APPS`.
+
+### 2.16 Your location
 
 `locate` in `src/store.ts`. At startup a quick rough fix shows the dot first, then a precise one (GPS, never a cached fix) takes over. A fix less sure than 2 km (`ROUGH_FIX_M`, from the browser's `coords.accuracy`) came from Wi-Fi or the IP address, which on a desktop without GPS is often another city: the app still uses it, but zooms out less, says it may be wrong (long-press or right-click the map to choose a point), and doesn't remember it as where the map opens next time.
 

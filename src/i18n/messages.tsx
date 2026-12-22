@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ErrorCode, Operation, Source, Topic } from '../../shared/engine'
 import type { Mode } from '../types'
+import { lineNameEn } from '../../shared/weekendLines'
 
 // All UI copy, per language. Functions take already-formatted values (times, percentages)
 // so word order can differ between languages. Some return JSX to keep emphasis inside the sentence.
@@ -159,7 +160,7 @@ const he = {
     never: 'עדיין לא',
     unavailable: 'אי אפשר לטעון את מצב הנתונים כרגע',
     live: 'מיקומי אוטובוסים וזמני הגעה נקראים בזמן אמת, לא לפי לוח זמנים.',
-    sources: { 'mot-feed': 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)' },
+    sources: { 'mot-feed': 'לוח זמנים, תחנות ומסלולים (משרד התחבורה)', weekend: 'קווי שבת' },
     results: { new: 'נתונים חדשים', unchanged: 'ללא שינוי', warn: 'הערה', failed: 'נכשל' },
   },
   zoomForStops: 'יש להתקרב כדי לראות תחנות',
@@ -176,6 +177,14 @@ const he = {
   searchTo: 'לאן? כתובת או מקום',
   searchLine: 'חיפוש קו או תחנה',
   lineOrStop: 'קו / תחנה',
+  pay: 'תשלום',
+  payWith: (app: string) => `תשלום ב-${app}`,
+  payTitle: 'תשלום על הנסיעה',
+  payPick: 'באיזו אפליקציה משלמים? נזכור לפעם הבאה',
+  payChange: 'הכפתור ״תשלום״ פותח את המסומנת',
+  payDirect: 'נפתחת ישירות',
+  payViaStore: 'דרך החנות: לוחצים שם ״פתיחה״',
+  payApp: { moovit: 'Moovit', ravpass: 'רב-פס', pango: 'פנגו', egg: 'egg (אגד)', cello: 'Cello' },
   lineShown: (name: string, to: string) => `קו ${name} לכיוון ${to}`,
   searchLineHint: 'איפה הקו עכשיו, ומתי הוא מגיע לתחנה',
   searchLinePlaceholder: 'מספר קו (למשל 172) או שם תחנה',
@@ -213,6 +222,8 @@ const he = {
   goHere: 'יעד לכאן',
   chooseBoth: 'בחרו נקודת יציאה ויעד',
 
+  /** A line's short name as shown. */
+  lineShort: (short: string) => short,
   modes: {
     bus: 'אוטובוס',
     brt: 'מטרונית',
@@ -239,9 +250,8 @@ const he = {
   legArrow: '\u200F ← \u200F',
 
   linesFailed: 'טעינת הקווים נכשלה',
-  noRidesSoon: 'אין נסיעות בשעתיים הקרובות',
+  noRidesSoon: 'אין נסיעות בקרוב',
   inactiveLines: 'קווים לא פעילים',
-  noRidesSoonHint: 'נסו תחנה אחרת או שעה אחרת',
   noLive: 'אין רכב בדרך',
   liveFailed: 'זמן אמת לא זמין כרגע',
   liveChecking: 'בודק זמן אמת…',
@@ -262,6 +272,7 @@ const he = {
   vehiclesActive: (n: number, kmh: number | null, _mode: Mode) =>
     `${n === 1 ? 'רכב אחד' : `${n} רכבים`} עכשיו${kmh == null ? '' : `, ממוצע ${kmh} קמ״ש`}`,
   noVehicles: 'אין כרגע רכבים בקו',
+  noTracking: 'אין מיקום חי',
   noStopList: 'רשימת התחנות של הקו עוד לא פורסמה להיום. הרכבים על המפה מתעדכנים בזמן אמת.',
   liveWord: 'בזמן אמת',
   timetableFailed: 'טעינת לוח הזמנים נכשלה',
@@ -756,7 +767,7 @@ const en: Messages = {
     never: 'Not yet',
     unavailable: 'Couldn’t load the data status just now',
     live: 'Bus positions and arrival times are read in real time, not on a schedule.',
-    sources: { 'mot-feed': 'Timetable, stops and route paths (Ministry of Transport)' },
+    sources: { 'mot-feed': 'Timetable, stops and route paths (Ministry of Transport)', weekend: 'Shabbat lines' },
     results: { new: 'New data', unchanged: 'No change', warn: 'Note', failed: 'Failed' },
   },
   zoomForStops: 'Zoom in to see stops',
@@ -773,6 +784,14 @@ const en: Messages = {
   searchTo: 'Where to? Address or place',
   searchLine: 'Find a line or stop',
   lineOrStop: 'Line / stop',
+  pay: 'Pay',
+  payWith: (app) => `Pay with ${app}`,
+  payTitle: 'Pay for the ride',
+  payPick: "Which app do you pay with? We'll remember it",
+  payChange: 'The Pay button opens the marked one',
+  payDirect: 'Opens directly',
+  payViaStore: 'Through the store: tap “Open” there',
+  payApp: { moovit: 'Moovit', ravpass: 'Rav-Pass', pango: 'Pango', egg: 'egg (Egged)', cello: 'Cello' },
   lineShown: (name, to) => `Line ${name} toward ${to}`,
   searchLineHint: 'Where the line is now, and when it reaches your stop',
   searchLinePlaceholder: 'Line number (like 172) or stop name',
@@ -809,6 +828,7 @@ const en: Messages = {
   goHere: 'Go here',
   chooseBoth: 'Choose a start point and a destination',
 
+  lineShort: lineNameEn,
   modes: {
     bus: 'Bus',
     brt: 'Metronit',
@@ -834,9 +854,8 @@ const en: Messages = {
   legArrow: ' → ',
 
   linesFailed: 'Loading the lines failed',
-  noRidesSoon: 'No rides in the next two hours',
+  noRidesSoon: 'no rides soon',
   inactiveLines: 'Inactive lines',
-  noRidesSoonHint: 'Try another stop or another time',
   noLive: 'no bus on its way',
   liveFailed: 'live times unavailable now',
   liveChecking: 'checking live…',
@@ -857,6 +876,7 @@ const en: Messages = {
     return `${n === 1 ? `1 ${one}` : `${n} ${many}`} now${kmh == null ? '' : `, avg ${kmh} km/h`}`
   },
   noVehicles: 'none running now',
+  noTracking: 'no live location',
   noStopList: 'Today’s stop list for this line isn’t published yet. Buses on the map are live.',
   liveWord: 'live',
   timetableFailed: 'Loading the timetable failed',

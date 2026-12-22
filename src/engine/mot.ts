@@ -103,7 +103,7 @@ function routeFields(lines: MotLines, line: number, r: MotRoute) {
   }
 }
 
-interface CallFilter {
+export interface CallFilter {
   /** Only lines of this GTFS route_type ("0" light rail, "2" train, "3" bus …). */
   routeType?: string
   /** Only lines with this GTFS short name (Stride's: "1" for R1). */

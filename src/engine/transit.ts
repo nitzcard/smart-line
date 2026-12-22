@@ -18,12 +18,14 @@ import type {
   Vehicle,
 } from '../../shared/types.ts'
 import { EngineError } from '../../shared/engine.ts'
-import { mergeStopLines } from '../../shared/stopLines.ts'
+import { mergeStopLines, sameSign } from '../../shared/stopLines.ts'
 import { haversine } from '../../shared/geo.ts'
+import { isWeekendLine } from '../../shared/weekendLines.ts'
 import { lineMatches, lineQuery, RED_LINE_AGENCY } from '../../shared/lineQuery.ts'
 import { seqAt, type LinePattern } from './dataFormat.ts'
 import { rideFromPatterns } from './linePatterns.ts'
 import {
+  type CallFilter,
   isMotRide,
   linePatterns,
   lineStop,
@@ -178,11 +180,11 @@ async function stopOrThrow(code: number) {
   return stop
 }
 
-/** Calls at a stop over today's service day (rides after midnight included), of one line when given, from MOT. */
-async function callsToday(stopCode: number, lineRef?: number) {
+/** Calls at a stop over today's service day (rides after midnight included), of some lines only when `filter` says so, from MOT. */
+async function callsToday(stopCode: number, filter: CallFilter = {}) {
   const stop = await stopOrThrow(stopCode)
   const from = israelDayStart(Date.now())
-  return motCallsAt([stop.id], from, from + SERVICE_DAY_END_H * 3600_000, { lineRef })
+  return motCallsAt([stop.id], from, from + SERVICE_DAY_END_H * 3600_000, filter)
 }
 
 /** A stop's lines in the next ~2h from the timetable (our MOT files), without live data: see mergeStopLines. */
@@ -367,13 +369,23 @@ function israelDayStart(at: number) {
 const SERVICE_DAY_END_H = 28
 
 /**
- * Every departure of a line from one stop today (rides after midnight included). Matches on `line_ref`, so the
- * line's alternatives that call at the stop are all in the table. Live estimates are the stop's stopLive: the
+ * Every departure of a line from one stop today (rides after midnight included), its other route variants to the same
+ * last stop too (each has its own line_ref: sameSign), as the stop's row counts them. Live estimates are the stop's stopLive: the
  * table doesn't wait for curlbus.
  */
 export async function lineTimetable(lineRef: number, stopCode: number): Promise<TimetableResponse> {
-  const rows = await callsToday(stopCode, lineRef)
-  return { times: [...new Set(rows.filter((r) => r.pickup_type !== 1).map((r) => r.departure_time))].toSorted() }
+  // Only the lines of its number are read: a busy stop has dozens of others.
+  const number = (await motLines())?.routes[String(lineRef)]?.[1]
+  const rows = (await callsToday(stopCode, { shortName: number })).filter((r) => r.pickup_type !== 1)
+  // Each route's fields are the same on all its rows, so they are read once a line.
+  const routes = new Map(rows.map((r) => [r.gtfs_route__line_ref, r]))
+  const own = routes.get(lineRef)
+  if (!own) return { times: [] }
+  const [line, ...others] = await withDestinationCity([own, ...routes.values()].map(routeInfo))
+  const refs = new Set([lineRef, ...others.filter((o) => sameSign(o, line!)).map((o) => o.line_ref)])
+  return {
+    times: [...new Set(rows.filter((r) => refs.has(r.gtfs_route__line_ref)).map((r) => r.departure_time))].toSorted(),
+  }
 }
 
 /**
@@ -382,7 +394,7 @@ export async function lineTimetable(lineRef: number, stopCode: number): Promise<
  * calls there.
  */
 async function rideAtStop(lineRef: number, stopCode: number): Promise<number | null> {
-  const rows = (await callsToday(stopCode, lineRef).catch(() => [])).toSorted((a, b) =>
+  const rows = (await callsToday(stopCode, { lineRef }).catch(() => [])).toSorted((a, b) =>
     a.departure_time.localeCompare(b.departure_time),
   )
   const soon = Date.now() - 10 * MIN
@@ -394,6 +406,7 @@ async function rideAtStop(lineRef: number, stopCode: number): Promise<number | n
  * mean speed. Stride publishes SIRI with a delay of several minutes, so a short window can come back empty.
  */
 export async function liveVehicles(lineRef: number, operatorRef: number, windowMin = 6) {
+  if (isWeekendLine(lineRef)) return { vehicles: [], avgSpeed: null }
   // Whole minutes, so every route on the line (and the map's buses) asks the same query in the same minute.
   const now = Math.floor(Date.now() / MIN) * MIN
   const rows = await stride<VehicleRow>(
@@ -639,6 +652,8 @@ async function returnRoute(lineRef: number): Promise<number | undefined> {
     if (o !== op || sh !== short || Number(id) === lineRef) continue
     const m = routeDir(l)
     if (dir && m?.[1] === dir) continue
+    // A weekend line is two routes, one each way, whose ends can be stops of different towns.
+    if (isWeekendLine(lineRef)) return Number(id)
     const [f, t] = routeCities(l)
     const score = (f === to && t === from ? 2 : 0) + (!m?.[2] || m[2] === '#' || m[2] === '0' ? 1 : 0)
     if (score >= 2 && (!best || score > best.score)) best = { ref: Number(id), score }

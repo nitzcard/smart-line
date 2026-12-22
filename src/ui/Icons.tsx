@@ -18,6 +18,7 @@ import {
   MapPin,
   MessageSquare,
   Route,
+  ScanQrCode,
   TrainFront,
   TramFront,
   X,
@@ -52,6 +53,8 @@ export const FeedbackIcon = () => <MessageSquare aria-hidden />
 /** The tick inside a ticked checkbox (ui/Checkbox). */
 export const TickIcon = () => <Check aria-hidden />
 export const SearchIcon = () => <Search aria-hidden />
+/** Pay for the ride: scan the bus's QR code. */
+export const PayIcon = () => <ScanQrCode aria-hidden />
 export const ClockIcon = () => <Clock aria-hidden />
 export const CheckIcon = () => <CircleCheck aria-hidden />
 export const LightIcon = () => <Sun aria-hidden />

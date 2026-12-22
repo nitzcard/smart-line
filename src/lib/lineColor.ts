@@ -24,6 +24,8 @@ const OPERATOR_COLORS: Record<number, string> = {
   34: '#3a5f8a', // Tnufa
   35: '#1f6e8c', // Beit Shemesh Express
   24: '#5a6b2e', // Golan Regional Council
+  1000001: '#0b7fa8', // Sababus (weekendFeeds.ts)
+  1000002: '#0f7f63', // Na'im
   7: '#5b4a8a', // Nazareth Travel & Tourism
 }
 

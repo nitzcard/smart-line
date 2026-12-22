@@ -1,3 +1,4 @@
+import { isWeekendLine } from '../../../shared/weekendLines'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -351,6 +352,8 @@ export function LinePage({ search }: { search: LineSearch }) {
                     <span className={status.liveDot} />
                     {m.vehiclesActive(n, avg, line.mode)}
                   </>
+                ) : isWeekendLine(line.line_ref) ? (
+                  m.noTracking
                 ) : (
                   m.noVehicles
                 )}

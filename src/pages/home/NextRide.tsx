@@ -72,7 +72,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
           {rides.map((r) => {
             const line = lineAt(r.board.code, r.route.line_ref)
             const meta = [m.timeline.walk(r.walkMin)]
-            if (r.after.length) meta.push(m.thenLines(r.after.map((t) => t.short_name).join(', ')))
+            if (r.after.length) meta.push(m.thenLines(r.after.map((t) => m.lineShort(t.short_name)).join(', ')))
             return (
               <li key={`${r.route.line_ref}:${r.board.code}`}>
                 <Link
@@ -104,7 +104,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
           <SkeletonRows />
         </div>
       ) : (
-        <p className={status.empty}>{m.noRideSoon}</p>
+        <p className={status.note}>{m.noRideSoon}</p>
       )}
     </section>
   )

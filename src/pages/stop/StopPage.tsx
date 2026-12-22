@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '../../components/Link'
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { AlertNote } from '../../components/AlertNote'
 import { Chip } from '../../components/Chip'
 import { Eta, NoEta } from '../../components/Eta'
@@ -12,9 +12,10 @@ import { useName } from '../../lib/names'
 import { LineDestination } from '../../components/LineDestination'
 import { alertText, alertsForLine, alertsForStop } from '../../lib/alerts'
 import { lineSearch } from '../../lib/nav'
+import { resettleSheet } from '../../lib/sheetLayout'
 import { errorText } from '../../lib/engine'
 import { queries } from '../../lib/queries'
-import { mergeStopLines } from '../../../shared/stopLines'
+import { joinVariants, mergeStopLines, oncePerLine, sameSign } from '../../../shared/stopLines'
 import { NO_OVERLAY, useStore } from '../../store'
 import type { Route, ServiceAlert } from '../../types'
 import rows from '../../ui/Rows.module.css'
@@ -41,8 +42,13 @@ export function StopPage({ code }: { code: number }) {
   // Lines that stop here today but have no ride in the next two hours: listed under the running ones (its own
   // query: the running lines never wait for it).
   const dayLines = useQuery(queries.stopDayLines(code))
-  const running = new Set(merged?.lines.map((l) => l.line_ref))
-  const inactive = data ? (dayLines.data ?? []).filter((l) => !running.has(l.line_ref)) : []
+  // A line's route variants are one row, and a line with one of them running isn't "not running" (#73).
+  const running = joinVariants(data?.lines ?? [])
+  const inactive = data
+    ? oncePerLine(dayLines.data ?? []).filter(
+        (l) => !data.lines.some((r) => r.line_ref === l.line_ref || sameSign(r, l)),
+      )
+    : []
 
   // Announced changes: the stop cancelled or added, and each line's own (a mark on its row).
   const alerts = useQuery(queries.alerts())
@@ -50,6 +56,15 @@ export function StopPage({ code }: { code: number }) {
   // A changed line's row says why (the alert's title), cut to one line; the line page shows it whole.
   const changed = (lineRef: number) =>
     alerts.data ? alertsForLine(alerts.data, lineRef, alerts.dataUpdatedAt)[0] : undefined
+
+  const idle = !!data && !data.lines.length
+  // The sheet's height is measured from what it shows, so again when that changes, and when the next screen takes over.
+  const peekAt = idle ? `${inactive.length}:${stopAlerts.length}` : null
+  useLayoutEffect(() => {
+    if (peekAt == null) return
+    resettleSheet()
+    return () => void requestAnimationFrame(resettleSheet)
+  }, [peekAt])
 
   useEffect(() => useStore.getState().setOverlay(NO_OVERLAY), [])
   // Opened from a link rather than the map: highlight the stop once we know where it is.
@@ -67,6 +82,7 @@ export function StopPage({ code }: { code: number }) {
           subtitle={
             <>
               {stop?.city ? m.stopMeta(name(stop.city), code) : m.stopCode(code)}
+              {idle ? <span className={styles.liveNote}>{m.noRidesSoon}</span> : null}
               {data?.lines.length && live.isPending ? <span className={styles.liveNote}>{m.liveChecking}</span> : null}
               {data?.lines.length && !live.isPending && !data.live_available ? (
                 <span className={styles.liveNote}>{live.isError ? m.liveFailed : m.noLive}</span>
@@ -90,14 +106,9 @@ export function StopPage({ code }: { code: number }) {
             <span className="sr-only">{m.loading}</span>
             <SkeletonRows />
           </div>
-        ) : !data.lines.length ? (
-          <div className={status.empty}>
-            <b>{m.noRidesSoon}</b>
-            {m.noRidesSoonHint}
-          </div>
-        ) : (
+        ) : data.lines.length ? (
           <ul className={rows.list}>
-            {data.lines.map((l) => (
+            {running.map((l) => (
               <li key={`${l.gtfs_route_id ?? 'live'}-${l.line_ref}`} className={rows.actions}>
                 <FavoriteButton line={lineSearch(l)} />
                 <Link className={cx(rows.row, rows.split)} data-press-whole to="/line" search={lineSearch(l, code)}>
@@ -110,8 +121,11 @@ export function StopPage({ code }: { code: number }) {
               </li>
             ))}
           </ul>
-        )}
-        {inactive.length ? <InactiveLines lines={inactive} code={code} /> : null}
+        ) : null}
+        {/* No rides soon: the sheet is only as high as what it has to show (lib/sheetLayout.ts), and the map gets the rest. */}
+        <div className={styles.rest} data-sheet-peek={idle ? '' : undefined}>
+          {inactive.length ? <InactiveLines lines={inactive} code={code} /> : null}
+        </div>
       </SheetBody>
     </>
   )

@@ -392,3 +392,44 @@ describe("a line's directions (lineDirections, #51)", () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe("a line's timetable at a stop (lineTimetable, #73)", () => {
+  it('has the rides of its other route variants to the same last stop, and no other line', async () => {
+    const { vi } = await import('vite-plus/test')
+    vi.useFakeTimers({ now: new Date('2026-12-01T13:00:00Z'), toFake: ['Date'] })
+    const refs = [951, 952, 953]
+    const long = (to: string) => `א-תל אביב<->${to}`
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/data/stops.json')
+        return Response.json([
+          { id: 1, code: 11, name: 'א', city: 'תל אביב', lat: 32.06, lon: 34.77 },
+          { id: 2, code: 12, name: 'ב', city: 'תל אביב', lat: 32.07, lon: 34.77 },
+        ])
+      if (url === '/data/mot-lines.json')
+        return Response.json({
+          feed: 'x',
+          from: '2026-12-01',
+          days: 1,
+          agencies: { '15': 'מטרופולין' },
+          routes: {
+            '951': [15, '1', long('ב-תל אביב-10'), 3],
+            '952': [15, '1', long('ב-תל אביב-11'), 3],
+            '953': [15, '1', long('ג-תל אביב-20'), 3],
+          },
+          stops: { '11': refs, '12': refs },
+        })
+      // Each leaves stop 11 once: at 16:00, 17:00 and 18:00 in Israel.
+      const line = refs.find((r) => url === `/data/line-stops/${r % 256}.json`)
+      if (line) return Response.json({ [line]: [{ c: [11, 12], t: [[0, 240]], w: [(line - 935) * 3600, 1, 0] }] })
+      return new Response('{}', { status: 404 })
+    })
+    vi.resetModules()
+    const { lineTimetable } = await import('./transit.ts')
+    const both = ['2026-12-01T14:00:00.000Z', '2026-12-01T15:00:00.000Z']
+    expect((await lineTimetable(951, 11)).times).toEqual(both)
+    expect((await lineTimetable(952, 11)).times).toEqual(both)
+    expect((await lineTimetable(953, 11)).times).toEqual(['2026-12-01T16:00:00.000Z'])
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+})
