@@ -103,13 +103,17 @@ export function Timetable({
             <>
               <span className={styles.label}>{m.nextArrivals}</span>
               <ul className={styles.inline}>
-                {next.map((r) => (
+                {next.map((r, i) => (
                   <li
                     key={r.sched}
                     className={cx(textStyles.num, r.at === nextAt && styles.first, r.real && styles.real)}
                     data-next={r.at === nextAt ? '' : undefined}
                   >
-                    {away(r) < OPEN_AWAY_MAX_MIN ? away(r) : m.hoursMinutes(away(r))}
+                    {away(r) >= OPEN_AWAY_MAX_MIN
+                      ? m.hoursMinutes(away(r))
+                      : i === next.length - 1
+                        ? m.minutesN(away(r)) // the unit once, after the last
+                        : away(r)}
                     {r.real ? <span className="sr-only"> {m.liveWord}</span> : null}
                   </li>
                 ))}

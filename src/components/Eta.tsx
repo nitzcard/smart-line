@@ -59,6 +59,8 @@ export function Eta({ line, checking }: { line: Pick<StopLine, 'live' | 'schedul
               <span className={cx(a.live && styles.nextLive)}>{away(a.time)}</span>
             </span>
           ))}
+          {/* The unit is on the row once: here only when the big time isn't in minutes. */}
+          {typeof shown === 'number' ? null : ` ${m.minutes}`}
         </span>
       ) : null}
     </span>
