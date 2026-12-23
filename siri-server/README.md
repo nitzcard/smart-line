@@ -10,15 +10,16 @@ app → Worker (/api/curlbus/<stop>) → Cloudflare Tunnel → nginx on this mac
 - `nginx.conf`: the whole server. It adds the Ministry's key, keeps each stop's answer 5 s, and answers only requests that carry our secret. It knows nothing of the data's format: that is `worker/siri.ts`, which deploys with every push.
 - `install.sh`: sets it all up. The key stays on this machine only.
 
-## Install (once the Ministry sends the user code)
+## Install (the Ministry's user code can come later)
 
-1. On your Mac, connect to the server:
-   `ssh -i <the server key file> ubuntu@<server IP>` (the key file needs `chmod 600` once)
-2. On the server: `git clone --depth 1 https://github.com/nitzcard/smart-line && smart-line/siri-server/install.sh`
-3. Paste the user code when it asks. It checks that the Ministry answers, then prints a Cloudflare link: open it, sign in and pick `nitzkav.dpdns.org`.
-4. Back on your Mac, in the smart-line folder: `npx wrangler secret put SIRI_SECRET`, and paste the secret the script printed. This turns it on; no deploy needed.
+From your Mac; `oracle` is the server in `~/.ssh/config`.
 
-New key: run step 2's `install.sh` again. Another address than `siri.nitzkav.dpdns.org`: `SIRI_HOST=… install.sh`, and the same in `SIRI_URL` (`wrangler.jsonc`).
+1. `ssh -t oracle "git clone --depth 1 https://github.com/nitzcard/smart-line; smart-line/siri-server/install.sh"`. It asks for the user code: Enter if there is none yet. Then it prints a Cloudflare link: open it, sign in and pick `nitzkav.dpdns.org`.
+2. In the smart-line folder: `ssh oracle "sudo cat /etc/smart-line/siri.secret" | npx wrangler secret put SIRI_SECRET`. The Worker now asks our server first. Without the user code the server says 503 at once, and the Worker goes on to curlbus as before.
+
+When the user code comes (or a new one): `ssh -t oracle "git -C smart-line pull; smart-line/siri-server/install.sh"` and paste it. It checks that the Ministry answers, and live times switch over by themselves.
+
+Another address than `siri.nitzkav.dpdns.org`: `SIRI_HOST=… install.sh`, and the same in `SIRI_URL` (`wrangler.jsonc`).
 
 ## Turn off, or look for a problem
 
