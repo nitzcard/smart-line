@@ -8,10 +8,10 @@ When the app's data is refreshed, and which days it covers. Code: `.github/workf
 | Source                                            | What the app takes from it                                                                                                                                                                                           | When it changes                                                                                                                   |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **MOT GTFS zip** (`gtfs.mot.gov.il`)              | everything scheduled: the stops, the timetable of the next two weeks, the lines' names, route shapes, the way traffic faces at each stop. Read by the data job into our files (`public/data/`), never by the browser | about once a day, around 20:00 Israel time (`Last-Modified` 29 Nov 18:01 GMT, 30 Nov 17:50 GMT). Each feed holds the coming weeks |
-| **Stride** (`open-bus-stride-api.hasadna.org.il`) | only what MOT doesn't publish: where the buses are now, and where they were on past days (GPS), asked by the browser while a screen is open                                                                          | every minute or so, ~7 min behind                                                                                                 |
-| **curlbus** (through our Worker)                  | live "next bus" arrival times at a stop                                                                                                                                                                              | live                                                                                                                              |
+| **Stride** (`open-bus-stride-api.hasadna.org.il`) | only what MOT doesn't publish: where the buses were, on past days and in the last minutes (GPS), asked by the browser while a screen is open                                                                         | every minute or so, ~7 min behind                                                                                                 |
+| **MOT SIRI-SM** (through our server and Worker)   | live arrival times at a stop and the buses heading there (off until MOT sends our key)                                                                                                                               | live                                                                                                                              |
 
-Every screen and the planner answer from our files at once. Stride's and curlbus's parts fill in when they come;
+Every screen and the planner answer from our files at once. Stride's and SIRI-SM's parts fill in when they come;
 if they don't come, the screen still has the timetable.
 
 ## The timetable window
@@ -71,8 +71,8 @@ What one run of `npm run data` (`scripts/build-data.ts`) does:
 | What                                                       | How often                                                | Code                 |
 | ---------------------------------------------------------- | -------------------------------------------------------- | -------------------- |
 | `stops.json`, `mot-lines.json`, a line's `line-stops` file | read once per tab (the site caches `/data/` for an hour) | `stops.ts`, `mot.ts` |
-| a line's buses (Stride GPS)                                | every 15 s while its screen is open                      | `lib/queries.ts`     |
-| a stop's arrivals (curlbus)                                | every 10 s while its screen is open                      | `lib/queries.ts`     |
+| a line's buses (SIRI-SM)                                   | every 10 s while its screen is open                      | `lib/queries.ts`     |
+| a stop's arrivals (SIRI-SM)                                | every 10 s while its screen is open                      | `lib/queries.ts`     |
 
 ## Watching it
 

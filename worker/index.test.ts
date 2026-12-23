@@ -28,7 +28,7 @@ describe('the Edge answers every URL the app builds (shared/edge.ts)', () => {
       edgeUrl.geocode('', 'he'),
       edgeUrl.reverse({ lat: Number.NaN, lon: 1 }, 'he'),
       edgeUrl.walk(at, { lat: 33, lon: 35 }),
-      edgeUrl.curlbus('not-a-code'),
+      edgeUrl.live('not-a-code'),
       edgeUrl.rail(3700, 2300, 'not-a-date'),
     ]
     const unrouted = []
@@ -56,26 +56,5 @@ describe('what the browser may keep', () => {
     expect((await get(handleEdge, edgeUrl.geocode('nowhere', 'he'))).headers.get('Cache-Control')).toBe('no-store')
     vi.stubGlobal('fetch', async () => Response.json([{ display_name: 'a', lat: '32', lon: '34' }]))
     expect((await get(handleEdge, edgeUrl.geocode('here', 'he'))).headers.get('Cache-Control')).toContain('3600')
-  })
-
-  it("a stop's older copy stands in when curlbus fails or sends garbage, and is not kept", async () => {
-    const kept = new Map<string, Response>()
-    const cache = {
-      match: async (key: string) => kept.get(key)?.clone(),
-      put: async (key: string, res: Response) => void kept.set(key, res),
-    }
-    vi.stubGlobal('caches', { default: cache })
-    vi.resetModules()
-    const { handleEdge: handle } = await import('./index.ts')
-    vi.stubGlobal('fetch', async () => Response.json({ visits: {} }))
-    await get(handle, edgeUrl.curlbus(1))
-    kept.delete('https://smart-line.internal/api/curlbus/1') // the 10 s copy has run out
-    for (const down of [new Response('', { status: 403 }), new Response('<html>')]) {
-      vi.stubGlobal('fetch', async () => down)
-      const res = await get(handle, edgeUrl.curlbus(1))
-      expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({ visits: {} })
-      expect(res.headers.get('Cache-Control')).toBe('no-store')
-    }
   })
 })

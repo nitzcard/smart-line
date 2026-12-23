@@ -29,7 +29,7 @@ export function StopPage({ code }: { code: number }) {
   const { m } = useI18n()
   const name = useName()
   // Two sources at different speeds: the timetable (our files, at once) and live arrivals
-  // (curlbus, about a second). Each shows as soon as it comes, merged with the other once it's there too.
+  // (SIRI-SM, about a second). Each shows as soon as it comes, merged with the other once it's there too.
   const schedule = useQuery(queries.stop(code))
   const live = useQuery(queries.stopLive(code))
   const asking = liveAsking(live)
@@ -87,9 +87,6 @@ export function StopPage({ code }: { code: number }) {
               {data?.lines.length && asking ? <span className={styles.liveNote}>{m.liveChecking}</span> : null}
               {data?.lines.length && !asking && !data.live_available ? (
                 <span className={styles.liveNote}>{live.isError || !live.data ? m.liveFailed : m.noLive}</span>
-              ) : null}
-              {data?.lines.length && data.estimated ? (
-                <span className={styles.liveNote}>{m.liveEstimatedWhy}</span>
               ) : null}
             </>
           }

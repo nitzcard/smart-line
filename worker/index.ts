@@ -3,7 +3,7 @@
 //   GET  /api/geocode?q&lang     places for a text (Nominatim asks for no search-as-you-type straight from browsers)
 //   GET  /api/reverse?lat&lon&lang  { name } of the street at a point
 //   GET  /api/walk?from=lat,lon&to=lat,lon  { meters, path } along real streets (OSRM foot)
-//   GET  /api/curlbus/<stop code>   live ETAs: the Ministry's SIRI-SM (worker/siri.ts), else curlbus.app
+//   GET  /api/live/<stop code>      live arrivals: the Ministry's SIRI-SM, through our own server (worker/siri.ts)
 //   GET  /api/alerts                announced service changes that name lines or stops (worker/alerts.ts)
 //   GET  /api/rail?from&to&date     a day's direct trains between two stations, with platforms and delays (worker/rail.ts)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
@@ -12,7 +12,6 @@
 // `npm run dev` and `vp preview` run the same handler inside Vite (vite.config.ts).
 import type { ApiErrorBody, EdgeAnswers, Endpoint } from '../shared/edge.ts'
 import { HttpError } from './httpError.ts'
-import { UA } from '../shared/ua.ts'
 import { fetchAlerts } from './alerts.ts'
 import { type FeedbackEnv, sendFeedback } from './feedback.ts'
 import { FeedbackImages, type ObjectNamespace, objectBucket } from './feedbackImages.ts'
@@ -52,61 +51,28 @@ const num = (u: URL, name: string) => {
   return n
 }
 
-/**
- * Cloudflare's edge cache (absent in local dev): visitors watching the same stop share one curlbus call. 10 s on
- * curlbus answers (Emerald, Dec 17): curlbus throttles our Worker's IP for every user at once (#67), so fewer calls
- * matter more than the few seconds this adds to an ETA's age (curlbus itself holds each stop 30 s).
- */
+/** Cloudflare's edge cache (absent in local dev): visitors asking the same thing share one answer. */
 const edgeCache = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default
 interface EdgeCache {
   match(key: string): Promise<Response | undefined>
   put(key: string, res: Response): Promise<void>
 }
 
-/** A stop's arrivals from curlbus.app. */
-async function fetchCurlbus(code: string): Promise<EdgeAnswers['curlbus']> {
-  const res = await fetch(`https://curlbus.app/${code}`, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(10_000),
-  }).catch(() => null)
-  if (!res) throw new HttpError(504, 'curlbus did not answer')
-  if (res.status === 429) throw new HttpError(503, 'curlbus is busy', 'rate-limit')
-  if (!res.ok) throw new HttpError(502, `curlbus answered ${res.status}`)
-  const body = (await res.json().catch(() => null)) as EdgeAnswers['curlbus'] | null
-  if (!body) throw new HttpError(502, 'curlbus sent no readable answer')
-  return body
-}
-
-/** A stop's live arrivals: the Ministry's SIRI-SM through our server when it is set up and answers, else curlbus. */
-async function stopArrivals(code: string, env: Env) {
+/** A stop's live arrivals: everyone watching it shares one answer for LIVE_SEC. */
+async function live(code: string, env: Env) {
   if (!/^\d{1,6}$/.test(code)) throw new HttpError(400, 'bad stop code')
-  const key = `https://smart-line.internal/api/curlbus/${code}`
+  const key = `https://smart-line.internal/api/live/${code}`
   const hit = await edgeCache?.match(key)
   if (hit) return hit
-  const siri = await fetchSiri(code, env).catch((e: unknown) => {
+  const visits = await fetchSiri(code, env).catch((e: unknown) => {
     console.error(`[siri] ${code}`, (e as Error).message)
-    return null
+    throw e
   })
-  let body: EdgeAnswers['curlbus']
-  try {
-    body = siri ?? (await fetchCurlbus(code))
-  } catch (e) {
-    // Throttled (#67), a 500, or no answer in time: a copy up to STALE_SEC old beats no live time at all; else say
-    // so, and the app asks again. Sent uncached: its own max-age would keep it in the browser past the next poll.
-    const copy = await edgeCache?.match(staleKey(key))
-    if (!copy) throw e
-    return answer('curlbus', (await copy.json()) as EdgeAnswers['curlbus'])
-  }
-  const visits = answer('curlbus', body, EDGE_SEC)
-  await edgeCache?.put(key, visits.clone())
-  await edgeCache?.put(staleKey(key), answer('curlbus', body, STALE_SEC))
-  return visits
+  const res = answer('live', visits, LIVE_SEC)
+  await edgeCache?.put(key, res.clone())
+  return res
 }
-/** How long every visitor shares one live answer for a stop. */
-const EDGE_SEC = 10
-/** How long a stop's last live answer stands in while no source answers. */
-const STALE_SEC = 60
-const staleKey = (url: string) => `${url}?stale`
+const LIVE_SEC = 5
 
 /** Service alerts change every few minutes: every visitor shares one fetch per edge location for 5 minutes. */
 async function alerts() {
@@ -174,7 +140,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (at === 'GET /api/alerts') return alerts()
   if (at === 'GET /api/rail') return rail(u, env)
-  if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return stopArrivals(u.pathname.slice(13), env)
+  if (req.method === 'GET' && u.pathname.startsWith('/api/live/')) return live(u.pathname.slice(10), env)
   if (at === 'POST /api/feedback')
     return answer('feedback', await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), withImages(env), u.origin))
   if (req.method === 'GET' && u.pathname.startsWith('/api/feedback-image/')) {

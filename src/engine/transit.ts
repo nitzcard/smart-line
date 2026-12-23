@@ -22,7 +22,7 @@ import { mergeStopLines, sameSign } from '../../shared/stopLines.ts'
 import { haversine } from '../../shared/geo.ts'
 import { isWeekendLine } from '../../shared/weekendLines.ts'
 import { lineMatches, lineQuery, RED_LINE_AGENCY } from '../../shared/lineQuery.ts'
-import { seqAt, type LinePattern } from './dataFormat.ts'
+import { seqAt } from './dataFormat.ts'
 import { rideFromPatterns } from './linePatterns.ts'
 import {
   type CallFilter,
@@ -39,18 +39,10 @@ import {
 } from './mot.ts'
 import { isStation, stationTrains } from './rail.ts'
 import { routeShapes } from './shapes.ts'
-import { arrivalsAt, pingsNear } from './strideEta.ts'
 import { cityCentroids, getStops, israelDate, stopByCode, withDestinationCity, type Index } from './stops.ts'
-import {
-  curlbusStopOrFail,
-  iso,
-  parseCurlbusTime,
-  stride,
-  type RideRow,
-  type RideStopRow,
-  type VehicleRow,
-} from './stride.ts'
-import type { CurlbusVisit } from '../../shared/edge.ts'
+import { iso, stride, type RideRow, type RideStopRow, type VehicleRow } from './stride.ts'
+import type { LiveVisit } from '../../shared/edge.ts'
+import { liveVisits } from './live.ts'
 
 const MIN = 60_000
 
@@ -229,39 +221,36 @@ const lastLive = new Map<number, { at: number; answer: StopLinesResponse }>()
 const LIVE_GRACE_MS = 60_000
 
 /**
- * A stop's lines from its live arrivals alone (curlbus), one per line_ref: see mergeStopLines. When curlbus fails
- * (it answers 500 for some stops, or times out), the stop's last answer stands for a minute, so one failed poll
- * doesn't wipe the live times; after that it fails, and the screen says live is unavailable rather than "no bus".
+ * A stop's lines from its live arrivals alone, one per line_ref: see mergeStopLines. When they can't be had, the
+ * stop's last answer stands for a minute, so one failed poll doesn't wipe the live times; after that it fails, and
+ * the screen says live is unavailable rather than "no bus".
  */
 export async function stopLive(code: number): Promise<StopLinesResponse> {
   const stop = await stopOrThrow(code)
   if (isStation(code)) return stationLive(stop)
-  let visits: CurlbusVisit[]
+  let visits: LiveVisit[]
   try {
-    visits = await curlbusStopOrFail(stop.code)
+    visits = await liveVisits(stop.code)
   } catch (e) {
     const last = lastLive.get(code)
     if (last && Date.now() - last.at < LIVE_GRACE_MS) return last.answer
-    // curlbus refusing us (it did from every Worker region, Dec 21): estimate from Stride's bus positions.
-    const estimate = await stopLiveStride(stop).catch(() => null)
-    if (estimate) return estimate
-    throw new EngineError('unavailable', `curlbus: ${(e as Error).message}`)
+    throw e
   }
+  const { byCode } = await getStops()
   const lines = new Map<number, StopLine>()
   for (const v of visits) {
-    const lr = Number(v.route_id ?? v.line_id)
-    const at = v.eta ? parseCurlbusTime(v.eta) : NaN
-    const eta = Number.isFinite(at) ? new Date(at).toISOString() : null
-    const entry = { eta, vehicle_ref: v.vehicle_ref, lat: Number(v.location?.lat), lon: Number(v.location?.lon) }
+    const lr = v.line_ref
+    const eta = v.eta ? new Date(v.eta).toISOString() : null
+    const entry = { eta, vehicle_ref: v.vehicle_ref, lat: v.at?.lat ?? 0, lon: v.at?.lon ?? 0 }
     const known = lines.get(lr)
     if (known) {
       known.live.push(entry)
       continue
     }
-    const dest = v.static_info?.route?.destination?.name?.HE ?? (await stopByCode(Number(v.destination_id)))?.name ?? ''
+    const dest = (v.last_stop != null && byCode.get(v.last_stop)?.name) || ''
     lines.set(lr, {
       line_ref: lr,
-      operator_ref: Number(v.operator_id),
+      operator_ref: v.operator_ref,
       short_name: v.line_name,
       long_name: dest,
       headsign: dest,
@@ -277,39 +266,6 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
   const named = await withDestinationCity([...lines.values()])
   const answer = mergeStopLines(undefined, { stop, lines: named, live_available: visits.length > 0 }, Date.now())!
   lastLive.set(code, { at: Date.now(), answer })
-  return answer
-}
-
-/**
- * A stop's live arrivals estimated from Stride's SIRI bus positions (see strideEta.ts), for when curlbus can't
- * answer. Null when Stride has no buses at all near the stop (its feed down): then live is unavailable, not "no bus".
- */
-async function stopLiveStride(stop: Stop): Promise<StopLinesResponse | null> {
-  const now = Date.now()
-  const [pings, routes, idx] = await Promise.all([pingsNear(stop, now), stopDayLines(stop.code), getStops()])
-  if (!pings.length) return null
-  const refs = new Set(routes.map((r) => r.line_ref))
-  const patterns = new Map<number, LinePattern[]>()
-  await Promise.all(
-    [...new Set(pings.map((r) => r.siri_route__line_ref))].map(async (ref) => {
-      if (ref != null && refs.has(ref)) patterns.set(ref, (await linePatterns(ref)) ?? [])
-    }),
-  )
-  const arrivals = arrivalsAt(
-    stop,
-    pings,
-    (ref) => patterns.get(ref),
-    (c) => idx.byCode.get(c),
-    now,
-  )
-  const lines = routes.flatMap((r): StopLine[] => {
-    const live = arrivals
-      .filter((a) => a.line_ref === r.line_ref)
-      .map(({ eta, vehicle_ref, lat, lon }) => ({ eta, vehicle_ref, lat, lon }))
-    return live.length ? [{ ...r, scheduled: [], live, next: null, sample_ride_id: null }] : []
-  })
-  const answer = mergeStopLines(undefined, { stop, lines, live_available: true, estimated: true }, now)!
-  lastLive.set(stop.code, { at: now, answer })
   return answer
 }
 
@@ -371,7 +327,7 @@ const SERVICE_DAY_END_H = 28
 /**
  * Every departure of a line from one stop today (rides after midnight included), its other route variants to the same
  * last stop too (each has its own line_ref: sameSign), as the stop's row counts them. Live estimates are the stop's stopLive: the
- * table doesn't wait for curlbus.
+ * table doesn't wait for the live times.
  */
 export async function lineTimetable(lineRef: number, stopCode: number): Promise<TimetableResponse> {
   // Only the lines of its number are read: a busy stop has dozens of others.
@@ -426,7 +382,6 @@ export async function liveVehicles(lineRef: number, operatorRef: number, windowM
     if (!prev || r.recorded_at_time > prev.recorded_at_time) byRide.set(r.siri_ride__id, r)
   }
   const vehicles: Vehicle[] = [...byRide.values()].map((r) => ({
-    ride_id: r.siri_ride__id,
     vehicle_ref: r.siri_ride__vehicle_ref,
     lat: r.lat,
     lon: r.lon,
@@ -477,12 +432,9 @@ export function progress(rows: VehicleRow[]): { meters: number; seconds: number 
 export const progressKmh = (p: { meters: number; seconds: number }) =>
   p.seconds >= MIN_PROGRESS_SEC ? (p.meters / p.seconds) * 3.6 : null
 
-/** How far back the line view looks for vehicles: Stride's feed runs ~7 min behind, so 6 min showed none. */
-const LINE_VIEW_WINDOW_MIN = 20
-
 /** How many stops along each of a line's stop sequences are asked for live positions (the last stop always). */
 const LIVE_SAMPLES = 3
-/** At most this many stops per line, however many stop sequences it has: each is one curlbus call. */
+/** At most this many stops per line, however many stop sequences it has: each is one call. */
 const LIVE_MAX_STOPS = 6
 
 /** The stops whose live arrivals show a line's buses: a third, two thirds and the end of each stop sequence. */
@@ -506,48 +458,40 @@ const LIVE_MAX_AGE_MS = 5 * MIN
  * One bus per vehicle from these stops' arrivals: the line's own, with a position, the newest prediction of each.
  * A bus whose newest position is older than LIVE_MAX_AGE_MS is left out.
  */
-export function vehiclesFromVisits(lineRef: number, visits: CurlbusVisit[], now = Date.now()): Vehicle[] {
+export function vehiclesFromVisits(lineRef: number, visits: LiveVisit[], now = Date.now()): Vehicle[] {
   const byVehicle = new Map<string, Vehicle>()
   for (const v of visits) {
-    if (Number(v.route_id ?? v.line_id) !== lineRef || !v.vehicle_ref || !v.location) continue
-    const lat = Number(v.location.lat)
-    const lon = Number(v.location.lon)
-    if (!lat || !lon || !Number.isFinite(lat) || !Number.isFinite(lon)) continue
-    const at = v.timestamp ? parseCurlbusTime(v.timestamp) : NaN
-    const recorded_at = Number.isFinite(at) ? new Date(at).toISOString() : new Date().toISOString()
+    if (v.line_ref !== lineRef || !v.vehicle_ref || !v.at) continue
+    const recorded_at = new Date(v.recorded_at).toISOString()
     const prev = byVehicle.get(v.vehicle_ref)
     if (prev && prev.recorded_at >= recorded_at) continue
-    const start = v.departed ? parseCurlbusTime(v.departed) : NaN
     byVehicle.set(v.vehicle_ref, {
-      ride_id: 0,
       vehicle_ref: v.vehicle_ref,
-      lat,
-      lon,
-      bearing: null,
-      velocity: null,
+      ...v.at,
+      bearing: v.bearing,
+      velocity: v.velocity,
       recorded_at,
-      scheduled_start: Number.isFinite(start) ? new Date(start).toISOString() : '',
+      scheduled_start: v.scheduled_start ? new Date(v.scheduled_start).toISOString() : '',
     })
   }
   return [...byVehicle.values()].filter((v) => now - +new Date(v.recorded_at) <= LIVE_MAX_AGE_MS)
 }
 
 /**
- * A line's buses where they are now, from MOT's live arrivals (curlbus): each stop's arrivals carry the position of
- * every bus heading there. With `stop` (your stop, the closest station), only that stop is asked: the buses on their
- * way to you, one call (Emerald, Dec 16); buses past it are not shown. Without one, a few stops along the line.
- * About a minute old, where Stride's run ~7 minutes behind.
- * Empty when our files don't know the line or curlbus has nothing (light rail and trains, often). Throws when
- * curlbus answered for none of the stops: an outage is not "no buses", and the map keeps the last positions
- * rather than falling back to Stride's minutes-old ones (the bus would jump back along its path).
+ * A line's buses where they are now: each stop's live arrivals carry the position of every bus heading there. With
+ * `stop` (your stop, the closest station), only that stop is asked: the buses on their way to you, one call (Emerald,
+ * Dec 16); buses past it are not shown. Without one, a few stops along the line.
+ * Empty when our files don't know the line. Throws when none of the stops answered: that is not "no buses", and the
+ * map keeps the last positions.
  */
-export async function lineVehiclesLive(lineRef: number, stop?: number): Promise<Vehicle[]> {
+export async function lineVehicles(lineRef: number, stop?: number): Promise<Vehicle[]> {
   const patterns = await linePatterns(lineRef)
   if (!patterns?.length) return []
   const codes = stop != null ? [stop] : liveSampleStops(patterns)
-  const answers = await Promise.allSettled(codes.map((code) => curlbusStopOrFail(code)))
+  const answers = await Promise.allSettled(codes.map((code) => liveVisits(code)))
   const visits = answers.flatMap((a) => (a.status === 'fulfilled' ? [a.value] : []))
-  if (answers.length && !visits.length) throw new Error('curlbus unavailable')
+  const failed = answers.find((a) => a.status === 'rejected')
+  if (failed && !visits.length) throw failed.reason
   return vehiclesFromVisits(lineRef, visits.flat())
 }
 
@@ -603,10 +547,6 @@ export async function rideDeparted(q: {
   )
   return departedAt(rows.filter((r) => r.siri_ride__vehicle_ref === q.vehicle))
 }
-
-/** A line's live vehicles, as the line view and the plan map show them. */
-export const lineVehicles = async (lineRef: number, operatorRef: number) =>
-  (await liveVehicles(lineRef, operatorRef, LINE_VIEW_WINDOW_MIN)).vehicles
 
 export async function lineDetails(q: {
   gtfs_ride_id?: number

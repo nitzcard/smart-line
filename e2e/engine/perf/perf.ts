@@ -1,6 +1,6 @@
 // Performance specs: how soon each part of a screen shows after its own sources answer, and that no part waits
 // for a source it doesn't need. They run the real Engine and UI on recorded answers (see ../fixtures.ts), with
-// chosen sources held back as a slow Stride, curlbus or address search would be:
+// chosen sources held back as a slow Stride, SIRI or address search would be:
 //   npm run e2e:perf        replayed, with budgets: a part that waits for someone else's slow source fails
 //   npm run e2e:perf:live   against the real sources: no budgets, the timings are only reported
 // Each test prints and attaches a table of parts and milliseconds.
@@ -15,7 +15,7 @@ type Source =
   | 'stride-departure' // one ride's GPS, for when it left (siri_vehicle_locations of one start time)
   | 'stride-routes' // lines (gtfs_routes)
   | 'stride-rides' // rides (gtfs_rides)
-  | 'curlbus' // live arrivals (our Edge)
+  | 'siri' // live arrivals (our Edge)
   | 'rail' // trains' platforms and delays, Israel Railways (our Edge)
   | 'places' // address search (our Edge)
   | 'files' // our /data/ files
@@ -36,7 +36,7 @@ function sourceOf(url: string): Source | null {
     if (u.pathname.startsWith('/gtfs_rides')) return 'stride-rides'
     return null
   }
-  if (u.pathname.startsWith('/api/curlbus/')) return 'curlbus'
+  if (u.pathname.startsWith('/api/live/')) return 'siri'
   if (u.pathname.startsWith('/api/rail')) return 'rail'
   if (u.pathname.startsWith('/api/geocode')) return 'places'
   if (u.pathname.startsWith('/data/')) return 'files'

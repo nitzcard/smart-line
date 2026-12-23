@@ -378,7 +378,7 @@ function ItinCard(props: {
   const board = time(ins?.liveEstimate?.parts[0]?.board ?? first.board.time)
   const arrive = time(trip.arrive)
   const fact = keyFact(m, ins)
-  // The boarding stop's live ETAs straight from curlbus (stopLive), so "comes in N min" shows within a second or two
+  // The boarding stop's live ETAs (stopLive), so "comes in N min" shows within a second or two
   // instead of waiting for the route's history (#68). Only when leaving now.
   const nearNow = useStore((s) => s.when.mode === 'now')
   const askLive = nearNow && !ins?.legs[0]?.live?.etas.length

@@ -9,7 +9,7 @@ const SLOW_MS = 5000
 
 /**
  * A notice in the sheet, under the screen's title, while a screen's answer takes more than 5 seconds: what's
- * loading, for how long, and which sources the Engine is still fetching from (Stride, curlbus, the app's files,
+ * loading, for how long, and which sources the Engine is still fetching from (Stride, SIRI, the app's files,
  * address search).
  */
 export function SlowLoading() {

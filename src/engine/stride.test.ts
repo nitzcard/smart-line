@@ -89,11 +89,12 @@ describe('stride lanes', () => {
 
   it("never queues live arrivals behind Stride's requests", async () => {
     const { asked } = heldFetch()
-    const { stride, curlbusStopOrFail } = await import('./stride.ts')
+    const { stride } = await import('./stride.ts')
+    const { liveVisits } = await import('./live.ts')
     for (let i = 0; i < 30; i++) void stride('/gtfs_ride_stops/list', { i })
-    void curlbusStopOrFail(25609)
+    void liveVisits(25609)
     await tick()
-    expect(asked.at(-1)).toBe('/api/curlbus/25609')
+    expect(asked).toContain('/api/live/25609')
   })
 })
 
@@ -125,66 +126,5 @@ describe('when Stride fails', () => {
     expect(err).not.toBeInstanceOf(EngineError)
     expect(String((err as Error).message)).toContain('HTTP 422')
     expect(calls).toBe(1)
-  })
-})
-
-describe('when curlbus fails', () => {
-  it("keeps a stop's last answer for a failed refresh, but not for long (#58)", async () => {
-    let fail = false
-    vi.stubGlobal('fetch', async () =>
-      fail
-        ? new Response('slow', { status: 502 })
-        : Response.json({ visits: { '38438': [{ vehicle_ref: 'v', eta: '2026-12-14 20:19:00+02:00' }] } }),
-    )
-    vi.useFakeTimers({ toFake: ['Date'] })
-    const { curlbusStopOrFail } = await import('./stride.ts')
-    expect(await curlbusStopOrFail(38438)).toHaveLength(1)
-    fail = true
-    vi.setSystemTime(Date.now() + 10_000)
-    expect(await curlbusStopOrFail(38438)).toHaveLength(1)
-    vi.setSystemTime(Date.now() + 3 * 60_000)
-    await expect(curlbusStopOrFail(38438)).rejects.toThrow('HTTP 502')
-    vi.useRealTimers()
-  })
-})
-
-describe('curlbus arrivals', () => {
-  // Stop 38115 at 00:38 (#63): line 56's bus had passed it 15 minutes before and was 6 km on, still due "now".
-  const stop = { lat: 32.057125, lon: 34.86454 }
-  const visit = (lat: number, eta: string) => ({
-    line_name: '56',
-    operator_id: '15',
-    vehicle_ref: 'v',
-    eta: `2026-12-16 ${eta}:00+02:00`,
-    timestamp: '2026-12-16 00:38:00+02:00',
-    location: { lat: String(lat), lon: '34.86454' },
-  })
-
-  it('drops a bus too far to reach the stop by its ETA', async () => {
-    const { reachable } = await import('./stride.ts')
-    expect(reachable(visit(32.1135, '00:38'), stop)).toBe(false) // 6.3 km away, due now
-    expect(reachable(visit(32.1135, '00:45'), stop)).toBe(true) // the same bus, 7 minutes off
-    expect(reachable(visit(32.0631, '00:38'), stop)).toBe(true) // 670 m away, due now
-  })
-
-  it('leaves out of the answer the arrivals that cannot be right', async () => {
-    vi.stubGlobal('fetch', async () =>
-      Response.json({
-        visits: { '38115': [visit(32.1135, '00:38'), visit(32.0631, '00:39')] },
-        stop_info: { location: stop },
-      }),
-    )
-    const { curlbusStopOrFail } = await import('./stride.ts')
-    expect((await curlbusStopOrFail(38115)).map((v) => v.eta)).toEqual(['2026-12-16 00:39:00+02:00'])
-  })
-
-  it("takes the stop's place from our stops when the answer has none (the Ministry's)", async () => {
-    vi.stubGlobal('fetch', async (url: string) =>
-      String(url).includes('stops.json')
-        ? Response.json([{ id: 1, code: 38115, name: 'a', city: 'b', ...stop }])
-        : Response.json({ visits: { '38115': [visit(32.1135, '00:38'), visit(32.0631, '00:39')] } }),
-    )
-    const { curlbusStopOrFail } = await import('./stride.ts')
-    expect((await curlbusStopOrFail(38115)).map((v) => v.eta)).toEqual(['2026-12-16 00:39:00+02:00'])
   })
 })

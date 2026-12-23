@@ -27,7 +27,7 @@ import type { LineResponse, LineSketch, LngLat, Vehicle } from '../../types'
 import status from '../../ui/Status.module.css'
 import { cx } from '../../lib/cx'
 import { lineColorValue } from '../../lib/lineColor'
-import { busesDue, followBus, mergeVehicles, withStopEtas } from '../../lib/vehicles'
+import { busesDue, followBus, withStopEtas } from '../../lib/vehicles'
 import { withBuses } from '../../lib/timetable'
 import styles from './LinePage.module.css'
 import { StopTime, Timetable } from './Timetable'
@@ -37,7 +37,7 @@ import { useGetOff } from '../../lib/getOff'
 import { useBoardSoon } from '../../lib/boardSoon'
 
 /**
- * A line's path and stop list, and its live vehicles (refreshed every 15s): each shown as soon as it comes. The
+ * A line's path and stop list, and its live vehicles (refreshed every 10 s): each shown as soon as it comes. The
  * stops and path from our files show at once; the ride's own (with times, from Stride) replace them when they come.
  */
 export function LinePage({ search }: { search: LineSearch }) {
@@ -64,7 +64,6 @@ export function LinePage({ search }: { search: LineSearch }) {
   const navigate = useNavigate()
   // The ride's stops once Stride has them; until then the line's stops from our files.
   const shown: LineResponse | LineSketch | undefined = data?.stops.length ? data : local?.stops.length ? local : data
-  const strideVehicles = useQuery(queries.vehicles(search.ref, search.op))
   // Announced changes to this line (a detour, cancelled stops): one line above its stops.
   const alerts = useQuery(queries.alerts())
   const lineAlerts = alerts.data ? alertsForLine(alerts.data, search.ref, alerts.dataUpdatedAt) : []
@@ -85,18 +84,8 @@ export function LinePage({ search }: { search: LineSearch }) {
   const [origin, setOrigin] = useState(me)
   if (!origin && me) setOrigin(me)
   const homeCode = stopCode ?? (origin && shown ? nearestStop(shown.stops, origin) : undefined)
-  // The line's buses on their way to your stop: curlbus is asked for that one station only (Emerald, Dec 16).
-  const liveVehicles = useQuery(queries.vehiclesLive(search.ref, homeCode))
-  const vehicles = useMemo(
-    () =>
-      mergeVehicles(
-        strideVehicles.data,
-        liveVehicles.data,
-        { stride: strideVehicles.isError, live: liveVehicles.isError },
-        line.mode,
-      ),
-    [strideVehicles.data, liveVehicles.data, strideVehicles.isError, liveVehicles.isError, line.mode],
-  )
+  // The line's buses on their way to your stop: that one station only is asked (Emerald, Dec 16).
+  const { data: vehicles, isError: vehiclesFailed } = useQuery(queries.vehicles(search.ref, homeCode))
   const focusSeq = tappedSeq === undefined ? (shown?.stops.find((s) => s.code === homeCode)?.seq ?? null) : tappedSeq
   // The one bus the stop list follows, always one the map shows (#66): tapped on the map, else the one you are on or
   // beside, else the next to reach your stop. Its times are the shown ride's, moved to its start, plus its delay.
@@ -115,7 +104,7 @@ export function LinePage({ search }: { search: LineSearch }) {
   const boardCode = useBoardSoon((s) => (s.target?.lineRef === search.ref ? s.target.code : undefined))
   // The line's buses on their way to the open stop, each with when it comes there: the stop's live arrivals drop a bus
   // standing at it (#59).
-  // The open stop's own live arrivals (curlbus): the same answer the stop list shows, shared with it (one call per
+  // The open stop's own live arrivals: the same answer the stop list shows, shared with it (one call per
   // stop), so the two screens give the same minutes. They win over the times worked out from the map's buses.
   const openCode = focusSeq != null ? shown?.stops.find((s) => s.seq === focusSeq)?.code : undefined
   const openLive = useQuery({ ...queries.stopLive(openCode ?? 0), enabled: openCode != null })
@@ -152,8 +141,8 @@ export function LinePage({ search }: { search: LineSearch }) {
   })
   useEffect(() => {
     if (vehicles) drawVehicles(vehicles, followed)
-    useStore.getState().setOverlay({ vehiclesLoading: !vehicles })
-  }, [vehicles, followed])
+    useStore.getState().setOverlay({ vehiclesLoading: !vehicles && !vehiclesFailed })
+  }, [vehicles, vehiclesFailed, followed])
 
   // The path and stops go to the map as soon as they come (then the camera fits them, with the vehicles known by
   // then); the ride's own replace the line's from our files once, without moving the camera again.
@@ -307,8 +296,7 @@ export function LinePage({ search }: { search: LineSearch }) {
   }
 
   const n = vehicles?.length ?? 0
-  // Speed only from Stride (curlbus's positions carry none): the line's average over the last minutes.
-  const speeds = (strideVehicles.data ?? []).flatMap((v) => (v.velocity == null ? [] : [v.velocity]))
+  const speeds = (vehicles ?? []).flatMap((v) => (v.velocity == null ? [] : [v.velocity]))
   const avg = speeds.length ? Math.round(speeds.reduce((a, b) => a + b, 0) / speeds.length) : null
 
   // "To <city>" over the last stop, as on the stop's rows; the city from the stop screen, else the last stop's.
@@ -342,7 +330,11 @@ export function LinePage({ search }: { search: LineSearch }) {
                     {late ? m.train.late(late) : m.train.onTime}
                   </span>
                 ) : !vehicles ? (
-                  m.locatingVehicles
+                  vehiclesFailed ? (
+                    m.liveFailed
+                  ) : (
+                    m.locatingVehicles
+                  )
                 ) : n ? (
                   <>
                     <span className={status.liveDot} />

@@ -62,7 +62,6 @@ test('the departure the row already shows isn’t repeated under it', async ({ p
 })
 
 const busAt = (vehicle_ref: string, stop: number, recorded: string, start: string) => ({
-  ride_id: 0,
   vehicle_ref,
   lat: 32.08 + stop / 1000,
   lon: 34.78,
@@ -79,7 +78,7 @@ test('the followed bus shows live, in green, on the open stop’s row, and the s
   api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
   // The 07:01 ride's bus is at stop 1 at 07:03: 2 min late.
-  api.on('vehiclesLive', () => [busAt('v', 1, '07:03', '07:01')])
+  api.on('vehicles', () => [busAt('v', 1, '07:03', '07:01')])
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /^תחנה 1/ })
   await row.click()
@@ -95,7 +94,7 @@ test('a late bus keeps its own ride’s time, though the next departure is neare
   api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
   // The 07:01 ride's bus is at stop 1 at 07:16: 15 min late, nearer the 07:20 departure than its own.
-  api.on('vehiclesLive', () => [busAt('late', 1, '07:16', '07:01')])
+  api.on('vehicles', () => [busAt('late', 1, '07:16', '07:01')])
   await page.goto(LINE)
   const row = page.getByRole('button', { name: /^תחנה 1/ })
   await row.click()
@@ -111,9 +110,8 @@ test('the stop the ride’s bus is at, and the ones after it, show live times wi
 }) => {
   api.on('line', () => ({ stops, shape: null }))
   // This ride's bus (it started 07:01) stands at stop 2 at 07:07, 5 min late; the stops' arrivals don't list it.
-  api.on('vehiclesLive', () => [
+  api.on('vehicles', () => [
     {
-      ride_id: 0,
       vehicle_ref: 'mine',
       lat: 32.0821,
       lon: 34.78,
@@ -141,7 +139,7 @@ test('the stop list follows the bus nearest the open stop; the strip shows the n
 }) => {
   api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({ times: ['06:52', '07:02', '07:22'].map(at) }))
-  api.on('vehiclesLive', () => [
+  api.on('vehicles', () => [
     // The 06:51 ride's bus is at stop 2 now (07:00), 8 min late: the row's.
     busAt('early', 2, '07:00', '06:51'),
     // The 06:58 ride's bus is at stop 1, 2 min late: due at stop 2 at 07:01, the 07:02 departure.
@@ -162,7 +160,7 @@ test('tapping a bus on the map makes the stop list follow it, ringed on the map 
     r.fulfill({ json: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background' }] } }),
   )
   api.on('line', () => ({ stops, shape: null }))
-  api.on('vehiclesLive', () => [busAt('a', 3, '07:00', '06:57'), busAt('b', 1, '07:04', '07:01')])
+  api.on('vehicles', () => [busAt('a', 3, '07:00', '06:57'), busAt('b', 1, '07:04', '07:01')])
   await page.goto(LINE)
   const row = (n: number) => page.getByRole('button', { name: new RegExp(`^תחנה ${n}`) })
   // With no stop of yours, the shown ride's own bus (b, 3 min late at stop 1)
@@ -250,7 +248,7 @@ test('the opened stop stays in view when the ride’s own stops replace our file
 test('the open stop gives the stop list’s own live minutes, though no bus is on the map yet', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
   api.on('timetable', () => ({ times: ['07:01', '07:20', '07:40'].map(at) }))
-  // curlbus has the 07:01 ride's bus due at stop 1 at 07:05, but no fresh position for it: the map has no bus.
+  // The live answer has the 07:01 ride's bus due at stop 1 at 07:05, but no fresh position for it: the map has no bus.
   api.on('stopLive', () => ({
     stop: { id: 101, code: 5001, name: 'תחנה 1', city: 'תל אביב', lat: 32.081, lon: 34.78 },
     lines: [{ line_ref: 987, live: [{ eta: at('07:05'), vehicle_ref: 'v', lat: 0, lon: 0 }] } as never],

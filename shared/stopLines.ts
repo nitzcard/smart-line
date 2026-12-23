@@ -1,5 +1,5 @@
 // A stop's lines come from two sources that answer at different speeds: the timetable (our MOT files, at once) and
-// live arrivals (curlbus, about a second). Each is its own Operation (stop, stopLive), and the stop screen merges
+// live arrivals (SIRI-SM, about a second). Each is its own Operation (stop, stopLive), and the stop screen merges
 // whatever has come so far with this.
 import { headsignStop } from './headsign.ts'
 import type { Route, StopLine, StopLinesResponse } from './types.ts'
@@ -35,7 +35,6 @@ export function mergeStopLines(
     stop,
     lines,
     live_available: live?.live_available ?? false,
-    ...(live?.estimated ? { estimated: true } : {}),
   }
 }
 

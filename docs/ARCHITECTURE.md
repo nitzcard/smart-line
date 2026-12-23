@@ -12,8 +12,8 @@ publish (bus positions now and on past days) from live calls to Stride.
 
 Who each service is and what it is asked: [§7 Outside services](#7-outside-services). The files the data job writes: [§8 Generated data](#8-generated-data-publicdata).
 
-Why these pieces stay off the browser: the MOT zip rejects requests from web pages (and is 170 MB); curlbus
-doesn't allow browser calls; Nominatim's policy forbids search-as-you-type straight from browsers; the feedback
+Why these pieces stay off the browser: the MOT zip rejects requests from web pages (and is 170 MB); live times come
+through our own server, which wants a secret; Nominatim's policy forbids search-as-you-type straight from browsers; the feedback
 token is a secret.
 
 ## 2. Processes: dev vs production
@@ -65,7 +65,7 @@ Static files (`public/_headers`): `/assets/*` (hashed) cache for a year, `/data/
                      │
             ┌────────┴────────┐
             ▼                 ▼
-         Stride       curlbus (via the Worker)
+         Stride       live.ts ── SIRI-SM (via the Worker)
 
   gtfsImport.ts + linePatterns.ts + stopBearings.ts ── MOT GTFS zip → public/data/  (build time, scripts/build-data.ts)
 ```
@@ -97,7 +97,7 @@ comes back as an `EngineError` with a code (`bad-input`, `not-found`, `unavailab
 | `feedback`    | opens a GitHub issue from the feedback form     | Worker      |
 
 The engine itself calls the Worker's `GET /api/geocode` (addresses for a text), `GET /api/walk` (street walks) and
-`GET /api/curlbus/<code>` (live ETAs).
+`GET /api/live/<code>` (live arrivals).
 
 Every `/api` endpoint, its URL and its answer type are one table in `shared/edge.ts`: the Worker types its answers
 against it, and the app calls the endpoints only through its `askEdge`, which turns any failure into an `EngineError`
@@ -122,24 +122,23 @@ against it, and the app calls the endpoints only through its `askEdge`, which tu
 
 ## 6. One request, end to end (tap a stop)
 
-![The screen asks the engine for a stop; the engine reads the timetable from our files and live times from curlbus at once, and answers with the live time where there is one](diagrams/tap-a-stop.svg)
+![The screen asks the engine for a stop; the engine reads the timetable from our files and live times from SIRI-SM at once, and answers with the live time where there is one](diagrams/tap-a-stop.svg)
 
-The answer is cached in this tab, and the Worker caches curlbus for 10 s for everyone.
+The answer is cached in this tab, and the Worker keeps the live times 5 s for everyone.
 
 ## 7. Outside services
 
 ★ = how much breaks without it.
 
-| Service                                  | Asked by                                                   | For                                                        | If it's down                                                                                  |
-| ---------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Stride** (Hasadna) ★★                  | the browser                                                | bus GPS now and on past days: live buses, history, traffic | no live buses, history or traffic; stops, lines, timetables and plans still work              |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (hourly)                                      | stops, timetable, lines, shapes, stop directions           | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
-| **MOT SIRI-SM** (`moran.mot.gov.il`) ★★  | the Worker, through our [server](../siri-server/README.md) | live arrivals (off until MOT sends our key)                | the Worker asks curlbus                                                                       |
-| **curlbus.app** ★★                       | the Worker                                                 | live "next bus" times                                      | arrivals fall back to the timetable                                                           |
-| **Nominatim** ★                          | the Worker                                                 | address search                                             | address search fails; line and stop search still work                                         |
-| **GitHub**                               | the Worker                                                 | feedback issues                                            | feedback can't be sent                                                                        |
-| **OpenFreeMap**                          | the browser                                                | map tiles and styles                                       | blank map; lists still work                                                                   |
-| **Google Fonts**                         | the browser                                                | fonts                                                      | system font                                                                                   |
+| Service                                  | Asked by                                                   | For                                                                  | If it's down                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Stride** (Hasadna) ★★                  | the browser                                                | bus GPS now and on past days: history, traffic, when a bus left      | no history or traffic; stops, lines, timetables and plans still work                          |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (hourly)                                      | stops, timetable, lines, shapes, stop directions                     | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
+| **MOT SIRI-SM** (`moran.mot.gov.il`) ★★  | the Worker, through our [server](../siri-server/README.md) | live arrivals and the buses on the map (off until MOT sends our key) | times fall back to the timetable; no buses on the map                                         |
+| **Nominatim** ★                          | the Worker                                                 | address search                                                       | address search fails; line and stop search still work                                         |
+| **GitHub**                               | the Worker                                                 | feedback issues                                                      | feedback can't be sent                                                                        |
+| **OpenFreeMap**                          | the browser                                                | map tiles and styles                                                 | blank map; lists still work                                                                   |
+| **Google Fonts**                         | the browser                                                | fonts                                                                | system font                                                                                   |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).
 

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Vehicle } from '../types'
 import { withBuses } from './timetable'
-import { busesDue, followBus, mergeVehicles, minutesLate, rideProgress, withStopEtas } from './vehicles'
+import { busesDue, followBus, minutesLate, rideProgress, withStopEtas } from './vehicles'
 
 const bus = (o: Partial<Vehicle>): Vehicle => ({
-  ride_id: 0,
   vehicle_ref: 'A',
   lat: 32,
   lon: 34.8,
@@ -13,38 +12,6 @@ const bus = (o: Partial<Vehicle>): Vehicle => ({
   recorded_at: '2026-12-11T21:30:00Z',
   scheduled_start: '',
   ...o,
-})
-
-describe('mergeVehicles', () => {
-  it("puts Stride's bus where curlbus sees it now, pointing the way it moved, and drops buses only Stride has", () => {
-    const stride = [
-      bus({ ride_id: 7, velocity: 30, bearing: 90, recorded_at: '2026-12-11T21:23:00Z' }),
-      bus({ vehicle_ref: 'B', ride_id: 8 }),
-    ]
-    const live = [bus({ lat: 32.01 })]
-    const [a, ...rest] = mergeVehicles(stride, live)!
-    expect(rest).toEqual([])
-    expect(a).toMatchObject({ ride_id: 7, lat: 32.01, velocity: null, recorded_at: '2026-12-11T21:30:00Z' })
-    expect(a!.bearing).toBeCloseTo(0)
-  })
-  it("falls back to Stride's buses when curlbus has none, and waits for Stride before saying none", () => {
-    const stride = [bus({ ride_id: 7 })]
-    expect(mergeVehicles(stride, [])).toBe(stride)
-    expect(mergeVehicles(undefined, [])).toBeUndefined()
-    expect(mergeVehicles(undefined, [], { stride: true })).toEqual([])
-    expect(mergeVehicles(undefined, undefined)).toBeUndefined()
-  })
-  it("trusts curlbus's none on a bus line: a bus only Stride has stopped reporting (#65)", () => {
-    const stride = [bus({ ride_id: 7 })]
-    expect(mergeVehicles(stride, [], {}, 'bus')).toEqual([])
-    expect(mergeVehicles(stride, [], {}, 'lrt')).toBe(stride)
-    expect(mergeVehicles(stride, undefined, { live: true }, 'bus')).toBe(stride)
-  })
-  it("doesn't show Stride's minutes-old buses before curlbus's first answer, only once it failed", () => {
-    const stride = [bus({ ride_id: 7 })]
-    expect(mergeVehicles(stride, undefined)).toBeUndefined()
-    expect(mergeVehicles(stride, undefined, { live: true })).toBe(stride)
-  })
 })
 
 describe('minutesLate', () => {

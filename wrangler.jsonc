@@ -12,17 +12,17 @@
   },
   "vars": {
     "FEEDBACK_REPO": "nitzcard/smart-line",
-    // Our server that asks the Ministry's SIRI-SM (siri-server/README.md). Not asked until SIRI_SECRET is set.
+    // Our server that asks the Ministry's SIRI-SM (siri-server/README.md), the app's only live times.
     "SIRI_URL": "https://siri.nitzkav.dpdns.org",
   },
   // GITHUB_TOKEN (feedback) is a secret: `npx wrangler secret put GITHUB_TOKEN`.
   // RAIL_API_KEY (train platforms and delays, worker/rail.ts) is a secret too: `npx wrangler secret put RAIL_API_KEY`.
-  // SIRI_SECRET (live times from the Ministry, worker/siri.ts) turns our SIRI server on: siri-server/README.md.
+  // SIRI_SECRET (live times, worker/siri.ts) is what our SIRI server asks to hear: siri-server/README.md.
   // Feedback screenshots: a SQLite Durable Object (worker/feedbackImages.ts). `wrangler deploy` creates it; no dashboard step.
   "durable_objects": { "bindings": [{ "name": "FEEDBACK_SHOTS", "class_name": "FeedbackImages" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FeedbackImages"] }],
   "observability": { "enabled": true },
-  // Run /api in one place, in Israel (AWS Tel Aviv), close to the riders and to curlbus, and one shared edge cache,
-  // so fewer calls to curlbus. Frankfurt and Ireland were both refused by curlbus (429/403, Dec 21).
+  // Run /api in one place, in Israel (AWS Tel Aviv), close to the riders and to our SIRI server, with one shared edge
+  // cache.
   "placement": { "region": "aws:il-central-1" },
 }

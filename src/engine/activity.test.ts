@@ -11,17 +11,17 @@ describe('activity', () => {
     const a = track('stride', strideTopic('/gtfs_ride_stops/list'))
     const b = track('stride', strideTopic('/siri_vehicle_locations/list'), true)
     track('stride', strideTopic('/siri_vehicle_locations/list'), true)
-    track('curlbus', 'live')
+    track('siri', 'live')
     expect(snapshot()).toEqual([
       { source: 'stride', topic: 'timetable', running: 1, queued: 0 },
       { source: 'stride', topic: 'gps', running: 0, queued: 2 },
-      { source: 'curlbus', topic: 'live', running: 1, queued: 0 },
+      { source: 'siri', topic: 'live', running: 1, queued: 0 },
     ])
     b.started()
     a.done()
     expect(snapshot()).toEqual([
       { source: 'stride', topic: 'gps', running: 1, queued: 1 },
-      { source: 'curlbus', topic: 'live', running: 1, queued: 0 },
+      { source: 'siri', topic: 'live', running: 1, queued: 0 },
     ])
   })
 

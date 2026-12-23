@@ -206,9 +206,6 @@ function InfoDialog() {
               <a href="https://open-bus-stride-api.hasadna.org.il/docs" target="_blank" rel="noopener">
                 Open Bus Stride
               </a>
-              <a href="https://curlbus.app" target="_blank" rel="noopener">
-                curlbus
-              </a>
             </dd>
             <dt>{m.info.map}</dt>
             <dd className={styles.list}>

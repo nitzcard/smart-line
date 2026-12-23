@@ -1,5 +1,5 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { signDirection } from '../../lib/bearing'
 import { CMP_COLORS, cssColor, lineColorValue } from '../../lib/lineColor'
 import { parseLl, type PlanSearch } from '../../lib/nav'
@@ -7,8 +7,7 @@ import { queries } from '../../lib/queries'
 import { useRouteTraffic } from '../../lib/routeTraffic'
 import { mapApi } from '../../map/mapApi'
 import { useStore } from '../../store'
-import type { Itinerary, LngLat, Mode, RideResponse, Vehicle } from '../../types'
-import { mergeVehicles } from '../../lib/vehicles'
+import type { Itinerary, LngLat, RideResponse, Vehicle } from '../../types'
 
 type DrawnLeg = {
   coords: LngLat[]
@@ -110,15 +109,11 @@ function drawItineraries(drawn: Drawn[], args: PlanSearch) {
 
 // Stable `combine` functions: TanStack then keeps the combined value's identity until a query result changes.
 const ridesOrNull = (rs: UseQueryResult<RideResponse>[]) => (rs.some((r) => r.isPending) ? null : rs.map((r) => r.data))
-/** Per leg: its merged buses (empty until known), and whether any leg's are still unknown. */
-function vehicleLists(rs: UseQueryResult<Vehicle[]>[], modes: Mode[]) {
-  const legs = rs.length / 2
-  const lists = rs.slice(0, legs).map((s, i) => {
-    const live = rs[legs + i]!
-    return mergeVehicles(s.data, live.data, { stride: s.isError, live: live.isError }, modes[i])
-  })
-  return { lists: lists.map((l) => l ?? []), loading: lists.some((l) => !l) }
-}
+/** Per leg: its buses (empty until known), and whether any leg's are still on their way. */
+const vehicleLists = (rs: UseQueryResult<Vehicle[]>[]) => ({
+  lists: rs.map((r) => r.data ?? []),
+  loading: rs.some((r) => r.isPending),
+})
 
 /** Every leg's path of each itinerary (pass a memoized array); null until every ride's stops/path request has finished (failed ones: drawn straight). */
 function useLegPaths(its: Itinerary[]): DrawnLeg[][] | null {
@@ -148,18 +143,10 @@ const trafficKey = (its: Itinerary[]) =>
 
 /** Draws the active itinerary (walks, road-snapped rides, stops) and keeps its vehicles and traffic live. */
 export function ItineraryOnMap({ it, args }: { it: Itinerary; args: PlanSearch }) {
-  // Each leg's buses from Stride and from curlbus (live), merged per leg: queries [stride…, live…].
-  const modes = it.legs.map((l) => l.route.mode).join()
-  const combine = useCallback(
-    (rs: UseQueryResult<Vehicle[]>[]) => vehicleLists(rs, modes.split(',') as Mode[]),
-    [modes],
-  )
+  // Each leg's buses on their way to its boarding stop.
   const { lists: vehicles, loading } = useQueries({
-    queries: [
-      ...it.legs.map((l) => queries.vehicles(l.route.line_ref, l.route.operator_ref)),
-      ...it.legs.map((l) => queries.vehiclesLive(l.route.line_ref, l.board.code)),
-    ],
-    combine,
+    queries: it.legs.map((l) => queries.vehicles(l.route.line_ref, l.board.code)),
+    combine: vehicleLists,
   })
   const its = useMemo(() => [it], [it])
   const all = useLegPaths(its)

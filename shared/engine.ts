@@ -84,7 +84,7 @@ interface Operations {
   stop: { args: { code: number }; result: StopLinesResponse }
   /** Every line that picks up at a stop today, without times (our files): the stop screen's lines not running now. */
   stopDayLines: { args: { code: number }; result: Route[] }
-  /** A stop's lines from its live arrivals alone (curlbus, about a second). */
+  /** A stop's lines from its live arrivals alone. */
   stopLive: { args: { code: number }; result: StopLinesResponse }
   /** A line's stops and path (its vehicles: `vehicles`). A ride or route id picks the ride; without either, today's. */
   /** `stop`: the stop it was opened from; without a ride or route id, the line's ride there nearest to now. */
@@ -102,10 +102,8 @@ interface Operations {
   lineDirections: { args: LineId; result: LineDirection[] }
   /** A line's stops from our files alone (no path, no Stride): at once. Empty when our files don't know the line. */
   lineStops: { args: { lineRef: number }; result: LineStop[] }
-  /** A line's vehicles from Stride (~7 min behind, with speed). Merge with vehiclesLive: mergeVehicles. */
-  vehicles: { args: LineId; result: Vehicle[] }
-  /** A line's vehicles from MOT's live arrivals at a few of its stops (curlbus, about a minute old, no speed). */
-  vehiclesLive: { args: { lineRef: number; stop?: number }; result: Vehicle[] }
+  /** A line's vehicles where they are now, from the live arrivals at `stop`; without it, at a few of its stops. */
+  vehicles: { args: { lineRef: number; stop?: number }; result: Vehicle[] }
   /** When a bus really left its first stop, from its GPS (Stride). `start`: its planned departure. Null: can't tell. */
   rideDeparted: { args: LineId & { vehicle: string; start: string }; result: string | null }
   /** A line's departures from one stop today (live estimates: the stop's stopLive, filtered by line). */
@@ -195,7 +193,7 @@ export type EngineReply = EngineAnswer & { id: number }
 // ---- What the Engine is fetching, so the screens can say why an answer is slow.
 
 /** Where the Engine gets its answers from. */
-export type Source = 'stride' | 'curlbus' | 'rail' | 'files' | 'places'
+export type Source = 'stride' | 'siri' | 'rail' | 'files' | 'places'
 /** What it's fetching there. */
 export type Topic = 'timetable' | 'gps' | 'traffic' | 'stops' | 'rides' | 'live' | 'shapes' | 'places' | 'other'
 

@@ -111,7 +111,6 @@ const he = {
       lineDirections: 'את כיווני הקו',
       lineStops: 'את תחנות הקו',
       vehicles: 'את מיקומי הרכבים',
-      vehiclesLive: 'את מיקומי הרכבים בזמן אמת',
       rideDeparted: 'את שעת היציאה',
       timetable: 'את לוח הזמנים',
       ride: 'את מסלול הנסיעה',
@@ -128,7 +127,7 @@ const he = {
     waitingFor: 'מחכים ל:',
     sources: {
       stride: 'Stride, מאגר התחבורה הציבורית הפתוח',
-      curlbus: 'curlbus, זמני הגעה בזמן אמת',
+      siri: 'משרד התחבורה, זמני הגעה בזמן אמת',
       rail: 'רכבת ישראל, רציפים ואיחורים',
       files: 'קובצי הנתונים של האפליקציה',
       places: 'חיפוש כתובות (OpenStreetMap)',
@@ -255,10 +254,6 @@ const he = {
   noLive: 'אין רכב בדרך',
   liveFailed: 'זמן אמת לא זמין כרגע',
   liveChecking: 'בודק זמן אמת…',
-  // curlbus refused us: the times are ours, from where the buses are.
-  estimated: 'משוער',
-  liveEstimated: 'זמן אמת משוער',
-  liveEstimatedWhy: 'זמנים משוערים, לפי מיקום האוטובוס',
   // Before the minutes until a line's vehicles after the next one: "הבא: 33, 46".
   nextArrivals: 'הבא:',
   // Trains, from Israel Railways.
@@ -719,7 +714,6 @@ const en: Messages = {
       lineDirections: "the line's directions",
       lineStops: "the line's stops",
       vehicles: 'vehicle positions',
-      vehiclesLive: 'live vehicle positions',
       rideDeparted: 'the departure time',
       timetable: 'the timetable',
       ride: 'the ride’s path',
@@ -736,7 +730,7 @@ const en: Messages = {
     waitingFor: 'Waiting for:',
     sources: {
       stride: 'Stride, the open public-transport database',
-      curlbus: 'curlbus, live arrival times',
+      siri: 'Ministry of Transport, live arrival times',
       rail: 'Israel Railways, platforms and delays',
       files: 'the app’s data files',
       places: 'address search (OpenStreetMap)',
@@ -861,9 +855,6 @@ const en: Messages = {
   noLive: 'no bus on its way',
   liveFailed: 'live times unavailable now',
   liveChecking: 'checking live…',
-  estimated: 'estimated',
-  liveEstimated: 'live, estimated',
-  liveEstimatedWhy: 'estimated from bus locations',
   nextArrivals: 'Next:',
   train: {
     platform: (n) => `Platform ${n}`,

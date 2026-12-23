@@ -51,9 +51,9 @@ test('stop: a slow Stride leaves the name and lines on time', async ({ page, out
   await stopwatch.shows('stop: lines', lines(page))
 })
 
-test('stop: slow live arrivals (curlbus) leave the timetable lines on time', async ({ page, outside, stopwatch }) => {
+test('stop: slow live arrivals (SIRI) leave the timetable lines on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
-  await outside(RECORDING_NAME, { delay: slow('curlbus') })
+  await outside(RECORDING_NAME, { delay: slow('siri') })
   await page.goto(`/stop/${DIZENGOFF_CENTER_STOP}`)
   await stopwatch.shows('stop: name', stopName(page))
   await stopwatch.shows('stop: lines from the timetable', lines(page))
@@ -67,21 +67,21 @@ test("line: a slow Stride leaves the line's stops from our files on time", async
   await stopwatch.shows('line: stop list from our files (after the tap)', lineStops(page))
 })
 
-test('line: slow live arrivals (curlbus) leave the vehicles on time', async ({ page, outside, stopwatch }) => {
+test('line: slow live arrivals (SIRI) leave the vehicles on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
-  await outside(RECORDING_NAME, { delay: slow('curlbus') })
+  await outside(RECORDING_NAME, { delay: slow('siri') })
   await page.goto(`/stop/${DIZENGOFF_CENTER_STOP}`)
   await openLine(page, stopwatch)
   await stopwatch.gone('line: vehicles (after the tap)', locating(page))
 })
 
-test('timetable: a slow Stride and live arrivals (curlbus) leave the times on time', async ({
+test('timetable: a slow Stride and live arrivals (SIRI) leave the times on time', async ({
   page,
   outside,
   stopwatch,
 }) => {
   replayOnly()
-  await outside(RECORDING_NAME, { delay: slow('curlbus', ...STRIDE) })
+  await outside(RECORDING_NAME, { delay: slow('siri', ...STRIDE) })
   await page.goto(`/stop/${DIZENGOFF_CENTER_STOP}`)
   await expect(lines(page).first()).toBeVisible()
   await openLine(page, stopwatch)

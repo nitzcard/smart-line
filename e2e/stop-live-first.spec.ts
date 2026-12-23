@@ -64,7 +64,7 @@ test('while live times are still asked, the timetable minutes say they are being
     live_available: false,
   }))
   api.on('stopLive', async () => {
-    await asked // curlbus takes its time
+    await asked // the live answer takes its time
     return { stop: STOP, lines: [], live_available: false }
   })
   await page.goto('/stop/25609')

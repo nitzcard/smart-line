@@ -1,5 +1,5 @@
-// The stops nearest you say on their own line whether their times are live: checking while curlbus is asked, then
-// live, "no bus on its way" when curlbus lists none, or "unavailable" when curlbus fails for the stop. Without live,
+// The stops nearest you say on their own line whether their times are live: checking while they are asked, then
+// live, "no bus on its way" when there is none, or "unavailable" when they can't be had. Without live,
 // the rows show the timetable.
 import type { Page } from '@playwright/test'
 import type { StopLine } from '../shared/types.ts'
@@ -36,9 +36,9 @@ test.beforeEach(async ({ page, api }) => {
 
 test('a nearby stop says it is checking live times, then shows them live @critical', async ({ page, api }) => {
   let answer!: () => void
-  const curlbus = new Promise<void>((r) => (answer = r))
+  const siri = new Promise<void>((r) => (answer = r))
   api.on('stopLive', async () => {
-    await curlbus
+    await siri
     return { stop: STOP, lines: [line(3)], live_available: true }
   })
   await page.goto('/')
@@ -62,7 +62,7 @@ test('a nearby stop with no live arrivals says so instead of looking like it is 
   await expect(nearby(page).getByRole('link', { name: /רמת אביב/ })).toContainText('לפי הלו״ז')
 })
 
-test('a nearby stop curlbus fails for says live is unavailable, and shows the timetable', async ({ page, api }) => {
+test('a nearby stop whose live times fail says live is unavailable, and shows the timetable', async ({ page, api }) => {
   api.on('stopLive', () => {
     throw new OperationError('unavailable')
   })
@@ -77,15 +77,6 @@ test('a nearby stop with no rides is one line: its name and "no rides soon"', as
   await page.goto('/')
   await expect(nearby(page).getByRole('link', { name: new RegExp(STOP.name) })).toContainText('אין נסיעות בקרוב')
   expect((await nearby(page).boundingBox())!.height).toBeLessThan(48)
-})
-
-test('live times we estimate ourselves say so, on home and on the stop screen', async ({ page, api }) => {
-  api.on('stopLive', () => ({ stop: STOP, lines: [line(3)], live_available: true, estimated: true }))
-  await page.goto('/')
-  const stop = nearby(page).getByRole('link', { name: new RegExp(STOP.name) })
-  await expect(stop).toContainText('זמן אמת משוער')
-  await page.goto(`/stop/${STOP.code}`)
-  await expect(page.locator('#sheet')).toContainText('זמנים משוערים, לפי מיקום האוטובוס')
 })
 
 test('the times of all stops flicker in step and stop together, each showing its live minutes at once', async ({
@@ -128,7 +119,8 @@ test('the times of all stops flicker in step and stop together, each showing its
   })
   answer[far.code]!()
   await expect(flickers).toHaveCount(0)
-  expect(await page.evaluate(() => (window as unknown as { counts: number[] }).counts)).toEqual([2, 0])
+  // The page counts on its next frame, which can come after the check above.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { counts: number[] }).counts)).toEqual([2, 0])
 })
 
 test("one slow stop doesn't keep the others flickering for long", async ({ page, api }) => {

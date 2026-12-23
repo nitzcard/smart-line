@@ -25,7 +25,7 @@ const PLAN_FRESH_MS = 10 * 60_000
 
 /**
  * Home's next ride: the line to catch first toward `dest`, at the stop it's boarded, with when it next comes (live
- * when curlbus has it). Direct lines when there are any; else the first line of each route with a change. Each
+ * when there is a live time). Direct lines when there are any; else the first line of each route with a change. Each
  * source shows on its own: the plan (our files) lists the rows with timetable times, each stop's timetable and live
  * arrivals put their times on them as they come.
  */

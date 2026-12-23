@@ -28,9 +28,9 @@ test('a slow Israel Railways leaves the timetable on time', async ({ page, outsi
   await expect(platform(page)).toHaveCount(0)
 })
 
-test('slow live bus sources (curlbus, Stride) leave the platforms on time', async ({ page, outside, stopwatch }) => {
+test('slow live bus sources (SIRI, Stride) leave the platforms on time', async ({ page, outside, stopwatch }) => {
   replayOnly()
-  await outside(RECORDING_NAME, { delay: slow('curlbus', ...STRIDE) })
+  await outside(RECORDING_NAME, { delay: slow('siri', ...STRIDE) })
   await page.goto(`/stop/${STATION}`)
   await stopwatch.shows('station: platforms', platform(page))
 })

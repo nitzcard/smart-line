@@ -137,7 +137,6 @@ export class MockApi {
     this.on('lineStops', () => [])
     this.on('lineDirections', () => [])
     this.on('vehicles', () => [])
-    this.on('vehiclesLive', () => [])
     this.on('rideDeparted', () => null)
     // Trains: no platforms or delays, unless a spec gives some.
     this.on('train', () => [])

@@ -25,7 +25,7 @@
 <path class="dg-line" d="M36 311.0L66 311.0" marker-end="url(#dg-architecture-arrow)"/>
 <rect class="dg-box" x="70" y="284" width="322" height="54" rx="8"/>
 <text class="dg-t" x="84" y="306" text-anchor="start">Our Worker /api/</text>
-<text class="dg-s" x="84" y="325" text-anchor="start">addresses, live times (curlbus), feedback</text>
+<text class="dg-s" x="84" y="325" text-anchor="start">addresses, live times (SIRI-SM), feedback</text>
 <path class="dg-line" d="M36 377.0L66 377.0" marker-end="url(#dg-architecture-arrow)"/>
 <rect class="dg-box" x="70" y="350" width="322" height="54" rx="8"/>
 <text class="dg-t" x="84" y="372" text-anchor="start">Our files /data/</text>

@@ -354,9 +354,7 @@ export function liveArrival(
   const atStop = board?.lines.find((l) => l.line_ref === first.route.line_ref)?.live ?? []
   const mins = known.length ? known : nextMins(atStop.flatMap((e) => (e.eta ? [e.eta] : [])))
   if (!mins.length) return null
-  const estimated = known.length ? ins?.legs[0]?.live?.estimated : board?.estimated
-  const text = m.keyFact.nextArrives(mins)
-  return { tone: 'live', text: estimated ? `${text} · ${m.estimated}` : text }
+  return { tone: 'live', text: m.keyFact.nextArrives(mins) }
 }
 
 /**

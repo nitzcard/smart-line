@@ -19,7 +19,6 @@ const stops = [0, 10, 20].map((min, i) => ({
 const LINE = '/line?ref=987&op=15&mode=bus&name=68&to=%D7%99%D7%A4%D7%95&ride=1'
 
 const bus = (o = {}) => ({
-  ride_id: 0,
   vehicle_ref: '7700',
   lat: 32.0901,
   lon: 34.78,
@@ -32,7 +31,7 @@ const bus = (o = {}) => ({
 
 test('a tapped bus shows when it left against the timetable, and its age counts on', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
-  api.on('vehiclesLive', () => [bus()])
+  api.on('vehicles', () => [bus()])
   // Stride is slow to say when it left: the rest of the label doesn't wait.
   let answer = () => {}
   const held = new Promise<void>((r) => (answer = r))
@@ -63,7 +62,7 @@ test('a tapped bus shows when it left against the timetable, and its age counts 
 test("the bus's id is in the label's title, and a press copies it", async ({ page, api, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   api.on('line', () => ({ stops, shape: null }))
-  api.on('vehiclesLive', () => [bus()])
+  api.on('vehicles', () => [bus()])
   await page.goto(LINE)
   await page.locator('.maplibregl-marker').filter({ hasText: '68' }).click()
   const title = page.locator('.maplibregl-popup header')
@@ -76,7 +75,7 @@ test("the bus's id is in the label's title, and a press copies it", async ({ pag
 
 test('one label at a time: the same bus again, another bus, and Escape closes it', async ({ page, api }) => {
   api.on('line', () => ({ stops, shape: null }))
-  api.on('vehiclesLive', () => [bus(), bus({ vehicle_ref: '7701', lat: 32.0801, scheduled_start: at('06:50') })])
+  api.on('vehicles', () => [bus(), bus({ vehicle_ref: '7701', lat: 32.0801, scheduled_start: at('06:50') })])
   await page.goto(LINE)
   const markers = page.locator('.maplibregl-marker').filter({ hasText: '68' })
   const popup = page.locator('.maplibregl-popup')

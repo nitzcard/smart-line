@@ -53,8 +53,8 @@ function NearbyStop({ stop }: { stop: NearStop }) {
     .slice(0, LINES)
   // Neither the timetable nor live has a ride: the stop's own line says so, and takes no row under it.
   const noRides = schedule.isSuccess && !asking && !lines.length
-  // Whether the times are live, on the stop's own line: checking (curlbus can take a few seconds), live, no bus on
-  // its way, or curlbus failing for this stop. Without live, the rows show the timetable.
+  // Whether the times are live, on the stop's own line: checking, live, no bus on
+  // its way, or unavailable. Without live, the rows show the timetable.
   const liveState = asking ? (
     <span className={styles.stopLive}>{m.liveChecking}</span>
   ) : noRides ? (
@@ -62,7 +62,7 @@ function NearbyStop({ stop }: { stop: NearStop }) {
   ) : merged?.live_available ? (
     <span className={styles.stopLive}>
       <span className={status.liveDot} />
-      {merged.estimated ? m.liveEstimated : m.live}
+      {m.live}
     </span>
   ) : (
     <span className={styles.stopLive}>{live.isError || !live.data ? m.liveFailed : m.noLive}</span>

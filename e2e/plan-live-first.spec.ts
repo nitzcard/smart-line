@@ -1,4 +1,4 @@
-// A route card says when its bus comes as soon as the boarding stop's live answer (curlbus) is in, without waiting
+// A route card says when its bus comes as soon as the boarding stop's live answer (SIRI) is in, without waiting
 // for the route's history (Stride); until then a green placeholder holds its place (#68).
 import type { StopLine } from '../shared/types.ts'
 import { expect, NOW, test } from './fixtures.ts'

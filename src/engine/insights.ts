@@ -224,7 +224,7 @@ async function legHistory(leg: Leg, shifts: number[], laterLeg = false): Promise
 async function legLive(leg: Leg, hist: History): Promise<LegLive> {
   const now = Date.now()
   const [atStop, live] = await Promise.all([
-    // The stop screen's own live answer, with its fallbacks when curlbus fails: a card and the stop agree.
+    // The stop screen's own live answer: a card and the stop agree.
     stopLive(leg.board.code).catch(() => null),
     liveVehicles(leg.route.line_ref, leg.route.operator_ref).catch(() => ({ vehicles: [], avgSpeed: null })),
   ])
@@ -237,7 +237,6 @@ async function legLive(leg: Leg, hist: History): Promise<LegLive> {
   const ratio = liveSpeed != null && hist.lineSpeed ? liveSpeed / hist.lineSpeed : null
   return {
     etas,
-    ...(atStop?.estimated ? { estimated: true } : {}),
     activeVehicles: fresh.length,
     liveSpeed,
     usualSpeed: hist.lineSpeed,

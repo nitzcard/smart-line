@@ -1,11 +1,8 @@
 // Thin client for the public data sources, with in-memory caching, request de-duplication and two queues with a
 // concurrency limit (Stride is slow-ish: 1-10s/query).
 import { UA } from '../../shared/ua.ts'
-import { haversine } from '../../shared/geo.ts'
 import { EngineError, type Topic } from '../../shared/engine.ts'
-import { strideTopic, track, tracked } from './activity.ts'
-import { stopByCode } from './stops.ts'
-import { askEdge, type CurlbusVisit, edgeUrl } from '../../shared/edge.ts'
+import { strideTopic, track } from './activity.ts'
 
 const STRIDE = 'https://open-bus-stride-api.hasadna.org.il'
 /** Browsers send their own User-Agent, and a custom one would cost every request a CORS preflight. */
@@ -167,7 +164,8 @@ async function fetchJson(url: string, timeoutMs = 90_000, attempts = 2): Promise
   throw lastErr
 }
 
-function cached<T>(
+/** The answer to `key`, asked once by everyone who wants it within `ttlSec`. */
+export function cached<T>(
   key: string,
   ttlSec: number,
   loader: () => { promise: Promise<T>; promote?: () => void },
@@ -222,93 +220,5 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
   const topic = lane === 'later' ? 'traffic' : strideTopic(path)
   return cached(url, ttlSec, () => schedule(() => fetchJson(url) as Promise<Row[]>, lane, topic), lane)
 }
-
-/**
- * Live ETAs per stop code (SIRI StopMonitoring, from the Ministry or curlbus.app: neither allows browser calls, so
- * through the Worker's /api/curlbus). Our own origin, fast and cached at the edge, so it never waits in Stride's queues.
- * Throws when curlbus can't answer: callers must tell "none" from "unknown". curlbus
- * sometimes takes over 15 s for a stop: then the stop's last answer, up to LAST_GOOD_MS old, stands in, so a live
- * time doesn't drop to the timetable for one slow refresh (#58).
- */
-export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVisit[]> {
-  const key = String(stopCode)
-  return cached(edgeUrl.curlbus(stopCode), 4, () => ({
-    promise: tracked('curlbus', 'live', () => curlbusLimited(stopCode)).then(
-      async (j) => {
-        // curlbus says where the stop is; the Ministry doesn't, our stops do.
-        const at = j?.stop_info?.location ?? (await stopByCode(Number(stopCode)).catch(() => undefined))
-        const visits = (j?.visits?.[key] ?? []).filter((v) => !at || reachable(v, at))
-        lastGood.set(key, { at: Date.now(), visits })
-        return visits
-      },
-      (e: unknown) => {
-        const last = lastGood.get(key)
-        if (last && Date.now() - last.at < LAST_GOOD_MS) return last.visits
-        throw e
-      },
-    ),
-  }))
-}
-
-/**
- * curlbus throttles our Worker when it asks for many stops at once (a plan's routes each ask for their boarding
- * stop: in a burst of 7, most answered 429, #67). So at most CURLBUS_CONCURRENT stops are asked at a time, and a
- * throttled stop is asked once more after CURLBUS_RETRY_MS.
- */
-async function curlbusLimited(stopCode: number | string) {
-  for (let attempt = 0; ; attempt++) {
-    await curlbusSlot()
-    try {
-      return await askEdge('curlbus', [stopCode], { signal: AbortSignal.timeout(15_000) })
-    } catch (e) {
-      if (attempt >= 1 || !(e instanceof EngineError && e.code === 'rate-limit')) throw e
-    } finally {
-      curlbusRunning--
-      curlbusWaiting.shift()?.()
-    }
-    await new Promise((r) => setTimeout(r, CURLBUS_RETRY_MS))
-  }
-}
-const CURLBUS_CONCURRENT = 2
-const CURLBUS_RETRY_MS = 1500
-let curlbusRunning = 0
-const curlbusWaiting: (() => void)[] = []
-/** Resolves once a curlbus slot is free, and takes it. */
-function curlbusSlot(): Promise<void> {
-  if (curlbusRunning < CURLBUS_CONCURRENT) {
-    curlbusRunning++
-    return Promise.resolve()
-  }
-  return new Promise((r) =>
-    curlbusWaiting.push(() => {
-      curlbusRunning++
-      r()
-    }),
-  )
-}
-
-/**
- * Whether a visit's bus can be at the stop by its ETA. MOT sometimes keeps a bus's ETA at a stop it already passed
- * ("now", while it drives on away from it) or gives one far too soon for where the bus is (#63): a bus farther, in a
- * straight line, than it could drive by then is dropped. Generous on purpose: SLACK_M for a position a little old or
- * a road that winds, and MAX_M_PER_MIN (72 km/h as the crow flies) from when MOT recorded the prediction.
- */
-export function reachable(v: CurlbusVisit, stop: { lat: number; lon: number }) {
-  const lat = Number(v.location?.lat)
-  const lon = Number(v.location?.lon)
-  if (!v.eta || !lat || !lon) return true
-  const from = v.timestamp ? parseCurlbusTime(v.timestamp) : Date.now()
-  const mins = Math.max(0, (parseCurlbusTime(v.eta) - (Number.isNaN(from) ? Date.now() : from)) / 60_000)
-  return haversine(lat, lon, stop.lat, stop.lon) <= SLACK_M + mins * MAX_M_PER_MIN
-}
-const SLACK_M = 1500
-const MAX_M_PER_MIN = 1200
-
-/** How long a stop's last curlbus answer stands in for one that failed. */
-const LAST_GOOD_MS = 2 * 60_000
-const lastGood = new Map<string, { at: number; visits: CurlbusVisit[] }>()
-
-/** curlbus times look like `2026-11-26 01:17:00+02:00`. */
-export const parseCurlbusTime = (s: string) => +new Date(s.replace(' ', 'T'))
 
 export const iso = (d: number | Date) => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z')

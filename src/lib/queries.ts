@@ -6,11 +6,7 @@ import { ask } from './engine'
 import { useStore } from '../store'
 import type { InsightsById } from './itinerary'
 
-/**
- * Live ETAs and positions: curlbus holds each stop 30 s and the Worker 10 s more, so asking every 10 s adds at most
- * 10 s to their age; asking faster would mostly get the same answer again, and every phone's calls count towards
- * curlbus's rate limit on our Worker (#67).
- */
+/** Live times and positions: the Worker and our server hold each stop 5 s, and MOT updates about once a minute. */
 const LIVE_POLL_MS = 10_000
 /** How many failed tries in a row, with no live answer yet, before a stop's live times count as unavailable. */
 const LIVE_TRIES = 2
@@ -140,13 +136,9 @@ export const queries = {
   /** A line's departures from one stop today. Live estimates ride along: refreshed every 30s. */
   timetable: (args: Args<'timetable'>) => queryOptions({ ...operation('timetable', args), refetchInterval: 30_000 }),
 
-  /** Live vehicles of a line (the line screen, the plan map). Vehicles move: refreshed every 15s. */
-  vehicles: (lineRef: number, operatorRef: number) =>
-    queryOptions({ ...operation('vehicles', { lineRef, operatorRef }), refetchInterval: 15_000 }),
-  /** The same line's buses where they are now (curlbus, at a few of its stops). Merge: mergeVehicles. */
   /** A line's buses on their way to `stop` (your stop); without one, a few stops along the line. */
-  vehiclesLive: (lineRef: number, stop?: number) =>
-    queryOptions({ ...operation('vehiclesLive', { lineRef, stop }), refetchInterval: LIVE_POLL_MS, retry: false }),
+  vehicles: (lineRef: number, stop?: number) =>
+    queryOptions({ ...operation('vehicles', { lineRef, stop }), refetchInterval: LIVE_POLL_MS, retry: false }),
 
   /** When a tapped bus really left. Once known it stays; until then asked again every minute. */
   rideDeparted: (r: Pick<Route, 'line_ref' | 'operator_ref'>, v: Pick<Vehicle, 'vehicle_ref' | 'scheduled_start'>) =>

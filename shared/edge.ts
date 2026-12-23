@@ -6,25 +6,24 @@
 import { EngineError, type ErrorCode } from './engine.ts'
 import type { LatLon, Place, ReverseResponse, ServiceAlert, StreetWalk } from './types.ts'
 
-/**
- * One arrival (SIRI StopMonitoring) as curlbus gives it, passed through by /api/curlbus; the Ministry's own answers
- * are put in the same shape (worker/siri.ts), without the names and the stop's place. Numbers are strings.
- */
-export interface CurlbusVisit {
-  route_id?: string
-  line_id?: string
+/** One bus due at a stop, from the Ministry's SIRI-SM (worker/siri.ts). Times are ISO. */
+export interface LiveVisit {
+  line_ref: number
   line_name: string
-  operator_id: string
+  operator_ref: number
+  /** The code of its last stop. */
+  last_stop: number | null
   vehicle_ref: string
   eta: string | null
-  /** When MOT made this prediction (SIRI RecordedAtTime), curlbus's time format or ISO. */
-  timestamp?: string
-  /** The ride's planned departure from its first stop, curlbus's time format or ISO. */
-  departed?: string | null
-  /** The code of its last stop. */
-  destination_id?: string
-  location?: { lat: string; lon: string }
-  static_info?: { route?: { destination?: { name?: { HE?: string } } } }
+  /** When MOT made this prediction (RecordedAtTime). */
+  recorded_at: string
+  /** The ride's planned departure from its first stop. */
+  scheduled_start: string | null
+  /** Where the bus is; null until it is on its way. */
+  at: LatLon | null
+  bearing: number | null
+  /** km/h. */
+  velocity: number | null
 }
 
 /** A direct train between two stations, from Israel Railways (worker/rail.ts). Stations by Israel Railways' ids. */
@@ -42,8 +41,7 @@ export interface EdgeAnswers {
   geocode: Place[]
   reverse: ReverseResponse
   walk: StreetWalk
-  /** `stop_info.location`: where the stop is (numbers here, unlike the visits'). */
-  curlbus: { visits?: Record<string, CurlbusVisit[]>; stop_info?: { location?: { lat: number; lon: number } } }
+  live: LiveVisit[]
   alerts: ServiceAlert[]
   rail: RailTrain[]
   feedback: { ok: true }
@@ -58,7 +56,7 @@ export const edgeUrl = {
   reverse: ({ lat, lon }: LatLon, lang: string) =>
     `/api/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lon), lang })}`,
   walk: (from: LatLon, to: LatLon) => `/api/walk?${new URLSearchParams({ from: ll(from), to: ll(to) })}`,
-  curlbus: (stopCode: number | string) => `/api/curlbus/${encodeURIComponent(stopCode)}`,
+  live: (stopCode: number | string) => `/api/live/${encodeURIComponent(stopCode)}`,
   alerts: () => '/api/alerts',
   rail: (from: number, to: number, date: string) =>
     `/api/rail?${new URLSearchParams({ from: String(from), to: String(to), date })}`,

@@ -10,7 +10,7 @@ import {
   vehiclesFromVisits,
 } from './transit.ts'
 import { gtfsShortName, lineMatches, lineQuery } from '../../shared/lineQuery.ts'
-import type { CurlbusVisit } from '../../shared/edge.ts'
+import type { LiveVisit } from '../../shared/edge.ts'
 import type { VehicleRow } from './stride.ts'
 
 describe('routeCities', () => {
@@ -313,15 +313,18 @@ describe('liveSampleStops', () => {
 
 describe('vehiclesFromVisits', () => {
   const NOW = +new Date('2026-12-11T21:31:30Z')
-  const visit = (o: Partial<CurlbusVisit>): CurlbusVisit => ({
-    route_id: '10',
+  const visit = (o: Partial<LiveVisit>): LiveVisit => ({
+    line_ref: 10,
     line_name: '5',
-    operator_id: '3',
+    operator_ref: 3,
+    last_stop: null,
     vehicle_ref: 'A',
-    eta: '2026-12-11 23:40:00+02:00',
-    timestamp: '2026-12-11 23:30:00+02:00',
-    departed: '2026-12-11 23:00:00+02:00',
-    location: { lat: '32.1', lon: '34.8' },
+    eta: '2026-12-11T23:40:00+02:00',
+    recorded_at: '2026-12-11T23:30:00+02:00',
+    scheduled_start: '2026-12-11T23:00:00+02:00',
+    at: { lat: 32.1, lon: 34.8 },
+    bearing: 90,
+    velocity: 30,
     ...o,
   })
   it("keeps the line's buses with a position, the newest prediction of each, heard from in the last 5 min (#65)", () => {
@@ -329,21 +332,20 @@ describe('vehiclesFromVisits', () => {
       10,
       [
         visit({}),
-        visit({ timestamp: '2026-12-11 23:31:00+02:00', location: { lat: '32.2', lon: '34.8' } }),
-        visit({ vehicle_ref: 'B', route_id: '11' }),
-        visit({ vehicle_ref: 'C', location: undefined }),
-        visit({ vehicle_ref: 'D', timestamp: '2026-12-11 23:25:00+02:00' }),
+        visit({ recorded_at: '2026-12-11T23:31:00+02:00', at: { lat: 32.2, lon: 34.8 } }),
+        visit({ vehicle_ref: 'B', line_ref: 11 }),
+        visit({ vehicle_ref: 'C', at: null }),
+        visit({ vehicle_ref: 'D', recorded_at: '2026-12-11T23:25:00+02:00' }),
       ],
       NOW,
     )
     expect(got).toEqual([
       {
-        ride_id: 0,
         vehicle_ref: 'A',
         lat: 32.2,
         lon: 34.8,
-        bearing: null,
-        velocity: null,
+        bearing: 90,
+        velocity: 30,
         recorded_at: '2026-12-11T21:31:00.000Z',
         scheduled_start: '2026-12-11T21:00:00.000Z',
       },

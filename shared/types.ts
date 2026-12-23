@@ -65,16 +65,13 @@ export interface StopLinesResponse {
   stop: Stop
   lines: StopLine[]
   live_available: boolean
-  /** The live times are our estimate from Stride's bus positions: curlbus refused us. */
-  estimated?: boolean
 }
 
 // ---- line, ride
 export interface Vehicle extends LatLon {
-  ride_id: number
   vehicle_ref: string
   bearing: number | null
-  /** km/h; null from curlbus, whose positions carry no speed. */
+  /** km/h. */
   velocity: number | null
   recorded_at: string
   scheduled_start: string
@@ -224,8 +221,6 @@ export interface LegHistory {
 
 export interface LegLive {
   etas: (LatLon & { eta: string; vehicle_ref: string })[]
-  /** The ETAs are our estimate, as StopLinesResponse.estimated. */
-  estimated?: boolean
   activeVehicles: number
   liveSpeed: number | null
   usualSpeed: number | null
