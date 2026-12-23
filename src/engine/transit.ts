@@ -258,7 +258,7 @@ export async function stopLive(code: number): Promise<StopLinesResponse> {
       known.live.push(entry)
       continue
     }
-    const dest = v.static_info?.route?.destination?.name?.HE ?? ''
+    const dest = v.static_info?.route?.destination?.name?.HE ?? (await stopByCode(Number(v.destination_id)))?.name ?? ''
     lines.set(lr, {
       line_ref: lr,
       operator_ref: Number(v.operator_id),

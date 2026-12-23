@@ -69,7 +69,7 @@ describe('what the browser may keep', () => {
     const { handleEdge: handle } = await import('./index.ts')
     vi.stubGlobal('fetch', async () => Response.json({ visits: {} }))
     await get(handle, edgeUrl.curlbus(1))
-    kept.delete('https://curlbus.app/1') // the 10 s copy has run out
+    kept.delete('https://smart-line.internal/api/curlbus/1') // the 10 s copy has run out
     for (const down of [new Response('', { status: 403 }), new Response('<html>')]) {
       vi.stubGlobal('fetch', async () => down)
       const res = await get(handle, edgeUrl.curlbus(1))

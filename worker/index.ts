@@ -3,7 +3,7 @@
 //   GET  /api/geocode?q&lang     places for a text (Nominatim asks for no search-as-you-type straight from browsers)
 //   GET  /api/reverse?lat&lon&lang  { name } of the street at a point
 //   GET  /api/walk?from=lat,lon&to=lat,lon  { meters, path } along real streets (OSRM foot)
-//   GET  /api/curlbus/<stop code>   live ETAs (curlbus.app doesn't allow browser calls)
+//   GET  /api/curlbus/<stop code>   live ETAs: the Ministry's SIRI-SM (worker/siri.ts), else curlbus.app
 //   GET  /api/alerts                announced service changes that name lines or stops (worker/alerts.ts)
 //   GET  /api/rail?from&to&date     a day's direct trains between two stations, with platforms and delays (worker/rail.ts)
 //   POST /api/feedback              opens a GitHub issue (needs the GITHUB_TOKEN secret)
@@ -18,12 +18,13 @@ import { type FeedbackEnv, sendFeedback } from './feedback.ts'
 import { FeedbackImages, type ObjectNamespace, objectBucket } from './feedbackImages.ts'
 import { geocode, reverseGeocode } from './geocode.ts'
 import { RAIL_SEC, type RailEnv, fetchRail } from './rail.ts'
+import { type SiriEnv, fetchSiri } from './siri.ts'
 import { MAX_WALK_M, streetWalk } from './walk.ts'
 import { haversine } from '../shared/geo.ts'
 import type { LngLat } from '../shared/types.ts'
 
 /** FEEDBACK_SHOTS is the screenshot store (wrangler.jsonc); a test or dev setup may hand FEEDBACK_IMAGES directly. */
-export type Env = FeedbackEnv & RailEnv & { FEEDBACK_SHOTS?: ObjectNamespace }
+export type Env = FeedbackEnv & RailEnv & SiriEnv & { FEEDBACK_SHOTS?: ObjectNamespace }
 
 const withImages = (env: Env): FeedbackEnv =>
   env.FEEDBACK_SHOTS && !env.FEEDBACK_IMAGES ? { ...env, FEEDBACK_IMAGES: objectBucket(env.FEEDBACK_SHOTS) } : env
@@ -62,37 +63,48 @@ interface EdgeCache {
   put(key: string, res: Response): Promise<void>
 }
 
-async function curlbus(code: string) {
+/** A stop's arrivals from curlbus.app. */
+async function fetchCurlbus(code: string): Promise<EdgeAnswers['curlbus']> {
+  const res = await fetch(`https://curlbus.app/${code}`, {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+  if (!res) throw new HttpError(504, 'curlbus did not answer')
+  if (res.status === 429) throw new HttpError(503, 'curlbus is busy', 'rate-limit')
+  if (!res.ok) throw new HttpError(502, `curlbus answered ${res.status}`)
+  const body = (await res.json().catch(() => null)) as EdgeAnswers['curlbus'] | null
+  if (!body) throw new HttpError(502, 'curlbus sent no readable answer')
+  return body
+}
+
+/** A stop's live arrivals: the Ministry's SIRI-SM through our server when it is set up and answers, else curlbus. */
+async function stopArrivals(code: string, env: Env) {
   if (!/^\d{1,6}$/.test(code)) throw new HttpError(400, 'bad stop code')
-  const url = `https://curlbus.app/${code}`
-  const hit = await edgeCache?.match(url)
+  const key = `https://smart-line.internal/api/curlbus/${code}`
+  const hit = await edgeCache?.match(key)
   if (hit) return hit
-  // Throttled (#67), a 500, or no answer in time: a copy up to STALE_SEC old beats no live time at all; else say
-  // so, and the app asks again. Sent uncached: its own max-age would keep it in the browser past the next poll.
-  const stale = async (e: HttpError) => {
-    const copy = await edgeCache?.match(staleKey(url))
+  const siri = await fetchSiri(code, env).catch((e: unknown) => {
+    console.error(`[siri] ${code}`, (e as Error).message)
+    return null
+  })
+  let body: EdgeAnswers['curlbus']
+  try {
+    body = siri ?? (await fetchCurlbus(code))
+  } catch (e) {
+    // Throttled (#67), a 500, or no answer in time: a copy up to STALE_SEC old beats no live time at all; else say
+    // so, and the app asks again. Sent uncached: its own max-age would keep it in the browser past the next poll.
+    const copy = await edgeCache?.match(staleKey(key))
     if (!copy) throw e
     return answer('curlbus', (await copy.json()) as EdgeAnswers['curlbus'])
   }
-  const res = await fetch(url, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(12_000),
-  }).catch(() => null)
-  if (!res) return stale(new HttpError(504, 'curlbus did not answer'))
-  if (!res.ok) {
-    if (res.status === 429) return stale(new HttpError(503, 'curlbus is busy', 'rate-limit'))
-    return stale(new HttpError(502, `curlbus answered ${res.status}`))
-  }
-  const body = (await res.json().catch(() => null)) as EdgeAnswers['curlbus'] | null
-  if (!body) return stale(new HttpError(502, 'curlbus sent no readable answer'))
   const visits = answer('curlbus', body, EDGE_SEC)
-  await edgeCache?.put(url, visits.clone())
-  await edgeCache?.put(staleKey(url), answer('curlbus', body, STALE_SEC))
+  await edgeCache?.put(key, visits.clone())
+  await edgeCache?.put(staleKey(key), answer('curlbus', body, STALE_SEC))
   return visits
 }
-/** How long every visitor shares one curlbus answer for a stop. */
+/** How long every visitor shares one live answer for a stop. */
 const EDGE_SEC = 10
-/** How long a stop's last curlbus answer stands in while curlbus throttles us. */
+/** How long a stop's last live answer stands in while no source answers. */
 const STALE_SEC = 60
 const staleKey = (url: string) => `${url}?stale`
 
@@ -162,7 +174,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   }
   if (at === 'GET /api/alerts') return alerts()
   if (at === 'GET /api/rail') return rail(u, env)
-  if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return curlbus(u.pathname.slice(13))
+  if (req.method === 'GET' && u.pathname.startsWith('/api/curlbus/')) return stopArrivals(u.pathname.slice(13), env)
   if (at === 'POST /api/feedback')
     return answer('feedback', await sendFeedback(await readBody(req, MAX_FEEDBACK_BODY), withImages(env), u.origin))
   if (req.method === 'GET' && u.pathname.startsWith('/api/feedback-image/')) {

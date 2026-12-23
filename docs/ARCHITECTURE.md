@@ -130,15 +130,16 @@ The answer is cached in this tab, and the Worker caches curlbus for 10 s for eve
 
 ★ = how much breaks without it.
 
-| Service                                  | Asked by              | For                                                        | If it's down                                                                                  |
-| ---------------------------------------- | --------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Stride** (Hasadna) ★★                  | the browser           | bus GPS now and on past days: live buses, history, traffic | no live buses, history or traffic; stops, lines, timetables and plans still work              |
-| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (hourly) | stops, timetable, lines, shapes, stop directions           | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
-| **curlbus.app** ★★                       | the Worker            | live "next bus" times                                      | arrivals fall back to the timetable                                                           |
-| **Nominatim** ★                          | the Worker            | address search                                             | address search fails; line and stop search still work                                         |
-| **GitHub**                               | the Worker            | feedback issues                                            | feedback can't be sent                                                                        |
-| **OpenFreeMap**                          | the browser           | map tiles and styles                                       | blank map; lists still work                                                                   |
-| **Google Fonts**                         | the browser           | fonts                                                      | system font                                                                                   |
+| Service                                  | Asked by                                                   | For                                                        | If it's down                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Stride** (Hasadna) ★★                  | the browser                                                | bus GPS now and on past days: live buses, history, traffic | no live buses, history or traffic; stops, lines, timetables and plans still work              |
+| **MOT GTFS zip** (`gtfs.mot.gov.il`) ★★★ | the data job (hourly)                                      | stops, timetable, lines, shapes, stop directions           | the data job keeps the last files: the timetable covers 15 days, so nothing breaks for a week |
+| **MOT SIRI-SM** (`moran.mot.gov.il`) ★★  | the Worker, through our [server](../siri-server/README.md) | live arrivals (off until MOT sends our key)                | the Worker asks curlbus                                                                       |
+| **curlbus.app** ★★                       | the Worker                                                 | live "next bus" times                                      | arrivals fall back to the timetable                                                           |
+| **Nominatim** ★                          | the Worker                                                 | address search                                             | address search fails; line and stop search still work                                         |
+| **GitHub**                               | the Worker                                                 | feedback issues                                            | feedback can't be sent                                                                        |
+| **OpenFreeMap**                          | the browser                                                | map tiles and styles                                       | blank map; lists still work                                                                   |
+| **Google Fonts**                         | the browser                                                | fonts                                                      | system font                                                                                   |
 
 Endpoints, freshness and gotchas per provider: [HOW-IT-WORKS.md §1](HOW-IT-WORKS.md#1-data-providers).
 

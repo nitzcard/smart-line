@@ -177,4 +177,14 @@ describe('curlbus arrivals', () => {
     const { curlbusStopOrFail } = await import('./stride.ts')
     expect((await curlbusStopOrFail(38115)).map((v) => v.eta)).toEqual(['2026-12-16 00:39:00+02:00'])
   })
+
+  it("takes the stop's place from our stops when the answer has none (the Ministry's)", async () => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      String(url).includes('stops.json')
+        ? Response.json([{ id: 1, code: 38115, name: 'a', city: 'b', ...stop }])
+        : Response.json({ visits: { '38115': [visit(32.1135, '00:38'), visit(32.0631, '00:39')] } }),
+    )
+    const { curlbusStopOrFail } = await import('./stride.ts')
+    expect((await curlbusStopOrFail(38115)).map((v) => v.eta)).toEqual(['2026-12-16 00:39:00+02:00'])
+  })
 })

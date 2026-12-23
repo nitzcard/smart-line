@@ -4,6 +4,7 @@ import { UA } from '../../shared/ua.ts'
 import { haversine } from '../../shared/geo.ts'
 import { EngineError, type Topic } from '../../shared/engine.ts'
 import { strideTopic, track, tracked } from './activity.ts'
+import { stopByCode } from './stops.ts'
 import { askEdge, type CurlbusVisit, edgeUrl } from '../../shared/edge.ts'
 
 const STRIDE = 'https://open-bus-stride-api.hasadna.org.il'
@@ -223,8 +224,8 @@ export function stride<Row>(path: string, params: Params = {}, ttlSec = 60, lane
 }
 
 /**
- * Live ETAs per stop code (SIRI StopMonitoring from curlbus.app, which doesn't allow browser calls, so through
- * the Worker's /api/curlbus). Our own origin, fast and cached at the edge, so it never waits in Stride's queues.
+ * Live ETAs per stop code (SIRI StopMonitoring, from the Ministry or curlbus.app: neither allows browser calls, so
+ * through the Worker's /api/curlbus). Our own origin, fast and cached at the edge, so it never waits in Stride's queues.
  * Throws when curlbus can't answer: callers must tell "none" from "unknown". curlbus
  * sometimes takes over 15 s for a stop: then the stop's last answer, up to LAST_GOOD_MS old, stands in, so a live
  * time doesn't drop to the timetable for one slow refresh (#58).
@@ -233,8 +234,9 @@ export function curlbusStopOrFail(stopCode: number | string): Promise<CurlbusVis
   const key = String(stopCode)
   return cached(edgeUrl.curlbus(stopCode), 4, () => ({
     promise: tracked('curlbus', 'live', () => curlbusLimited(stopCode)).then(
-      (j) => {
-        const at = j?.stop_info?.location
+      async (j) => {
+        // curlbus says where the stop is; the Ministry doesn't, our stops do.
+        const at = j?.stop_info?.location ?? (await stopByCode(Number(stopCode)).catch(() => undefined))
         const visits = (j?.visits?.[key] ?? []).filter((v) => !at || reachable(v, at))
         lastGood.set(key, { at: Date.now(), visits })
         return visits

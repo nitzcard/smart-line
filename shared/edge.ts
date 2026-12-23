@@ -6,7 +6,10 @@
 import { EngineError, type ErrorCode } from './engine.ts'
 import type { LatLon, Place, ReverseResponse, ServiceAlert, StreetWalk } from './types.ts'
 
-/** One arrival from curlbus (SIRI StopMonitoring), passed through by /api/curlbus as it comes. Numbers are strings. */
+/**
+ * One arrival (SIRI StopMonitoring) as curlbus gives it, passed through by /api/curlbus; the Ministry's own answers
+ * are put in the same shape (worker/siri.ts), without the names and the stop's place. Numbers are strings.
+ */
 export interface CurlbusVisit {
   route_id?: string
   line_id?: string
@@ -14,10 +17,12 @@ export interface CurlbusVisit {
   operator_id: string
   vehicle_ref: string
   eta: string | null
-  /** When MOT made this prediction (SIRI RecordedAtTime), curlbus's time format. */
+  /** When MOT made this prediction (SIRI RecordedAtTime), curlbus's time format or ISO. */
   timestamp?: string
-  /** The ride's planned departure from its first stop, curlbus's time format. */
+  /** The ride's planned departure from its first stop, curlbus's time format or ISO. */
   departed?: string | null
+  /** The code of its last stop. */
+  destination_id?: string
   location?: { lat: string; lon: string }
   static_info?: { route?: { destination?: { name?: { HE?: string } } } }
 }

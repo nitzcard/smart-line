@@ -86,7 +86,7 @@ When curlbus refuses us, a stop's times are estimated from Stride's bus position
 
 - **Bus positions on the map** come from curlbus too (`vehiclesLive`, `lineVehiclesLive` in `src/engine/transit.ts`): each stop's arrivals carry the position of every bus heading there, so the app asks a few stops per line (`liveSampleStops`: a third, two thirds and the end of each stop sequence, at most `LIVE_MAX_STOPS`). Stride (~7 min behind) is only the fallback when curlbus has nothing, and the source of the line's average speed. `mergeVehicles` (`src/lib/vehicles.ts`) waits for curlbus's first answer before showing Stride's buses, and keeps the last positions on a curlbus hiccup, so a bus never shows minutes back and then jumps ahead.
 - **"Get off soon"** uses the phone's own GPS (`src/lib/getOff.ts`), not SIRI: even 50 s late is too late to wake a rider one stop early.
-- **Why not MOT's SIRI directly?** It needs a registration and a server with a fixed IP; Cloudflare Workers have none. It would save only curlbus's 30 s, at the cost of running our own server.
+- **MOT's SIRI directly:** built, off until MOT sends our key. Our own small server with a fixed IP ([siri-server/](siri-server/README.md)) asks SIRI-SM, and the Worker asks it before curlbus. It keeps an answer 5 s where curlbus keeps 30, so the worst case drops to about 25 s.
 - **The floor:** no app can be fresher than MOT's own ~1 min cadence. Polling faster than 10 s or caching for less wouldn't help much, because curlbus's 30 s dominates.
 
 Full explanation of every data source and calculation: **[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)**.
@@ -113,6 +113,7 @@ src/engine/    the Engine, run in the browser in a Web Worker (worker.ts); src/l
   insights.ts  history, replay, transfer risk, live estimate
   traffic.ts   traffic along a ride path: cuts it into pieces, asks each source, smooths
   trafficBus.ts / trafficGeo.ts   bus-GPS source, shared path geometry
+siri-server/   nginx on our fixed-IP server: passes the Ministry's live arrivals to the Worker
 worker/        the Cloudflare Worker (wrangler.jsonc): /api/geocode, /api/reverse, /api/curlbus/<code>, /api/feedback
   dev.ts       runs the same handler inside `vp dev` / `vp preview`
 src/           React 19 + TypeScript frontend (Vite+)

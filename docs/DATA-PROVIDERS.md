@@ -10,7 +10,7 @@ Reviewed 2026-11-26. "Verified" means checked against the provider's own docs or
  timetable               MOT GTFS zip direct  ✔ done 12-02    keep (15 days ahead, in our files)
  stops                   MOT GTFS stops.txt   ✔ done 12-03    keep (was Stride, one file per day)
  route paths             MOT GTFS shapes.txt  ✔ done 11-28    keep
- live "next bus" ETAs    curlbus (hobby project)         ──►  MOT SIRI-SM direct   (needs registration)
+ live "next bus" ETAs    curlbus (hobby project)         ──►  MOT SIRI-SM direct   (built 12-23, waits for key)
  bus GPS, history        Stride                               keep + nightly segment stats
  trip planning           own planner (1 change, 75 min)  ──►  OpenTripPlanner 2 (~4 GB RAM)
  service changes         bus-alerts.com ✔ 12-11           ──►  MOT GTFS-RT Service Alerts direct
