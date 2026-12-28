@@ -112,8 +112,12 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const name = useName()
   const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
-  const [q, setQ] = useState('')
+  // React Aria briefly retains the previous active descendant while announcing new results.
+  // Give each search fresh option IDs so Enter cannot activate a row from the old list.
+  const [{ q, revision }, setInput] = useState({ q: '', revision: 0 })
   const text = q.trim()
+  const changeInput = (value: string) =>
+    setInput({ q: value, revision: value.trim() === text ? revision : revision + 1 })
   const { lines, stops, places, hasResults, pending, failed } = useSearch(end, text)
   const closeSearch = useStore((s) => s.closeSearch)
   const setPoint = useStore((s) => s.setPoint)
@@ -154,7 +158,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
     return (
       <ListBoxItem
         key={key}
-        id={key}
+        id={`${revision}-${key}`}
         onAction={() => choose(choice)}
         textValue={textValue}
         className={styles.result}
@@ -212,7 +216,7 @@ function SearchPanel({ end, label }: { end: SearchFor; label: string }) {
   const saved = text ? [] : history()
 
   return (
-    <Autocomplete inputValue={q} onInputChange={setQ}>
+    <Autocomplete inputValue={q} onInputChange={changeInput}>
       <div className={styles.head}>
         <Button className={buttons.icon} slot="close" aria-label={m.back}>
           <BackIcon />

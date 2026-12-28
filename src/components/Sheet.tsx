@@ -18,17 +18,21 @@ import { SlowLoading } from './SlowLoading'
 
 const SNAPS: Snap[] = ['min', 'half', 'full']
 const FLICK = 0.5 // px/ms: a faster release goes to the next height that way, not the nearest one
+// A deliberate drag should reach the next snap without having to cross half a tall phone.
+const SNAP_DISTANCE = 80
 const SLOP = 6 // px a finger moves before the gesture counts as a drag or a scroll
 
-/** Where a released drag settles: the next height in a flick's direction, else the nearest. */
-function settle(h: number, velocity: number): Snap {
-  const hs = heights()
+/** A flick follows its velocity. A slower drag settles nearest, with a cap on the distance to leave a snap. */
+function settle(current: Snap, h: number, velocity: number, hs: Record<Snap, number>): Snap {
   if (Math.abs(velocity) > FLICK) {
     const up = velocity > 0
     const next = up ? SNAPS.find((s) => hs[s] > h + 1) : SNAPS.findLast((s) => hs[s] < h - 1)
     if (next) return next
   }
-  return SNAPS.reduce((a, b) => (Math.abs(hs[a] - h) <= Math.abs(hs[b] - h) ? a : b))
+  const nearest = SNAPS.reduce((a, b) => (Math.abs(hs[a] - h) <= Math.abs(hs[b] - h) ? a : b))
+  const distance = h - hs[current]
+  if (nearest !== current || Math.abs(distance) < SNAP_DISTANCE) return nearest
+  return SNAPS[SNAPS.indexOf(current) + Math.sign(distance)] ?? current
 }
 
 /**
@@ -69,8 +73,9 @@ export function Sheet({ children, bottom }: { children: ReactNode; bottom?: Reac
     document.body.classList.remove('sheet-dragging')
     if (!d) return
     const current = useStore.getState().snap
-    const next = settle(sheet.current!.offsetHeight, d.vy)
-    if (next === current) setSheetHeight(heights()[current])
+    const hs = heights()
+    const next = settle(current, sheet.current!.offsetHeight, d.vy, hs)
+    if (next === current) setSheetHeight(hs[current])
     else setSnap(next)
   }
 
