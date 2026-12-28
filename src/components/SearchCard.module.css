@@ -2,21 +2,19 @@
 .card {
   position: fixed;
   z-index: 20;
-  top: calc(env(safe-area-inset-top) + 8px);
-  inset-inline: 8px;
-  max-width: 560px;
-  margin-inline: auto;
+  top: 0;
+  inset-inline-start: 0;
+  width: 400px;
+  padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
   background: var(--panel);
-  border-radius: 16px;
-  box-shadow: var(--lift);
-  padding: 8px;
+  border-inline-end: 1px solid var(--rule);
 }
 
 .fields {
   position: relative;
   display: grid;
   gap: 4px;
-  padding-inline-end: 40px;
+  padding-inline-end: 52px;
 }
 .field {
   display: flex;
@@ -78,8 +76,8 @@
   inset-inline-end: 0;
   top: 50%;
   translate: 0 -50%;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border: 1px solid var(--rule);
@@ -87,8 +85,8 @@
   background: var(--panel);
 }
 .swap svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .when {
@@ -96,8 +94,6 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
-  /* Same end inset as .fields (the swap button's column), so the line button lines up with the fields above. */
-  padding-inline-end: 40px;
   align-items: center;
 }
 /* When to leave: one chip over the browser's own date-and-time field (see WhenField), and × once a time is set. */
@@ -210,40 +206,22 @@
   white-space: nowrap;
 }
 .brand {
-  display: none;
+  display: grid;
+  gap: 1px;
+  padding: 2px 4px 8px;
 }
-
-/* From 900px the card is the top of the side panel: flush to the edge, same width as the sheet below it. */
-@media (min-width: 900px) {
-  .card {
-    top: 0;
-    inset-inline-start: 0;
-    inset-inline-end: auto;
-    width: 400px;
-    margin: 0;
-    padding-top: calc(env(safe-area-inset-top) + 8px);
-    border-radius: 0;
-    box-shadow: none;
-    border-inline-end: 1px solid var(--rule);
-  }
-  .brand {
-    display: grid;
-    gap: 1px;
-    padding: 2px 4px 8px;
-  }
-  .brandName {
-    font-size: 19px;
-    font-weight: 700;
-    line-height: 1.25;
-  }
-  .brandTag {
-    display: none;
-    font-size: 13px;
-    color: var(--ink-2);
-  }
+.brandName {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.brandTag {
+  display: none;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 /* The tagline only where there is height to spare. */
-@media (min-width: 900px) and (min-height: 900px) {
+@media (min-height: 900px) {
   .brandTag {
     display: block;
   }
@@ -265,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--rule);
   border-radius: var(--r-ctl);
@@ -283,9 +261,9 @@
 /* Line search, named under its icon (an icon alone didn't say "search for a line"), first in the row (#50). */
 .barLine {
   flex: none;
-  min-width: 42px;
+  min-width: 44px;
   padding: 0 8px;
-  height: 42px;
+  height: 44px;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -297,42 +275,7 @@
   background: var(--panel);
 }
 
-/* Phones: the trip panel covers the page, its fields gathered at the bottom where a thumb reaches them. It
-   rises from the bar it was opened from. */
-.panel {
-  position: fixed;
-  z-index: 40;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: calc(env(safe-area-inset-top) + 8px) max(12px, env(safe-area-inset-right))
-    calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: var(--panel);
-  animation: panel-in 0.22s cubic-bezier(0.2, 0, 0, 1);
-}
-@keyframes panel-in {
-  from {
-    translate: 0 24px;
-    opacity: 0;
-  }
-}
-.panelHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.panelTitle {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-}
-.panelTitle:focus {
-  outline: none;
-}
+/* The trip editor uses the app's bottom sheet on phones. */
 .panel .fields {
   gap: 8px;
 }
@@ -340,5 +283,12 @@
   min-height: 52px;
 }
 .panel .when {
-  margin-top: 12px;
+  margin-top: 8px;
+}
+.panel .whenChip {
+  min-height: 44px;
+}
+.panel .whenClear {
+  width: 44px;
+  height: 44px;
 }

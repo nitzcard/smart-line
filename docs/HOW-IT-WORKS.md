@@ -164,6 +164,10 @@ Code: `src/engine/gtfsImport.ts`, `src/engine/stopBearings.ts` and `src/engine/l
 
 ### Map, paths and search
 
+**Line / stop** looks up lines and stops in the MOT files. A trip’s starting point can be a stop or an address.
+The destination field searches for places and addresses. Results appear as each source answers, with the best match
+next to the field. If a source fails, **Try again** repeats only the failed lookup and leaves the other results available.
+
 | Provider                                  | Called by  | Used for                                                                    | Notes                                                                                       |
 | ----------------------------------------- | ---------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **OpenFreeMap** (`tiles.openfreemap.org`) | browser    | vector tiles: Liberty, recoloured for light and dark (`src/map/basemap.ts`) | free, no key, OSM data, labels in Hebrew (`name:he`)                                        |

@@ -47,6 +47,8 @@ export function Modal(props: {
   children: ReactNode
   /** Classes for the dialog's padded inner box. */
   className?: string
+  /** The app already tracks this panel in Back history (e.g. the trip editor). */
+  backManaged?: boolean
   isOpen?: boolean
   onOpenChange?: (open: boolean) => void
   /** A form instead of the plain box: the dialog's content and its submit button live in it. */
@@ -68,10 +70,10 @@ export function Modal(props: {
   return (
     <ModalOverlay className={styles.overlay} isDismissable isOpen={props.isOpen} onOpenChange={props.onOpenChange}>
       <AriaModal className={styles.dialog}>
-        <AriaDialog aria-label={props.title ? undefined : props.label} className={styles.box}>
+        <AriaDialog aria-label={props.title ? undefined : props.label} className={styles.box} data-swipe-panel="">
           {({ close }) => (
             <>
-              <AnnounceToBack close={close} />
+              {!props.backManaged && <AnnounceToBack close={close} />}
               <SheetGrip close={close} className={styles.grip} />
               {props.onSubmit ? (
                 <form className={cx(styles.inner, props.className)} onSubmit={props.onSubmit}>

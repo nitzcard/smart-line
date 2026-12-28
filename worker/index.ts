@@ -19,7 +19,7 @@ import { geocode, reverseGeocode } from './geocode.ts'
 import { RAIL_SEC, type RailEnv, fetchRail } from './rail.ts'
 import { type SiriEnv, fetchSiri } from './siri.ts'
 import { MAX_WALK_M, streetWalk } from './walk.ts'
-import { haversine } from '../shared/geo.ts'
+import { haversine, parseLl } from '../shared/geo.ts'
 import type { LngLat } from '../shared/types.ts'
 
 /** FEEDBACK_SHOTS is the screenshot store (wrangler.jsonc); a test or dev setup may hand FEEDBACK_IMAGES directly. */
@@ -98,10 +98,9 @@ async function rail(u: URL, env: Env) {
 
 /** "lat,lon" → [lon, lat]. */
 const point = (u: URL, name: string): LngLat => {
-  const [lat, lon] = (u.searchParams.get(name) ?? '').split(',').map(Number)
-  if (lat === undefined || lon === undefined || !Number.isFinite(lat) || !Number.isFinite(lon))
-    throw new HttpError(400, `bad or missing "${name}"`)
-  return [lon, lat]
+  const p = parseLl(u.searchParams.get(name) ?? '')
+  if (!p) throw new HttpError(400, `bad or missing "${name}"`)
+  return [p.lon, p.lat]
 }
 
 async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown>> {
@@ -123,8 +122,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const at = `${req.method} ${u.pathname}`
   if (at === 'GET /api/geocode') {
     const q = u.searchParams.get('q')?.trim() ?? ''
-    const places = q ? await geocode(q, u.searchParams.get('lang') ?? undefined) : []
-    // Nothing found can also mean the search failed: not kept, so asking again really asks.
+    const places = q ? await geocode(q, u.searchParams.get('lang') ?? undefined, { throwOnError: true }) : []
     return answer('geocode', places, places.length ? 3600 : 0)
   }
   if (at === 'GET /api/reverse') {

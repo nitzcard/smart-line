@@ -75,9 +75,14 @@ export function israelWall(t: number) {
 /** `YYYY-MM-DDTHH:mm` in Israel time → ISO instant. Correct across daylight-saving changes. */
 export function israelWallToIso(wall: string) {
   const asUtc = Date.parse(`${wall}:00Z`)
-  // Israel's offset at that moment: how far its wall clock is from UTC. Re-check once near DST switches.
-  let t = asUtc - (Date.parse(`${israelWall(asUtc)}:00Z`) - asUtc)
-  t = asUtc - (Date.parse(`${israelWall(t)}:00Z`) - t)
+  if (!Number.isFinite(asUtc)) return undefined
+  // Recheck the offset once near a daylight-saving switch.
+  let t = asUtc
+  for (let i = 0; i < 2; i++) {
+    const offset = Date.parse(`${israelWall(t)}:00Z`) - t
+    if (!Number.isFinite(offset)) return undefined
+    t = asUtc - offset
+  }
   return new Date(t).toISOString()
 }
 
@@ -89,12 +94,20 @@ export function israelWallToIso(wall: string) {
  */
 export function parseAt(v: unknown, now = Date.now()): string | undefined {
   const s = v == null ? '' : String(v)
-  let iso: string | undefined
-  if (/(Z|[+-]\d\d:?\d\d)$/i.test(s)) iso = s
-  else if (/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(s)) iso = israelWallToIso(s.slice(0, 16))
-  const t = iso ? Date.parse(iso) : NaN
+  const match = /^(\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$/i.exec(s)
+  if (!match) return undefined
+  const [, wall, zone] = match
+  const iso = zone ? s : israelWallToIso(wall!)
+  if (!iso) return undefined
+  const t = Date.parse(iso)
   if (!Number.isFinite(t)) return undefined
-  return israelWall(t).slice(0, 10) < israelDate(0, now) ? undefined : iso
+  // Reject rolled-over calendar dates and local times skipped when Israel moves its clocks forward.
+  const local = israelWall(t)
+  if (zone) {
+    const date = s.slice(0, 10)
+    if (new Date(date).toISOString().slice(0, 10) !== date) return undefined
+  } else if (local !== wall) return undefined
+  return local.length !== 16 || local.slice(0, 10) < israelDate(0, now) ? undefined : iso
 }
 
 export const isoToIsraelWall = (iso: string) => israelWall(ms(iso))

@@ -97,7 +97,13 @@ export const queries = {
    * start or destination; `line`: a line or a stop. `near` (rounded by the caller) puts the closest lines first.
    */
   search: (text: string, lang: string, kind: 'place' | 'line', part: SearchPart, near?: { lat: number; lon: number }) =>
-    queryOptions({ ...operation('search', { text, kind, part, lang, near }), staleTime: 5 * 60_000, retry: false }),
+    queryOptions({
+      ...operation('search', { text, kind, part, lang, near }),
+      // Local stops and lines work offline. Let an unreachable address search report its failure, too.
+      networkMode: 'always',
+      staleTime: 5 * 60_000,
+      retry: false,
+    }),
 
   /** The stops nearest a point (our files, at once), nearest first. */
   nearStops: (lat: number, lon: number) =>

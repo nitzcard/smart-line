@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { useRouterState } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
+import { Modal } from '../ui/Dialog'
 import { useI18n } from '../i18n/useI18n'
 import { useName } from '../lib/names'
 import { israelDate } from '../lib/format'
-import { parseLineSearch, routeFromSearch } from '../lib/nav'
+import { routeFromSearch, useOpenLine } from '../lib/nav'
 import { queries } from '../lib/queries'
 import { useIsDesktop } from '../lib/sheetLayout'
 import { useStore, type Point } from '../store'
-import { BackIcon, ClockIcon, CloseIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
-import buttons from '../ui/Buttons.module.css'
+import { ClockIcon, CloseIcon, LineIcon, LocateIcon, SearchIcon, SwapIcon } from '../ui/Icons'
 import { cx } from '../lib/cx'
 import { Chip } from './Chip'
 import styles from './SearchCard.module.css'
@@ -22,7 +20,7 @@ const PICK_DELAY_MS = 800
 
 // Where the trip is set, by screen size:
 // - Phones: a single bar at the foot of the bottom sheet (`TripBar`), so the map keeps the whole screen and the
-//   search stays under the thumb at the bottom edge, at any sheet height. Tapping it opens `TripPanel` over the
+//   search stays under the thumb at the bottom edge, at any sheet height. Tapping it opens the trip editor over the
 //   page, with start, destination and time gathered at the bottom. Everything is reachable with one hand.
 // - From 900px: the same fields always show at the top of the side panel (`SearchCard`).
 // Choosing an end or a time plans the trip again (lib/nav useAutoPlan): there is no search or OK button.
@@ -56,13 +54,6 @@ function usePointLabel(usesMe: boolean) {
           : m.toPlaceholder
 }
 
-/** The line on show (the /line screen), if any: the line search button shows it. */
-function useOpenLine() {
-  return useRouterState({
-    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
-  })
-}
-
 /**
  * Find a line or stop on its own (#50): a stop opens its departures, a line its screen. `bar`: the phone's, at the
  * start of the trip bar where the thumb reaches; else the desktop's, beside the time.
@@ -75,6 +66,7 @@ function LineSearchButton({ bar }: { bar?: boolean }) {
   return (
     <Button
       className={bar ? styles.barLine : styles.line}
+      aria-haspopup="dialog"
       onPress={() => openSearch('line')}
       aria-label={openLine ? `${m.searchLine}: ${m.lineShown(openLine.name, name(openLine.to))}` : m.searchLine}
       title={m.searchLineHint}
@@ -94,7 +86,7 @@ function LineSearchButton({ bar }: { bar?: boolean }) {
   )
 }
 
-/** Start, destination and departure time. The destination field also finds lines (#42). `lineButton`: desktop. */
+/** Start, destination and departure time. `lineButton`: desktop. */
 function TripFields({ lineButton }: { lineButton?: boolean }) {
   const { m } = useI18n()
   const from = useStore((s) => s.from)
@@ -102,32 +94,32 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
   const label = usePointLabel(!!(from?.me || to?.me))
   const openSearch = useStore((s) => s.openSearch)
   const swap = useStore((s) => s.swap)
-  const fromText = label(from, 'from')
-  const toText = label(to, 'to')
+  const field = (end: 'from' | 'to', point: Point | null) => {
+    const text = label(point, end)
+    return (
+      <Button
+        className={styles.field}
+        onPress={() => openSearch(end)}
+        aria-haspopup="dialog"
+        aria-label={`${end === 'from' ? m.fromField : m.toField}: ${text}`}
+      >
+        {point?.me ? (
+          <span className={styles.me}>
+            <LocateIcon />
+          </span>
+        ) : (
+          <span className={cx(styles.dot, end === 'from' ? styles.dotFrom : styles.dotTo)} />
+        )}
+        <span className={cx(styles.label, !point && styles.placeholder)}>{text}</span>
+      </Button>
+    )
+  }
 
   return (
     <>
       <div className={styles.fields}>
-        <Button className={styles.field} onPress={() => openSearch('from')} aria-label={`${m.fromField}: ${fromText}`}>
-          {from?.me ? (
-            <span className={styles.me}>
-              <LocateIcon />
-            </span>
-          ) : (
-            <span className={cx(styles.dot, styles.dotFrom)} />
-          )}
-          <span className={cx(styles.label, !from && styles.placeholder)}>{fromText}</span>
-        </Button>
-        <Button className={styles.field} onPress={() => openSearch('to')} aria-label={`${m.toField}: ${toText}`}>
-          {to?.me ? (
-            <span className={styles.me}>
-              <LocateIcon />
-            </span>
-          ) : (
-            <span className={cx(styles.dot, styles.dotTo)} />
-          )}
-          <span className={cx(styles.label, !to && styles.placeholder)}>{toText}</span>
-        </Button>
+        {field('from', from)}
+        {field('to', to)}
         <Button className={styles.swap} aria-label={m.swap} title={m.swap} onPress={swap}>
           <SwapIcon />
         </Button>
@@ -199,7 +191,13 @@ export function SearchCard() {
   const { m } = useI18n()
   const desktop = useIsDesktop()
   const tripOpen = useStore((s) => s.tripOpen)
-  if (!desktop) return tripOpen ? <TripPanel /> : null
+  const setTripOpen = useStore((s) => s.setTripOpen)
+  if (!desktop)
+    return (
+      <Modal title={m.trip} isOpen={tripOpen} onOpenChange={setTripOpen} className={styles.panel} backManaged>
+        <TripFields />
+      </Modal>
+    )
   return (
     <header className={styles.card} id="search">
       {/* The app title tops the side panel. The sheet's own title row stays for screen readers. */}
@@ -209,42 +207,6 @@ export function SearchCard() {
       </div>
       <TripFields lineButton />
     </header>
-  )
-}
-
-const closeTrip = () => useStore.getState().setTripOpen(false)
-
-/** Phones: start, destination and time, over the whole page. Back, Escape or a planned trip closes it. */
-function TripPanel() {
-  const { m } = useI18n()
-  const title = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    title.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      // The search list on top of the panel takes its own Escape first.
-      if (e.key !== 'Escape' || e.defaultPrevented || useStore.getState().searchFor) return
-      e.preventDefault()
-      closeTrip()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      // Back to the bar it was opened from (if it is still there).
-      document.querySelector<HTMLElement>('#trip-bar button')?.focus()
-    }
-  }, [])
-  return (
-    <div className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="trip-title">
-      <div className={styles.panelHead}>
-        <Button className={buttons.icon} aria-label={m.back} onPress={closeTrip}>
-          <BackIcon />
-        </Button>
-        <h2 className={styles.panelTitle} id="trip-title" tabIndex={-1} ref={title}>
-          {m.trip}
-        </h2>
-      </div>
-      <TripFields />
-    </div>
   )
 }
 

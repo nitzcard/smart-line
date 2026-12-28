@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { mapApi } from '../map/mapApi'
 import { endsChosen, NO_OVERLAY, resolvePoint, useStore, type Point } from '../store'
 import type { Trip } from '../../shared/engine'
+import { parseLl } from '../../shared/geo'
 import { MODES } from '../../shared/types'
 import type { LatLon, Mode, Plan, Route } from '../types'
 import { isoToIsraelWall, israelWallToIso, parseAt } from './format'
@@ -19,10 +20,6 @@ const int = (v: unknown) => {
 }
 
 const llString = (p: LatLon) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`
-export function parseLl(s: string): LatLon | null {
-  const [lat, lon] = s.split(',').map(Number)
-  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat: lat!, lon: lon! } : null
-}
 
 /**
  * An end at "my location" not known yet: the plan screen opens at once with it, says it is finding the location,
@@ -108,6 +105,13 @@ export const parseLineSearch = (s: Record<string, unknown>): LineSearch => ({
   dir: int(s.dir),
 })
 
+/** The line currently shown, for the search button and the selected result. */
+export function useOpenLine() {
+  return useRouterState({
+    select: (r) => (r.location.pathname === '/line' ? parseLineSearch(r.location.search) : null),
+  })
+}
+
 export const lineSearch = (l: Route & { sample_ride_id?: number | null }, stopCode?: number): LineSearch => ({
   ref: l.line_ref,
   op: l.operator_ref,
@@ -139,7 +143,7 @@ const urlLabel = (p: Point | null) => (p && !p.me ? (p.label ?? undefined) : und
 function useRunPlan() {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  /** `keepTrip`: leave the trip panel open (the time is being edited in it). */
+  /** `keepTrip`: leave the trip panel open (the ends were swapped). */
   return ({ keepTrip = false }: { keepTrip?: boolean } = {}) => {
     const s = useStore.getState()
     if (!endsChosen(s)) return s.showToast((m) => m.chooseBoth)

@@ -1,5 +1,16 @@
 // Distances and small statistics, for the Engine and the screens alike.
 
+import type { LatLon } from './types.ts'
+
+/** A lat,lon pair from a trip link or walking request. Empty coordinates must not become zero. */
+export function parseLl(value: string): LatLon | null {
+  const parts = value.split(',')
+  if (parts.length !== 2 || parts.some((part) => !part.trim())) return null
+  const lat = Number(parts[0])
+  const lon = Number(parts[1])
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null
+}
+
 /** Metres between two points on the globe. */
 export function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000

@@ -698,7 +698,7 @@ export async function searchLines(q: string, near?: { lat: number; lon: number }
   const filter = lineQuery(q)
   if (!filter) return []
   const lines = await motLines()
-  if (!lines) return []
+  if (!lines) throw new EngineError('unavailable', 'line index unavailable')
   let routes: Route[] = Object.entries(lines.routes).flatMap(([id, [op, short, long, type]]) => {
     const agency = lines.agencies[String(op)] ?? ''
     const route: Route = {
@@ -713,8 +713,10 @@ export async function searchLines(q: string, near?: { lat: number; lon: number }
     }
     return lineMatches(filter, route) ? [route] : []
   })
-  if (near) {
-    const where = await cityCentroids()
+  if (near && routes.length > 1) {
+    // A missing stop index prevents proximity sorting, but the line matches are still useful.
+    const where = await cityCentroids().catch(() => null)
+    if (!where) return routes.slice(0, 40)
     const dist = (r: Route) =>
       Math.min(
         Infinity,

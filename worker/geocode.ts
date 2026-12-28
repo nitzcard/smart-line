@@ -7,35 +7,47 @@ const langOf = (lang?: string): Lang => (lang === 'en' ? 'en' : 'he')
 
 const DAY = 24 * 3600 * 1000
 
+/** Share in-flight lookups. A failure or an empty search can be retried immediately. */
+function dailyCache<T>(limit: number, keep: (value: T) => boolean = () => true) {
+  const entries = new Map<string, { until: number; result: Promise<T> }>()
+  return (key: string, load: () => Promise<T>) => {
+    const hit = entries.get(key)
+    if (hit && Date.now() < hit.until) return hit.result
+    const result = load()
+    entries.set(key, { until: Date.now() + DAY, result })
+    if (entries.size > limit) entries.delete(entries.keys().next().value!)
+    const forget = () => {
+      if (entries.get(key)?.result === result) entries.delete(key)
+    }
+    void result.then((value) => {
+      if (!keep(value)) forget()
+    }, forget)
+    return result
+  }
+}
+
+const searchCache = dailyCache<Place[]>(2000, (places) => places.length > 0)
+const reverseCache = dailyCache<string | null>(5000)
+
 // ---- Search
 
 async function nominatimSearch(q: string, lang: Lang): Promise<Place[]> {
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=il&accept-language=${lang}&limit=5&q=${encodeURIComponent(q)}`
   const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) })
-  if (!res.ok) return []
+  if (!res.ok) throw new Error(`nominatim ${res.status}`)
   const rows = (await res.json()) as { display_name: string; lat: string; lon: string }[]
   return rows.map((r) => ({ name: r.display_name.split(',').slice(0, 3).join(','), lat: +r.lat, lon: +r.lon }))
 }
 
-const searchCache = new Map<string, { until: number; places: Promise<Place[]> }>()
-
-export function geocode(q: string, lang?: string): Promise<Place[]> {
+/** Best effort by default. The search endpoint needs failures to reach the caller for retry. */
+export function geocode(q: string, lang?: string, { throwOnError = false } = {}): Promise<Place[]> {
   const l = langOf(lang)
   const key = `${l}:${q.trim().replace(/\s+/g, ' ').toLowerCase()}`
-  const hit = searchCache.get(key)
-  if (hit && Date.now() < hit.until) return hit.places
-  const places = nominatimSearch(q, l).catch((): Place[] => [])
-  places.then((p) => {
-    if (!p.length) searchCache.delete(key) // nothing found (or it failed): ask again next time
-  })
-  searchCache.set(key, { until: Date.now() + DAY, places })
-  if (searchCache.size > 2000) searchCache.delete(searchCache.keys().next().value!)
-  return places
+  const result = searchCache(key, () => nominatimSearch(q, l))
+  return throwOnError ? result : result.catch(() => [])
 }
 
 // ---- Reverse: by point, rounded to ~10 m (a phone's fix jitters, and Nominatim asks for low volume).
-
-const reverseCache = new Map<string, { until: number; name: Promise<string | null> }>()
 
 async function nominatimReverse(lat: number, lon: number, lang: Lang): Promise<string | null> {
   const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=${lang}&lat=${lat}&lon=${lon}`
@@ -53,11 +65,5 @@ async function nominatimReverse(lat: number, lon: number, lang: Lang): Promise<s
 export function reverseGeocode(lat: number, lon: number, lang?: string): Promise<string | null> {
   const l = langOf(lang)
   const key = `${lat.toFixed(4)},${lon.toFixed(4)},${l}`
-  const hit = reverseCache.get(key)
-  if (hit && Date.now() < hit.until) return hit.name
-  const name = nominatimReverse(lat, lon, l)
-  reverseCache.set(key, { until: Date.now() + DAY, name })
-  name.catch(() => reverseCache.delete(key)) // a failure is retried next time
-  if (reverseCache.size > 5000) reverseCache.delete(reverseCache.keys().next().value!)
-  return name
+  return reverseCache(key, () => nominatimReverse(lat, lon, l))
 }
