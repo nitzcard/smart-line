@@ -8,6 +8,8 @@ import { lineNameEn } from '../../shared/weekendLines'
 
 const he = {
   appName: 'קו חכם',
+  liveTimesUnavailable:
+    'זמני הגעה בזמן אמת אינם זמינים כרגע. אנחנו מחכים לקבל גישה לשירות SIRI-SM של משרד התחבורה.',
   tagline: 'המסלול הנכון, לפי סטטיסטיקה ותנועה בזמן אמת',
   favoriteLines: 'הקווים שלי בסביבה',
   nearbyStops: 'תחנות קרובות',
@@ -609,6 +611,8 @@ const EN_UNITS: Record<Mode, [string, string]> = {
 
 const en: Messages = {
   appName: 'Smart Line',
+  liveTimesUnavailable:
+    'Live arrival times are temporarily unavailable. We’re waiting for access to the Ministry of Transportation’s SIRI-SM service.',
   tagline: 'The right route, by statistics and live traffic',
   favoriteLines: 'My lines nearby',
   nearbyStops: 'Stops near you',

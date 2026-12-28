@@ -74,7 +74,7 @@ export interface State {
   weights: Weights
   cmpTab: 'live' | 'past'
   /** `ok`: a confirmation (shows a check mark). */
-  toast: { id: number; text: (m: Messages) => string; ok?: boolean } | null
+  toast: { id: number; text: (m: Messages) => string; ok?: boolean; durationMs?: number } | null
   /** The map is too far out to draw stops (the map sets this on zoom). */
   zoomedOut: boolean
   overlay: Overlay
@@ -211,7 +211,8 @@ export const useStore = create<State & Actions>()((set, get) => ({
   basis: 'weekday',
   weights: savedWeights(),
   cmpTab: 'live',
-  toast: null,
+  // Remove the startup notice once SIRI-SM access is available.
+  toast: { id: 0, text: (m) => m.liveTimesUnavailable, durationMs: 9000 },
   zoomedOut: false,
   overlay: NO_OVERLAY,
   selectedStopId: -1,

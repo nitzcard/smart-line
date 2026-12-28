@@ -257,7 +257,7 @@ export function Toast() {
   const toast = useStore((s) => s.toast)
   useEffect(() => {
     if (!toast) return
-    const h = setTimeout(() => useStore.setState({ toast: null }), 3500)
+    const h = setTimeout(() => useStore.setState({ toast: null }), toast.durationMs ?? 3500)
     return () => clearTimeout(h)
   }, [toast])
   return (
