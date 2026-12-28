@@ -1,4 +1,4 @@
-// Itinerary search: direct rides and up to two transfers (bus+bus, train+bus, LRT+bus ...),
+// Itinerary search: direct rides and up to three transfers (bus+bus, train+bus, LRT+bus ...),
 // built only from MOT's timetable in our own files (mot.ts): no Stride query, no third-party trip planner.
 import type { Itinerary, LatLon, LineOptions, Plan, RideStop } from '../../shared/types.ts'
 import { EngineError, MAX_VIA } from '../../shared/engine.ts'
@@ -37,8 +37,7 @@ const MAX_STOPS_EACH_END = 80
  * longer walk: one ride and ~14 minutes on foot often beats two rides and a change (#52).
  */
 const DIRECT_WALK_RADIUS = 1000
-/** The best route with no change is always offered when it arrives at most this many minutes after the fastest. */
-const DIRECT_KEEP_MIN = 20
+const MAX_RIDES = 4
 
 const HOUR = 60 * MIN
 const WEEK = 7 * 24 * HOUR
@@ -299,7 +298,7 @@ async function planOn({
   const distToDest = (s: LatLon) => haversine(s.lat, s.lon, to.lat, to.lon)
 
   // Index the last ride by every stop within walking distance of its boarding stops.
-  // Both transfer rounds can then look up connections without scanning every pair of routes.
+  // All transfer rounds can then look up connections without scanning every pair of routes.
   const nearby = new Map<number, ReturnType<typeof nearbyStops>>()
   function changes(s: RideStop) {
     let hit = nearby.get(s.stop_id)
@@ -387,8 +386,6 @@ async function planOn({
         })
       }
     }
-    const startD = distToDest({ lat: A.gtfs_stop__lat, lon: A.gtfs_stop__lon })
-    const closer = Math.min(...downstream.map(distToDest)) <= startD * 0.8
     const meters = oDist(A.gtfs_stop_id)
     for (const stop of downstream) {
       const arrive = t(stop.arrival)
@@ -400,67 +397,93 @@ async function planOn({
         leave: t(A.departure_time) - walkSec(meters) * 1000,
         arrive,
       }
-      if (closer) connect(prefix)
-      // A short feeder to a trunk line need not cover 20% of the whole journey.
+      connect(prefix)
       if (arrive < (firstStops.get(stop.stop_id)?.prefix.arrive ?? Infinity))
         firstStops.set(stop.stop_id, { stop, prefix })
     }
   })
 
-  // Second change. Only consider middle lines serving both transfer areas. Limit
-  // timetable work even when the first rides fan out across the whole region.
-  const readyAt = new Map<number, { prefix: Draft; ready: number; meters: number }>()
-  const candidates = new Set<number>()
-  const simplerArrival = Math.min(...itineraries.map((d) => d.arrive), ...Array.from(best.values(), (d) => d.arrive))
-  const cutoff = Math.min(arr1, simplerArrival)
-  for (const { stop, prefix } of [...firstStops.values()].toSorted((a, b) => a.prefix.arrive - b.prefix.arrive)) {
-    if (!incoming.size || prefix.arrive + 2 * TRANSFER_BUFFER_SEC * 1000 >= cutoff) break
-    for (const near of await changes(stop)) {
-      const ready = prefix.arrive + (walkSec(near.dist) + TRANSFER_BUFFER_SEC) * 1000
-      if (ready >= (readyAt.get(near.id)?.ready ?? cutoff)) continue
-      const common = linesAt(near.code).filter((line) => incoming.has(line) && line !== prefix.legs[0]!.route.line_ref)
-      if (!common.length) continue
-      for (const line of common) if (candidates.size < MAX_ROUTES_EACH_SIDE) candidates.add(line)
-      readyAt.set(near.id, { prefix, ready, meters: near.dist })
+  // RAPTOR-style rounds: the first ride seeded the marked stops. Each round
+  // scans reachable patterns once and joins to the indexed final ride.
+  // Only an earlier arrival can unlock a connection in the following round.
+  let marked = firstStops
+  const earliest = new Map(Array.from(marked, ([id, x]) => [id, x.prefix.arrive]))
+  itineraries.push(...best.values())
+  for (let rides = 3; rides <= MAX_RIDES && marked.size && incoming.size; rides++) {
+    const simplerArrival = Math.min(...itineraries.map((d) => d.arrive))
+    const cutoff = Math.min(arr1, simplerArrival)
+    const finalRound = rides === MAX_RIDES
+    const readyAt = new Map<number, { prefix: Draft; ready: number; meters: number }>()
+    const bridges = new Set<number>()
+    const feeders = new Set<number>()
+    for (const { stop, prefix } of [...marked.values()].toSorted((a, b) => a.prefix.arrive - b.prefix.arrive)) {
+      if (prefix.arrive + 2 * TRANSFER_BUFFER_SEC * 1000 >= cutoff) break
+      for (const near of await changes(stop)) {
+        const ready = prefix.arrive + (walkSec(near.dist) + TRANSFER_BUFFER_SEC) * 1000
+        if (ready >= (readyAt.get(near.id)?.ready ?? cutoff)) continue
+        let usable = false
+        for (const line of linesAt(near.code)) {
+          if (prefix.legs.some((l) => l.route.line_ref === line)) continue
+          if (incoming.has(line)) bridges.add(line)
+          else if (!finalRound) feeders.add(line)
+          else continue
+          usable = true
+        }
+        if (usable) readyAt.set(near.id, { prefix, ready, meters: near.dist })
+      }
+      if (readyAt.size >= MAX_STOPS_EACH_END * 2) break
     }
-    if (readyAt.size >= MAX_STOPS_EACH_END * 2) break
-  }
-  if (readyAt.size) {
-    const rows = await motCallsAt([...readyAt.keys()], dep0, cutoff, { lineRefs: candidates }, idx)
-    const middle = new Map<string, RideStopRow>()
+    if (!readyAt.size) break
+    // Give priority to lines that can finish with just one further change.
+    const lineRefs = new Set([...bridges, ...feeders].slice(0, MAX_ROUTES_EACH_SIDE))
+    const rows = await motCallsAt([...readyAt.keys()], dep0, cutoff, { lineRefs }, idx)
+    const patterns = new Map<string, RideStopRow>()
     for (const r of rows) {
       const entry = readyAt.get(r.gtfs_stop_id)
-      if (!entry) continue
+      const line = r.gtfs_route__line_ref
       if (
+        !entry ||
+        !lineRefs.has(line) ||
         r.pickup_type === 1 ||
         t(r.departure_time) < entry.ready ||
-        r.gtfs_route__line_ref === entry.prefix.legs[0]!.route.line_ref
+        entry.prefix.legs.some((l) => l.route.line_ref === line)
       )
         continue
-      const key = r.gtfs_route__line_ref + ':' + motRidePattern(r.gtfs_ride_id)
-      const prev = middle.get(key)
-      if (!prev || t(r.departure_time) < t(prev.departure_time)) middle.set(key, r)
+      const key = line + ':' + motRidePattern(r.gtfs_ride_id)
+      const prev = patterns.get(key)
+      if (!prev || t(r.departure_time) < t(prev.departure_time)) patterns.set(key, r)
     }
-    const rides = [...middle.values()]
-      .toSorted((a, b) => railFirst(a, b) || t(a.departure_time) - t(b.departure_time))
+    const boardings = [...patterns.values()]
+      .toSorted(
+        (a, b) =>
+          Number(bridges.has(b.gtfs_route__line_ref)) - Number(bridges.has(a.gtfs_route__line_ref)) ||
+          railFirst(a, b) ||
+          t(a.departure_time) - t(b.departure_time),
+      )
       .slice(0, MAX_ROUTES_EACH_SIDE)
-    const sequences = await Promise.all(rides.map((r) => stopsOf(r).catch((): RideStop[] => [])))
-    rides.forEach((r, i) => {
+    const sequences = await Promise.all(boardings.map((r) => stopsOf(r).catch((): RideStop[] => [])))
+    marked = new Map()
+    best.clear()
+    boardings.forEach((r, i) => {
       const { prefix, meters } = readyAt.get(r.gtfs_stop_id)!
       for (const stop of sequences[i]!) {
-        if (stop.seq <= r.stop_sequence || !last.has(stop.stop_id) || t(stop.arrival) >= cutoff) continue
-        connect({
+        if (stop.seq <= r.stop_sequence || (finalRound && !last.has(stop.stop_id))) continue
+        const arrive = t(stop.arrival)
+        if (arrive >= cutoff || arrive >= (earliest.get(stop.stop_id) ?? Infinity)) continue
+        earliest.set(stop.stop_id, arrive)
+        const extended = {
           legs: [...prefix.legs, makeLeg(r, fromRow(r, r.departure_time), fromSeq(stop, stop.arrival))],
           walks: [...prefix.walks, walkSec(meters)],
           walkMeters: [...prefix.walkMeters, meters],
           leave: prefix.leave,
-          arrive: t(stop.arrival),
-        })
+          arrive,
+        }
+        marked.set(stop.stop_id, { stop, prefix: extended })
       }
     })
+    for (const { prefix } of marked.values()) connect(prefix)
+    for (const draft of best.values()) if (draft.arrive < simplerArrival) itineraries.push(draft)
   }
-  for (const draft of best.values())
-    if (draft.legs.length === 2 || draft.arrive < simplerArrival) itineraries.push(draft)
 
   return finish(
     t0,
@@ -524,13 +547,13 @@ function finish(t0: Date, itineraries: Draft[], via?: string[]): Plan {
     if (rail) picked.push({ ...rail, sig: sigOf(rail) })
   }
 
-  // And the best single ride (no change to miss) within DIRECT_KEEP_MIN of the fastest (#52).
-  if (!via && !picked.some((it) => it.legs.length === 1)) {
-    const one = itineraries.find(
-      (it) => it.legs.length === 1 && (!picked[0] || it.arrive - picked[0].arrive <= DIRECT_KEEP_MIN * MIN),
-    )
-    if (one) picked.push({ ...one, sig: sigOf(one) })
-  }
+  // Arrival-based diversity limits must never remove the simplest option.
+  const simplest = itineraries.reduce<Draft | undefined>(
+    (x, y) => (!x || y.legs.length < x.legs.length ? y : x),
+    undefined,
+  )
+  if (!via && simplest && !picked.some((it) => it.legs.length === simplest.legs.length))
+    picked.push({ ...simplest, sig: sigOf(simplest) })
 
   return {
     t0: t0.toISOString(),

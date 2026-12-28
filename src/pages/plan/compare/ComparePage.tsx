@@ -13,7 +13,7 @@ import { useI18n } from '../../../i18n/useI18n'
 import { cx } from '../../../lib/cx'
 import { CMP_COLORS, cssColor } from '../../../lib/lineColor'
 import { MIN, ms, pct } from '../../../lib/format'
-import { rankItineraries } from '../../../lib/itinerary'
+import { rankSuggestions } from '../../../lib/itinerary'
 import { itinLabel, lineName } from '../../../lib/labels'
 import { parseVia, tripOf, type CompareSearch, type PlanSearch } from '../../../lib/nav'
 import { queries, useInsights, useMyRoute } from '../../../lib/queries'
@@ -154,9 +154,9 @@ function Row({ name, a, b, better }: { name: string; a: Cell; b: Cell; better?: 
 
 function LiveCompare({ A, B, ia, ib, loading }: CmpProps) {
   const { m, time } = useI18n()
-  // The same ranking as the plan screen: by risk score, a route whose insights failed goes last.
+  // The same ranking as the plan screen: fewest transfers, then risk score.
   const ins = { [A.id]: ia, [B.id]: ib }
-  const aWins = rankItineraries([A, B], ins)[0] === A
+  const aWins = rankSuggestions([A, B], ins)[0] === A
   const [W, Wi, Li] = aWins ? [A, ia, ib] : [B, ib, ia]
   // Minutes the winner is faster: by risk score when both have one, else by the timetable's arrivals. Zero
   // ("about the same") when it won on being more direct while arriving a little later.
@@ -285,7 +285,9 @@ function LiveCompare({ A, B, ia, ib, loading }: CmpProps) {
               <span className="sr-only">{itinLabel(m, W)}: </span>
               <span>{hasLive ? m.verdictNow : m.verdictPlanned}</span>
             </h3>
-            <p className={styles.verdictSub}>{m.verdictDiff(diff)}</p>
+            <p className={styles.verdictSub}>
+              {W.transfers < L.transfers ? m.recoWhy.fewerTransfers : m.verdictDiff(diff)}
+            </p>
           </>
         )}
         <CompareRace A={A} B={B} ia={ia} ib={ib} best={best} />

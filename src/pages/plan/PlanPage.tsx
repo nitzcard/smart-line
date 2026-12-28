@@ -23,7 +23,7 @@ import {
   liveArrival,
   measuredTrip,
   rankDetails,
-  rankItineraries,
+  rankSuggestions,
   recommend,
   tripBreakdown,
   type RankDetail,
@@ -136,7 +136,7 @@ function PlanResults({ args, plan, complete }: { args: PlanSearch; plan: Plan; c
   const details = rankDetails(all, insights, all, weights)
   // The user's own route stays pinned on top; the suggestions go best first.
   const own = mine.data?.itineraries ?? []
-  const ranked = [...own, ...rankItineraries(plan.itineraries, insights, all, weights)]
+  const ranked = [...own, ...rankSuggestions(plan.itineraries, insights, all, weights)]
   // The full plan numbers its routes anew, so a route picked from the direct ones is found again by its lines.
   const active = all.find((i) => i.id === activeItin) ?? all.find((i) => sameLines(i.id, activeItin)) ?? ranked[0]
 
@@ -325,6 +325,8 @@ function recoText(m: Messages, why: RecoWhy[]) {
         return m.recoWhy.missRisk(w.pct, itinLabel(m, w.other))
       case 'steadier':
         return m.recoWhy.steadier
+      case 'fewerTransfers':
+        return m.recoWhy.fewerTransfers
       case 'noTransfer':
         return m.recoWhy.noTransfer
       case 'transfer':

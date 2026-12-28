@@ -169,6 +169,7 @@ export type RecoWhy =
   | { kind: 'missRisk'; pct: number; other: Itinerary }
   | { kind: 'steadier'; extra: number; otherExtra: number }
   | { kind: 'noTransfer' }
+  | { kind: 'fewerTransfers' }
   | { kind: 'transfer'; waitMin: number; otherWaitMin: number }
   /** A shorter, more direct trip (less time away, fewer stops, less distance); leaveLater: minutes later out the door. */
   | { kind: 'direct'; leaveLater: number | null }
@@ -276,6 +277,7 @@ function reasons(w: Scored, r: Scored, score: Map<string, number>, weights: Weig
   if (ew != null && er != null && er - ew >= 1)
     why.push({ kind: 'steadier', extra: Math.round(ew), otherExtra: Math.round(er) })
   if (!w.it.transfers && r.it.transfers) why.push({ kind: 'noTransfer' })
+  else if (w.it.transfers < r.it.transfers) why.unshift({ kind: 'fewerTransfers' })
   else {
     const tw = w.ins.summary.transferWaitMin
     const tr = r.ins.summary.transferWaitMin
@@ -283,34 +285,35 @@ function reasons(w: Scored, r: Scored, score: Map<string, number>, weights: Weig
   }
   // Won on directness alone (the runner-up's risk score was better): that is the reason to give.
   const before = (x: Scored) => scoreOf(x.ins.facts, 0, weights)
-  if (before(r) < before(w)) {
+  if (w.it.transfers === r.it.transfers && before(r) < before(w)) {
     const later = Math.round((ms(w.it.leave) - ms(r.it.leave)) / MIN)
     why.unshift({ kind: 'direct', leaveLater: later >= 1 ? later : null })
   }
   const out: RecoWhy[] = why.length ? why.slice(0, 2) : [{ kind: 'overall' }]
   if (earlier <= -1) out.unshift({ kind: 'later', min: -earlier })
-  if (score.get(r.it.id)! - score.get(w.it.id)! < 2 * MIN) out.push({ kind: 'close', other: r.it })
+  if (Math.abs(score.get(r.it.id)! - score.get(w.it.id)!) < 2 * MIN) out.push({ kind: 'close', other: r.it })
   return out
 }
 
-/** The recommended itinerary (lowest rank score) and why, once at least two options have insights. */
+/** The recommended itinerary (fewest transfers, then lowest score) and why, once at least two options have insights. */
 export function recommend(plan: Plan, insights: InsightsById, w: Weights = DEFAULT_WEIGHTS): Recommendation | null {
   const score = rankScores(plan.itineraries, insights, plan.itineraries, w)
   const scored = plan.itineraries
     .map((it) => ({ it, ins: insights[it.id] }))
     .filter((x): x is Scored => !!x.ins)
-    .toSorted((a, b) => score.get(a.it.id)! - score.get(b.it.id)!)
+    .toSorted((a, b) => a.it.transfers - b.it.transfers || score.get(a.it.id)! - score.get(b.it.id)!)
   if (!scored.length || scored.length < Math.min(2, plan.itineraries.length)) return null
   const [best, next] = [scored[0]!, scored[1]]
+  if (plan.itineraries.some((it) => it.transfers < best.it.transfers)) return null
   return { id: best.it.id, why: next ? reasons(best, next, score, w) : [{ kind: 'overall' }] }
 }
 
-/**
- * Itineraries best first, by the same rank score the recommendation uses (weighed against `among`, the
- * options shown together), so the recommended route always heads the list. Keeps the given order while
- * any insights are still loading (so cards don't jump around as answers trickle in); options whose
- * insights failed go last, in their given order.
- */
+/** Stable transfer groups keep the simplest trips first while scores load. */
+export function rankSuggestions(its: Itinerary[], insights: InsightsById, among = its, w: Weights = DEFAULT_WEIGHTS) {
+  return rankItineraries(its, insights, among, w).toSorted((a, b) => a.transfers - b.transfers)
+}
+
+/** Score order within each group. Keep timetable order until all scores settle. */
 export function rankItineraries(
   its: Itinerary[],
   insights: InsightsById,

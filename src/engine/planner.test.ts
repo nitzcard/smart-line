@@ -568,6 +568,54 @@ describe("plan: the user's own route (via)", () => {
   })
 })
 
+describe('automatic transfer rounds', () => {
+  it('keeps a two-line trip even when the feeder travels away from the destination', async () => {
+    ride(2000, { id: 20, line: 20 }, [
+      ['O1', '08:05'],
+      ['Z', '08:25'],
+    ])
+    ride(3000, { id: 30, line: 30 }, [
+      ['Z', '08:30'],
+      ['D1', '09:05'],
+    ])
+    expect(lines(await run(at('08:00')))).toEqual(['20>30'])
+  })
+
+  it('reaches a fourth line through a feeder, allowing time for each change', async () => {
+    const network = await motLines()
+    Object.assign(network!.stops, { 1022: [30], 1031: [30, 35], 1041: [35] })
+    ride(2000, { id: 20, line: 20 }, [
+      ['O1', '08:05'],
+      ['X1', '08:15'],
+    ])
+    ride(3000, { id: 30, line: 30 }, [
+      ['X2', '08:20'],
+      ['Z', '08:30'],
+    ])
+    ride(3500, { id: 35, line: 35 }, [
+      ['Z', '08:31'],
+      ['Y1', '08:40'],
+    ])
+    ride(4000, { id: 40, line: 40 }, [
+      ['Y2', '08:50'],
+      ['D1', '09:00'],
+    ])
+    expect(lines(await run(at('08:00')))).toEqual([])
+    ride(3501, { id: 35, line: 35 }, [
+      ['Z', '08:35'],
+      ['Y1', '08:45'],
+    ])
+    const p = await run(at('08:00'))
+    expect(lines(p)).toEqual(['20>30>35>40'])
+    expect(p.itineraries[0]!.walkMeters).toEqual([100, 50, 0, 50, 150])
+    ride(5000, { id: 50, line: 50 }, [
+      ['O1', '08:10'],
+      ['D1', '08:55'],
+    ])
+    expect(lines(await run(at('08:00')))).toEqual(['50'])
+  })
+})
+
 describe("plan: the user's own route, more than two lines", () => {
   const runVia = (via: string[]) => plan({ from: FROM, to: TO, time: at('08:00'), via })
 

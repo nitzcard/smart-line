@@ -8,8 +8,7 @@ import { lineNameEn } from '../../shared/weekendLines'
 
 const he = {
   appName: 'קו חכם',
-  liveTimesUnavailable:
-    'זמני הגעה בזמן אמת אינם זמינים כרגע. אנחנו מחכים לקבל גישה לשירות SIRI-SM של משרד התחבורה.',
+  liveTimesUnavailable: 'זמני הגעה בזמן אמת אינם זמינים כרגע. אנחנו מחכים לקבל גישה לשירות SIRI-SM של משרד התחבורה.',
   tagline: 'המסלול הנכון, לפי סטטיסטיקה ותנועה בזמן אמת',
   favoriteLines: 'הקווים שלי בסביבה',
   nearbyStops: 'תחנות קרובות',
@@ -323,7 +322,7 @@ const he = {
       'זמן הנסיעה הוא מהבית ועד היעד: הליכה, המתנה בתחנה, נסיעה, החלפה (הליכה והמתנה) והליכה בסוף.',
     ],
     rankHead: 'איך מדרגים',
-    rankNote: 'הציון הנמוך מומלץ. החלפה לקו שמגיע כל כמה דקות (רכבת קלה, למשל) נחשבת בטוחה.',
+    rankNote: 'קודם פחות החלפות, ואז ציון נמוך יותר. החלפה לקו שמגיע כל כמה דקות (רכבת קלה, למשל) נחשבת בטוחה.',
     symbols: [
       ['S', 'הציון'],
       ['A', 'הגעה צפויה'],
@@ -347,7 +346,7 @@ const he = {
   },
   noRoute: 'לא נמצא מסלול בשעה הקרובה',
   tryTomorrow: 'חיפוש מחר ב־08:00',
-  noRouteHint: 'נבדקו קווים ישירים ומסלולים עם עד שתי החלפות. נסו נקודה קרובה יותר לתחנה או שעה אחרת.',
+  noRouteHint: 'נבדקו קווים ישירים ומסלולים עם עד שלוש החלפות. נסו נקודה קרובה יותר לתחנה או שעה אחרת.',
   noOriginStops: 'אין תחנות ליד נקודת היציאה',
   noDestinationStops: 'אין תחנות ליד היעד',
   planFailed: 'חישוב המסלול נכשל',
@@ -416,6 +415,7 @@ const he = {
     missRisk: (pct: number, other: string) => `ב־${other} מפספסים את ההחלפה ב־${pct}% מהמקרים`,
     steadier: 'פחות עיכובים בימים עמוסים',
     noTransfer: 'בלי החלפה',
+    fewerTransfers: 'פחות החלפות',
     transfer: 'החלפה קצרה יותר',
     direct: (leaveLater: number | null) =>
       leaveLater ? `יוצאים ${leaveLater} דק׳ אחר כך, בנסיעה ישירה יותר` : 'נסיעה קצרה וישירה יותר',
@@ -528,7 +528,7 @@ const he = {
     transferWTerm: 'החלפות',
     directTerm: 'מסלול ארוך או פחות ישיר',
     score: 'ציון (הגעה כולל סיכונים)',
-    lowestWins: 'ציון נמוך יותר עולה בראש הרשימה. את המשקלים אפשר לשנות בכפתור המחשבון שליד שעת היציאה.',
+    lowestWins: 'כשמספר ההחלפות זהה, ציון נמוך יותר עדיף. את המשקלים אפשר לשנות בכפתור המחשבון שליד שעת היציאה.',
   },
   close: 'סגירה',
   compareThis: (route: string) => `השוואה: ${route}`,
@@ -934,7 +934,7 @@ const en: Messages = {
     ],
     rankHead: 'How routes are ranked',
     rankNote:
-      'The lowest score is recommended. A change to a line that comes every few minutes (light rail, say) counts as safe.',
+      'Fewer transfers come first, then lower scores. A change to a line that comes every few minutes (light rail, say) counts as safe.',
     symbols: [
       ['S', 'the score'],
       ['A', 'expected arrival'],
@@ -959,7 +959,7 @@ const en: Messages = {
   noRoute: 'No route found in the next hour',
   tryTomorrow: 'Search tomorrow at 08:00',
   noRouteHint:
-    'Direct lines and routes with up to two transfers were checked. Try a point closer to a stop, or another time.',
+    'Direct lines and routes with up to three transfers were checked. Try a point closer to a stop, or another time.',
   noOriginStops: 'No stops near your start point',
   noDestinationStops: 'No stops near your destination',
   planFailed: 'Route planning failed',
@@ -1027,6 +1027,7 @@ const en: Messages = {
     missRisk: (pct, other) => `On ${other} the transfer is missed ${pct}% of the time`,
     steadier: 'Fewer delays on busy days',
     noTransfer: 'No transfer',
+    fewerTransfers: 'Fewer transfers',
     transfer: 'Shorter transfer',
     direct: (leaveLater) =>
       leaveLater ? `Leave ${leaveLater} min later, on a more direct ride` : 'A shorter, more direct ride',
@@ -1138,7 +1139,7 @@ const en: Messages = {
     directTerm: 'Longer or less direct route',
     score: 'Score (arrival with risks)',
     lowestWins:
-      'A lower score ranks higher. The weights can be changed from the calculator next to the departure time.',
+      'For the same number of transfers, a lower score ranks higher. The weights can be changed from the calculator next to the departure time.',
   },
   close: 'Close',
   compareThis: (route) => `Compare: ${route}`,

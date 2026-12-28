@@ -238,7 +238,7 @@ Tapping a bus opens one label (a second tap, or another bus, replaces it; it fol
 
 **The open stop's strip:** every other bus on the map not yet past that stop gives its time (planned + its delay) to its own departure there, the timetable's nearest within 5 min (`busesDue`, `withBuses` in `src/lib/timetable.ts`).
 
-### 2.3 Trip planner (up to two transfers)
+### 2.3 Trip planner (up to three transfers)
 
 Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride query, no third-party planner.
 
@@ -257,17 +257,19 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
  ONE CHANGE   ●══ line A ══●  ≤350 m walk  ●══ line B ══●
                      arrive A + walk + 90 s ≤ first B departure
               (up to 80 × 80 line pairs, rail always included,
-               A must bring you closer to the destination;
                A's and B's stops from /data/line-stops/)
 
- TWO CHANGES  ●══ A ══● → ●══ B ══● → ●══ C ══●
+ TWO OR THREE CHANGES (RAPTOR-style rounds)
+              Index boarding stops for the last ride. Start with the stops
+              reached by the first ride. Each round adds one middle ride
+              and checks connections to the last ride. Only stops reached
+              earlier than in previous rounds carry forward. Stop when
+              nothing improves or the trip reaches four rides.
               Each change allows a walk of up to 350 m plus a 90 s buffer.
-              Index stops near C, then look for middle lines B serving both
-              transfer areas. Keep the earliest arrival at each feeder stop,
-              about 160 boarding stops and up to 80 middle lines and patterns.
-              Short feeders can head away from the destination. Show three
-              rides only when they beat the best simpler arrival or no
-              simpler route exists.
+              Each round considers about 160 boarding stops and up to 80
+              lines and patterns, prioritising connections to the last ride.
+              These limits can miss options on dense networks. A third or
+              fourth ride must beat the best simpler scheduled arrival.
 
  The screen shows the direct routes first (operation planDirect) and
  the full plan when the transfers are found.
@@ -278,7 +280,7 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
                 between the same two stops (R1 / R3) → the earlier only
               drop > 50 min worse than the best
               show 6  + best rail/light-rail if within 30 min of the fastest
-                      + best single ride (no change) if within 20 min of the fastest
+                      + fastest option with the fewest transfers, regardless of gap
 ```
 
 ```math
@@ -440,13 +442,13 @@ Only half the congestion deviation is applied: a line-wide speed is a proxy for 
 | $t_{\text{walk}},\ n$                | walking minutes, number of changes                                                                                  |
 | $d$                                  | extra minutes away from home, against the other routes (longer or less direct)                                      |
 
-The lowest score wins.
+Among trips with the fewest transfers, the lowest score wins.
 
 Every weight lives in `shared/ranking.ts` (`DEFAULT_WEIGHTS`, `USUAL_HEADWAY_MIN`, `WALK_INSTEAD_MAX_MIN`). The Engine sends the facts (`Insights.facts`); the plan screen applies the weights, so a rider can change them in the list's calculator dialog (kept in `localStorage`, key `rank-weights`). Each card's calculator dialog prints the trip time as a sum (walk + wait + ride + … = total, door to door) and the score's terms.
 
 The planner drops a ride that could be walked: with one change, if walking from the first ride's stop to the destination (or from the start to the second ride's stop) takes ≤ `WALK_INSTEAD_MAX_MIN` (10 min), the trip becomes one ride and a walk.
 
-Cards are sorted by score (`rankItineraries`), so the recommended route is always first. The list re-sorts once, when every route's insights are in; failed ones go last; the user's own route stays pinned on top. The compare screen lists the reasons that drove it (live arrival, bad-day spread, risky transfer, a line stuck in traffic).
+Cards are grouped by transfer count (`rankSuggestions`), fewest first. Once all insights settle, the score orders each group with missing scores last. The user's own route stays pinned on top. The compare screen lists the reasons that drove it (live arrival, bad-day spread, risky transfer, a line stuck in traffic).
 
 ### 2.10 Traffic on the line you're viewing (🚦)
 

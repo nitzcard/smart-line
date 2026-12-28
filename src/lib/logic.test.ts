@@ -12,7 +12,7 @@ import {
   parseAt,
   pct,
 } from './format'
-import { keyFact, liveArrival, rankItineraries, recommend, tripBreakdown } from './itinerary'
+import { keyFact, liveArrival, rankItineraries, rankSuggestions, recommend, tripBreakdown } from './itinerary'
 import { DEFAULT_WEIGHTS } from '../../shared/ranking'
 import { itinLabel, lineName } from './labels'
 
@@ -501,6 +501,13 @@ describe('ranking weights', () => {
     },
     direct: insights('direct', Date.parse(at('08:36'))),
   }
+
+  it('keeps fewer transfers first even when the faster change is safe', () => {
+    const weights = { ...DEFAULT_WEIGHTS, safeHeadwayMin: 20 }
+    expect(rankSuggestions(two, {})[0]!.id).toBe('direct')
+    expect(rankSuggestions(two, ins, two, weights)[0]!.id).toBe('direct')
+    expect(recommend({ t0: at('08:00'), itineraries: two }, ins, weights)?.id).toBe('direct')
+  })
 
   it('prices a risky change at (1 − chance) × the wait for the next ride, unless that line comes often enough', () => {
     // 08:30 + 0.5 × 20 min = 08:40, later than 08:36
