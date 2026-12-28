@@ -1,4 +1,4 @@
-// Itinerary search: direct rides and one-transfer combinations (bus+bus, train+bus, LRT+bus ...),
+// Itinerary search: direct rides and up to two transfers (bus+bus, train+bus, LRT+bus ...),
 // built only from MOT's timetable in our own files (mot.ts): no Stride query, no third-party trip planner.
 import type { Itinerary, LatLon, LineOptions, Plan, RideStop } from '../../shared/types.ts'
 import { EngineError, MAX_VIA } from '../../shared/engine.ts'
@@ -19,7 +19,7 @@ import {
 } from './legs.ts'
 import { lineOptions, viaDrafts } from './myroute.ts'
 import { WALK_INSTEAD_MAX_MIN } from '../../shared/ranking.ts'
-import { motCallsAt, motLines } from './mot.ts'
+import { motCallsAt, motLines, motRidePattern } from './mot.ts'
 import { getStops, israelDate, nearbyStops, sameClockShift, type Index } from './stops.ts'
 import type { RideStopRow } from './stride.ts'
 import { rideStopsFrom } from './transit.ts'
@@ -281,8 +281,11 @@ async function planOn({
     .slice(0, MAX_ROUTES_EACH_SIDE)
   const destRoutes = [...destByRoute.values()]
     .map((g) => {
-      const rides = g.rides.toSorted((a, b) => t(a.arrival_time) - t(b.arrival_time))
-      return { stopId: g.stopId, rides, first: rides[0]! }
+      // MOT emits UTC ISO timestamps, so lexical order is chronological.
+      const rides = g.rides.toSorted((a, b) =>
+        a.arrival_time < b.arrival_time ? -1 : a.arrival_time > b.arrival_time ? 1 : 0,
+      )
+      return { stopId: g.stopId, rides, times: rides.map((r) => t(r.arrival_time)), first: rides[0]! }
     })
     .toSorted((a, b) => railFirst(a.first, b.first) || t(a.first.arrival_time) - t(b.first.arrival_time))
     .slice(0, MAX_ROUTES_EACH_SIDE)
@@ -295,6 +298,75 @@ async function planOn({
 
   const distToDest = (s: LatLon) => haversine(s.lat, s.lon, to.lat, to.lon)
 
+  // Index the last ride by every stop within walking distance of its boarding stops.
+  // Both transfer rounds can then look up connections without scanning every pair of routes.
+  const nearby = new Map<number, ReturnType<typeof nearbyStops>>()
+  function changes(s: RideStop) {
+    let hit = nearby.get(s.stop_id)
+    if (!hit) {
+      hit = nearbyStops(s.lat, s.lon, TRANSFER_RADIUS, Infinity, idx)
+      nearby.set(s.stop_id, hit)
+    }
+    return hit
+  }
+  type Connection = { group: (typeof destRoutes)[number]; board: RideStop; offset: number; meters: number }
+  const last = new Map<number, Connection[]>()
+  const incoming = new Set<number>()
+  const directCutoff = Math.min(...itineraries.map((d) => d.arrive))
+  const network = await motLines()
+  const linesAt = (code: number) => network?.stops[String(code)] ?? []
+  for (const [i, group] of destRoutes.entries()) {
+    const seq = dSeqs[i]!
+    const end = seq.find((s) => s.stop_id === group.stopId)
+    if (!end) continue
+    for (const board of seq) {
+      if (board.seq >= end.seq) break
+      const offset = t(end.arrival) - t(board.departure)
+      for (const stop of await changes(board)) {
+        const list = last.get(stop.id) ?? []
+        list.push({ group, board, offset, meters: stop.dist })
+        last.set(stop.id, list)
+        if (group.times[0]! + walkSec(dDist(group.stopId)) * 1000 < directCutoff)
+          for (const line of linesAt(stop.code)) incoming.add(line)
+      }
+    }
+  }
+
+  // Keep only the best connection per line sequence, including the shortest change on a tie.
+  const best = new Map<string, Draft>()
+  function connect(prefix: Draft) {
+    const end = prefix.legs.at(-1)!.alight
+    for (const { group, board, offset, meters } of last.get(end.stop_id) ?? []) {
+      const line = group.first.gtfs_route__line_ref
+      if (prefix.legs.some((l) => l.route.line_ref === line)) continue
+      const ready = prefix.arrive + (walkSec(meters) + TRANSFER_BUFFER_SEC) * 1000
+      const i = group.times.findIndex((time) => time >= ready + offset)
+      if (i < 0) continue
+      const ride = group.rides[i]!
+      const next = group.rides[i + 1]
+      const out = dDist(group.stopId)
+      const arrive = group.times[i]! + walkSec(out) * 1000
+      const key = [...prefix.legs.map((l) => l.route.line_ref), line].join('>')
+      const prev = best.get(key)
+      if (prev && (arrive > prev.arrive || (arrive === prev.arrive && meters >= prev.walkMeters.at(-2)!))) continue
+      const departureAt = (r: RideStopRow) => new Date(t(r.arrival_time) - offset).toISOString()
+      best.set(key, {
+        legs: [
+          ...prefix.legs,
+          {
+            ...makeLeg(ride, fromSeq(board, departureAt(ride)), fromRow(ride, ride.arrival_time)),
+            next_departure: next ? departureAt(next) : null,
+          },
+        ],
+        walks: [...prefix.walks, walkSec(meters), walkSec(out)],
+        walkMeters: [...prefix.walkMeters, meters, out],
+        leave: prefix.leave,
+        arrive,
+      })
+    }
+  }
+
+  const firstStops = new Map<number, { stop: RideStop; prefix: Draft }>()
   originRoutes.forEach((A, i) => {
     const downstream = (oSeqs[i] ?? []).filter((s) => s.seq > A.stop_sequence)
     if (!downstream.length) return
@@ -315,51 +387,80 @@ async function planOn({
         })
       }
     }
-    // Only consider rides that actually bring us closer to the destination.
     const startD = distToDest({ lat: A.gtfs_stop__lat, lon: A.gtfs_stop__lon })
-    if (Math.min(...downstream.map(distToDest)) > startD * 0.8) return
-
-    destRoutes.forEach((G, j) => {
-      const seqB = dSeqs[j] ?? []
-      if (G.first.gtfs_route__line_ref === A.gtfs_route__line_ref) return
-      const alightB = seqB.find((s) => s.stop_id === G.stopId)
-      if (!alightB) return
-      const upstream = seqB.filter((s) => s.seq < alightB.seq)
-      let best: { a: RideStop; b: RideStop; dm: number; ride: RideStopRow; offset: number; arrive: number } | null =
-        null
-      for (const a of downstream) {
-        for (const b of upstream) {
-          const dm = haversine(a.lat, a.lon, b.lat, b.lon)
-          if (dm > TRANSFER_RADIUS) continue
-          const ready = t(a.arrival) + (walkSec(dm) + TRANSFER_BUFFER_SEC) * 1000
-          const offset = t(alightB.arrival) - t(b.departure) // ride time b -> dest stop on route B
-          const ride = G.rides.find((r) => t(r.arrival_time) - offset >= ready)
-          if (!ride) continue
-          const arrive = t(ride.arrival_time) + walkSec(dDist(G.stopId)) * 1000
-          if (!best || arrive < best.arrive || (arrive === best.arrive && dm < best.dm))
-            best = { a, b, dm, ride, offset, arrive }
-        }
+    const closer = Math.min(...downstream.map(distToDest)) <= startD * 0.8
+    const meters = oDist(A.gtfs_stop_id)
+    for (const stop of downstream) {
+      const arrive = t(stop.arrival)
+      if (arrive >= arr1) continue
+      const prefix = {
+        legs: [makeLeg(A, fromRow(A, A.departure_time), fromSeq(stop, stop.arrival))],
+        walks: [walkSec(meters)],
+        walkMeters: [meters],
+        leave: t(A.departure_time) - walkSec(meters) * 1000,
+        arrive,
       }
-      if (!best) return
-      const bDeparture = new Date(t(best.ride.arrival_time) - best.offset).toISOString()
-      const next = G.rides[G.rides.indexOf(best.ride) + 1]
-      const walkIn = walkSec(oDist(A.gtfs_stop_id))
-      const walkOut = walkSec(dDist(G.stopId))
-      itineraries.push({
-        legs: [
-          makeLeg(A, fromRow(A, A.departure_time), fromSeq(best.a, best.a.arrival)),
-          {
-            ...makeLeg(best.ride, fromSeq(best.b, bDeparture), fromRow(best.ride, best.ride.arrival_time)),
-            next_departure: next ? new Date(t(next.arrival_time) - best.offset).toISOString() : null,
-          },
-        ],
-        walks: [walkIn, walkSec(best.dm), walkOut],
-        walkMeters: [oDist(A.gtfs_stop_id), Math.round(best.dm), dDist(G.stopId)],
-        leave: t(A.departure_time) - walkIn * 1000,
-        arrive: best.arrive,
-      })
-    })
+      if (closer) connect(prefix)
+      // A short feeder to a trunk line need not cover 20% of the whole journey.
+      if (arrive < (firstStops.get(stop.stop_id)?.prefix.arrive ?? Infinity))
+        firstStops.set(stop.stop_id, { stop, prefix })
+    }
   })
+
+  // Second change. Only consider middle lines serving both transfer areas. Limit
+  // timetable work even when the first rides fan out across the whole region.
+  const readyAt = new Map<number, { prefix: Draft; ready: number; meters: number }>()
+  const candidates = new Set<number>()
+  const simplerArrival = Math.min(...itineraries.map((d) => d.arrive), ...Array.from(best.values(), (d) => d.arrive))
+  const cutoff = Math.min(arr1, simplerArrival)
+  for (const { stop, prefix } of [...firstStops.values()].toSorted((a, b) => a.prefix.arrive - b.prefix.arrive)) {
+    if (!incoming.size || prefix.arrive + 2 * TRANSFER_BUFFER_SEC * 1000 >= cutoff) break
+    for (const near of await changes(stop)) {
+      const ready = prefix.arrive + (walkSec(near.dist) + TRANSFER_BUFFER_SEC) * 1000
+      if (ready >= (readyAt.get(near.id)?.ready ?? cutoff)) continue
+      const common = linesAt(near.code).filter((line) => incoming.has(line) && line !== prefix.legs[0]!.route.line_ref)
+      if (!common.length) continue
+      for (const line of common) if (candidates.size < MAX_ROUTES_EACH_SIDE) candidates.add(line)
+      readyAt.set(near.id, { prefix, ready, meters: near.dist })
+    }
+    if (readyAt.size >= MAX_STOPS_EACH_END * 2) break
+  }
+  if (readyAt.size) {
+    const rows = await motCallsAt([...readyAt.keys()], dep0, cutoff, { lineRefs: candidates }, idx)
+    const middle = new Map<string, RideStopRow>()
+    for (const r of rows) {
+      const entry = readyAt.get(r.gtfs_stop_id)
+      if (!entry) continue
+      if (
+        r.pickup_type === 1 ||
+        t(r.departure_time) < entry.ready ||
+        r.gtfs_route__line_ref === entry.prefix.legs[0]!.route.line_ref
+      )
+        continue
+      const key = r.gtfs_route__line_ref + ':' + motRidePattern(r.gtfs_ride_id)
+      const prev = middle.get(key)
+      if (!prev || t(r.departure_time) < t(prev.departure_time)) middle.set(key, r)
+    }
+    const rides = [...middle.values()]
+      .toSorted((a, b) => railFirst(a, b) || t(a.departure_time) - t(b.departure_time))
+      .slice(0, MAX_ROUTES_EACH_SIDE)
+    const sequences = await Promise.all(rides.map((r) => stopsOf(r).catch((): RideStop[] => [])))
+    rides.forEach((r, i) => {
+      const { prefix, meters } = readyAt.get(r.gtfs_stop_id)!
+      for (const stop of sequences[i]!) {
+        if (stop.seq <= r.stop_sequence || !last.has(stop.stop_id) || t(stop.arrival) >= cutoff) continue
+        connect({
+          legs: [...prefix.legs, makeLeg(r, fromRow(r, r.departure_time), fromSeq(stop, stop.arrival))],
+          walks: [...prefix.walks, walkSec(meters)],
+          walkMeters: [...prefix.walkMeters, meters],
+          leave: prefix.leave,
+          arrive: t(stop.arrival),
+        })
+      }
+    })
+  }
+  for (const draft of best.values())
+    if (draft.legs.length === 2 || draft.arrive < simplerArrival) itineraries.push(draft)
 
   return finish(
     t0,

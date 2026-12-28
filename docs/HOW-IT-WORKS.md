@@ -238,9 +238,9 @@ Tapping a bus opens one label (a second tap, or another bus, replaces it; it fol
 
 **The open stop's strip:** every other bus on the map not yet past that stop gives its time (planned + its delay) to its own departure there, the timetable's nearest within 5 min (`busesDue`, `withBuses` in `src/lib/timetable.ts`).
 
-### 2.3 Trip planner (direct + one transfer)
+### 2.3 Trip planner (up to two transfers)
 
-Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride query, no third-party planner. A plan takes about 0.1–0.2 s.
+Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride query, no third-party planner.
 
 ```
  origin                                                         destination
@@ -256,9 +256,18 @@ Built only from MOT's timetable in our files (`src/engine/mot.ts`): no Stride qu
 
  ONE CHANGE   ●══ line A ══●  ≤350 m walk  ●══ line B ══●
                      arrive A + walk + 90 s ≤ first B departure
-              (up to 40 × 40 line pairs, rail always included,
+              (up to 80 × 80 line pairs, rail always included,
                A must bring you closer to the destination;
                A's and B's stops from /data/line-stops/)
+
+ TWO CHANGES  ●══ A ══● → ●══ B ══● → ●══ C ══●
+              Each change allows a walk of up to 350 m plus a 90 s buffer.
+              Index stops near C, then look for middle lines B serving both
+              transfer areas. Keep the earliest arrival at each feeder stop,
+              about 160 boarding stops and up to 80 middle lines and patterns.
+              Short feeders can head away from the destination. Show three
+              rides only when they beat the best simpler arrival or no
+              simpler route exists.
 
  The screen shows the direct routes first (operation planDirect) and
  the full plan when the transfers are found.

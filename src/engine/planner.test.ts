@@ -571,6 +571,30 @@ describe("plan: the user's own route (via)", () => {
 describe("plan: the user's own route, more than two lines", () => {
   const runVia = (via: string[]) => plan({ from: FROM, to: TO, time: at('08:00'), via })
 
+  it('automatically finds three lines with a walk at each change', async () => {
+    const network = await motLines()
+    network!.stops['1022'] = [30]
+    network!.stops['1041'] = [30]
+    ride(2000, { id: 20, line: 20 }, [
+      ['O1', '08:05'],
+      ['X1', '08:15'],
+    ])
+    ride(3000, { id: 30, line: 30 }, [
+      ['X2', '08:20'],
+      ['Y1', '08:30'],
+    ])
+    ride(4000, { id: 40, line: 40 }, [
+      ['Y2', '08:35'],
+      ['D1', '08:45'],
+    ])
+    const p = await run(at('08:00'))
+    expect(lines(p)).toEqual(['20>30>40'])
+    const it0 = p.itineraries[0]!
+    expect(it0.transfers).toBe(2)
+    expect(it0.walkMeters).toEqual([100, 50, 50, 150])
+    expect(it0.arrive).toBe(new Date(ms(at('08:45')) + walk150).toISOString())
+  })
+
   it('chains three lines with a walk at each change', async () => {
     ride(2000, { id: 20, line: 20 }, [
       ['O1', '08:05'],

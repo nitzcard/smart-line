@@ -23,23 +23,25 @@ export interface Index {
 
 let state: Promise<Index> | null = null
 
-export const israelDate = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(d)
+const dateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' })
+export const israelDate = (d = new Date()) => dateFormat.format(d)
+
+const offsetFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Jerusalem',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
 
 /** Milliseconds Israel local time is ahead of UTC at a given moment (2h or 3h). */
 function israelOffset(ms: number) {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Jerusalem',
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-      .formatToParts(ms)
-      .map((x) => [x.type, Number(x.value)]),
-  ) as Record<string, number>
+  const p = Object.fromEntries(offsetFormat.formatToParts(ms).map((x) => [x.type, Number(x.value)])) as Record<
+    string,
+    number
+  >
   return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!) - Math.floor(ms / 60_000) * 60_000
 }
 

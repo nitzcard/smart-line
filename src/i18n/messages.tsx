@@ -347,7 +347,7 @@ const he = {
   },
   noRoute: 'לא נמצא מסלול בשעה הקרובה',
   tryTomorrow: 'חיפוש מחר ב־08:00',
-  noRouteHint: 'נבדקו קווים ישירים ומסלולים עם החלפה אחת. נסו נקודה קרובה יותר לתחנה או שעה אחרת.',
+  noRouteHint: 'נבדקו קווים ישירים ומסלולים עם עד שתי החלפות. נסו נקודה קרובה יותר לתחנה או שעה אחרת.',
   noOriginStops: 'אין תחנות ליד נקודת היציאה',
   noDestinationStops: 'אין תחנות ליד היעד',
   planFailed: 'חישוב המסלול נכשל',
@@ -958,7 +958,8 @@ const en: Messages = {
   },
   noRoute: 'No route found in the next hour',
   tryTomorrow: 'Search tomorrow at 08:00',
-  noRouteHint: 'Direct lines and routes with one transfer were checked. Try a point closer to a stop, or another time.',
+  noRouteHint:
+    'Direct lines and routes with up to two transfers were checked. Try a point closer to a stop, or another time.',
   noOriginStops: 'No stops near your start point',
   noDestinationStops: 'No stops near your destination',
   planFailed: 'Route planning failed',

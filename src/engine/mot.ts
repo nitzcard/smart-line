@@ -108,6 +108,7 @@ export interface CallFilter {
   routeType?: string
   /** Only lines with this GTFS short name (Stride's: "1" for R1). */
   shortName?: string
+  lineRefs?: ReadonlySet<number>
   /** Only this line. */
   lineRef?: number
 }
@@ -129,6 +130,7 @@ export async function motCallsAt(
   const wanted = (line: number) => {
     const r = lines.routes[String(line)]
     if (!r) return false
+    if (filter.lineRefs && !filter.lineRefs.has(line)) return false
     if (filter.lineRef != null && line !== filter.lineRef) return false
     if (filter.routeType != null && String(r[3]) !== filter.routeType) return false
     return filter.shortName == null || r[1] === filter.shortName
