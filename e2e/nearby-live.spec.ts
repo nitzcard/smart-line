@@ -79,10 +79,7 @@ test('a nearby stop with no rides is one line: its name and "no rides soon"', as
   expect((await nearby(page).boundingBox())!.height).toBeLessThan(48)
 })
 
-test('the times of all stops flicker in step and stop together, each showing its live minutes at once', async ({
-  page,
-  api,
-}) => {
+test('each stop shows live minutes as soon as its answer arrives', async ({ page, api }) => {
   const far = { ...STOP, id: 20700, code: 20700, name: 'כיכר רבין' }
   const answer: Record<number, () => void> = {}
   const asked = Object.fromEntries([STOP, far].map((s) => [s.code, new Promise<void>((r) => (answer[s.code] = r))]))
@@ -91,7 +88,7 @@ test('the times of all stops flicker in step and stop together, each showing its
     { ...far, dist: 90 },
   ])
   api.on('stop', async ({ code }) => {
-    if (code === far.code) await new Promise((r) => setTimeout(r, 700)) // its rows come up later, mid-fade
+    if (code === far.code) await new Promise((r) => setTimeout(r, 700))
     return { stop: code === far.code ? far : STOP, lines: [line(null)], live_available: false }
   })
   api.on('stopLive', async ({ code }) => {
@@ -99,42 +96,13 @@ test('the times of all stops flicker in step and stop together, each showing its
     return { stop: code === far.code ? far : STOP, lines: [line(3)], live_available: true }
   })
   await page.goto('/')
-  const flickers = page.locator('#sheet [class*=liveFlicker]')
-  await expect(flickers).toHaveCount(2)
-  const phases = () =>
-    flickers.evaluateAll((els) => els.map((el) => el.getAnimations().map((a) => Number(a.startTime) % 1800)))
-  await expect.poll(phases).toEqual([[0], [0]])
 
+  const checking = nearby(page).getByText('בודק זמן אמת…', { exact: true })
+  await expect(checking).toHaveCount(2)
+  await expect(page.locator('#sheet [class*=liveFlicker]')).toHaveCount(0)
   answer[STOP.code]!()
-  await expect(flickers.first()).toHaveText('3') // live minutes at once, flickering on with the other stop's
-  await expect(flickers).toHaveCount(2)
-  await page.evaluate(() => {
-    const counts: number[] = ((window as unknown as { counts: number[] }).counts = [])
-    const count = () => {
-      const n = document.querySelectorAll('#sheet [class*=liveFlicker]').length
-      if (n !== counts.at(-1)) counts.push(n)
-      requestAnimationFrame(count)
-    }
-    count()
-  })
+  await expect(checking).toHaveCount(1)
+  await expect(nearby(page).getByText('3', { exact: true })).toHaveCount(1)
   answer[far.code]!()
-  await expect(flickers).toHaveCount(0)
-  // The page counts on its next frame, which can come after the check above.
-  await expect.poll(() => page.evaluate(() => (window as unknown as { counts: number[] }).counts)).toEqual([2, 0])
-})
-
-test("one slow stop doesn't keep the others flickering for long", async ({ page, api }) => {
-  const far = { ...STOP, id: 20700, code: 20700, name: 'כיכר רבין' }
-  api.on('nearStops', () => [
-    { ...STOP, dist: 40 },
-    { ...far, dist: 90 },
-  ])
-  api.on('stopLive', async ({ code }) => {
-    if (code === far.code) await new Promise(() => {})
-    return { stop: STOP, lines: [line(3)], live_available: true }
-  })
-  await page.goto('/')
-  const flickers = page.locator('#sheet [class*=liveFlicker]')
-  await expect(flickers).toHaveCount(2)
-  await expect(flickers).toHaveCount(1)
+  await expect(checking).toHaveCount(0)
 })

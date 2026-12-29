@@ -31,7 +31,7 @@ import {
 } from '../../lib/itinerary'
 import { itinLabel, lineName } from '../../lib/labels'
 import { parseVia, tripOf, useLocatedPlan, type PlanSearch } from '../../lib/nav'
-import { liveAsking, pollLive, queries, useInsights, useMyRoute } from '../../lib/queries'
+import { pollLive, queries, useInsights, useMyRoute } from '../../lib/queries'
 import { useStore } from '../../store'
 import { setSheetHeight, sheetHeights } from '../../lib/sheetLayout'
 import type { Insights, Itinerary, Mode, Plan } from '../../types'
@@ -390,8 +390,6 @@ function ItinCard(props: {
     enabled: askLive,
   })
   const live = liveArrival(m, ins, it, boardLive.data)
-  // Still asking: a green placeholder where the live time goes, so the rider knows it is coming.
-  const liveLoading = !live && askLive && liveAsking(boardLive)
   // An announced change on one of its rides (detour, cancelled stop) comes before every other fact.
   const { data: allAlerts } = useQuery(queries.alerts())
   const itAlerts = allAlerts ? alertsForItinerary(allAlerts, it) : []
@@ -455,15 +453,9 @@ function ItinCard(props: {
       </ToggleButton>
       <AlertNote alerts={itAlerts} />
       <div className={styles.foot}>
-        {fact || live || liveLoading ? (
+        {fact || live ? (
           // The live arrival first, always: when the bus reaches the stop is what a rider looks for.
           <div className={styles.facts}>
-            {liveLoading ? (
-              <p className={styles.fact} data-tone="live">
-                <span className="sr-only">{m.liveChecking}</span>
-                <span className={cx(status.liveFlickerBar, styles.liveLoading)} aria-hidden="true" />
-              </p>
-            ) : null}
             {[live, fact].map((f) =>
               f ? (
                 <p key={f.tone + f.text} className={styles.fact} data-tone={f.tone}>

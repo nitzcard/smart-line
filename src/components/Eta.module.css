@@ -6,7 +6,6 @@
 }
 .minutes {
   font-size: 24px;
-  /* From flickering green to grey or live: eases, doesn't snap. */
   transition: color 0.4s;
 }
 /* A word, not a number: smaller, so it leaves the destination its room. */
@@ -18,7 +17,7 @@
   color: var(--live);
 }
 /* Timetable only (live not in, or unavailable): grey and lighter, so it never reads as a live time or one still
-   loading; live times are green, and loading ones flicker green (status.liveFlicker). */
+   loading. Live times are green. */
 .sched .minutes {
   color: var(--ink-3);
   font-weight: 500;

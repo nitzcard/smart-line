@@ -42,35 +42,6 @@
   }
 }
 
-/* Live time still being asked, the one cue for it everywhere: green that flickers slowly and evenly, fading out and
-   back with no rest between (a rest reads as "done"), until the answer comes and it stands still. All of them on screen fade in step (flickerInStep.ts). `liveFlicker` on the time itself;
-   `liveFlickerBar` on an empty bar where the live time will go. Reduced motion: faded, still. */
-.liveFlicker {
-  color: var(--live);
-}
-.liveFlickerBar {
-  display: block;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--live);
-}
-.liveFlicker,
-.liveFlickerBar {
-  animation: liveFlicker 1.8s ease-in-out infinite;
-}
-@keyframes liveFlicker {
-  50% {
-    opacity: 0.2;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .liveFlicker,
-  .liveFlickerBar {
-    animation: none;
-    opacity: 0.5;
-  }
-}
-
 /* Small explanatory paragraph. */
 .note {
   margin: 8px 0 0;

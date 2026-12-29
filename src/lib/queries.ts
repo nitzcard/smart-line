@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { QueryClient, notifyManager, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
+import { QueryClient, queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import type { Args, Operation, SearchPart, Trip } from '../../shared/engine'
 import type { Basis, Itinerary, LngLat, Mode, RideStop, Route, Vehicle } from '../types'
 import { ask } from './engine'
@@ -10,45 +9,11 @@ import type { InsightsById } from './itinerary'
 const LIVE_POLL_MS = 10_000
 /** How many failed tries in a row, with no live answer yet, before a stop's live times count as unavailable. */
 const LIVE_TRIES = 2
-/** The wait before trying again until then: short, as the rider is watching the times flicker. */
+/** Retry the first failed request promptly. */
 const LIVE_RETRY_MS = 3_000
 
-/**
- * Whether a stop's live times (`stopLive`) are still being looked for: the times flicker. One failed try doesn't end
- * it, so they don't turn grey at once; after LIVE_TRIES it stays false while the polls go on quietly, so they don't
- * flicker and grey in turns at each one. The query's own `isPending` does both.
- */
 export const liveAsking = (q: { data: unknown; errorUpdateCount: number }) =>
   q.data === undefined && q.errorUpdateCount < LIVE_TRIES
-
-/** How long a stop's times flicker on after its own live answer, waiting for the other stops' to stop with them. */
-const TOGETHER_MS = 5_000
-
-const onQueries = (changed: () => void) => queryClient.getQueryCache().subscribe(notifyManager.batchCalls(changed))
-const someStopAsking = () =>
-  queryClient
-    .getQueryCache()
-    .findAll({ queryKey: ['stopLive'], type: 'active' })
-    .some((q) => liveAsking(q.state))
-
-/**
- * `asking` (liveAsking), held on until every stop on screen has its live answer, so all the times stop flickering at
- * the same moment, not stop by stop. Holds the flicker only: an answer's minutes show at once. One slow stop holds
- * the others for TOGETHER_MS at most.
- */
-export function useAskingTogether(asking: boolean) {
-  const others = useSyncExternalStore(onQueries, someStopAsking)
-  const [held, setHeld] = useState(asking)
-  if (asking && !held) setHeld(true)
-  if (!asking && held && !others) setHeld(false)
-  const waiting = held && !asking
-  useEffect(() => {
-    if (!waiting) return
-    const t = setTimeout(() => setHeld(false), TOGETHER_MS)
-    return () => clearTimeout(t)
-  }, [waiting])
-  return asking || (held && others)
-}
 
 /** Asks for live times every `ms`, sooner after a failed try while they're still being looked for. */
 export const pollLive = (ms: number) => (q: { state: { data: unknown; errorUpdateCount: number } }) =>

@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n'
 import { useName } from '../../lib/names'
 import type { Destination } from '../../lib/history'
 import { lineSearch } from '../../lib/nav'
-import { liveAsking, queries, useAskingTogether } from '../../lib/queries'
+import { liveAsking, queries } from '../../lib/queries'
 import { mergeStopLines } from '../../../shared/stopLines'
 import type { LatLon } from '../../types'
 import { Button } from '../../ui/Button'
@@ -48,7 +48,7 @@ export function NextRide({ me, dest, onAll }: { me: LatLon; dest: Destination; o
   const codes = [...new Set(rides.map((r) => r.board.code))]
   const schedule = useQueries({ queries: codes.map((code) => queries.stop(code)) })
   const live = useQueries({ queries: codes.map((code) => queries.stopLive(code)) })
-  const asking = useAskingTogether(live.some(liveAsking))
+  const asking = live.some(liveAsking)
   const lineAt = (code: number, lineRef: number) => {
     const i = codes.indexOf(code)
     const s = schedule[i]

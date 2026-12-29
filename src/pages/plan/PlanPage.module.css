@@ -250,12 +250,6 @@
 .fact[data-tone='bad']::before {
   background: var(--late);
 }
-/* Where the live time will show, while it is asked (#68): the app's live-loading bar (status.liveFlickerBar). */
-.liveLoading {
-  width: 12em;
-  max-width: 60vw;
-  align-self: center;
-}
 .fact[data-tone='live']::before {
   background: var(--live);
   animation: blink 1.8s ease-in-out infinite;
