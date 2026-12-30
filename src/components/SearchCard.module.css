@@ -11,10 +11,9 @@
 }
 
 .fields {
-  position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  padding-inline-end: 52px;
 }
 .field {
   display: flex;
@@ -72,10 +71,7 @@
   transform: rotate(-45deg);
 }
 .swap {
-  position: absolute;
-  inset-inline-end: 0;
-  top: 50%;
-  translate: 0 -50%;
+  flex: none;
   width: 44px;
   height: 44px;
   display: grid;
@@ -89,7 +85,7 @@
   height: 20px;
 }
 
-.when {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -282,7 +278,7 @@
 .panel .field {
   min-height: 52px;
 }
-.panel .when {
+.panel .actions {
   margin-top: 8px;
 }
 .panel .whenChip {

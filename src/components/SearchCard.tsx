@@ -120,12 +120,12 @@ function TripFields({ lineButton }: { lineButton?: boolean }) {
       <div className={styles.fields}>
         {field('from', from)}
         {field('to', to)}
+      </div>
+      <div className={styles.actions}>
+        <WhenField />
         <Button className={styles.swap} aria-label={m.swap} title={m.swap} onPress={swap}>
           <SwapIcon />
         </Button>
-      </div>
-      <div className={styles.when}>
-        <WhenField />
         {lineButton ? <LineSearchButton /> : null}
       </div>
     </>
